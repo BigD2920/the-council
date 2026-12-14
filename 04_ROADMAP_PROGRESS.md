@@ -39,7 +39,7 @@ Not started. Installer, signing, background updater, backup/recovery, privacy ex
 | Visual directions | Designed | `DESIGN_DIRECTIONS.md` |
 | Private GitHub repo | Verified | Canonical URL in README |
 | Desktop shell source | Committed | PR #3, feature branch |
-| Windows CI | In progress / not yet verified passing | Check GitHub Actions run #1 |
+| Roster policy tests | Passed in GitHub Actions run #6 | Node tests passed on Windows runner |
 | Native companion | Not started | After build is stable |
 | Live voice/screen sharing | Not started | Provider/native integration |
 | 20 active verified models | Not started | Candidates are not active members |
