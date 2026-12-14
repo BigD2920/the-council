@@ -62,3 +62,8 @@ The user wants The Council to become a genuinely useful Windows desktop AI works
 - Which visual design direction becomes the default.
 - Which model candidates become the twenty active seats; benchmark and legal checks are still required.
 - Whether any optional paid API is ever acceptable. Default assumption: no paid use without explicit approval.
+
+## Implementation notes — not additional user commitments
+- 2026-12-14: An experimental free-first chat path was added using Ollama installed on the user's own PC. The app discovers installed models and calls a fixed loopback endpoint. This is an implementation experiment, not a requirement that The Council must permanently depend on Ollama.
+- The user has not yet supplied PC hardware details or confirmed which local model to use. Model recommendations should account for available RAM/VRAM and performance.
+- The app does not bundle or silently install Ollama or download models. Users must install the runtime and choose/download a model themselves.
