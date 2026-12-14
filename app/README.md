@@ -33,7 +33,7 @@ Installers are produced under `src-tauri/target/release/bundle/`. The GitHub Act
 - Pin/lock seats; pinned empty seats cannot be nominated.
 - Duplicate active candidate assignment guard.
 - Improvement proposal board with approve/reject.
-- Local persistence and JSON export.
+- Local persistence, JSON export and local activity timeline.
 - Unit tests for 5/5/5/5, same-bloc assignment, pinned seats and duplicate assignments.
 
 ## Not included yet
