@@ -41,3 +41,5 @@ When a commit is made: link commit and summarize changed files.
 When tests run: record exact command, pass/fail/skip and CI URL.
 When handing off: add summary, limitations, decisions needed and next task.
 When finished: update issue, PR, this board, activity log and handoff docs.
+
+| Council collaboration, AI scorecards and safe repository updates | ChatGPT | PR (this branch: `ai/chatgpt/collaboration-ranking-safe-updates`) | Draft/review | Design and mandatory requirements documented; implementation not claimed. |
