@@ -1,7 +1,7 @@
 name: Release (automatic updates)
 # Every merge into main that touches the app builds Windows installers and publishes
-# a GitHub release v0.2.<run>. The app checks this release at start-up with the
-# owner's read-only key and updates itself (see app/src-tauri/src/updater.rs).
+# a monotonically increasing v0.15.<run> release. The app checks this release at
+# start-up with the owner's GitHub key (Windows Credential Manager).
 on:
   push:
     branches: ["main"]
@@ -25,7 +25,7 @@ jobs:
         id: version
         shell: pwsh
         run: |
-          $v = "0.2.${{ github.run_number }}"
+          $v = "0.15.${{ github.run_number }}"
           $conf = Get-Content app/src-tauri/tauri.conf.json -Raw | ConvertFrom-Json
           $conf.version = $v
           $conf | ConvertTo-Json -Depth 32 | Set-Content app/src-tauri/tauri.conf.json -Encoding utf8
@@ -51,7 +51,6 @@ jobs:
           New-Item -ItemType Directory -Force release-files | Out-Null
           Copy-Item app/src-tauri/target/release/bundle/nsis/*-setup.exe release-files/
           Copy-Item app/src-tauri/target/release/bundle/msi/*.msi release-files/
-          # GitHub turns spaces in asset names into dots; rename first so SHA256SUMS matches.
           Get-ChildItem release-files | Where-Object { $_.Name -match ' ' } | ForEach-Object { Rename-Item $_.FullName ($_.Name -replace ' ', '.') }
           $lines = Get-ChildItem release-files | ForEach-Object { "{0}  {1}" -f (Get-FileHash $_.FullName -Algorithm SHA256).Hash.ToLower(), $_.Name }
           [IO.File]::WriteAllLines("$PWD/release-files/SHA256SUMS.txt", $lines)
