@@ -1,3 +1,9 @@
+## 2026-12-15 — v0.20.0 The Council works on itself via the repo; status screen (Claude)
+- Owner: "wees zeker dat alle software daar is dat The Council aan zichzelf kan werken (repo gebruiken)" and "een status schermpje met leden-activiteit in kleurtjes".
+- `app/src-tauri/src/selfwork.rs` + `app/src/selfwork-ui.js` on Zelf verbeteren: checks Git, GitHub CLI and Claude Code (with install links), clones/fetches the repo into the app data folder, writes a fixed allow/deny permission list to the clone (`.claude/settings.local.json`, git-excluded: git/gh pr create/npm test allowed; merge, force-push, reset --hard, rm denied). Claude Code makes a read-only plan; after approval it edits, tests, commits on a new `council/*` branch, pushes and opens a PR. It never merges.
+- Overzicht starts with "Status van je raad": every council and bench member as a coloured tile (green works, orange resting after a limit, red last call failed, grey not used yet) with counters.
+- Not verified on real Windows: cloning a private repo needs the owner's Git login (Git Credential Manager); `gh auth login` once.
+
 ## 2026-12-15 — v0.19.0 Download local AIs inside the app; more families; honest score confidence (Claude)
 - Owner: "maak het mogelijk om dit allemaal binnen de app te doen, die Japanse en Russische, alle mogelijke AI's in de lijst en een eerlijke grondige scoreverdeling".
 - New Rust command `ollama_pull`: download a model through the local Ollama (library tag or `hf.co/<org>/<repo>` GGUF). Kandidaten cards get "⬇ Lokaal downloaden" (e.g. YandexGPT 5 Lite, GigaChat 20B, ELYZA JP 8B, Qwen3, DeepSeek-R1, Mistral …); a link to install Ollama when it is not running.
