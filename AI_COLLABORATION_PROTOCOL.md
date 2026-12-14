@@ -153,3 +153,47 @@ Known limitations:
 Rollback:
 Next task:
 User decision required:
+
+
+## 12. Independent peer review and improvement loop (mandatory)
+
+The Council is a team of contributors, not a collection of isolated code generators. Every substantive change must be challenged constructively before owner approval.
+
+### 12.1 Required review stages
+1. **Author self-check:** inspect the final diff, run relevant tests, check secrets and accidental data exposure, and compare the change with the acceptance criteria. Self-review is useful but does not count as independent approval.
+2. **Independent peer review:** assign at least one different AI/human reviewer. Choose by expertise and risk (for example Rust/security, UI/accessibility, provider integrations, privacy, testing or architecture). Reviewer reads the actual diff and surrounding implementation.
+3. **Adversarial challenge:** reviewer actively looks for how the change can fail: invalid inputs, stale state, concurrency, retries, quotas, cancellation, offline behavior, cross-project leakage, permission escalation, prompt injection, regressions and misleading UI/status claims as applicable.
+4. **Author response:** author addresses each material finding with a commit, evidence-backed explanation, or explicit deferred-risk entry. No silent dismissal.
+5. **Fix verification:** reviewer checks the changed lines and relevant tests/CI again. If reviewer and author disagree on a consequential behavior, record alternatives and ask the owner rather than settling by model vote.
+6. **Owner decision:** owner retains final approval for merges to protected branches, releases, paid services, new external data sharing, expanded permissions and irreversible/destructive actions.
+
+### 12.2 Review finding format
+Each finding must include:
+- Severity: blocker / high / medium / low / suggestion.
+- Evidence: exact file and line, diff hunk, failing test, CI log or reproducible steps.
+- Impact: what can break or what risk exists.
+- Recommendation: smallest safe correction or test.
+- Confidence: confirmed / likely / needs reproduction.
+
+Do not report style preferences as bugs. Do not invent findings to appear thorough. State what was not inspected and what could not be tested.
+
+### 12.3 Review coverage and independence
+- Every substantive implementation PR: one independent reviewer minimum; high-risk security, privacy, data migration, provider-permission and native-action changes should receive a second relevant specialist review when available.
+- Reviewer must not be the PR author and must not approve solely because another model says it is safe.
+- Reviewers should inspect both positive and negative paths and check whether documentation/PR claims match the code.
+- A reviewer may use another AI as a critic, but must disclose that it is not an independent human/runtime verification.
+- Avoid review bottlenecks: small, scoped PRs and risk-based specialist assignment are preferred over asking all twenty seats to review every commit.
+
+### 12.4 Improvement proposals
+Any contributor may suggest improvements beyond the assigned task, but must keep them separate from required fixes:
+- **Required fix:** correctness, safety, security, privacy, data loss, broken acceptance criteria or regression.
+- **Recommended improvement:** meaningful quality, reliability, accessibility, maintainability or user experience gain.
+- **Exploratory idea:** uncertain benefit or larger architectural change needing a design proposal.
+Each proposal should state user benefit, evidence/problem, estimated effort, risks/dependencies, acceptance criteria and whether it changes cost, permissions or data sharing. Add substantial proposals to GitHub Issues or the roadmap; do not smuggle unrelated scope into another agent's PR.
+
+### 12.5 Continuous review cadence
+- At task start: inspect open PRs, active branches, ownership and recent CI; identify one non-overlapping review or task.
+- During work: flag blocking risks promptly in the owning PR, without editing another agent's branch.
+- At handoff: publish AI STATUS + CHANGE REPORT, test evidence, unresolved findings, and the next smallest useful action.
+- Periodically: review architecture and roadmap claims against shipped code, tests and runtime evidence; mark stale claims and propose measurable improvements.
+- Record review activity and outcomes in AI_ACTIVITY_LOG.md / AI_WORK_TRACKER.md. Keep logs factual and sanitized.
