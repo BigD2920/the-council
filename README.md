@@ -27,7 +27,7 @@ A Windows-first personal AI workspace with a geographically balanced 20-seat AI 
 - Candidate models are not active members until legal, privacy, security, access and benchmark checks pass.
 
 ## Desktop preview
-The first Tauri 2 Windows desktop preview is in [app/](app/README.md), on branch `feature/001-windows-desktop-mvp`. Review [PR #3](https://github.com/BigD2920/the-council/pull/3). The Windows build is being checked; do not assume an installer exists until a successful Actions artifact is verified.
+The first Tauri 2 Windows desktop preview is in [app/](app/README.md), on branch `feature/001-windows-desktop-mvp`. Review [PR #3](https://github.com/BigD2920/the-council/pull/3). Roster policy tests have passed in Windows CI run #6; Tauri installer packaging is still in progress. Do not assume an installer exists until a successful Actions artifact is verified.
 
 ## Current implementation limits
 The preview includes a local dashboard, seat placeholders, candidate observatory, nomination/approval workflow and JSON backup. It does **not** yet connect AI providers, run voice or screen sharing, coordinate twenty models, execute computer actions, sync to cloud or install signed background updates.
