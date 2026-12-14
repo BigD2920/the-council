@@ -3,6 +3,12 @@ name = "the-council"
 version = "0.1.0"
 edition = "2021"
 
+[lib]
+# main.rs calls the_council_lib::run(); without this the lib crate is named
+# "the_council" and the binary fails to compile (CI run on 2026-12-14).
+name = "the_council_lib"
+crate-type = ["staticlib", "cdylib", "rlib"]
+
 [build-dependencies]
 tauri-build = { version = "2", features = [] }
 
