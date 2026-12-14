@@ -60,10 +60,12 @@ test("only allows assignment to an open seat in the same bloc", () => {
   assert.equal(canAssignCandidate(seats, seats[5], candidate), false);
 });
 
-test("rejects a seat object that is not part of the roster", () => {
+test("uses canonical seat state instead of trusting a caller-supplied copy", () => {
   const seats = roster();
   assert.equal(canAssignCandidate(seats, { ...seats[0] }, { id: "m1", bloc: "Europa" }), true);
-  assert.equal(canAssignCandidate(seats, { id: 21, bloc: "Europa", pinned: false }, { id: "m2", bloc: "Europa" }), false);
+  seats[0].pinned = true;
+  assert.equal(canAssignCandidate(seats, { ...seats[0], pinned: false }, { id: "m2", bloc: "Europa" }), false);
+  assert.equal(canAssignCandidate(seats, { id: 21, bloc: "Europa", pinned: false }, { id: "m3", bloc: "Europa" }), false);
 });
 
 test("does not allow duplicate active candidate assignments", () => {
