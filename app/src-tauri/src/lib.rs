@@ -1,13 +1,14 @@
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
     tauri::Builder::default()
-        .invoke_handler(tauri::generate_handler![ollama_list_models, ollama_chat])
+        .invoke_handler(tauri::generate_handler![ollama_list_models, ollama_chat, open_project_window])
         .run(tauri::generate_context!())
         .expect("error while running The Council");
 }
 
 use serde::{Deserialize, Serialize};
 use std::time::Duration;
+use tauri::{Manager, WebviewUrl, WebviewWindowBuilder};
 
 const OLLAMA_BASE: &str = "http://127.0.0.1:11434";
 
@@ -137,4 +138,26 @@ async fn ollama_chat(model: String, messages: Vec<ChatMessage>) -> Result<String
         return Err("Het lokale model gaf een leeg antwoord.".to_string());
     }
     Ok(answer)
+}
+
+#[tauri::command]
+fn open_project_window(app: tauri::AppHandle, project_id: String) -> Result<(), String> {
+    if project_id.is_empty() || project_id.len() > 80 ||
+        !project_id.chars().all(|c| c.is_ascii_alphanumeric() || "-_".contains(c)) {
+        return Err("Ongeldige projectidentificatie.".to_string());
+    }
+    let label = format!("project-{project_id}");
+    if let Some(window) = app.get_webview_window(&label) {
+        window.set_focus().map_err(|e| format!("Projectvenster kon niet focussen: {e}"))?;
+        return Ok(());
+    }
+    let url = format!("index.html?project={project_id}");
+    WebviewWindowBuilder::new(&app, &label, WebviewUrl::App(url.into()))
+        .title("The Council — Project")
+        .inner_size(1180.0, 820.0)
+        .min_inner_size(850.0, 620.0)
+        .resizable(true)
+        .build()
+        .map(|_| ())
+        .map_err(|e| format!("Projectvenster kon niet worden geopend: {e}"))
 }
