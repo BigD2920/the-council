@@ -93,3 +93,17 @@ The user wants The Council to become a genuinely useful Windows desktop AI works
 - 2026-12-14 20:09: Kandidaten page: bigger text, flags, clear plus/minus points, at least 3 specialists per task, filters per country, scanning for AIs instead of entering them by hand, and clear counts of how many members per region and which specialists are still needed (small version built in v0.12.0).
 - 2026-12-14 20:16: use up to 20 council members while other models stay "on the bench"; it must be extremely easy and eventually manage itself, with the owner only monitoring (built in v0.13.0: rotation, bench substitutes, auto-arrange, daily self-management).
 - 2026-12-14 20:52 (with Antigravity): owner added **a mobile version of The Council** to the roadmap/backlog (tracked in GitHub Issue #9). Target platform (Android/iOS, Tauri 2 Mobile vs PWA) and safe sync/key architecture remain open decisions to confirm before implementation; default paid budget stays €0.
+
+## 2026-12-14 — Owner requirements on clickable recruitment, Top-3 specialist collaboration & Chat UX (with Antigravity)
+- **100% clickable model recruitment & role assignment**: the owner reported that earlier preview screens did not make it obvious or clickable how to recruit models and assign roles. Every recruitment and role-assignment workflow must be immediately clickable, clear, and professional across *Council-leden* (Top-3 specialist teams + direct same-bloc seat recruitment), *Kandidaten* (AI Observatory cards with `＋ Aan raad`, `Op de bank`, and `＋ Geef rol` plus visual confirmation banners), and *AI-verbindingen*.
+- **Always-on Top-3 collaborating specialists with constant error-checking and improvement**:
+  - The owner explicitly requires **3 collaborating specialists per role** working together for the best possible result, **constantly checking each other for errors, hallucinations, and omissions and improving the final answer**.
+  - Specifically highlighted by the owner:
+    - **Top-3 Voicechat team**: best 3 models for voicechat collaborating in the background (independent answer → peer error-checking & critique → improved synthesis) while **1 active voice speaks** the verified final answer.
+    - **Top-3 Screen Share / Vision team**: best 3 vision/screen-share models analyzing screens/screenshots independently, checking each other for mistakes and hallucinations, and producing one verified improved answer.
+    - Additional Top-3 specialist teams for **Programmeren (Coding)**, **Strategie & moeilijke vragen (Reasoning)**, **Onderzoek & bronkritiek (Research)**, and **Documenten & analyse (Documents)**, selectable directly in Chat or auto-filled in 1 click.
+- **Chat UX & screenshot workflow**:
+  - **`Enter` sends a message** in Chat, Companion, Voice, and Screen inputs; **`Shift+Enter` inserts a newline** (respecting IME composition).
+  - **Direct screenshot support in Chat**: users can attach (`📎 Screenshot`), paste from clipboard (`Ctrl+V`), or drag-and-drop screenshots directly in Chat. Attached screenshots are routed automatically to the Top-3 Vision/Screen specialists with prompt-injection guards and are never stored on disk by default.
+- **Repository persistence of owner prompts**: the owner explicitly asked that all of these requirements be recorded in the repository (`AGENTS.md`, `AI_CONTEXT_PACK.md`, `USER_REQUIREMENTS_AND_DECISIONS.md`, `01_PRODUCT_REQUIREMENTS.md`, `03_AI_COUNCIL_AND_BENCHMARKS.md`) so every future AI contributor automatically uses them without losing context. Raw private screenshots remain excluded from Git.
+

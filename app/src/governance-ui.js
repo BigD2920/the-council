@@ -6,9 +6,78 @@ import { buildAnonymizedTelemetry, runImprovementCycle } from "./improvement.js"
 import { CLOUD_PROVIDERS, refreshConnections, classifyModel } from "./connections.js";
 import { makeAsk } from "./council-chat.js";
 import { familyOf } from "./observatory.js";
+import {
+  SPECIALIST_ROLES,
+  SPECIALIST_TEAM_SIZE,
+  SLOT_ROLES,
+  ensureSpecialistTeams,
+  assignToRole,
+  removeFromRole,
+  promoteInRole,
+  autoFillSpecialistTeams,
+  entryId,
+  entryLabel,
+} from "./specialist-teams.js";
 
 export function createGovernanceRuntime() {
-  return { benchBusy: false, benchStatus: "", benchError: "", impBusy: false, impStatus: "", impError: "", impSummary: "" };
+  return { benchBusy: false, benchStatus: "", benchError: "", impBusy: false, impStatus: "", impError: "", impSummary: "", roleNotice: "" };
+}
+
+function connectableChoices(data, connRuntime) {
+  const seen = new Set();
+  const list = [];
+  const push = (id, label) => { if (!seen.has(id)) { seen.add(id); list.push({ id, label }); } };
+  const claudeOk = !connRuntime?.cli?.length || !!connRuntime.cli.find(c => c.tool === "claude")?.available;
+  if (claudeOk) push("cli|claude", "Claude (premium)");
+  for (const m of data.preferences?.councilMembers || []) push(`${m.provider}|${m.model}`, `${m.model} · ${m.provider} (raad)`);
+  for (const m of data.preferences?.bench || []) push(`${m.provider}|${m.model}`, `${m.model} · ${m.provider} (bank)`);
+  for (const p of CLOUD_PROVIDERS) {
+    for (const model of connRuntime?.models?.[p.id] || []) push(`${p.id}|${model}`, `${model} · ${p.id}`);
+  }
+  return list;
+}
+
+export function specialistTeamsView(data, connRuntime, govRuntime, esc) {
+  const teams = ensureSpecialistTeams(data);
+  const choices = connectableChoices(data, connRuntime);
+  const cards = SPECIALIST_ROLES.map(role => {
+    const members = teams[role.id];
+    const slots = Array.from({ length: SPECIALIST_TEAM_SIZE }, (_, idx) => {
+      const m = members[idx];
+      if (!m) {
+        return `<li class="role-empty"><span>${esc(SLOT_ROLES[idx])}</span><small>Leeg — kies hieronder een specialist</small></li>`;
+      }
+      const id = entryId(m);
+      return `<li>
+        <div><small>${esc(SLOT_ROLES[idx])}</small><b>${esc(entryLabel(m))}</b></div>
+        <div class="role-btns">
+          ${idx > 0 ? `<button data-role-up="${esc(role.id)}||${esc(id)}" title="Zet hoger in Top 3">↑</button>` : ""}
+          <button class="reject" data-role-del="${esc(role.id)}||${esc(id)}" title="Verwijder uit dit team">✕</button>
+        </div>
+      </li>`;
+    }).join("");
+    return `<article class="role-card">
+      <div class="conn-head"><b>${role.icon} ${esc(role.label)}</b><span class="pill ${members.length >= SPECIALIST_TEAM_SIZE ? "conn-ok" : "conn-off"}">${members.length} / ${SPECIALIST_TEAM_SIZE}</span></div>
+      <p>${esc(role.description)}</p>
+      <ul class="role-list">${slots}</ul>
+      ${members.length < SPECIALIST_TEAM_SIZE ? `<div class="conn-row">
+        <select data-role-pick="${esc(role.id)}" ${choices.length ? "" : "disabled"}>
+          ${choices.length ? choices.map(c => `<option value="${esc(c.id)}">${esc(c.label)}</option>`).join("") : `<option>Voeg eerst een sleutel/model toe bij AI-verbindingen</option>`}
+        </select>
+        <button class="primary" data-role-add="${esc(role.id)}" ${choices.length ? "" : "disabled"}>＋ Rekruteer</button>
+      </div>` : `<small class="obs-ok">✓ Top 3 compleet — specialisten controleren en verbeteren elkaar automatisch.</small>`}
+    </article>`;
+  }).join("");
+
+  return `<div class="panel">
+  <div class="paneltitle">
+    <h3>🏆 Top-3 Specialistenteams (constante samenwerking & foutencontrole)</h3>
+    <button class="primary" id="teams-autofill" style="color:#17152b;background:#9286ec;padding:8px 12px;border-radius:7px;font-weight:bold">✨ Vul alle Top-3 teams automatisch</button>
+  </div>
+  <p class="obs-sub">Geef je beste modellen een vaste rol (Voicechat, Scherm delen, Coderen, Strategie, Onderzoek, Documenten). Bij elke taak in die rol werken de 3 specialisten samen: onafhankelijk antwoord → onderlinge foutencontrole → verbeterd eindoordeel.</p>
+  ${govRuntime.roleNotice ? `<div class="conn-result ok" style="margin:8px 0"><p>${esc(govRuntime.roleNotice)} ${govRuntime.roleNotice.includes("Verbeteringen") ? `<button class="link-btn" data-page="Verbeteringen" style="margin-left:8px">Ga naar Verbeteringen →</button>` : ""}</p></div>` : ""}
+  <div class="role-grid">${cards}</div>
+</div>`;
 }
 
 export function governancePanelView(data, esc) {
@@ -81,8 +150,49 @@ export function selfImproveView(data, govRuntime, esc) {
 </div>`;
 }
 
+function parseEntryValue(val) {
+  if (val === "cli|claude") return { kind: "cli", tool: "claude", label: "Claude (premium)" };
+  const [provider, ...rest] = String(val || "").split("|");
+  return { kind: "cloud", provider, model: rest.join("|") };
+}
+
 export function bindGovernanceControls({ getData, connRuntime, govRuntime, invoke, recordMetric, save, addLog, rerender }) {
   const $ = s => document.querySelector(s);
+
+  const autofill = $("#teams-autofill");
+  if (autofill) autofill.onclick = async () => {
+    if (!connRuntime.loaded) await refreshConnections(connRuntime, invoke);
+    const summary = autoFillSpecialistTeams(getData(), { runtime: connRuntime, includeClaude: true });
+    const text = "Top-3 teams gevuld: " + SPECIALIST_ROLES.map(r => `${r.icon} ${r.label} ${summary[r.id]}/3`).join(" · ");
+    govRuntime.roleNotice = text;
+    addLog(text);
+    save(); rerender();
+  };
+  document.querySelectorAll("[data-role-add]").forEach(b => b.onclick = () => {
+    const roleId = b.dataset.roleAdd;
+    const sel = document.querySelector(`[data-role-pick="${roleId}"]`);
+    if (!sel?.value) return;
+    const item = parseEntryValue(sel.value);
+    const err = assignToRole(getData(), roleId, item);
+    if (err) { govRuntime.roleNotice = err; rerender(); return; }
+    const role = SPECIALIST_ROLES.find(r => r.id === roleId);
+    govRuntime.roleNotice = `${entryLabel(item)} gerekruteerd in Top-3 team ${role?.label || roleId}.`;
+    addLog(govRuntime.roleNotice);
+    save(); rerender();
+  });
+  document.querySelectorAll("[data-role-del]").forEach(b => b.onclick = () => {
+    const [roleId, id] = b.dataset.roleDel.split("||");
+    removeFromRole(getData(), roleId, id);
+    govRuntime.roleNotice = "Specialist verwijderd uit team.";
+    save(); rerender();
+  });
+  document.querySelectorAll("[data-role-up]").forEach(b => b.onclick = () => {
+    const [roleId, id] = b.dataset.roleUp.split("||");
+    promoteInRole(getData(), roleId, id);
+    govRuntime.roleNotice = "Rangorde in Top-3 team aangepast.";
+    save(); rerender();
+  });
+
   const enforce = $("#gov-enforce");
   if (enforce) enforce.onchange = () => {
     ensureGovernance(getData()).enforceCaps = enforce.checked;
@@ -129,7 +239,8 @@ export function bindGovernanceControls({ getData, connRuntime, govRuntime, invok
         added++;
       }
     }
-    addLog(added ? `${added} live raadsleden toegevoegd aan de 20-zetel kandidatenlijst` : "Alle verbonden raadsleden stonden al in de kandidatenlijst");
+    govRuntime.roleNotice = added ? `${added} live raadsleden toegevoegd aan de 20-zetel kandidatenlijst.` : "Alle verbonden raadsleden stonden al in de kandidatenlijst.";
+    addLog(govRuntime.roleNotice);
     save(); rerender();
   };
   document.querySelectorAll("[data-vacate]").forEach(b => b.onclick = () => {
@@ -139,6 +250,27 @@ export function bindGovernanceControls({ getData, connRuntime, govRuntime, invok
     if (!confirm(`Zetel ${seat.label} vrijmaken? De zetel blijft leeg tot een nieuwe goedgekeurde kandidaat uit ${seat.bloc}.`)) return;
     seat.candidateId = null;
     addLog(`Zetel vrijgemaakt: ${seat.label}`);
+    save(); rerender();
+  });
+  document.querySelectorAll("[data-seat-recruit]").forEach(b => b.onclick = () => {
+    const data = getData();
+    const seatId = b.dataset.seatRecruit;
+    const sel = document.querySelector(`[data-seat-cand="${seatId}"]`);
+    if (!sel?.value) return;
+    const cand = data.candidates.find(c => c.id === sel.value);
+    const seat = data.seats.find(s => String(s.id) === seatId);
+    if (!cand || !seat) return;
+    const policy = checkCandidatePolicy(data.seats, seat, cand, data.candidates, ensureGovernance(data));
+    if (!policy.ok) { govRuntime.roleNotice = policy.reason; rerender(); return; }
+    data.proposals.unshift({
+      id: crypto.randomUUID(),
+      title: `Zetelvoorstel: ${cand.name} → ${seat.label}`,
+      detail: `Direct zetelvoorstel voor ${cand.name} (${cand.origin}) op ${seat.label}. Keur goed op Verbeteringen om de zetel te bezetten.`,
+      source: "Roster Manager",
+      status: "Nieuw",
+    });
+    govRuntime.roleNotice = `Zetelvoorstel aangemaakt: ${cand.name} → ${seat.label}. Ga naar Verbeteringen om goed te keuren.`;
+    addLog(govRuntime.roleNotice);
     save(); rerender();
   });
 
@@ -160,7 +292,6 @@ export function bindGovernanceControls({ getData, connRuntime, govRuntime, invok
       const data = getData();
       const key = benchmarkKeyFor(provider, model);
       ensureBenchmarks(data)[key] = result;
-      // Koppel benchmarkKey ook aan bijbehorende kandidaat indien nog niet aanwezig
       const fam = familyOf(model);
       let cand = data.candidates.find(c => c.benchmarkKey === key || c.name === model);
       if (!cand && ["Europa", "Azië", "Amerika's", "Andere regio's"].includes(result.bloc)) {

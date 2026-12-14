@@ -1,8 +1,11 @@
-// Council Voice — Nederlandse spraakchat (één actieve spreker, barge-in/onderbreken,
-// microfoonkeuze, mute, live transcript). Microfoon blijft strikt UIT tot gebruikersactie.
-// Provider-neutrale interface: standaard gratis Web Speech API; realtime adapters later inplugbaar.
+// Council Voice — Nederlandse spraakchat met Top-3 samenwerkende Voice-specialisten
+// (1 actieve sprekende stem + constante onderlinge foutencontrole en verbetering op de achtergrond,
+// barge-in/onderbreken, microfoonkeuze, mute, live transcript). Microfoon blijft strikt UIT tot klik.
 import { ensureCouncilPrefs } from "./council-round.js";
 import { renderMarkdown } from "./chat-render.js";
+import { makeAsk } from "./council-chat.js";
+import { refreshConnections } from "./connections.js";
+import { ensureSpecialistTeams, runSpecialistCollaboration, entryLabel, SLOT_ROLES } from "./specialist-teams.js";
 
 export function markdownToSpeechText(markdown) {
   return String(markdown ?? "")
@@ -68,7 +71,7 @@ export function stopVoiceSession(rt) {
 
 export function speakText(rt, text, onStateChange = () => {}) {
   if (!window.speechSynthesis || !text) return;
-  cancelSpeech(rt); // Nooit twee modellen tegelijk laten spreken
+  cancelSpeech(rt); // Nooit twee stemmen tegelijk laten spreken
   const spoken = markdownToSpeechText(text).slice(0, 2500);
   if (!spoken) return;
   const utter = new SpeechSynthesisUtterance(spoken);
@@ -89,17 +92,26 @@ function recognitionCtor() {
 
 export function voiceView({ data, rt, esc }) {
   const prefs = ensureCouncilPrefs(data);
+  const voiceTeam = ensureSpecialistTeams(data).voice;
   const hasStt = !!recognitionCtor();
   const hasTts = typeof globalThis.speechSynthesis !== "undefined";
   const voices = hasTts ? (globalThis.speechSynthesis.getVoices?.() || []) : [];
   const dutchVoices = voices.filter(v => /^nl/i.test(v.lang));
   const shownVoices = dutchVoices.length ? dutchVoices : voices.slice(0, 12);
 
+  const teamHtml = voiceTeam.length
+    ? `<div class="role-slots">${voiceTeam.map((m, i) => `<span class="pill conn-ok">${esc(SLOT_ROLES[i] || `#${i + 1}`)}: <b>${esc(entryLabel(m))}</b></span>`).join("")}</div>`
+    : `<p class="obs-muted">Nog geen vast Top-3 Voice-team ingesteld — gebruikt je actieve ${prefs.chatMode === "council" ? "Council-ronde" : "lokale Ollama-model"}. Wijs je Top-3 Voice-specialisten toe bij <b>Council-leden</b> of <b>Kandidaten</b>.</p>`;
+
   return `<div class="intro">
-  <div><h2>Council Voice (Nederlands)</h2><p>Één actieve sprekende stem met direct onderbreken (barge-in). Antwoorden komen uit je actieve ${prefs.chatMode === "council" ? "Council-ronde" : "lokale Ollama-model"} en worden opgeslagen in je projectchat.</p></div>
+  <div><h2>Council Voice (Top-3 team · Nederlands)</h2><p>Één consistente Nederlandse stem spreekt het antwoord uit (met Engelse vaktermen), terwijl je Top-3 Voice-specialisten elkaar op de achtergrond controleren op fouten en verbeteren.</p></div>
   <b class="pill ${rt.active ? (rt.muted ? "st-chair" : "st-busy") : ""}">${rt.active ? (rt.muted ? "● Gedempt" : rt.speaking ? "🔊 Spreekt" : "🎙️ Luistert") : "○ Uitgeschakeld"}</b>
 </div>
 ${rt.error ? `<div class="conn-result err"><p>${esc(rt.error)}</p></div>` : ""}
+<div class="panel">
+  <div class="paneltitle"><h3>🎙️ Actief Top-3 Voice-team (${voiceTeam.length}/3)</h3><button data-page="Council-leden">Beheer Top-3 rollen →</button></div>
+  ${teamHtml}
+</div>
 <div class="panel">
   <div class="voice-controls">
     <div class="voice-orb small-voice-orb ${rt.active && !rt.muted ? "live" : ""}">${rt.speaking ? "🔊" : "◖"}</div>
@@ -138,9 +150,9 @@ ${rt.error ? `<div class="conn-result err"><p>${esc(rt.error)}</p></div>` : ""}
 <div class="panel">
   <h3>Spreek of typ een voice-vraag</h3>
   <form id="voice-text-form" class="chat-compose" style="border:0;padding:8px 0 0;background:transparent">
-    <textarea id="voice-text-input" rows="2" placeholder="Typ hier een bericht als alternatief voor de microfoon; The Council antwoordt met tekst én stem…">${esc(rt.draftText)}</textarea>
+    <textarea id="voice-text-input" rows="2" placeholder="Typ hier een bericht (Enter = versturen en voorlezen, Shift+Enter = nieuwe regel)…">${esc(rt.draftText)}</textarea>
     <div>
-      <small>Geen audio-opname opgeslagen op schijf. Alleen het teksttranscript gaat naar je gekozen AI-modus.</small>
+      <small>Geen audio-opname opgeslagen op schijf. Top-3 specialisten checken elkaar op fouten vóór het uitspreken.</small>
       <button class="primary" type="submit" ${rt.busy ? "disabled" : ""}>${rt.busy ? "Bezig…" : "Stuur en lees voor"}</button>
     </div>
   </form>
@@ -149,13 +161,13 @@ ${rt.error ? `<div class="conn-result err"><p>${esc(rt.error)}</p></div>` : ""}
   <h3>Live transcript (${rt.transcript.length})</h3>
   <div class="activity-list">
     ${rt.transcript.length
-      ? rt.transcript.map(t => `<article><small>${esc(t.at)} · ${esc(t.who)}</small><div class="message-body">${t.who === "The Council" ? renderMarkdown(t.text, esc) : esc(t.text)}</div></article>`).join("")
+      ? rt.transcript.map(t => `<article><small>${esc(t.at)} · ${esc(t.who)}${t.meta ? " · " + esc(t.meta) : ""}</small><div class="message-body">${t.who === "The Council" ? renderMarkdown(t.text, esc) : esc(t.text)}</div>${t.critique ? `<details class="council-details"><summary>🔍 Foutencontrole door Top-3 Voice-team (${esc(t.checker || "specialist")})</summary><div class="council-answer"><div class="message-body">${renderMarkdown(t.critique, esc)}</div></div></details>` : ""}</article>`).join("")
       : `<p class="obs-muted">Nog geen gesproken beurten in deze sessie.</p>`}
   </div>
 </div>`;
 }
 
-export function bindVoice({ getData, rt, askAssistant, addLog, rerender }) {
+export function bindVoice({ getData, rt, connectionRuntime, invoke, askAssistant, recordMetric, logMessage, addLog, rerender }) {
   const $ = s => document.querySelector(s);
 
   const sendUtterance = async text => {
@@ -164,13 +176,45 @@ export function bindVoice({ getData, rt, askAssistant, addLog, rerender }) {
     cancelSpeech(rt); // Barge-in
     rt.busy = true;
     rt.error = "";
-    rt.status = "The Council denkt na…";
+    rt.status = "Top-3 Voice-team overlegt…";
     rt.transcript.unshift({ at: new Date().toLocaleTimeString("nl-BE"), who: "Jij", text: clean });
     rerender();
     try {
-      const reply = await askAssistant(clean);
+      const data = getData();
+      const team = ensureSpecialistTeams(data).voice;
+      let reply = "", critique = "", checker = "", meta = "";
+      if (team.length >= 2 && invoke && connectionRuntime) {
+        if (!connectionRuntime.loaded) await refreshConnections(connectionRuntime, invoke);
+        const keys = Object.fromEntries(connectionRuntime.providers.map(p => [p.id, !!p.has_key]));
+        const claudeAvail = !!connectionRuntime.cli.find(c => c.tool === "claude")?.available;
+        const usable = team.filter(m => m.kind === "cli" ? claudeAvail : !!keys[m.provider]);
+        if (usable.length >= 2) {
+          const res = await runSpecialistCollaboration({
+            roleId: "voice",
+            question: clean,
+            systemGuard:
+              "Je bent lid van het Top-3 Voice-team van The Council. Antwoord vlot, natuurlijk en helder in gesproken Nederlands (Engelse vaktermen mogen) zonder overbodige opmaak, zodat het prettig klinkt als het wordt voorgelezen.",
+            specialists: usable,
+            ask: makeAsk(invoke),
+            onProgress: s => { rt.status = s; rerender(); },
+          });
+          reply = res.final;
+          critique = res.critique;
+          checker = res.checker;
+          meta = `Top-3 Voice (${res.answers.filter(a => a.ok).length}/${res.answers.length} · ${res.synthesizer})`;
+          for (const a of res.answers) {
+            recordMetric?.({ kind: "voice", provider: a.member.provider || "cli", model: a.member.model || "claude", ok: a.ok, ms: a.ms, error: a.error });
+          }
+          logMessage?.("user", `[Voice] ${clean}`);
+          logMessage?.("assistant", reply);
+          addLog?.(`Council Voice Top-3: ${res.answers.filter(a => a.ok).length}/${res.answers.length} specialisten + foutencontrole`);
+        }
+      }
+      if (!reply) {
+        reply = await askAssistant(clean);
+      }
       if (reply) {
-        rt.transcript.unshift({ at: new Date().toLocaleTimeString("nl-BE"), who: "The Council", text: reply });
+        rt.transcript.unshift({ at: new Date().toLocaleTimeString("nl-BE"), who: "The Council", text: reply, critique, checker, meta });
         rt.status = rt.active ? (rt.muted ? "Gedempt" : "Spreekt antwoord voor…") : "Antwoord voorgelezen.";
         speakText(rt, reply, () => {
           if (!rt.speaking && rt.active) rt.status = rt.muted ? "Gedempt" : "Luistert…";
@@ -270,7 +314,15 @@ export function bindVoice({ getData, rt, askAssistant, addLog, rerender }) {
   if (dSel) dSel.onchange = () => { rt.deviceId = dSel.value; };
 
   const draft = $("#voice-text-input");
-  if (draft) draft.oninput = () => { rt.draftText = draft.value; };
+  if (draft) {
+    draft.oninput = () => { rt.draftText = draft.value; };
+    draft.onkeydown = e => {
+      if (e.key === "Enter" && !e.shiftKey && !e.isComposing) {
+        e.preventDefault();
+        $("#voice-text-form")?.requestSubmit();
+      }
+    };
+  }
   const form = $("#voice-text-form");
   if (form) form.onsubmit = async e => {
     e.preventDefault();

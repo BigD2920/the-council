@@ -21,6 +21,9 @@ This is the repository-wide entry point for Claude, ChatGPT, GitHub Copilot, Cur
 - Do not claim tests/builds/installers work unless exact commands and results are recorded.
 - Keep The Council separate from JobHunter.
 - UI default language is Dutch.
+- Maintain **Top-3 collaborating specialist teams** per role (especially **Voicechat** and **Screen Share / Vision**, plus Coding, Reasoning/Strategy, Research, Documents): at all times support up to 3 specialists working together — independent answers → peer error-checking & critique → improved final result — with 1 active speaking voice in Voicechat while all 3 check each other for errors.
+- Keep model recruitment and specialist role assignment 100% clickable and professional across *Council-leden*, *Kandidaten* (Observatory + 20-seat roster), and *AI-verbindingen*.
+- Preserve Chat ergonomics: `Enter` submits (`Shift+Enter` inserts a newline, respecting IME composition), and users can attach/paste (`Ctrl+V`)/drag screenshots directly in Chat without storing raw images on disk by default.
 
 ## Definition of done
 A task is done only when code/docs are updated, relevant tests are run, limitations are recorded, and a concise handoff is posted in the PR using AI_COLLABORATION_PROTOCOL.md. A green build is not proof of actual Windows runtime correctness.

@@ -176,3 +176,34 @@ body.companion-body #app{display:block;min-height:100vh}
 .small-voice-orb.live{border-color:#61d6a5;box-shadow:0 0 28px #61d6a544}
 .voice-meta{flex:1;min-width:240px}
 .voice-interim{margin:6px 0 0;color:#cfc7ff;font-style:italic;font-size:13px}
+
+/* Top-3 Specialistenteams, directe zetelrekrutering & Chat screenshot-bijlage */
+.role-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:12px;margin-top:12px}
+.role-card{background:#121723;border:1px solid #2b3449;border-radius:10px;padding:14px;display:flex;flex-direction:column;gap:8px}
+.role-card p{margin:0;font-size:12px;color:#9da7bc;line-height:1.45}
+.role-list{list-style:none;margin:0;padding:0;display:grid;gap:6px}
+.role-list li{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:7px 9px;background:#181f2f;border:1px solid #2d374e;border-radius:8px;font-size:12px}
+.role-list li.role-empty{background:#111622;border-style:dashed;color:#828da4}
+.role-list li small{display:block;font-size:10px;color:#9aa4b8}
+.role-list li b{display:block;font-size:12px;color:#eef0f7;word-break:break-word}
+.role-btns{display:flex;gap:4px;flex-shrink:0}
+.role-btns button{padding:3px 7px;font-size:11px;border-radius:6px;background:#262e42;color:#e5e9f5;border:1px solid #3c4660;cursor:pointer}
+.role-btns button.reject{background:#5d2530;border-color:#8b3a49;color:#ffd9df}
+.role-slots{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0 4px}
+.obs-role{background:#29244f;border-color:#685ec9;color:#dcd6ff}
+.obs-role-assign{display:flex;gap:6px;align-items:center;margin-top:6px}
+.obs-role-assign select{flex:1;min-width:0;background:#111622;color:#eef0f7;border:1px solid #303a52;border-radius:6px;padding:5px 7px;font-size:11px}
+.obs-role-assign button{background:#232940;color:#dcd6ff;border:1px solid #534c88;border-radius:6px;padding:5px 9px;font-size:11px;cursor:pointer;white-space:nowrap}
+.obs-role-assign button:hover{background:#342f61;color:#fff}
+.seat-recruit{display:flex;gap:6px;margin-top:8px;align-items:center}
+.seat-recruit select{flex:1;min-width:0;background:#111622;color:#eef0f7;border:1px solid #303a52;border-radius:6px;padding:5px 6px;font-size:11px}
+.seat-recruit button{padding:5px 8px;font-size:11px;white-space:nowrap}
+.chat-img-tag{display:inline-block;margin:4px 0 6px;padding:3px 8px;border-radius:6px;background:#242945;border:1px solid #52598a;color:#d8d4ff;font-size:11px;font-weight:600}
+.chat-attach-preview{display:flex;align-items:center;gap:10px;padding:8px 10px;background:#141928;border:1px solid #3a4462;border-radius:8px;margin-bottom:8px;font-size:12px;color:#d6dcf0}
+.chat-attach-preview img{width:54px;height:38px;object-fit:cover;border-radius:5px;border:1px solid #485374;flex-shrink:0}
+.chat-attach-preview span{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.chat-attach-preview button{padding:3px 8px;font-size:11px}
+.chat-compose-actions{display:flex;gap:8px;align-items:center}
+.chat-compose-actions button[type="button"]{background:#212738;color:#dbe1f0;border:1px solid #39445f;border-radius:7px;padding:7px 11px;font-size:12px;cursor:pointer}
+.chat-compose-actions button[type="button"]:hover{background:#2c354c;color:#fff}
+

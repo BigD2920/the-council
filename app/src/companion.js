@@ -39,7 +39,7 @@ export function companionView({ data, rt, esc, chatBusy, privacyHint }) {
   </div>
   <form id="chat-form" class="chat-compose comp-compose">
     ${chatModeBar(data, esc)}
-    <textarea id="chat-input" placeholder="Vraag iets aan The Council… (Ctrl+Enter om te versturen)" rows="2"></textarea>
+    <textarea id="chat-input" placeholder="Vraag iets aan The Council… (Enter = versturen, Shift+Enter = nieuwe regel)" rows="2"></textarea>
     <div>
       <small>${esc(privacyHint)}</small>
       <button class="primary" type="submit" ${chatBusy ? "disabled" : ""}>${chatBusy ? "Bezig…" : "Versturen"}</button>
@@ -78,7 +78,7 @@ export function bindCompanion({ getData, rt, invoke, save, addLog, rerender }) {
   };
   const input = $("#chat-input");
   if (input) input.onkeydown = e => {
-    if ((e.ctrlKey || e.metaKey) && e.key === "Enter") {
+    if (e.key === "Enter" && !e.shiftKey && !e.isComposing) {
       e.preventDefault();
       document.querySelector("#chat-form")?.requestSubmit();
     }
