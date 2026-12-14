@@ -38,3 +38,14 @@ Append-only, sanitized project activity log. It is not a transcript of private u
 - CI: NOT CHECKED yet.
 - Blockers / risks: GitHub is the durable shared ledger only for activity explicitly posted by agents; it does not automatically capture every private AI thought or local tool action.
 - Next action + owner: open a focused PR; ask Copilot and other agents to append concise event records and update task ownership. Later implement in-app event telemetry.
+
+## 2026-12-14 17:01 UTC — ChatGPT — CI failure diagnosis and remediation verification
+- Task / issue / PR: Review Windows CI for PR #3 and Claude's corrective PR #4.
+- Status before → after: PR #3 Windows build failed; exact cause identified; PR #4 contains a targeted fix and its Windows build is still running.
+- Summary: Inspected GitHub Actions run #59 for PR #3. JavaScript roster tests and icon generation passed; Rust storage tests failed because `main.rs` referenced `the_council_lib` while Cargo exposed the crate as `the-council`. Confirmed Claude's PR #4 adds an explicit library crate name `the_council_lib`, matching the reference. Checked run #60 for PR #4: dependency install, roster tests and icon generation passed; Rust storage tests were still in progress at inspection time. No merge performed.
+- Files changed: `AI_ACTIVITY_LOG.md` only (this tracking branch).
+- Commit: pending.
+- Tests: NOT RUN locally; inspected exact GitHub Actions step outcomes and failed job log.
+- CI: PR #3 run #59 failed at Rust storage tests; PR #4 run #60 in progress at inspection time. Recheck before making any final claim.
+- Blockers / risks: A successful Rust test step is not yet a successful Windows installer build. PR #4 remains open and unmerged.
+- Next action + owner: Claude / PR #4 — wait for Windows CI result, inspect any further failure, then report evidence. ChatGPT — recheck CI and record final result.
