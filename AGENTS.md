@@ -37,3 +37,10 @@ A task is done only when code/docs are updated, relevant tests are run, limitati
 - The coordinator synthesizes the strongest compatible contributions into one coherent result, resolves contradictions, records decisions and ensures final acceptance criteria are met. Do not use majority voting as a substitute for evidence.
 - Preserve the 20-seat 5/5/5/5 geographic roster. Specialist capabilities overlap across those seats; one model may hold multiple roles and any member may assist outside its main specialty.
 - Read COUNCIL_COLLABORATION_FIRST_SPECIALISTS.md for the full execution contract, specialist map, team patterns, measurement and task-record requirements.
+
+
+## Prompt quality in Chat (owner requirement)
+- Treat prompt quality as a first-class part of the chat experience. Read PROMPT_STUDIO_CHAT_REQUIREMENTS.md before changing the composer or prompt flow.
+- Provide a right-side, responsive/collapsible prompt-improvement helper with a small number of context-sensitive optional multiple-choice questions when they materially improve the result.
+- Preserve the original draft. Never silently rewrite or auto-send; show changes/assumptions and let the user apply, edit, regenerate, discard or revert.
+- Do not force a questionnaire on every message. Keep normal chat fast, respect queue/draft/cursor behavior, privacy/provider permissions and the €0 default paid budget.
