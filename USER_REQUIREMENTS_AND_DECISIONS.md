@@ -87,3 +87,4 @@ The user wants The Council to become a genuinely useful Windows desktop AI works
 - The Council should repair and improve itself (self-improvement loop with PRs and owner approval).
 - Everything must be documented in this repository and the program itself must live here.
 - Owner asked to be frugal with Claude usage (34% of the weekly limit on Monday evening): further features should preferably be developed by The Council itself.
+- 2026-12-14 20:02: owner allows sharing personal info (life, work, study, health) with The Council; everything should be stored. Built: profile + memories go to the council per the "Standaard delen" setting. Employer (confidential work) documents still need a separate explicit yes. Owner also wants The Council to use this repository (self-improvement loop, not built yet).

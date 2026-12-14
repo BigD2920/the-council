@@ -42,10 +42,27 @@ export function makeAsk(invoke) {
     : invoke("cloud_chat", { provider: member.provider, model: member.model, messages });
 }
 
-/** Projectcontext zonder profiel of persoonlijke herinneringen: die gaan niet naar cloud-AI's. */
+/** Projectcontext (naam, beschrijving, instructies). */
 export function projectContext(project) {
   if (!project) return "";
   return clip(`Project: ${project.name || ""}\nBeschrijving: ${project.description || ""}\nInstructies van de gebruiker: ${project.instructions || ""}`, 3000);
+}
+
+/**
+ * Profiel + herinneringen voor de raad, volgens "Standaard delen" in Mijn profiel:
+ * "relevant" = altijd meesturen, "ask" = eerst vragen (confirmFn), "none" = nooit.
+ * Eigenaar 2026-12-14: persoonlijke info mag gedeeld worden met de raad.
+ */
+export function personalContext(data, confirmFn) {
+  const p = data.profile || {};
+  const sharing = p.sharing || "ask";
+  if (sharing === "none") return "";
+  const fields = [["Naam", p.name], ["Woonplaats/regio", p.location], ["Werkervaring", p.workExperience], ["Opleiding", p.education], ["Vaardigheden", p.skills], ["Voorkeuren en doelen", p.preferences]]
+    .filter(([, v]) => String(v || "").trim()).map(([k, v]) => `${k}: ${String(v).trim()}`);
+  const memories = (Array.isArray(data.memory) ? data.memory : []).slice(0, 20).map(m => `• ${m.category || "Algemeen"}: ${m.text || ""}`);
+  if (!fields.length && !memories.length) return "";
+  if (sharing === "ask" && !(typeof confirmFn === "function" && confirmFn("Mag de raad je profiel en herinneringen gebruiken voor deze vraag? (Zet 'Standaard delen' in Mijn profiel op 'Relevante profielvelden delen' om dit niet meer te vragen.)"))) return "";
+  return clip(["Over de gebruiker (alleen gebruiken als het relevant is):", ...fields, ...(memories.length ? ["Herinneringen:", ...memories] : [])].join("\n"), 3000);
 }
 
 export function chatModeBar(data, esc) {
@@ -79,10 +96,11 @@ export async function councilSubmit({ data, text, invoke, runtime, activeProject
     const keys = Object.fromEntries(runtime.providers.map(p => [p.id, !!p.has_key]));
     const claudeAvailable = !!runtime.cli.find(s => s.tool === "claude")?.available;
     const { members, claudeChair } = roundMembers(data, { keys, claudeAvailable });
+    const personal = personalContext(data, typeof globalThis.confirm === "function" ? m => globalThis.confirm(m) : null);
     const files = await readContextFiles(data, invoke);
     const fileContext = buildFileContext(files);
     const result = await runCouncilRound({
-      question, context: [projectContext(activeProject()), fileContext].filter(Boolean).join("\n\n"), history, members, claudeChair,
+      question, context: [projectContext(activeProject()), personal, fileContext].filter(Boolean).join("\n\n"), history, members, claudeChair,
       ask: makeAsk(invoke),
       onProgress: t => { councilStatus.text = t; shell(); },
       onActivity: (label, state, text, bloc) => { recordActivity(councilStatus, label, state, text, bloc); shell(); },

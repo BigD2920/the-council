@@ -1,3 +1,7 @@
+## 2026-12-14 — v0.11.3 Council may use profile and memories (Claude)
+- Owner decision: personal info may be shared with the council. The council round now sends "Mijn profiel" fields and up to 20 memories as context, following the existing "Standaard delen" setting: "Relevante profielvelden delen" = always, "Altijd eerst vragen" = confirm per question, "Nooit automatisch delen" = never. Max 3,000 characters.
+- Tests: 1 new JS test (45/45).
+
 ## 2026-12-14 — v0.11.2 Recommended models per task (small version, Claude)
 - New `app/src/recommendations.js`: per task (hard questions/chair, fast bulk work, code, European voice; voice and screen sharing marked "later") a top 3 chosen from the models the user's keys actually offer, matched by name patterns so newer versions and `-latest` aliases count; preview/lite/old builds skipped. Static start list dated 2026-12-14, no benchmark scores yet.
 - AI-verbindingen: "Aanbevolen per taak" cards with one-click "＋ Aan raad", and ★ before recommended models in the model dropdowns.

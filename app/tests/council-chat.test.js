@@ -23,3 +23,16 @@ test("panel escapes text and shows colours per state", () => {
   assert.match(html, /st-error/);
   councilStatus.members = [];
 });
+
+test("personalContext volgt de instelling Standaard delen", async () => {
+  const { personalContext } = await import("../src/council-chat.js");
+  const base = { profile: { name: "Big D", location: "Kalmthout", workExperience: "", education: "", skills: "C#", preferences: "", sharing: "relevant" }, memory: [{ category: "Werk", text: "zoekt job" }] };
+  const rel = personalContext(base);
+  assert.match(rel, /Big D/); assert.match(rel, /Kalmthout/); assert.match(rel, /zoekt job/);
+  assert.equal(personalContext({ ...base, profile: { ...base.profile, sharing: "none" } }), "");
+  const ask = { ...base, profile: { ...base.profile, sharing: "ask" } };
+  assert.equal(personalContext(ask, () => false), "");
+  assert.match(personalContext(ask, () => true), /Big D/);
+  assert.equal(personalContext(ask), "");
+  assert.equal(personalContext({ profile: { sharing: "relevant" }, memory: [] }), "");
+});
