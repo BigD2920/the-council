@@ -32,3 +32,45 @@ Acceptance criteria for implementation:
 8. Tests cover prompt preservation, optional answers, no auto-send, undo/revert, responsive state and failure fallback.
 
 This is a product requirement for Claude and all future contributors to consider in chat UX and multi-agent orchestration. The exact visual design and implementation approach remain open to implementation review; do not perform a broad chat rewrite.
+
+
+## Owner clarification — automatic sidecar, continuous Council improvement and visual proposals (2026-12-15)
+
+### Prompt improvement is a sidecar, never a chat reply
+- The improved prompt must **not** be returned as an ordinary assistant message or inserted into the conversation as an AI response.
+- It belongs in a dedicated side panel beside the chat composer (right by default on wide displays; left/right placement may adapt to available space and user preference). It must never consume the main chat's width unnecessarily.
+- Detect the current draft and context and offer an improved version in that panel as the user types or pauses, with debounce/throttling and clear status. Do not send the draft to an external model just to react to every keystroke; use local lightweight analysis first and only invoke a connected model under the configured privacy/provider rules.
+- Keep the original draft visible and untouched. The sidecar may show concise improvement suggestions, missing details and a few optional multiple-choice clarifications. It must not interrupt typing, steal focus, move the cursor, or post anything into chat.
+- The user explicitly chooses whether to apply, edit, ignore or dismiss the suggestion. Applying only changes the composer draft; it does not send. Sending remains a separate user action.
+- If there is no useful improvement, show no noisy panel or clearly indicate that the draft is already clear. Do not manufacture suggestions.
+
+### The whole Council continuously improves The Council
+- All eligible Council members should contribute to improving the product itself, not only answer end-user prompts. Maintain a continuous, coordinated product-improvement backlog and proposal pipeline.
+- Use the full permanent Council as a source of ideas and expertise, while assigning work by capability and current availability. Do not force all members to run on every keystroke or every small task; use scheduled/event-triggered improvement cycles and parallel complementary work.
+- Each AI can identify friction, bugs, accessibility gaps, UX opportunities, missing capabilities, performance issues and reliability risks. Members should share findings, challenge one another constructively and synthesize the strongest proposals rather than flooding the owner with duplicate suggestions.
+- Proposals must be actionable and traceable: problem/evidence, user impact, proposed change, alternatives, risks, estimated effort, dependencies, tests/acceptance criteria and contributing/reviewing AIs. Separate observed defects from hypotheses and speculative ideas.
+- The app should surface a tidy improvement inbox with prioritization, deduplication, status and clear actions: approve, reject, request changes, defer, or open a visual preview. The user remains the product owner.
+- No AI may silently edit the live application, merge branches, publish a release, change permanent roster seats, spend money, expose private data or perform destructive actions. Approval gates remain mandatory for code changes/merges/releases, paid services, external sharing and sensitive operations.
+
+### Visual proposal workflow
+- AIs should be able to provide visual examples when proposing UI/UX improvements: alternative screen layouts, annotated mockups, component concepts, interaction states and before/after comparisons.
+- Show visual proposals in an isolated preview/gallery with a short explanation of the problem solved, trade-offs and affected screens. The user can approve, reject, request refinements or compare alternatives.
+- A visual mockup is a proposal, not a live UI change. Approval authorizes the next defined implementation step only; it does not automatically merge or release code.
+- Use image/design tools only when actually connected and capable. If no compatible visual tool is available, label the output as a wireframe/specification rather than pretending a finished asset exists.
+- Keep versions and decisions so the Council can learn from accepted/rejected/refined proposals without repeatedly presenting the same idea. Respect privacy and retention settings.
+
+### Full active Council and substantial backup bench
+- Preserve exactly 20 permanent geographic seats: 5 Europe / 5 Asia / 5 Americas / 5 Other. A large candidate/backup bench is additional to those permanent seats, not a way to silently change the 20-seat invariant.
+- Recruit and maintain many qualified backup candidates across regions, specialties and providers where legally accessible and technically usable. Track them separately from permanent members, including capability evidence, provider/tool requirements, availability, free-tier/quota status, latency, reliability, privacy and cost.
+- Automatically route eligible work to suitable backups when a permanent member is unavailable, slow, quota-limited or failing. Keep work moving and report substitutions; do not imply a backup is active until it has actually been selected and invoked.
+- Keep multiple qualified alternatives for critical capabilities where possible. Do not claim a “full” or “large” bench based only on catalog entries: distinguish discovered, tested, connected, available and currently active candidates.
+- Prefer free/local options, never incur paid usage or add paid providers without explicit owner approval, and do not bypass legal, regional, provider or quota restrictions.
+
+### Acceptance criteria added
+9. The prompt helper appears as a separate sidecar, never as an assistant chat reply; applying a suggestion edits only the unsent composer draft.
+10. Draft typing, cursor, focus and message queue remain intact while the sidecar updates.
+11. The Council can create deduplicated, evidence-backed product-improvement proposals without requiring all 20 members for every cycle.
+12. Visual proposals can be previewed, compared, refined, approved or rejected without changing the live app.
+13. Approved proposals enter a tracked implementation/review workflow; no silent code changes, merges or releases occur.
+14. Permanent 20-seat geography remains intact while a separately measured backup bench is maintained and used for failover.
+15. UI clearly distinguishes discovered, tested, connected, available, active and backup AI candidates; no inflated roster/availability claims.
