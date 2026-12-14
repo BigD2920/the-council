@@ -85,3 +85,10 @@ When finished: update issue, PR, this board, activity log and handoff docs.
 - Completion is evidence-based: link commit/PR and exact tests/CI/review evidence; otherwise status remains review/in_progress, not done.
 - Show stale heartbeats/status honestly. If leases are supported, make them expiring and revalidate repository state before reclaiming.
 - Required status fields: task ID, owner, status, branch/PR, files/resources, current activity, last update, next step, blockers/dependencies, acceptance criteria and evidence.
+
+
+## 2026-12-15 — Decision rail, compact answers and voice shorthand
+- Owner requirement: do not bury questions in long answers. Keep pending questions/approvals in a persistent side rail while the conversation scrolls.
+- Support multi-select choices and typed/voice shorthand such as “1, 3, 4, begin”; show interpretation and allow correction. Require exact confirmation for high-impact actions.
+- Concise result-first answers by default; preserve full detail in expandable sections/artifacts.
+- Status: requirements only; UI, voice parsing and tests not implemented in this docs update.
