@@ -28,7 +28,7 @@ export function renderMarkdown(value, escapeHtml) {
   const flushParagraph = () => { if (paragraph.length) { out.push("<p>" + paragraph.map(x => inline(x, escapeHtml)).join("<br>") + "</p>"); paragraph = []; } };
   const flushList = () => { if (list) { out.push("</" + list + ">"); list = null; } };
   const flushCode = () => { if (code !== null) { out.push("<pre><code" + (code ? ' class="language-' + escapeHtml(code.replace(/[^a-z0-9_-]/gi, "")) + '"' : "") + ">" + escapeHtml(codeLines.join("\n")) + "</code></pre>"); code = null; codeLines = []; } };
-  for (const line of lines) {
+  for (let i = 0; i < lines.length; i++) {\n    const line = lines[i];
     const fence = line.match(/^\s*```\s*([\w+-]*)\s*$/);
     if (fence) {
       flushParagraph(); flushList();
@@ -38,6 +38,21 @@ export function renderMarkdown(value, escapeHtml) {
     }
     if (code !== null) { codeLines.push(line); continue; }
     if (!line.trim()) { flushParagraph(); flushList(); continue; }
+    const tableSeparator = lines[i + 1] && /^\\s*\\|?\\s*:?-{3,}:?\\s*(?:\\|\\s*:?-{3,}:?\\s*)+\\|?\\s*$/.test(lines[i + 1]);
+    if (line.includes("|") && tableSeparator) {
+      flushParagraph(); flushList();
+      const cells = row => row.trim().replace(/^\\||\\|$/g, "").split("|").map(cell => cell.trim());
+      const header = cells(line);
+      out.push("<table><thead><tr>" + header.map(cell => "<th>" + inline(cell, escapeHtml) + "</th>").join("") + "</tr></thead><tbody>");
+      i += 2;
+      while (i < lines.length && lines[i].includes("|") && lines[i].trim()) {
+        out.push("<tr>" + cells(lines[i]).map(cell => "<td>" + inline(cell, escapeHtml) + "</td>").join("") + "</tr>");
+        i++;
+      }
+      out.push("</tbody></table>");
+      i--;
+      continue;
+    }
     const heading = line.match(/^(#{1,4})\s+(.+)$/);
     if (heading) { flushParagraph(); flushList(); const level=heading[1].length; out.push("<h"+level+">"+inline(heading[2],escapeHtml)+"</h"+level+">"); continue; }
     if (/^\s*(---+|___+|\*\*\*+)\s*$/.test(line)) { flushParagraph(); flushList(); out.push("<hr>"); continue; }
