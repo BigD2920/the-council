@@ -41,6 +41,8 @@ ensureGovernance(data);
 ensureSpecialistTeams(data);
 data.activeProjectId??=data.projects[0]?.id||"";
 const urlParams=new URLSearchParams(location.search);
+// Externe links (target=_blank) in de standaardbrowser openen.
+document.addEventListener("click",e=>{const a=e.target?.closest?.('a[target="_blank"]');if(!a||!/^https:\/\//i.test(a.href))return;e.preventDefault();invoke("open_external",{url:a.href}).catch(()=>window.open(a.href,"_blank","noopener"));});
 const isCompanionMode=urlParams.get("mode")==="companion"||globalThis.__COUNCIL_MODE==="companion";
 const requestedProject=urlParams.get("project")||globalThis.__COUNCIL_PROJECT;if(requestedProject&&data.projects.some(p=>p.id===requestedProject))data.activeProjectId=requestedProject;
 migrateWorkspaceState(data);

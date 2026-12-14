@@ -1,3 +1,7 @@
+## 2026-12-14 — v0.17.4 Get an AI straight from its Kandidaten card (Claude)
+- Owner: "ik wil het hier ook kunnen downloaden". Cards that are not linked now show free routes: Google AI Studio key, Groq key, free models on OpenRouter, local download via Ollama, or Claude Code setup, plus a shortcut to AI-verbindingen.
+- New `open_external` command: https links open in the default browser (rundll32 url.dll, no shell parsing); a global click handler routes all `target=_blank` links through it.
+
 ## 2026-12-14 — v0.17.3 Kandidaten recognises linked AIs (Claude)
 - Owner saw Claude and Gemini as "niet gratis gevonden" although linked. Availability now also counts models already in the council or on the bench, and Claude Code when the CLI is found, even before a scan; the page loads the connection status itself.
 

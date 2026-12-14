@@ -299,6 +299,32 @@ export function filterFamilies(o, avail) {
   ).sort((a, b) => scoreOf(b.id, f.sort || "totaal") - scoreOf(a.id, f.sort || "totaal") || scoreOf(b.id) - scoreOf(a.id));
 }
 
+// Waar haal je een familie gratis? (owner 2026-12-14: "ik wil het hier ook kunnen downloaden")
+const GET_LINKS = {
+  gemini: "https://aistudio.google.com/apikey",
+  groq: "https://console.groq.com/keys",
+  openrouter: "https://openrouter.ai/models?max_price=0",
+  claude: "https://code.claude.com/docs/en/setup",
+};
+const VIA_GROQ = new Set(["llama", "openai", "qwen", "kimi", "deepseek"]);
+const VIA_GEMINI = new Set(["gemini", "gemma"]);
+const LOCAL_OLLAMA = new Set(["gemma", "llama", "qwen", "mistral", "deepseek", "phi", "granite", "olmo", "falcon", "exaone", "glm", "internlm", "hermes", "command", "nemotron", "openai"]);
+
+export function getRoutes(familyId, familyName) {
+  if (familyId === "claude") return [{ label: "Installeer Claude Code (je abonnement)", url: GET_LINKS.claude }];
+  const r = [];
+  if (VIA_GEMINI.has(familyId)) r.push({ label: "Gratis sleutel bij Google AI Studio", url: GET_LINKS.gemini });
+  if (VIA_GROQ.has(familyId)) r.push({ label: "Gratis sleutel bij Groq", url: GET_LINKS.groq });
+  if (familyId !== "gemini") r.push({ label: "Gratis modellen op OpenRouter", url: `${GET_LINKS.openrouter}&q=${encodeURIComponent(familyName)}` });
+  if (LOCAL_OLLAMA.has(familyId)) r.push({ label: "Lokaal downloaden met Ollama", url: `https://ollama.com/search?q=${encodeURIComponent(familyName.split(" ")[0])}` });
+  return r;
+}
+
+function howToGet(f, esc) {
+  const links = getRoutes(f.id, f.name).map(x => `<a class="obs-get-link" href="${esc(x.url)}" target="_blank" rel="noopener noreferrer">⬇ ${esc(x.label)} ↗</a>`).join("");
+  return `<div class="obs-get"><small class="obs-muted">Nog niet gekoppeld. Zo krijg je ${esc(f.name)} gratis:</small><div class="obs-get-links">${links}</div><small class="obs-muted">Sleutel gemaakt? Plak hem in <button class="link-btn" data-page="AI-verbindingen">AI-verbindingen</button> en klik hierboven op Scannen. Een lokaal model vind je bij Instellingen → Lokale AI.</small></div>`;
+}
+
 const providerLabel = id => CLOUD_PROVIDERS.find(p => p.id === id)?.label.split(" (")[0] || id;
 
 function familyCard(f, list, prefs, teams, esc) {
@@ -316,7 +342,7 @@ function familyCard(f, list, prefs, teams, esc) {
   const tasks = f.tasks.map(t => SPECIALTIES.find(s => s.id === t)).map(s => `<span class="obs-chip">${s.icon} ${esc(s.label)}</span>`).join("");
   const add = cloud.length
     ? `<div class="obs-add"><select data-obs-model="${f.id}">${cloud.map(a => `<option value="${esc(a.provider + "|" + a.model)}">${esc(a.model)} · ${esc(providerLabel(a.provider))}</option>`).join("")}</select><button class="primary" data-obs-add="${f.id}">＋ Aan raad</button><button data-obs-bench="${f.id}">Op de bank</button></div>${roleAssign}`
-    : list.length ? `<small class="obs-ok">✓ Beschikbaar via je Claude-abonnement</small>${roleAssign}` : `<small class="obs-muted">Niet gevonden met je gratis sleutels.</small>`;
+    : list.length ? `<small class="obs-ok">✓ Beschikbaar via je Claude-abonnement</small>${roleAssign}` : howToGet(f, esc);
   const total = scoreOf(f.id);
   const tone = total >= 75 ? "hi" : total >= 55 ? "mid" : "lo";
   const bars = SCORE_KEYS.map(k => { const v = SCORES[f.id]?.scores[k.id] ?? 0; return `<div class="obs-bar" title="${esc(k.label)}: ${v}/10"><small>${esc(k.label)}</small><i><b style="width:${v * 10}%"></b></i><span>${v}</span></div>`; }).join("");

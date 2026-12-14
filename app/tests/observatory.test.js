@@ -77,3 +77,11 @@ test("availability telt raadsleden en Claude CLI mee zonder scan", () => {
   assert.equal(map.gemini.length, 1);
   assert.equal(map.claude[0].cli, "claude");
 });
+
+import { getRoutes } from "../src/observatory.js";
+test("getRoutes geeft gratis bronnen per familie, alleen https", () => {
+  const q = getRoutes("qwen", "Qwen");
+  assert.ok(q.some(r => /groq/.test(r.url)) && q.some(r => /openrouter/.test(r.url)) && q.some(r => /ollama/.test(r.url)));
+  assert.match(getRoutes("claude", "Claude")[0].url, /^https:\/\/code\.claude\.com/);
+  for (const f of ["gemini", "mistral", "yandex"]) for (const r of getRoutes(f, f)) assert.match(r.url, /^https:\/\//);
+});

@@ -71,6 +71,26 @@ fn set_companion_always_on_top(app: tauri::AppHandle, enabled: bool) -> Result<b
     Ok(enabled)
 }
 
+/// Opens an https link in the default browser (links in the app otherwise open inside the webview or not at all).
+#[tauri::command]
+fn open_external(url: String) -> Result<(), String> {
+    let ok = url.starts_with("https://") && url.len() <= 2000
+        && !url.chars().any(|c| c.is_control() || c == '"' || c.is_whitespace());
+    if !ok { return Err("Alleen https-links kunnen geopend worden.".into()); }
+    #[cfg(windows)]
+    {
+        use std::os::windows::process::CommandExt;
+        // rundll32 passes the URL as one argument, without cmd.exe interpreting & or |.
+        std::process::Command::new("rundll32").args(["url.dll,FileProtocolHandler", &url])
+            .creation_flags(0x0800_0000).spawn().map_err(|e| format!("Link openen mislukt: {e}"))?;
+    }
+    #[cfg(not(windows))]
+    {
+        std::process::Command::new("xdg-open").arg(&url).spawn().map_err(|e| format!("Link openen mislukt: {e}"))?;
+    }
+    Ok(())
+}
+
 #[tauri::command]
 fn focus_main_window(app: tauri::AppHandle) -> Result<(), String> {
     focus_main_impl(&app)
@@ -136,7 +156,7 @@ pub fn run() {
             Ok(())
         })
         .invoke_handler(tauri::generate_handler![ollama_list_models, ollama_chat, open_project_window,
-            open_companion_window, toggle_companion_window, set_companion_always_on_top, focus_main_window,
+            open_companion_window, toggle_companion_window, set_companion_always_on_top, focus_main_window, open_external,
             load_app_state, save_app_state,
             providers::provider_list, providers::provider_save_key, providers::provider_delete_key,
             providers::cloud_list_models, providers::cloud_chat, providers::cli_status, providers::cli_chat,
