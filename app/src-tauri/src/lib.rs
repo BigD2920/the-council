@@ -21,7 +21,11 @@ fn open_companion_impl(app: &tauri::AppHandle) -> Result<(), String> {
         window.set_focus().map_err(|e| format!("Companion kon niet focussen: {e}"))?;
         return Ok(());
     }
-    WebviewWindowBuilder::new(app, COMPANION_LABEL, WebviewUrl::App("index.html?mode=companion".into()))
+    // No query string in WebviewUrl::App: on Windows "index.html?mode=companion" is treated as a
+    // file name that does not exist, which gave the owner a blank companion window (2026-12-14).
+    // The mode is passed with an initialization script instead.
+    WebviewWindowBuilder::new(app, COMPANION_LABEL, WebviewUrl::App("index.html".into()))
+        .initialization_script("window.__COUNCIL_MODE = 'companion';")
         .title("The Council — Companion")
         .inner_size(430.0, 620.0)
         .min_inner_size(340.0, 420.0)
@@ -292,8 +296,10 @@ fn open_project_window(app: tauri::AppHandle, project_id: String) -> Result<(), 
         window.set_focus().map_err(|e| format!("Projectvenster kon niet focussen: {e}"))?;
         return Ok(());
     }
-    let url = format!("index.html?project={project_id}");
-    WebviewWindowBuilder::new(&app, &label, WebviewUrl::App(url.into()))
+    // project_id is validated above (ASCII letters, digits, - and _ only), so it is safe in the script.
+    let script = format!("window.__COUNCIL_PROJECT = '{project_id}';");
+    WebviewWindowBuilder::new(&app, &label, WebviewUrl::App("index.html".into()))
+        .initialization_script(&script)
         .title("The Council — Project")
         .inner_size(1180.0, 820.0)
         .min_inner_size(850.0, 620.0)

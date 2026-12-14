@@ -1,3 +1,6 @@
+## 2026-12-14 — v0.17.1 Fix blank companion window (Claude)
+- Owner saw a blank "The Council — Companion" window on real Windows. Cause (likely, not verified on Windows): `WebviewUrl::App("index.html?mode=companion")` puts a query string in an asset path, which Tauri does not serve, so nothing loads. Companion and project windows now load `index.html` and get their mode via `initialization_script` (`window.__COUNCIL_MODE` / `window.__COUNCIL_PROJECT`).
+
 ## 2026-12-14 — v0.17.0 Personal knowledge and automatic remembering (Claude)
 - Owner request: all personal variables (where they live, work, income, study, health, dog Lola, …) available to the council so nothing has to be retyped, and the council must keep track of everything.
 - **Knowledge files**: `.md`/`.txt` files in folder `kennis/` of the owner's private data repo `the-council-data` are read at every sync (`sync_knowledge` in `sync.rs`, max 40 files × 256 KB) and sent to the council as context (up to 8,000 characters). Personal data stays out of this code repo (AGENTS.md).
