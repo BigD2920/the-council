@@ -77,3 +77,11 @@ When finished: update issue, PR, this board, activity log and handoff docs.
 - Persistence: GitHub repo is canonical for project requirements, decisions, architecture, instructions, handoffs, status and test evidence. Record project instructions/decisions in the right repo location during the same work session.
 - Privacy boundary: repo is not a mirror of all personal/private data, secrets, raw chats, credentials, employer-confidential or health information. Keep those in appropriately secured private storage with scoped consent. Project source of truth does not authorize indiscriminate provider sharing.
 - Status: requirements/documentation only; no runtime behavior or performance improvements claimed.
+
+## Coordination and reporting contract (mandatory for all agents)
+- Before substantive work: claim a unique task ID, owner, branch/PR, intended files/resources, dependencies, deliverable and acceptance criteria; inspect existing claims first.
+- Prevent conflicting edits: one active editor per shared file/module unless explicit coordination names the integrator and hand-off. Use isolated branches; never overwrite another agent's branch or work. Pause only conflicting work and continue independent tasks.
+- Report start, meaningful progress, blockers/questions, review evidence, completion, pause/failure/cancellation in this tracker and append-only activity log.
+- Completion is evidence-based: link commit/PR and exact tests/CI/review evidence; otherwise status remains review/in_progress, not done.
+- Show stale heartbeats/status honestly. If leases are supported, make them expiring and revalidate repository state before reclaiming.
+- Required status fields: task ID, owner, status, branch/PR, files/resources, current activity, last update, next step, blockers/dependencies, acceptance criteria and evidence.
