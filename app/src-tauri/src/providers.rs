@@ -278,9 +278,21 @@ fn run_cli(tool: &str, prompt: &str, timeout: Duration) -> Result<String, String
     let args = cli_args(tool)?;
     let workdir = std::env::temp_dir().join("the-council-cli");
     std::fs::create_dir_all(&workdir).map_err(|e| format!("Werkmap kon niet worden gemaakt: {e}"))?;
+    run_process(tool, &args, prompt, &workdir, timeout)
+}
+
+/// Starts an allowed CLI tool with fixed arguments in `workdir`, sends `prompt` over stdin
+/// and returns stdout. Only `CLI_TOOLS` may be started.
+pub fn run_process(tool: &str, args: &[&str], prompt: &str, workdir: &std::path::Path, timeout: Duration) -> Result<String, String> {
+    if !CLI_TOOLS.contains(&tool) {
+        return Err("Onbekend programma.".to_string());
+    }
+    if args.iter().any(|a| !a.chars().all(|c| c.is_ascii_alphanumeric() || "-_".contains(c))) {
+        return Err("Ongeldige programma-argumenten.".to_string());
+    }
     let mut child = base_command(tool)
-        .args(&args)
-        .current_dir(&workdir)
+        .args(args)
+        .current_dir(workdir)
         .stdin(Stdio::piped())
         .stdout(Stdio::piped())
         .stderr(Stdio::piped())

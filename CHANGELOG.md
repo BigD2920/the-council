@@ -1,3 +1,9 @@
+## 2026-12-14 — v0.11.0 Library and Claude with tools (step 3, Claude)
+- New `app/src-tauri/src/library.rs`: library as normal files in `Documents\The Council\Bibliotheek` (`Algemeen` + `Projecten\<id>`). Import (max 25 MB, Windows-safe names, no overwrite), list, read text (max 200 kB), "delete" = move to `_Prullenbak`, open in Explorer. Paths are validated and canonicalised so nothing outside the scope folder can be read or moved.
+- `claude_task`: Claude Code runs in the library folder. Mode `plan` (`--permission-mode plan`, read-only) first; mode `uitvoeren` (`--permission-mode acceptEdits`) only after the user clicks "Goedkeuren en uitvoeren". Shell commands are not allowed in print mode. Changed files are detected and shown.
+- New page **Bibliotheek** (`app/src/library.js`): upload by button or drag-and-drop (Tauri file-drop handler disabled so HTML5 drop works), tags + description, search, up to 5 text files as context for the council (sent to the council's AIs; shown in Chat).
+- Tests: 5 new Rust unit tests (library), 7 new JS tests; Playwright run of the real app with mocked Tauri for upload, drop, tags, search, context, plan → approve → run, trash, and context reaching the AI call.
+
 ## 2026-12-14 — v0.10.0 Council round in Chat (step 2, Claude)
 - New `app/src/council-round.js`: one round = every council member answers independently (max 3 in parallel) → one free member critiques → a chair writes the final answer. Claude (via Claude Code) can be off, chair only (1 Claude call per round, default) or full member + chair (2 calls).
 - Fallbacks: rate-limited/failed members are skipped and noted; if the chair fails the next free member chairs; if all chairs fail the first answer is shown. Every prompt message stays under the Rust 12,000-character limit.

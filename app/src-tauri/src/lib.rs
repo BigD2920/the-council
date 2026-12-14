@@ -1,11 +1,14 @@
 mod providers;
+mod library;
 
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
     tauri::Builder::default()
         .invoke_handler(tauri::generate_handler![ollama_list_models, ollama_chat, open_project_window, load_app_state, save_app_state,
             providers::provider_list, providers::provider_save_key, providers::provider_delete_key,
-            providers::cloud_list_models, providers::cloud_chat, providers::cli_status, providers::cli_chat])
+            providers::cloud_list_models, providers::cloud_chat, providers::cli_status, providers::cli_chat,
+            library::library_root_path, library::library_list, library::library_import, library::library_read_text,
+            library::library_trash, library::library_open_folder, library::claude_task])
         .run(tauri::generate_context!())
         .expect("error while running The Council");
 }
@@ -164,6 +167,7 @@ fn open_project_window(app: tauri::AppHandle, project_id: String) -> Result<(), 
         .inner_size(1180.0, 820.0)
         .min_inner_size(850.0, 620.0)
         .resizable(true)
+        .disable_drag_drop_handler()
         .build()
         .map(|_| ())
         .map_err(|e| format!("Projectvenster kon niet worden geopend: {e}"))

@@ -1,5 +1,6 @@
 // Koppelt de Council-ronde aan het Chat-scherm. Houdt main.js zo klein mogelijk gewijzigd.
 import { refreshConnections } from "./connections.js";
+import { readContextFiles, buildFileContext, ensureLibraryData } from "./library.js";
 import { ensureCouncilPrefs, roundMembers, runCouncilRound, messagesToPrompt, memberLabel, clip, MAX_QUESTION_CHARS } from "./council-round.js";
 
 export const councilStatus = { text: "" };
@@ -18,7 +19,7 @@ export function projectContext(project) {
 
 export function chatModeBar(data, esc) {
   const prefs = ensureCouncilPrefs(data);
-  return `<div class="mode-bar"><label>Antwoord van: <select id="chat-mode"><option value="council" ${prefs.chatMode === "council" ? "selected" : ""}>Council-ronde (gratis AI's${prefs.claudeRole !== "uit" ? " + Claude" : ""})</option><option value="local" ${prefs.chatMode === "local" ? "selected" : ""}>Lokaal model (Ollama)</option></select></label>${councilStatus.text ? `<small class="council-status">${esc(councilStatus.text)}</small>` : ""}</div>`;
+  return `<div class="mode-bar"><label>Antwoord van: <select id="chat-mode"><option value="council" ${prefs.chatMode === "council" ? "selected" : ""}>Council-ronde (gratis AI's${prefs.claudeRole !== "uit" ? " + Claude" : ""})</option><option value="local" ${prefs.chatMode === "local" ? "selected" : ""}>Lokaal model (Ollama)</option></select></label>${ensureLibraryData(data).preferences.contextFiles.length && prefs.chatMode === "council" ? `<small>📎 ${data.preferences.contextFiles.length} bestand(en) uit de bibliotheek als context</small>` : ""}${councilStatus.text ? `<small class="council-status">${esc(councilStatus.text)}</small>` : ""}</div>`;
 }
 
 export function councilDetails(m, esc) {
@@ -46,11 +47,15 @@ export async function councilSubmit({ data, text, invoke, runtime, activeProject
     const keys = Object.fromEntries(runtime.providers.map(p => [p.id, !!p.has_key]));
     const claudeAvailable = !!runtime.cli.find(s => s.tool === "claude")?.available;
     const { members, claudeChair } = roundMembers(data, { keys, claudeAvailable });
+    const files = await readContextFiles(data, invoke);
+    const fileContext = buildFileContext(files);
     const result = await runCouncilRound({
-      question, context: projectContext(activeProject()), history, members, claudeChair,
+      question, context: [projectContext(activeProject()), fileContext].filter(Boolean).join("\n\n"), history, members, claudeChair,
       ask: makeAsk(invoke),
       onProgress: t => { councilStatus.text = t; shell(); },
     });
+    for (const f of files) if (f.error) result.notes.push(`Contextbestand ${f.path} niet gelezen: ${f.error}`);
+    if (files.some(f => f.text)) result.notes.push(`Context: ${files.filter(f => f.text).map(f => f.path).join(", ")}`);
     const council = {
       chair: memberLabel(result.chair),
       critic: result.critic ? memberLabel(result.critic) : "",

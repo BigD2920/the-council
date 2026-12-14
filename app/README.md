@@ -40,6 +40,10 @@ Nothing is sent to a provider unless the user clicks **Test** (later: a Council 
 ## Council round (step 2)
 Chat mode **Council-ronde** (`src/council-round.js`, `src/council-chat.js`): members from AI-verbindingen answer in parallel (max 3 at a time), one free member critiques, a chair (Claude if its role allows, otherwise a free member) writes the final answer. The full deliberation is stored with the chat message and shown under "Bekijk het overleg". Profile and memories are not sent to cloud AIs.
 
+## Library and Claude with tools (step 3)
+Page **Bibliotheek**: files live in `Documents\The Council\Bibliotheek\Algemeen` and `...\Projecten\<project-id>`. Tags/descriptions are stored in the app state (`libraryMeta`), files stay normal files. Deleting moves a file to `_Prullenbak`. Selected text files (max 5) are added as context to council rounds.
+Claude task: plan first (read-only), then run only after approval; edits are limited to that folder by Claude Code's working directory and permission mode (`acceptEdits`), shell commands are refused in print mode. **Not yet verified on a real Windows PC.**
+
 ## Implemented preview features
 - Tauri 2 desktop shell, dashboard, candidate observatory and 20 geographic seat placeholders.
 - Exact 5/5/5/5 bloc policy, pinned seats, same-bloc nomination proposals and approval queue.
