@@ -164,3 +164,13 @@ This is a product requirement for Claude and all future contributors to consider
 - Council self-development must use isolated agent branches, tests, independent review and explicit owner approval before merge/release. Preserve uncommitted local work and other agents' changes.
 - Settings must include an extensive Theme & Layout Studio: custom colours/HEX values, live preview, curated presets, light/dark palettes, accessibility controls, adjustable/reorderable sidebars and panels, chat width/density/typography, saved workspace layouts, import/export and reset.
 - Delivery order: (1) reliable automatic updater/release pipeline, (2) safe repo sync and approval-gated self-improvement, (3) Theme & Layout Studio. These are requirements, not claims of existing implementation.
+
+
+## 2026-12-15 — One synchronized Council across devices and self-improvement
+- The owner wants the desktop PC, laptop and future phone to behave as one Council, with aligned approved software versions and a shared workspace.
+- Separate three layers: platform-specific signed app releases from one version/source commit; conflict-safe workspace/data sync; and Git-based development collaboration. Never confuse a source-code sync with a runnable app update.
+- Windows PC/laptop are first; design the data protocol and device identity/revocation model to support Android/iOS later. Respect mobile OS/store update rules; do not promise silent mobile installation where prohibited.
+- Shared workspace should include approved projects, conversations, memories, preferences, knowledge references and task state. Keep device-specific settings, hardware/local model inventories, paths, caches and credentials local.
+- Important records need revisions, conflict detection/resolution, tombstones and offline queues; last-write-wins must not silently erase concurrent edits.
+- The Council should discover and benchmark new AI candidates, propose same-bloc replacements and improve its code through multi-agent isolated branches, tests, independent review and PRs. Exact 5/5/5/5 seats remain invariant; owner approves permanent membership changes, production merges, new permissions and paid spend.
+- Detailed implementation program and main-branch audit: GitHub Issue #15. Requirements only; no cross-platform runtime completion is claimed.
