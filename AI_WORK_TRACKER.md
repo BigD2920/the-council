@@ -69,3 +69,11 @@ When finished: update issue, PR, this board, activity log and handoff docs.
 - Status: documentation update on this dedicated PR branch only; implementation not started or claimed.
 - Tests: NOT RUN — documentation-only update.
 - Next: Claude / implementation owner — review PROMPT_STUDIO_CHAT_REQUIREMENTS.md and COUNCIL_COLLABORATION_FIRST_SPECIALISTS.md; design the sidecar, proposal inbox, visual preview/approval workflow and backup routing as scoped, testable increments.
+
+
+## 2026-12-15 — Expanded roles, responsiveness, visible questions and repo source of truth
+- Owner requirements: broad role coverage including strong researchers and dedicated testers/QA; all AIs may collaborate across roles; AIs may proactively propose new roles/specializations with evidence and owner approval.
+- Performance/UX: make simple requests fast without unnecessary full-Council rounds; parallelize safe work; use timeouts and quota-aware fallback; show clear live task stages and contributors; surface AI questions/approval requests as persistent visible cards; default to concise synthesized answers with expandable detail.
+- Persistence: GitHub repo is canonical for project requirements, decisions, architecture, instructions, handoffs, status and test evidence. Record project instructions/decisions in the right repo location during the same work session.
+- Privacy boundary: repo is not a mirror of all personal/private data, secrets, raw chats, credentials, employer-confidential or health information. Keep those in appropriately secured private storage with scoped consent. Project source of truth does not authorize indiscriminate provider sharing.
+- Status: requirements/documentation only; no runtime behavior or performance improvements claimed.
