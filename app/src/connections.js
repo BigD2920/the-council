@@ -71,6 +71,12 @@ export function ensureConnectionPrefs(data) {
   return prefs;
 }
 
+// Modellen die niet geschikt zijn als raadslid (testversies, lichte versies, beeld/spraak/robotica, oude builds).
+const NOT_USEFUL = /preview|exp|computer-use|lite|tts|image|embed|guard|whisper|robotics|transcribe|nano-banana|omni|native-audio|live|aqa|-\d{3}$|-\d{2}-\d{4}/i;
+export function isUsefulModel(id) {
+  return typeof id === "string" && !NOT_USEFUL.test(id);
+}
+
 export function isValidModelName(providerId, model) {
   if (typeof model !== "string" || !model || model.length > 160) return false;
   if (!/^[A-Za-z0-9\-_.:\/@]+$/.test(model)) return false;
@@ -229,13 +235,14 @@ export function bindConnections({ getData, runtime, invoke, save, addLog, rerend
     const id = b.dataset.models;
     run(id, async () => {
       try {
-        const models = await invoke("cloud_list_models", { provider: id });
+        const all = await invoke("cloud_list_models", { provider: id });
+        const models = all.filter(isUsefulModel);
         runtime.models[id] = models;
         const entry = prefsNow()[id];
         entry.model = pickDefaultModel(id, models, entry.model);
         save();
         runtime.results[id] = models.length
-          ? { ok: true, text: models.length + " modellen gevonden." }
+          ? { ok: true, text: `${models.length} bruikbare modellen gevonden${all.length > models.length ? ` (${all.length - models.length} test-, lichte of speciale versies verborgen)` : ""}. ★ = aanbevolen.` }
           : { ok: false, text: "Geen bruikbare (gratis) modellen gevonden." };
       } catch (e) { runtime.results[id] = { ok: false, text: errText(e) }; }
     });

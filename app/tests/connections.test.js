@@ -92,3 +92,11 @@ test("coverage counts loaded models and found programs per bloc", () => {
   assert.equal(cov["Europa"].length, 1);
   assert.equal(cov["Andere regio's"].length, 0);
 });
+
+import { isUsefulModel } from "../src/connections.js";
+test("noise models are hidden from lists", () => {
+  for (const id of ["gemini-2.5-computer-use-preview-10-2025", "gemini-2.5-flash-lite", "gemini-3-flash-preview", "gemini-2.0-flash-001", "gemini-robotics-er-2-preview", "gemini-nano-banana-3", "gemini-transcribe-1", "gemini-omni-1.2-flash", "whisper-large-v3"])
+    assert.equal(isUsefulModel(id), false, id);
+  for (const id of ["gemini-flash-latest", "gemini-pro-latest", "gemini-2.5-flash", "gemini-3.8-flash", "llama-3.3-70b-versatile", "deepseek/deepseek-r1:free", "qwen/qwen3-32b"])
+    assert.equal(isUsefulModel(id), true, id);
+});
