@@ -14,18 +14,22 @@ let page=requestedProject?"Chat":"Overzicht";
 let chatBusy=false;
 let stateRevision=0;
 let persistQueue=Promise.resolve();
+let persistenceEpoch=0;
 const save=()=>{
   const snapshot=JSON.stringify(data);
   localStorage.setItem("council-v1",snapshot);
+  const epoch=persistenceEpoch;
   persistQueue=persistQueue.then(async()=>{
+    if(epoch!==persistenceEpoch)return;
     const revision=await invoke("save_app_state",{expectedRevision:stateRevision,stateJson:snapshot});
     stateRevision=revision;
   }).catch(async error=>{
     console.error("The Council SQLite save failed:",error);
     if(String(error).includes("WORKSPACE_CONFLICT")){
+      persistenceEpoch++;
       try{
         const latest=await invoke("load_app_state");
-        if(latest){stateRevision=latest.revision;const parsed=JSON.parse(latest.state_json);if(validateSeatLayout(parsed.seats)){data={...data,...parsed};shell();}}
+        if(latest){stateRevision=latest.revision;const parsed=JSON.parse(latest.state_json);if(validateSeatLayout(parsed.seats)){data={...data,...parsed};data.profile={name:"",location:"",workExperience:"",education:"",skills:"",preferences:"",sharing:"ask",...data.profile};data.projects??=[];data.logs??=[];shell();alert("The Council is bijgewerkt in een ander venster. De nieuwste opgeslagen versie is geladen; voer je laatste wijziging opnieuw in als die nog ontbreekt.");}}
       }catch(loadError){console.error("Workspace conflict recovery failed:",loadError);}
     }
   });
