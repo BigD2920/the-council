@@ -27,13 +27,13 @@ A Windows-first personal AI workspace with a geographically balanced 20-seat AI 
 - Candidate models are not active members until legal, privacy, security, access and benchmark checks pass.
 
 ## Workspace UI preview
-The current preview includes a chat workspace in local-note mode, user-managed local memory, voice/screen-share status views, a learning center and a self-improvement workflow explainer. These are UI foundations only: no AI provider responses, microphone access, screen capture or autonomous repository agent is connected yet. See [app/README.md](app/README.md) for exact scope.
+The current preview includes a chat workspace with an experimental local Ollama adapter, user-managed local memory, voice/screen-share status views, a learning center and a self-improvement workflow explainer. Ollama must be installed separately with a local model; no Council cloud provider, microphone access, screen capture or autonomous repository agent is connected yet. See [app/README.md](app/README.md) for exact scope.
 
 ## Desktop preview
-The first Tauri 2 Windows desktop preview is in [app/](app/README.md), on branch `feature/001-windows-desktop-mvp`. Review [PR #3](https://github.com/BigD2920/the-council/pull/3). Roster policy tests have passed in Windows CI run #6; Tauri installer packaging is still in progress. Do not assume an installer exists until a successful Actions artifact is verified.
+The first Tauri 2 Windows desktop preview is in [app/](app/README.md), on branch `feature/001-windows-desktop-mvp`. Review [PR #3](https://github.com/BigD2920/the-council/pull/3). Roster policy tests passed in earlier Windows CI; an expanded suite and local Ollama Rust integration are now awaiting a fresh Windows build. An earlier packaging run found a missing ICO, now added. Do not assume an installer exists until a successful Actions artifact is verified.
 
 ## Current implementation limits
-The preview includes a local dashboard, seat placeholders, candidate observatory, nomination/approval workflow and JSON backup. It does **not** yet connect AI providers, run voice or screen sharing, coordinate twenty models, execute computer actions, sync to cloud or install signed background updates.
+The preview includes a local dashboard, seat placeholders, candidate observatory, nomination/approval workflow, versioned JSON backup/restore and optional local Ollama chat. It does **not** yet connect AI providers, run voice or screen sharing, coordinate twenty models, execute computer actions, sync to cloud or install signed background updates.
 
 ## Design direction
 Three styles are being considered: Future Command, The Round Table and Modern Hybrid. See [DESIGN_DIRECTIONS.md](DESIGN_DIRECTIONS.md). Modern Hybrid is the recommended usability baseline; the final visual choice remains with the user.
