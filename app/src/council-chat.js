@@ -78,7 +78,7 @@ export function councilDetails(m, esc) {
   return `<details class="council-details"><summary>Bekijk het overleg · ${c.answers.filter(a => a.ok).length}/${c.answers.length} antwoorden · eindantwoord door ${esc(c.chair || "?")}</summary>${answers}${c.critique ? `<div class="council-answer"><small>Kritiek door ${esc(c.critic || "?")}</small><p>${esc(c.critique)}</p></div>` : ""}${(c.notes || []).map(n => `<small class="council-note">${esc(n)}</small>`).join("")}</details>`;
 }
 
-export async function councilSubmit({ data, text, invoke, runtime, activeProject, logMessage, addLog, save, shell, setBusy }) {
+export async function councilSubmit({ data, text, invoke, runtime, activeProject, logMessage, addLog, recordMetric, save, shell, setBusy }) {
   const at = () => new Date().toLocaleString("nl-BE");
   const projectId = data.activeProjectId;
   const question = clip(text, MAX_QUESTION_CHARS);
@@ -92,6 +92,7 @@ export async function councilSubmit({ data, text, invoke, runtime, activeProject
   councilStatus.text = "Verbindingen controleren…";
   councilStatus.members = []; councilStatus.timeline = []; councilStatus.running = true;
   shell();
+  let finalReply = "";
   try {
     await refreshConnections(runtime, invoke);
     const keys = Object.fromEntries(runtime.providers.map(p => [p.id, !!p.has_key]));
@@ -108,6 +109,9 @@ export async function councilSubmit({ data, text, invoke, runtime, activeProject
     });
     if (substitutes) result.notes.push(`${substitutes} invaller(s) van de bank deden mee.`);
     for (const n of applyRoundHealth(data, result.answers)) { result.notes.push(n); addLog(n); }
+    for (const a of result.answers) {
+      recordMetric?.({ kind: "council", provider: a.member.provider || a.member.tool || "cli", model: a.member.model || a.member.label || "claude", ok: !!(a.ok && a.text), ms: a.ms || 0, error: a.ok ? "" : a.error });
+    }
     for (const f of files) if (f.error) result.notes.push(`Contextbestand ${f.path} niet gelezen: ${f.error}`);
     if (files.some(f => f.text)) result.notes.push(`Context: ${files.filter(f => f.text).map(f => f.path).join(", ")}`);
     const council = {
@@ -117,11 +121,17 @@ export async function councilSubmit({ data, text, invoke, runtime, activeProject
       notes: result.notes,
       answers: result.answers.map(a => ({ label: memberLabel(a.member), ok: a.ok, text: a.ok ? clip(a.text, 8000) : "", error: a.ok ? "" : clip(a.error, 500), ms: a.ms })),
     };
+    finalReply = result.final;
     data.chat.push({ role: "assistant", text: result.final, projectId, at: at(), council });
     logMessage("assistant", result.final);
     addLog(`Council-ronde: ${council.answers.filter(a => a.ok).length}/${council.answers.length} antwoorden, eindantwoord door ${council.chair}`);
   } catch (error) {
-    if (error?.answers) for (const n of applyRoundHealth(data, error.answers)) addLog(n);
+    if (error?.answers) {
+      for (const n of applyRoundHealth(data, error.answers)) addLog(n);
+      for (const a of error.answers) {
+        recordMetric?.({ kind: "council", provider: a.member.provider || a.member.tool || "cli", model: a.member.model || a.member.label || "claude", ok: false, ms: a.ms || 0, error: a.error });
+      }
+    }
     const msg = String(error?.message ?? error);
     data.chat.push({ role: "system", text: "Council-fout: " + msg, projectId, at: at() });
     recordActivity(councilStatus, "The Council", "fout", clip(msg.split("\n")[0], 160));
@@ -134,4 +144,5 @@ export async function councilSubmit({ data, text, invoke, runtime, activeProject
     save();
     shell();
   }
+  return finalReply;
 }

@@ -136,3 +136,43 @@ svg.obs-flag{width:42px;height:28px;border-radius:4px;flex-shrink:0;box-shadow:0
 .message-body th{background:#24283a;color:#f1efff;font-weight:700}
 .message-body td{background:#111925;color:#dce3ef}
 .message-body tr:nth-child(even) td{background:#151e2b}
+
+/* Header Companion button & persistent capture banner */
+.header-actions{display:flex;align-items:center;gap:10px}
+.pill-btn{background:#232740;color:#d6d0ff;border:1px solid #4d477a;border-radius:30px;padding:8px 13px;font-size:11px;cursor:pointer;font-weight:600}
+.pill-btn:hover{background:#30355a;color:#fff}
+.capture-banner{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:10px 24px;background:#4b1f25;border-bottom:1px solid #96414b;color:#ffd9dd;font-size:12px;font-weight:600;position:sticky;top:0;z-index:20}
+.capture-banner.paused{background:#47381c;border-bottom-color:#8a6b2d;color:#ffeab8}
+.capture-banner div{display:flex;gap:8px}
+.capture-banner button{background:#232838;color:#eef0f7;border:1px solid #48526a;border-radius:6px;padding:5px 10px;font-size:11px;cursor:pointer}
+.capture-banner button.reject{background:#7c2b35;border-color:#a9424e;color:#fff}
+
+/* Council Companion compact window */
+body.companion-body{min-width:320px;overflow:hidden}
+body.companion-body #app{display:block;min-height:100vh}
+.comp-root{display:flex;flex-direction:column;height:100vh;background:#0e121b;color:#eef0f7}
+.comp-head{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:10px 12px;background:#131826;border-bottom:1px solid #292f40;height:auto}
+.comp-brand{display:flex;align-items:center;gap:8px}.comp-brand .logo{padding:6px 8px;font-size:15px;border-radius:8px}
+.comp-brand b{display:block;font-size:11px;letter-spacing:1.4px}.comp-brand small{display:block;font-size:9px;color:#8590a5}
+.comp-tools{display:flex;gap:5px;flex-wrap:wrap}
+.comp-tools button{background:#1d2334;color:#cfd6e3;border:1px solid #343e53;border-radius:7px;padding:5px 8px;font-size:10px;cursor:pointer}
+.comp-tools button.active{background:#322d59;border-color:#9286ec;color:#e8e3ff}
+.comp-bar{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:8px 12px;border-bottom:1px solid #22293a}
+.comp-bar select{flex:1;min-width:0;background:#141a26;color:#eef0f7;border:1px solid #343e53;border-radius:7px;padding:5px 8px;font-size:11px}
+.comp-live{display:flex;align-items:center;gap:6px;padding:6px 12px;background:#1a1e33;color:#cfc7ff;font-size:11px;border-bottom:1px solid #2b324a}
+.comp-notice{padding:6px 12px;background:#3b2025;color:#f6b4bc;font-size:11px}
+.comp-history{flex:1;overflow:auto;padding:10px 12px;display:flex;flex-direction:column;gap:8px}
+.comp-history .chat-msg{max-width:96%;padding:10px 12px}
+.comp-empty{margin:auto;text-align:center;color:#8c97ac;font-size:12px;padding:16px}
+.comp-compose{padding:10px 12px}.comp-compose textarea{min-height:52px}
+
+/* Council Vision & Voice */
+.screen-preview-wrap{margin-top:12px;display:grid;gap:8px}
+.screen-preview-wrap video{width:100%;max-height:360px;background:#080b12;border:1px solid #30394d;border-radius:10px;object-fit:contain}
+.vision-models{display:flex;flex-wrap:wrap;gap:10px 16px;margin:8px 0 4px}
+.vision-results{display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:12px}
+.voice-controls{display:flex;align-items:center;gap:18px;flex-wrap:wrap}
+.small-voice-orb{width:76px;height:76px;font-size:30px;flex-shrink:0}
+.small-voice-orb.live{border-color:#61d6a5;box-shadow:0 0 28px #61d6a544}
+.voice-meta{flex:1;min-width:240px}
+.voice-interim{margin:6px 0 0;color:#cfc7ff;font-style:italic;font-size:13px}

@@ -19,6 +19,8 @@ const KEYRING_SERVICE: &str = "the-council";
 const MAX_MESSAGES: usize = 24;
 const MAX_MESSAGE_CHARS: usize = 12_000;
 const MAX_TOTAL_CHARS: usize = 48_000;
+const MAX_IMAGE_DATA_URL_BYTES: usize = 4 * 1024 * 1024;
+const MAX_IMAGES_PER_REQUEST: usize = 2;
 const CLI_TIMEOUT: Duration = Duration::from_secs(240);
 
 pub struct CloudProvider {
@@ -41,6 +43,8 @@ pub const CLI_TOOLS: &[&str] = &["claude", "gemini"];
 pub struct ProviderMessage {
     pub role: String,
     pub content: String,
+    #[serde(default)]
+    pub image_data_url: Option<String>,
 }
 
 #[derive(Serialize)]
@@ -84,11 +88,31 @@ pub fn validate_model(provider: &CloudProvider, model: &str) -> Result<(), Strin
     Ok(())
 }
 
+pub fn validate_image_data_url(url: &str) -> Result<(), String> {
+    if url.len() > MAX_IMAGE_DATA_URL_BYTES {
+        return Err("De schermafbeelding is groter dan 4 MB.".to_string());
+    }
+    const PREFIXES: &[&str] = &[
+        "data:image/jpeg;base64,",
+        "data:image/png;base64,",
+        "data:image/webp;base64,",
+    ];
+    let rest = PREFIXES
+        .iter()
+        .find_map(|prefix| url.strip_prefix(prefix))
+        .ok_or_else(|| "Alleen PNG-, JPEG- of WebP-afbeeldingen zijn toegestaan.".to_string())?;
+    if rest.is_empty() || !rest.bytes().all(|b| b.is_ascii_alphanumeric() || matches!(b, b'+' | b'/' | b'=')) {
+        return Err("Ongeldige afbeeldingsdata.".to_string());
+    }
+    Ok(())
+}
+
 pub fn validate_messages(messages: &[ProviderMessage]) -> Result<(), String> {
     if messages.is_empty() || messages.len() > MAX_MESSAGES {
         return Err(format!("Een gesprek moet 1 tot {MAX_MESSAGES} berichten bevatten."));
     }
     let mut total = 0usize;
+    let mut image_count = 0usize;
     for message in messages {
         if !matches!(message.role.as_str(), "system" | "user" | "assistant") {
             return Err("Ongeldig berichttype in chatgeschiedenis.".to_string());
@@ -97,12 +121,43 @@ pub fn validate_messages(messages: &[ProviderMessage]) -> Result<(), String> {
         if length == 0 || length > MAX_MESSAGE_CHARS {
             return Err("Een chatbericht is leeg of overschrijdt 12.000 tekens.".to_string());
         }
+        if let Some(ref image_url) = message.image_data_url {
+            if message.role != "user" {
+                return Err("Afbeeldingen mogen alleen in gebruikersberichten worden meegestuurd.".to_string());
+            }
+            validate_image_data_url(image_url)?;
+            image_count += 1;
+            if image_count > MAX_IMAGES_PER_REQUEST {
+                return Err(format!("Maximaal {MAX_IMAGES_PER_REQUEST} afbeeldingen per aanvraag."));
+            }
+        }
         total += length;
     }
     if total > MAX_TOTAL_CHARS {
         return Err("De chatgeschiedenis is te groot voor één aanvraag.".to_string());
     }
     Ok(())
+}
+
+pub fn serialize_messages_for_api(messages: &[ProviderMessage]) -> serde_json::Value {
+    serde_json::Value::Array(
+        messages
+            .iter()
+            .map(|m| match &m.image_data_url {
+                Some(url) => serde_json::json!({
+                    "role": m.role,
+                    "content": [
+                        { "type": "text", "text": m.content },
+                        { "type": "image_url", "image_url": { "url": url } }
+                    ]
+                }),
+                None => serde_json::json!({
+                    "role": m.role,
+                    "content": m.content
+                }),
+            })
+            .collect(),
+    )
 }
 
 /// Reads `choices[0].message.content` from an OpenAI-compatible response body.
@@ -231,10 +286,11 @@ pub async fn cloud_chat(provider: String, model: String, messages: Vec<ProviderM
     validate_model(provider, &model)?;
     validate_messages(&messages)?;
     let key = read_key(provider.id)?;
+    let serialized_messages = serialize_messages_for_api(&messages);
     let response = http_client(Duration::from_secs(180))?
         .post(format!("{}/chat/completions", provider.base_url))
         .bearer_auth(key)
-        .json(&serde_json::json!({ "model": model, "messages": messages, "stream": false }))
+        .json(&serde_json::json!({ "model": model, "messages": serialized_messages, "stream": false }))
         .send()
         .await
         .map_err(|_| format!("{} is niet bereikbaar. Controleer je internetverbinding.", provider.label))?;
@@ -375,7 +431,28 @@ mod tests {
     use super::*;
 
     fn msg(role: &str, content: &str) -> ProviderMessage {
-        ProviderMessage { role: role.into(), content: content.into() }
+        ProviderMessage { role: role.into(), content: content.into(), image_data_url: None }
+    }
+
+    #[test]
+    fn multimodal_image_urls_are_validated_and_serialized() {
+        let valid = "data:image/jpeg;base64,SGVsbG8=";
+        assert!(validate_image_data_url(valid).is_ok());
+        assert!(validate_image_data_url("javascript:alert(1)").is_err());
+        assert!(validate_image_data_url("file:///C:/Windows/win.ini").is_err());
+        assert!(validate_image_data_url("data:image/svg+xml;base64,PHN2Zz4=").is_err());
+        assert!(validate_image_data_url("data:image/png;base64,not valid!").is_err());
+
+        let m = ProviderMessage { role: "user".into(), content: "Wat zie je?".into(), image_data_url: Some(valid.into()) };
+        assert!(validate_messages(&[m.clone()]).is_ok());
+        let sys_img = ProviderMessage { role: "system".into(), content: "x".into(), image_data_url: Some(valid.into()) };
+        assert!(validate_messages(&[sys_img]).is_err());
+
+        let serialized = serialize_messages_for_api(&[msg("system", "S"), m]);
+        assert_eq!(serialized[0]["content"], "S");
+        assert_eq!(serialized[1]["content"][0]["type"], "text");
+        assert_eq!(serialized[1]["content"][1]["type"], "image_url");
+        assert_eq!(serialized[1]["content"][1]["image_url"]["url"], valid);
     }
 
     #[test]

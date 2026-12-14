@@ -66,14 +66,15 @@ Exit: verified mobile client with safe sync, no exposed secrets, Dutch default U
 | Council round in Chat | Implemented (PR #4) | Answers → critique → chair (Claude by default); live activity panel; real multi-provider run on owner PC pending |
 | Recommended models per task | Small version (PR #4) | Static pattern list `app/src/recommendations.js`; observatory with live scores = phase 9 |
 | Library + Claude tasks | Implemented (PR #4) | Documents\The Council\Bibliotheek; plan → approval → run; not yet verified on Windows |
-| Self-improvement loop | Designed, not built | Issue → council → Claude Code edits local clone on branch → PR → CI installer → owner approval. Needs Git + gh on PC |
-| Native companion | Not started | After build is stable |
-| Live voice/screen sharing | Not started | Provider/native integration |
-| 20 active verified models | Not started | Candidates are not active members |
-| AI multi-agent collaboration | Designed, not implemented | Permission model and branch isolation |
+| Self-improvement loop | Improvement Board & anonymized cycle built (`feature/complete-council-mvp`) | Multi-member proposals + critic + Approve/Defer/Reject + PR handoff brief; autonomous git push/merge remains disabled by policy |
+| Native companion | Implemented in source (`feature/complete-council-mvp`) | Always-on-top `companion` window, Tauri 2 system tray, `Ctrl+Alt+C` global shortcut; Windows runtime validation pending |
+| Live voice/screen sharing | Implemented in source (`feature/complete-council-mvp`) | Dutch Web Speech voice (barge-in/mute/devices/fallback) + OS screen picker (`getDisplayMedia`) + multimodal Rust `providers.rs` + redaction/capture banner; Windows WebView2 validation pending |
+| 20-seat governance & benchmarks | Implemented in source (`feature/complete-council-mvp`) | 5/5/5/5 invariant, pin/veto/vacate, configurable US/Israel/provider caps, live v1.0.0 synthetic benchmark suite + prompt-injection gate + same-bloc replacement proposals; real-key runs pending |
+| Exact-action approval gate | Implemented & unit-tested (`app/src/action-policy.js`) | Narrow allowlist, blocks shell commands, digest-bound single-use expiring tokens |
+| AI multi-agent collaboration | Implemented in Council rounds & Improvement cycle | Parallel free members + critic + chair + anonymized improvement proposals |
 | Background updates | Not started | Requires signed release channel |
 | Mobile version (Android/iOS/PWA) | Backlog (Issue #9) | Owner requested 2026-12-14; confirm target OS, Tauri Mobile vs PWA and safe sync strategy before starting |
-| QA | Not run | Do not claim tests passed |
+| QA | Automated JS tests 71/71 pass; Windows CI & runtime QA pending | Do not claim Windows runtime passed until verified on Windows |
 
 ## Contributor rules
 Read `AGENT_HANDOFF.md` and all linked requirements before work. Use a dedicated branch and PR, add tests, update docs, record exact test evidence and never merge your own PR. Do not expose secrets or private user data.

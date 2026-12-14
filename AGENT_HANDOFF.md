@@ -30,7 +30,17 @@ You are joining an existing project. Do not treat it as a blank-slate idea. Foll
 - Do not treat the starter candidate list as verified membership.
 - No paid service or API key is required by the local Ollama chat path. Ollama can itself be configured for cloud models; use a genuinely local model for offline/private inference.
 
-## Antigravity consolidation milestone 2026-12-14 (branch `ai/antigravity/consolidate-baseline` → base `feature/001-windows-desktop-mvp`)
+## Antigravity complete MVP milestone 2026-12-14 (v0.14.0, branch `feature/complete-council-mvp` → base `feature/001-windows-desktop-mvp`)
+- Builds on PR #8 (`ai/antigravity/consolidate-baseline`) and implements the remaining MVP desktop modules:
+  - **Council Companion**: always-on-top `companion` window (`index.html?mode=companion`), native Tauri 2 system tray, global shortcut `Ctrl+Alt+C` (`tauri-plugin-global-shortcut`).
+  - **Council Vision / Live Screen Sharing**: validated multimodal `image_data_url` in `providers.rs`, OS display/window picker (`getDisplayMedia`), persistent capture banner, pause/stop, best-effort redaction, pixel-diff change detection, prompt-injection defense, 1–3 vision models, zero default raw-media retention.
+  - **Council Voice**: Dutch default (`nl-BE`/`nl-NL`), single active speaker, barge-in/interrupt, mute, microphone device listing, Markdown-to-speech cleaning, graceful fallback.
+  - **Exact-Action Approval Gate** (`action-policy.js`): narrow allowlist, blocks shell commands, digest-bound single-use expiring tokens.
+  - **20-Seat Governance & Live Benchmark Suite**: veto controls, configurable US/Israel/provider concentration caps (default non-enforced until owner confirms), synthetic v1.0.0 benchmark suite with mandatory prompt-injection safety gate, same-bloc replacement proposals with rollback.
+  - **All-20 Improvement Board & Metrics**: anonymized telemetry summary, multi-member improvement cycle + critic/minority dissent, Approve/Defer/Reject + PR brief export, dashboard cost/latency/error panel, Settings privacy cleanup.
+- Verified locally on Linux: `node --test` (71/71 pass), `npm run build` (`vite build`, 22 modules transformed). Windows Rust tests (18 tests) and MSI/NSIS packaging run on Windows CI.
+
+## Antigravity consolidation milestone 2026-12-14 (PR #8, branch `ai/antigravity/consolidate-baseline` → base `feature/001-windows-desktop-mvp`)
 - Consolidates Claude's PR #4 (v0.13.0) with ChatGPT's PR #5 (AI tracking ledger), PR #6 (safe Markdown/tables, strict project chat isolation, honest dashboard occupancy) and PR #7 (default candidate catalog migration).
 - Fixes discovered during cross-PR review: inline-code/snake_case corruption in `chat-render.js`; post-SQLite/backup workspace migration & `candidateCatalogVersion` persistence in `workspace-migration.js`; seat pinning ID type bug; unreachable duplicate `Activiteit` view; candidate `#search` handler rebinding; honest Chat privacy hint reflecting `data.profile.sharing`; strict same-bloc-only 404 bench substitution in `council-round.js`.
 - Verified locally on Linux: `node --test` (63/63 pass), `node scripts/generate-icon.mjs` (pass), `npm run build` (Vite build pass). Windows Rust tests and MSI/NSIS packaging run on Windows CI for this PR.
