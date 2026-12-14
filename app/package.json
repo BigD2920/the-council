@@ -1,1 +1,16 @@
-{"name":"the-council-desktop","private":true,"version":"0.1.0","type":"module","scripts":{"dev":"vite --host 127.0.0.1","build":"vite build","tauri":"tauri"},"devDependencies":{"@tauri-apps/cli":"2.9.4","vite":"7.1.12"}}
+{
+  "name": "the-council-desktop",
+  "private": true,
+  "version": "0.1.0",
+  "type": "module",
+  "scripts": {
+    "dev": "vite --host 127.0.0.1",
+    "build": "vite build",
+    "test": "node --test",
+    "tauri": "tauri"
+  },
+  "devDependencies": {
+    "@tauri-apps/cli": "2.9.4",
+    "vite": "7.1.12"
+  }
+}
