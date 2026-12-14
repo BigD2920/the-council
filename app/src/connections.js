@@ -133,8 +133,8 @@ function membersView(data, runtime, esc) {
   const claudeFound = !!runtime.cli.find(s => s.tool === "claude")?.available;
   const blocs = SEAT_ORDER.map(bloc => {
     const list = prefs.councilMembers.filter(m => classifyModel(m.model) === bloc);
-    if (bloc === "Amerika's" && claudeFound && prefs.claudeRole === "lid") list.push({ claude: true });
-    return `<article class="cov-card"><div class="conn-head"><b>${esc(bloc)}</b><span class="pill ${list.length ? "conn-ok" : "conn-off"}">${list.length} / 5</span></div>${list.length ? `<ul>${list.map(m => m.claude ? `<li>Claude (premium)</li>` : `<li>${esc(m.model)} <small>· ${esc(m.provider)}${keyOk(m.provider) ? "" : " · geen sleutel!"}</small> <button class="link-btn" data-remove-member="${esc(m.provider)}|${esc(m.model)}" title="Uit de raad halen">✕</button></li>`).join("")}</ul>` : `<p>Nog geen lid.</p>`}</article>`;
+    if (bloc === "Amerika's" && claudeFound && prefs.claudeRole !== "uit") list.push({ claude: true, chairOnly: prefs.claudeRole === "eindantwoord" });
+    return `<article class="cov-card"><div class="conn-head"><b>${esc(bloc)}</b><span class="pill ${list.length ? "conn-ok" : "conn-off"}">${list.length} / 5</span></div>${list.length ? `<ul>${list.map(m => m.claude ? `<li>Claude (premium) <small>· ${m.chairOnly ? "voorzitter" : "lid + voorzitter"}</small></li>` : `<li>${esc(m.model)} <small>· ${esc(m.provider)}${keyOk(m.provider) ? "" : " · geen sleutel!"}</small> <button class="link-btn" data-remove-member="${esc(m.provider)}|${esc(m.model)}" title="Uit de raad halen">✕</button></li>`).join("")}</ul>` : `<p>Nog geen lid.</p>`}</article>`;
   }).join("");
   const unknown = prefs.councilMembers.filter(m => classifyModel(m.model) === "Onbekend");
   return `<h3 class="conn-section">Jouw raad (${prefs.councilMembers.length} gratis ${prefs.councilMembers.length === 1 ? "lid" : "leden"}, max ${MAX_MEMBERS})</h3>

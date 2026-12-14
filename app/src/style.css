@@ -54,3 +54,19 @@
 .lib-task textarea{width:100%;background:#0f1520;color:#edf0f7;border:1px solid #354057;border-radius:8px;padding:10px;font:12px Inter,Segoe UI,Arial,sans-serif;margin:8px 0}
 .lib-task p{color:#aab3c5}.lib-task ul{margin:8px 0 0;padding-left:18px;color:#d6dbe7;font-size:12px}
 code{overflow-wrap:anywhere}
+/* Live activiteit */
+.chat-wrap{display:grid;grid-template-columns:minmax(0,1fr) 290px;gap:14px;align-items:start}
+@media (max-width:1150px){.chat-wrap{grid-template-columns:1fr}}
+.act-panel{background:#111722;border:1px solid #2b3447;border-radius:14px;padding:14px;max-height:min(650px,70vh);min-height:200px;overflow:auto;display:flex;flex-direction:column;gap:8px}
+.act-panel h4{margin:8px 0 0;font-size:11px;letter-spacing:1px;color:#8590a5}
+.act-phase{margin:0;color:#d8d2ff;font-size:12px}.act-empty{color:#8590a5;font-size:12px}
+.act-member{border:1px solid #2b3447;border-left:4px solid var(--c);border-radius:10px;padding:8px 10px;background:#151b27}
+.act-member div{display:flex;align-items:center;gap:7px;min-width:0}.act-member b{font-size:12px;overflow-wrap:anywhere}
+.act-member small{color:var(--c);font-size:10px}.act-member p{margin:4px 0 0;font-size:11px;color:#aab3c5;overflow-wrap:anywhere}
+.act-dot{width:9px;height:9px;border-radius:50%;background:var(--c);flex-shrink:0}
+.st-busy .act-dot,.st-critic .act-dot,.st-chair .act-dot{animation:actpulse 1s ease-in-out infinite}
+@keyframes actpulse{50%{opacity:.25}}
+.st-wait{--c:#7d8799}.st-busy{--c:#5aa9ff}.st-critic{--c:#b38cff}.st-chair{--c:#f2c14e}.st-done{--c:#58d68d}.st-error{--c:#ff6b6b}
+.pill.st-busy,.pill.st-done{color:var(--c)}
+.act-timeline{margin:0;padding-left:0;list-style:none;display:grid;gap:4px;font-size:11px;color:#aab3c5}
+.act-timeline li{border-left:2px solid var(--c);padding-left:7px;overflow-wrap:anywhere}.act-timeline small{color:#7d8799}

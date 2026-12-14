@@ -112,14 +112,22 @@ const timed = async (fn) => {
  * ask(member, messages) => Promise<string>
  * Geeft { final, chair, answers, critique, critic, notes } terug; gooit alleen als niemand kon antwoorden.
  */
-export async function runCouncilRound({ question, context = "", history = [], members, claudeChair = null, ask, onProgress = () => {}, parallel = 3 }) {
+export async function runCouncilRound({ question, context = "", history = [], members, claudeChair = null, ask, onProgress = () => {}, onActivity = () => {}, parallel = 3 }) {
+  const act = (m, state, text) => { try { onActivity(memberLabel(m), state, text, m.bloc || ""); } catch { /* weergave mag de ronde nooit breken */ } };
+  const secs = ms => (ms / 1000).toFixed(1) + " s";
   if (!String(question ?? "").trim()) throw new Error("Lege vraag.");
   if (!members.length && !claudeChair) throw new Error("Je raad heeft nog geen leden. Voeg modellen toe via AI-verbindingen.");
   const notes = [];
   const answerers = members.length ? members : [claudeChair];
   onProgress(`Raad denkt na (${answerers.length} ${answerers.length === 1 ? "lid" : "leden"})…`);
   const msgs = memberMessages(question, { context, history });
-  const answers = await mapLimited(answerers, parallel, async m => ({ member: m, ...(await timed(() => ask(m, msgs))) }));
+  answerers.forEach(m => act(m, "wacht", "Wacht op zijn beurt"));
+  const answers = await mapLimited(answerers, parallel, async m => {
+    act(m, "bezig", "Schrijft een eigen antwoord…");
+    const r = await timed(() => ask(m, msgs));
+    act(m, r.ok && r.text ? "klaar" : "fout", r.ok && r.text ? `Antwoord klaar (${secs(r.ms)})` : clip(r.error || "Leeg antwoord", 140));
+    return { member: m, ...r };
+  });
   const good = answers.filter(a => a.ok && a.text);
   if (!good.length) {
     const reasons = answers.map(a => `${memberLabel(a.member)}: ${a.error || "leeg antwoord"}`).join("\n");
@@ -132,7 +140,9 @@ export async function runCouncilRound({ question, context = "", history = [], me
   if (good.length >= 2 && freeGood.length) {
     onProgress("Antwoorden worden gecontroleerd…");
     for (const candidate of freeGood) {
+      act(candidate.member, "kritiek", "Controleert alle antwoorden op fouten…");
       const r = await timed(() => ask(candidate.member, critiqueMessages(question, good)));
+      act(candidate.member, r.ok && r.text ? "klaar" : "fout", r.ok && r.text ? `Kritiek gegeven (${secs(r.ms)})` : "Kritiek mislukt: " + clip(r.error || "leeg", 120));
       if (r.ok && r.text) { critique = r.text; critic = candidate.member; break; }
     }
     if (!critique) notes.push("Kritiekronde mislukt; eindantwoord zonder kritiek.");
@@ -144,7 +154,9 @@ export async function runCouncilRound({ question, context = "", history = [], me
   onProgress(claudeChair ? "Claude schrijft het eindantwoord…" : "Voorzitter schrijft het eindantwoord…");
   const chairs = [...(claudeChair ? [claudeChair] : []), ...freeGood.map(a => a.member).filter(m => m !== critic), ...(critic ? [critic] : [])];
   for (const chair of chairs) {
+    act(chair, "voorzitter", "Schrijft het eindantwoord…");
     const r = await timed(() => ask(chair, synthesisMessages(question, good, critique, context)));
+    act(chair, r.ok && r.text ? "klaar" : "fout", r.ok && r.text ? `Eindantwoord geschreven (${secs(r.ms)})` : "Eindantwoord mislukt: " + clip(r.error || "leeg", 120));
     if (r.ok && r.text) return { final: r.text, chair, answers, critique, critic, notes };
     notes.push(`${memberLabel(chair)} kon geen eindantwoord geven: ${r.error || "leeg"}`);
   }

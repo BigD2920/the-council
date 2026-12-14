@@ -100,3 +100,16 @@ test("messagesToPrompt flattens for CLI tools", () => {
   assert.match(p, /INSTRUCTIES:\nS/);
   assert.match(p, /VRAAG:\nU/);
 });
+
+test("activity events: wait, busy, done/fout, critique and chair", async () => {
+  const events = [];
+  const claude = { kind: "cli", tool: "claude", label: "Claude (premium)", bloc: "Amerika's" };
+  const ask = async (member, msgs) => { if (member.model === "bad") throw "429"; return "ok"; };
+  await runCouncilRound({ question: "x", members: [m("a"), m("b"), m("bad")], claudeChair: claude, ask, onActivity: (label, state) => events.push(label.split(" · ")[0] + ":" + state) });
+  for (const e of ["a:wacht", "a:bezig", "a:klaar", "bad:fout", "a:kritiek", "Claude (premium):voorzitter", "Claude (premium):klaar"]) assert.ok(events.includes(e), e);
+});
+
+test("a throwing activity callback never breaks the round", async () => {
+  const r = await runCouncilRound({ question: "x", members: [m("a")], ask: async () => "ok", onActivity: () => { throw new Error("ui"); } });
+  assert.equal(r.final, "ok");
+});

@@ -3,7 +3,38 @@ import { refreshConnections } from "./connections.js";
 import { readContextFiles, buildFileContext, ensureLibraryData } from "./library.js";
 import { ensureCouncilPrefs, roundMembers, runCouncilRound, messagesToPrompt, memberLabel, clip, MAX_QUESTION_CHARS } from "./council-round.js";
 
-export const councilStatus = { text: "" };
+export const councilStatus = { text: "", members: [], timeline: [], running: false };
+
+export const ACTIVITY_STATES = {
+  wacht: { label: "Wacht", cls: "st-wait" },
+  bezig: { label: "Denkt na", cls: "st-busy" },
+  kritiek: { label: "Controleert", cls: "st-critic" },
+  voorzitter: { label: "Voorzitter", cls: "st-chair" },
+  klaar: { label: "Klaar", cls: "st-done" },
+  fout: { label: "Fout", cls: "st-error" },
+};
+
+/** Houdt per AI de laatste status bij plus een korte tijdlijn (nieuwste bovenaan). */
+export function recordActivity(status, label, state, text, bloc = "") {
+  const entry = status.members.find(m => m.label === label);
+  if (entry) Object.assign(entry, { state, text, bloc: bloc || entry.bloc });
+  else status.members.push({ label, state, text, bloc });
+  status.timeline.unshift({ at: new Date().toLocaleTimeString("nl-BE"), label, state, text });
+  status.timeline.length = Math.min(status.timeline.length, 30);
+}
+
+export function activityPanel(esc) {
+  const s = councilStatus;
+  const cards = s.members.map(m => {
+    const st = ACTIVITY_STATES[m.state] || ACTIVITY_STATES.wacht;
+    return `<div class="act-member ${st.cls}"><div><i class="act-dot"></i><b>${esc(m.label)}</b></div><small>${esc(st.label)}${m.bloc ? " · " + esc(m.bloc) : ""}</small><p>${esc(m.text)}</p></div>`;
+  }).join("");
+  const timeline = s.timeline.slice(0, 12).map(t => `<li class="${(ACTIVITY_STATES[t.state] || ACTIVITY_STATES.wacht).cls}"><small>${esc(t.at)}</small> <b>${esc(t.label.split(" · ")[0])}</b>: ${esc(t.text)}</li>`).join("");
+  return `<aside class="act-panel"><div class="conn-head"><b>Live activiteit</b><span class="pill ${s.running ? "st-busy" : "st-done"}">${s.running ? "● Bezig" : "Rust"}</span></div>
+${s.text ? `<p class="act-phase">${esc(s.text)}</p>` : ""}
+${cards || `<p class="act-empty">Stel een vraag in Council-ronde. Hier zie je dan per AI wat die doet.</p>`}
+${timeline ? `<h4>Tijdlijn</h4><ol class="act-timeline">${timeline}</ol>` : ""}</aside>`;
+}
 
 export function makeAsk(invoke) {
   return (member, messages) => member.kind === "cli"
@@ -41,6 +72,7 @@ export async function councilSubmit({ data, text, invoke, runtime, activeProject
   logMessage("user", text);
   setBusy(true);
   councilStatus.text = "Verbindingen controleren…";
+  councilStatus.members = []; councilStatus.timeline = []; councilStatus.running = true;
   shell();
   try {
     await refreshConnections(runtime, invoke);
@@ -53,6 +85,7 @@ export async function councilSubmit({ data, text, invoke, runtime, activeProject
       question, context: [projectContext(activeProject()), fileContext].filter(Boolean).join("\n\n"), history, members, claudeChair,
       ask: makeAsk(invoke),
       onProgress: t => { councilStatus.text = t; shell(); },
+      onActivity: (label, state, text, bloc) => { recordActivity(councilStatus, label, state, text, bloc); shell(); },
     });
     for (const f of files) if (f.error) result.notes.push(`Contextbestand ${f.path} niet gelezen: ${f.error}`);
     if (files.some(f => f.text)) result.notes.push(`Context: ${files.filter(f => f.text).map(f => f.path).join(", ")}`);
@@ -69,10 +102,12 @@ export async function councilSubmit({ data, text, invoke, runtime, activeProject
   } catch (error) {
     const msg = String(error?.message ?? error);
     data.chat.push({ role: "system", text: "Council-fout: " + msg, projectId, at: at() });
+    recordActivity(councilStatus, "The Council", "fout", clip(msg.split("\n")[0], 160));
     logMessage("error", msg);
     addLog("Council-ronde mislukt");
   } finally {
     councilStatus.text = "";
+    councilStatus.running = false;
     setBusy(false);
     save();
     shell();

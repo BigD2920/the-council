@@ -1,3 +1,8 @@
+## 2026-12-14 — v0.11.1 Live activity panel (Claude)
+- Chat (Council-ronde) gets a right-hand "Live activiteit" panel: one card per AI with colour and current action (waiting grey, thinking blue, critique purple, chair gold, done green, error red) plus a timeline. `runCouncilRound` emits `onActivity` events; a failing UI callback can never break a round.
+- "Jouw raad" now shows Claude as chair when its role is "Alleen eindantwoord" (owner could not see Claude in the list).
+- Tests: 4 new JS tests (40/40).
+
 ## 2026-12-14 — v0.11.0 Library and Claude with tools (step 3, Claude)
 - New `app/src-tauri/src/library.rs`: library as normal files in `Documents\The Council\Bibliotheek` (`Algemeen` + `Projecten\<id>`). Import (max 25 MB, Windows-safe names, no overwrite), list, read text (max 200 kB), "delete" = move to `_Prullenbak`, open in Explorer. Paths are validated and canonicalised so nothing outside the scope folder can be read or moved.
 - `claude_task`: Claude Code runs in the library folder. Mode `plan` (`--permission-mode plan`, read-only) first; mode `uitvoeren` (`--permission-mode acceptEdits`) only after the user clicks "Goedkeuren en uitvoeren". Shell commands are not allowed in print mode. Changed files are detected and shown.
