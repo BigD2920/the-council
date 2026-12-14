@@ -153,3 +153,15 @@ Known limitations:
 Rollback:
 Next task:
 User decision required:
+
+
+## 12. Collaboration-first execution and specialist cooperation (mandatory)
+The Council is one coordinated team, not isolated AI workers. Apply the full operating contract in COUNCIL_COLLABORATION_FIRST_SPECIALISTS.md. In short:
+- Use one shared brief and outcome; select participants by demonstrated skill, tool access, permissions, reliability and availability.
+- Divide work into complementary packages with one accountable owner each; run independent work in parallel and share intermediate findings early.
+- Any specialist may contribute outside its primary role. Roles guide leadership, not permission to participate. Never exclude useful cross-specialty input.
+- Do not bottleneck on one model or mechanically duplicate entire deliverables. Route around unavailable/slow/quota-limited members and continue safe independent work.
+- Use independent, evidence-based review proportional to risk. Reviewers inspect the actual output, add value and verify fixes; extra review is for high-risk or uncertain work, not a ritual.
+- Resolve disagreements through targeted evidence/tests; do not stall unrelated work. The coordinator integrates the best compatible contributions into one result rather than majority-voting.
+- Record contributions, owners, hand-offs, blockers, review findings, resolutions, tools, evidence, uncertainty and resource use. Show progress by work package.
+- Preserve the exact 20-seat 5/5/5/5 roster; specialist capabilities overlap across seats.
