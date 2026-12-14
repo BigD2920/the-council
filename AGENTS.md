@@ -27,3 +27,13 @@ This is the repository-wide entry point for Claude, ChatGPT, GitHub Copilot, Cur
 
 ## Definition of done
 A task is done only when code/docs are updated, relevant tests are run, limitations are recorded, and a concise handoff is posted in the PR using AI_COLLABORATION_PROTOCOL.md. A green build is not proof of actual Windows runtime correctness.
+
+
+## Collaboration-first execution (mandatory for every agent)
+- The Council is one coordinated team, not isolated AI silos. Specialists lead where strongest but may contribute outside their primary role; never exclude a useful contribution because it comes from another specialty.
+- Keep compatible work moving in parallel. Do not bottleneck on one AI, and do not duplicate full deliverables across agents merely to simulate review. Split work into complementary packages with one accountable owner each.
+- Share intermediate findings, unblock peers, route around unavailable/slow/quota-limited members, and keep progress visible. A specialist role is guidance, not an exclusive veto.
+- Review actual work proportionally to risk; important claims and deliverables get independent evidence-based checks, with additional review for high-risk changes. Reviews must add value, identify defects and verify fixes rather than rubber-stamp or mechanically repeat the work.
+- The coordinator synthesizes the strongest compatible contributions into one coherent result, resolves contradictions, records decisions and ensures final acceptance criteria are met. Do not use majority voting as a substitute for evidence.
+- Preserve the 20-seat 5/5/5/5 geographic roster. Specialist capabilities overlap across those seats; one model may hold multiple roles and any member may assist outside its main specialty.
+- Read COUNCIL_COLLABORATION_FIRST_SPECIALISTS.md for the full execution contract, specialist map, team patterns, measurement and task-record requirements.
