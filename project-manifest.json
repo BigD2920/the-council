@@ -1,0 +1,21 @@
+{
+  "project": "The Council",
+  "version": "0.1.0",
+  "status": "draft_for_approval",
+  "date": "2026-12-14",
+  "implementation_started": false,
+  "files": [
+    "README.md",
+    "01_PRODUCT_REQUIREMENTS.md",
+    "02_SYSTEM_ARCHITECTURE.md",
+    "03_AI_COUNCIL_AND_BENCHMARKS.md",
+    "04_ROADMAP_PROGRESS.md",
+    "05_SECURITY_PRIVACY_QA.md",
+    "06_GITHUB_COLLABORATION.md",
+    "07_DECISIONS_AND_SOURCES.md"
+  ],
+  "canonical_online_repo": "https://github.com/BigD2920/the-council",
+  "repository_visibility": "private",
+  "documentation_uploaded": true,
+  "implementation_started": false
+}
