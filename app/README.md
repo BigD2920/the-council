@@ -19,6 +19,12 @@ Build: `npm run tauri -- build`. Installers, if CI succeeds, are uploaded as Git
 - Cloud-labelled model names are filtered from the picker. Ollama itself can be configured to proxy cloud models under custom names; users must choose a genuinely local downloaded model if they require offline/private inference.
 - Chat context includes up to 18 recent user/assistant turns and up to 20 manually saved memory notes (capped). No tools or computer actions are exposed to the model.
 
+## Shared projects workspace (experimental)
+- Projects can be created and opened in separate native Tauri windows. Each project has a progress percentage and current phase that the user can update manually.
+- A single central profile stores name, region, work experience, education, skills and preferences for reuse across projects. Default policy is ask-first; the chat asks before passing profile context to the selected local Ollama model.
+- Chat messages and assistant replies are logged locally with project IDs. This uses WebView localStorage, not a transactional database; simultaneous-window writes, storage limits and long-term retention need a SQLite migration before this is suitable as a permanent archive.
+- The profile and project records are local to the app installation; there is no cloud sync or cross-device sync.
+
 ## Working local preview features
 - Tauri desktop shell, dashboard, candidate observatory and 20 geographic seat placeholders.
 - Exact 5/5/5/5 bloc policy, pinned seats, same-bloc nomination proposals and approval queue.
@@ -31,7 +37,7 @@ Build: `npm run tauri -- build`. Installers, if CI succeeds, are uploaded as Git
 ## Visible but not connected
 - Voice chat controls: no microphone is accessed; realtime provider is not integrated.
 - Screen-share controls: no screen capture is started; Windows capture and vision adapters are not integrated.
-- Chat AI response: no provider is connected.
+- Cloud AI provider adapters and remote multi-model routing are not connected.
 - Council agents cannot yet read/write the repository autonomously.
 - No automatic model discovery, multi-agent runtime, cloud sync or signed background updater.
 
