@@ -15,7 +15,10 @@ export function isVisionModel(modelId) {
   return /gemini|llama-4|pixtral|qwen.*vl|vl-|vision|gpt-4o|claude|mistral-small-3|gemma-3/i.test(String(modelId ?? ""));
 }
 
-export const SPECIALIST_TEAM_SIZE = 3;
+// Teamgrootte 3, 5 of 10 (eigenaar 2026-12-14: "ook andere tops 3, 5 en 10 met goud, zilver en brons").
+// Live binding: ensureSpecialistTeams(data) zet de waarde uit data.specialistTeamSize.
+export const TEAM_SIZES = [3, 5, 10];
+export let SPECIALIST_TEAM_SIZE = 3;
 
 export const SPECIALIST_ROLES = [
   {
@@ -70,9 +73,10 @@ export const SPECIALIST_ROLES = [
 ];
 
 export const SLOT_ROLES = [
-  "1. Primair specialist",
-  "2. Foutenchecker & criticus",
-  "3. Verbeteraar & verifier",
+  "🥇 1. Primair specialist",
+  "🥈 2. Foutenchecker & criticus",
+  "🥉 3. Verbeteraar & verifier",
+  ...Array.from({ length: 7 }, (_, i) => `${i + 4}. Extra specialist (controleert mee)`),
 ];
 
 function validEntry(item) {
@@ -89,6 +93,8 @@ export function entryLabel(item) {
 }
 
 export function ensureSpecialistTeams(data) {
+  if (!TEAM_SIZES.includes(data.specialistTeamSize)) data.specialistTeamSize = 3;
+  SPECIALIST_TEAM_SIZE = data.specialistTeamSize;
   data.specialistTeams ??= {};
   for (const role of SPECIALIST_ROLES) {
     const raw = Array.isArray(data.specialistTeams[role.id]) ? data.specialistTeams[role.id] : [];
@@ -118,9 +124,9 @@ export function assignToRole(data, roleId, item) {
   const teams = ensureSpecialistTeams(data);
   const list = teams[roleId];
   const id = entryId(item);
-  if (list.some(x => entryId(x) === id)) return `Dit model zit al in de Top 3 voor ${role.label}.`;
+  if (list.some(x => entryId(x) === id)) return `Dit model zit al in het topteam voor ${role.label}.`;
   if (list.length >= SPECIALIST_TEAM_SIZE) {
-    return `De Top 3 voor ${role.label} is vol (max ${SPECIALIST_TEAM_SIZE}). Verwijder eerst een lid of vervang een positie.`;
+    return `Het Top-${SPECIALIST_TEAM_SIZE}-team voor ${role.label} is vol (max ${SPECIALIST_TEAM_SIZE}). Verwijder eerst een lid of vervang een positie.`;
   }
   list.push(
     item.kind === "cli"

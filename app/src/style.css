@@ -244,3 +244,8 @@ body.companion-body #app{display:block;min-height:100vh}
 .obs-get-links{display:flex;flex-wrap:wrap;gap:6px}
 .obs-get-link{font-size:12px;padding:5px 9px;border:1px solid #3a3f63;border-radius:8px;color:#c9c3ff;text-decoration:none}
 .obs-get-link:hover{background:#262a48}
+
+nav button.nav-sub{padding-left:34px;font-size:.92em;opacity:.95}
+.nav-caret{display:inline-block;width:12px;margin-right:2px;opacity:.7}
+.obs-role-help{font-size:12px;margin-top:6px}
+.obs-role-help ul{margin:6px 0 0 16px;padding:0;display:grid;gap:4px}

@@ -7,7 +7,7 @@
 
 import { CLOUD_PROVIDERS, isUsefulModel, refreshConnections, classifyModel } from "./connections.js";
 import { ensureCouncilPrefs, addMember, benchMember, unbenchMember, memberKey, MAX_MEMBERS, MAX_BENCH, PER_ROUND_OPTIONS } from "./council-round.js";
-import { SPECIALIST_ROLES, ensureSpecialistTeams, assignToRole, autoFillSpecialistTeams, entryId } from "./specialist-teams.js";
+import { SPECIALIST_ROLES, ensureSpecialistTeams, assignToRole, autoFillSpecialistTeams, entryId, SPECIALIST_TEAM_SIZE, TEAM_SIZES } from "./specialist-teams.js";
 
 export const OBS_UPDATED = "2026-12-14";
 export const REGION_TARGET = 5;
@@ -197,6 +197,7 @@ export async function scanModels(data, runtime, invoke) {
   }
   o.claude = !!runtime.cli.find(s => s.tool === "claude")?.available;
   o.scannedAt = new Date().toISOString();
+  o.needsRescan = false;
   const keys = runtime.providers.filter(p => p.has_key).length;
   return { total, errors, keys };
 }
@@ -315,6 +316,9 @@ export function getRoutes(familyId, familyName) {
   const r = [];
   if (VIA_GEMINI.has(familyId)) r.push({ label: "Gratis sleutel bij Google AI Studio", url: GET_LINKS.gemini });
   if (VIA_GROQ.has(familyId)) r.push({ label: "Gratis sleutel bij Groq", url: GET_LINKS.groq });
+  if (["qwen", "llama", "openai"].includes(familyId)) r.push({ label: "Gratis sleutel bij Cerebras", url: "https://cloud.cerebras.ai" });
+  if (familyId === "mistral") r.push({ label: "Gratis Experiment-plan bij Mistral", url: "https://console.mistral.ai/api-keys" });
+  if (["deepseek", "mistral", "llama", "phi", "command", "openai"].includes(familyId)) r.push({ label: "Gratis via GitHub Models", url: "https://github.com/marketplace/models" });
   if (familyId !== "gemini") r.push({ label: "Gratis modellen op OpenRouter", url: `${GET_LINKS.openrouter}&q=${encodeURIComponent(familyName)}` });
   if (LOCAL_OLLAMA.has(familyId)) r.push({ label: "Lokaal downloaden met Ollama", url: `https://ollama.com/search?q=${encodeURIComponent(familyName.split(" ")[0])}` });
   return r;
@@ -337,7 +341,7 @@ function familyCard(f, list, prefs, teams, esc) {
   );
   const roleBadges = familyRoles.map(r => `<span class="pill obs-role">${r.icon} ${esc(r.label)}</span>`).join("");
   const roleAssign = (cloud.length || isClaude)
-    ? `<div class="obs-role-assign"><select data-obs-role="${f.id}" aria-label="Rol voor ${esc(f.name)}">${SPECIALIST_ROLES.map(r => `<option value="${esc(r.id)}">${r.icon} Top-3 ${esc(r.label)} (${(teams[r.id] || []).length}/3)</option>`).join("")}</select><button data-obs-assign-role="${f.id}">＋ Geef rol</button></div>`
+    ? `<div class="obs-role-assign"><select data-obs-role="${f.id}" aria-label="Rol voor ${esc(f.name)}">${SPECIALIST_ROLES.map(r => `<option value="${esc(r.id)}" title="${esc(r.description)}">${r.icon} Top-${SPECIALIST_TEAM_SIZE} ${esc(r.label)} (${(teams[r.id] || []).length}/${SPECIALIST_TEAM_SIZE})</option>`).join("")}</select><button data-obs-assign-role="${f.id}">＋ Geef rol</button><details class="obs-role-help"><summary>Waarvoor dient een rol?</summary><p>Een rol is een vast team voor één soort taak. Kies je in Chat dat team (bv. 💻 Programmeren), of deel je je scherm of praat je via Voice, dan antwoorden alleen die specialisten. 🥇 geeft het eerste antwoord, 🥈 zoekt fouten, 🥉 verbetert en controleert; extra leden controleren mee.</p><ul>${SPECIALIST_ROLES.map(r => `<li>${r.icon} <b>${esc(r.label)}</b>: ${esc(r.description)}</li>`).join("")}</ul></details></div>`
     : "";
   const tasks = f.tasks.map(t => SPECIALTIES.find(s => s.id === t)).map(s => `<span class="obs-chip">${s.icon} ${esc(s.label)}</span>`).join("");
   const add = cloud.length
@@ -373,10 +377,10 @@ export function observatoryView(data, runtime, esc) {
   const regionRow = needs.regions.map(r => `<div class="obs-need ${r.need ? "todo" : "done"}"><b>${esc(r.region)}</b><span>${r.have}/${REGION_TARGET}</span><small>${r.need ? `nog ${r.need} nodig` : "✓ volledig"}</small></div>`).join("");
   const specRow = needs.specialists.map(s => `<div class="obs-need ${s.need ? "todo" : "done"}"><b>${s.icon} ${esc(s.label)}</b><span>${s.have}/${SPECIALIST_TARGET}</span><small>${s.need ? `nog ${s.need} specialist${s.need > 1 ? "en" : ""} nodig` : "✓ volledig"}${s.built ? "" : " · functie komt later"}</small></div>`).join("");
   return `<div class="obs">
-  <div class="intro"><div><h2>AI-observatorium</h2><p>Scan je gratis sleutels: The Council zoekt zelf welke AI's je kunt gebruiken, met land, sterktes en zwaktes. Klik per AI op <b>＋ Aan raad</b> of wijs direct een <b>Top-3 specialistenrol</b> toe (zoals Voicechat of Scherm delen).</p></div><button class="primary obs-scan" id="obs-scan" ${runtime.busy.obsScan ? "disabled" : ""}>${runtime.busy.obsScan ? "Scannen…" : "🔍 Scan naar AI's"}</button></div>
+  <div class="intro"><div><h2>AI-observatorium</h2><p>Scan je gratis sleutels: The Council zoekt zelf welke AI's je kunt gebruiken, met land, sterktes en zwaktes. Klik per AI op <b>＋ Aan raad</b> of wijs direct een <b>specialistenrol</b> toe (zoals Voicechat of Scherm delen).</p></div><button class="primary obs-scan" id="obs-scan" ${runtime.busy.obsScan ? "disabled" : ""}>${runtime.busy.obsScan ? "Scannen…" : "🔍 Scan naar AI's"}</button></div>
   ${runtime.results.obsScan ? `<div class="conn-result ${runtime.results.obsScan.ok ? "ok" : "err"}"><p>${esc(runtime.results.obsScan.text)}</p></div>` : ""}
   <div class="panel"><h3>Wat je raad nog nodig heeft</h3><p class="obs-sub">Per regio ${REGION_TARGET} leden en per taak minstens ${SPECIALIST_TARGET} samenwerkende specialisten die elkaar controleren op fouten. Claude telt mee als voorzitter.</p>
-  <div class="obs-auto"><button class="primary" id="obs-arrange" ${Object.keys(o.models).length ? "" : "disabled title=\"Scan eerst\""}>✨ Stel mijn raad automatisch samen</button><button id="obs-autofill-teams" ${Object.keys(o.models).length || prefs.councilMembers.length ? "" : "disabled title=\"Scan eerst\""}>🤝 Vul alle Top-3 teams automatisch</button><label class="obs-check"><input type="checkbox" id="obs-automanage" ${prefs.autoManage ? "checked" : ""}> Laat The Council de raad zelf regelen (dagelijks scannen en opnieuw samenstellen)</label><label class="obs-check">Per vraag antwoorden <select id="obs-perround">${PER_ROUND_OPTIONS.map(n => `<option ${prefs.perRound === n ? "selected" : ""}>${n}</option>`).join("")}</select> leden</label></div>
+  <div class="obs-auto"><button class="primary" id="obs-arrange" ${Object.keys(o.models).length ? "" : "disabled title=\"Scan eerst\""}>✨ Stel mijn raad automatisch samen</button><button id="obs-autofill-teams" ${Object.keys(o.models).length || prefs.councilMembers.length ? "" : "disabled title=\"Scan eerst\""}>🤝 Vul alle topteams automatisch</button><label class="obs-check">Teamgrootte per rol <select id="obs-teamsize">${TEAM_SIZES.map(n => `<option value="${n}" ${SPECIALIST_TEAM_SIZE === n ? "selected" : ""}>Top ${n}</option>`).join("")}</select></label><label class="obs-check"><input type="checkbox" id="obs-automanage" ${prefs.autoManage ? "checked" : ""}> Laat The Council de raad zelf regelen (dagelijks scannen en opnieuw samenstellen)</label><label class="obs-check">Per vraag antwoorden <select id="obs-perround">${PER_ROUND_OPTIONS.map(n => `<option ${prefs.perRound === n ? "selected" : ""}>${n}</option>`).join("")}</select> leden</label></div>
   <p class="obs-sub">Raad: <b>${prefs.councilMembers.length}/${MAX_MEMBERS}</b> · Bank: <b>${prefs.bench.length}</b> · Elke vraag kiest om de beurt ${prefs.perRound} leden uit de raad, verdeeld over de regio's. Een lid dat zijn limiet haalt rust even en iemand van de bank valt in. Een model dat niet meer werkt gaat vanzelf naar de bank.</p>
   ${rosterLists(prefs, esc)}<div class="obs-needs">${regionRow}</div><div class="obs-needs">${specRow}</div></div>
   <div class="obs-filters"><input id="obs-q" class="search" placeholder="Zoek model, maker of land…" value="${esc(o.filters.query)}"><select id="obs-region">${opt("", "Alle regio's", o.filters.region)}${REGIONS.map(r => opt(r, r, o.filters.region)).join("")}</select><select id="obs-country">${opt("", "Alle landen", o.filters.country)}${countries.map(c => opt(c, c, o.filters.country)).join("")}</select><select id="obs-task">${opt("", "Alle taken", o.filters.task)}${SPECIALTIES.map(s => opt(s.id, s.icon + " " + s.label, o.filters.task)).join("")}</select><select id="obs-sort">${opt("totaal", "Sorteer: totaalscore", o.filters.sort)}${SCORE_KEYS.map(k => opt(k.id, "Sorteer: " + k.label, o.filters.sort)).join("")}</select><select id="obs-min">${[0, 50, 60, 70, 80].map(v => opt(String(v), v ? "Min. score " + v : "Elke score", String(o.filters.minScore))).join("")}</select><label class="obs-check"><input type="checkbox" id="obs-avail" ${o.filters.onlyAvailable ? "checked" : ""}> Alleen beschikbaar</label></div>
@@ -392,7 +396,15 @@ export function bindObservatory({ getData, runtime, invoke, save, addLog, rerend
     runtime.loadingForObs = true;
     refreshConnections(runtime, invoke).then(rerender).finally(() => { runtime.loadingForObs = false; });
   }
+  const ts = $("#obs-teamsize");
+  if (ts) ts.onchange = () => { getData().specialistTeamSize = Number(ts.value); ensureSpecialistTeams(getData()); addLog(`Teamgrootte per rol: Top ${ts.value}`); save(); rerender(); };
   const scan = $("#obs-scan");
+  // Automatisch alle modellen laden: bij nooit gescand, na een nieuwe sleutel, of ouder dan 24 u (eigenaar 2026-12-14).
+  const stale = !o().scannedAt || o().needsRescan || Date.now() - Date.parse(o().scannedAt) > 24 * 3600e3;
+  if (scan && runtime?.loaded && stale && !runtime.busy.obsScan && !runtime.autoScanTried && runtime.providers.some(p => p.has_key)) {
+    runtime.autoScanTried = true;
+    setTimeout(() => scan.click(), 0);
+  }
   if (scan) scan.onclick = async () => {
     runtime.busy.obsScan = true; runtime.results.obsScan = null; rerender();
     try {
@@ -401,6 +413,12 @@ export function bindObservatory({ getData, runtime, invoke, save, addLog, rerend
         ? { ok: !r.errors.length, text: `${r.total} bruikbare modellen gevonden via ${r.keys} sleutel(s).${r.errors.length ? " Fouten: " + r.errors.join("; ") : ""}` }
         : { ok: false, text: "Geen gratis sleutels gevonden. Voeg er eerst een toe bij AI-verbindingen." };
       addLog(`AI-scan: ${r.total} modellen`);
+      // Zelf regelen aan: nieuwe modellen meteen in raad, bank en topteams verwerken.
+      if (r.total && ensureCouncilPrefs(getData()).autoManage) {
+        const a = autoArrange(getData());
+        autoFillSpecialistTeams(getData(), { runtime });
+        runtime.results.obsScan.text += " " + arrangeSummary(a);
+      }
       save();
     } catch (e) { runtime.results.obsScan = { ok: false, text: String(e?.message ?? e) }; }
     runtime.busy.obsScan = false; rerender();
@@ -422,13 +440,13 @@ export function bindObservatory({ getData, runtime, invoke, save, addLog, rerend
     if (prefs.councilMembers.length && typeof globalThis.confirm === "function" && !globalThis.confirm("Je huidige raad en bank worden opnieuw samengesteld op basis van de scores. Doorgaan?")) return;
     const text = arrangeSummary(autoArrange(getData()));
     autoFillSpecialistTeams(getData(), { runtime });
-    runtime.results.obsScan = { ok: true, text: text + " Alle Top-3 specialistenteams zijn ook bijgewerkt." };
+    runtime.results.obsScan = { ok: true, text: text + " Alle specialistenteams zijn ook bijgewerkt." };
     addLog(text); save(); rerender();
   };
   const autoTeams = $("#obs-autofill-teams");
   if (autoTeams) autoTeams.onclick = () => {
     const summary = autoFillSpecialistTeams(getData(), { runtime });
-    const text = "Top-3 specialistenteams gevuld: " + SPECIALIST_ROLES.map(r => `${r.icon} ${r.label} ${summary[r.id]}/3`).join(" · ");
+    const text = `Top-${SPECIALIST_TEAM_SIZE} specialistenteams gevuld: ` + SPECIALIST_ROLES.map(r => `${r.icon} ${r.label} ${summary[r.id]}/${SPECIALIST_TEAM_SIZE}`).join(" · ");
     runtime.results.obsScan = { ok: true, text };
     addLog(text); save(); rerender();
   };
@@ -486,7 +504,7 @@ export function bindObservatory({ getData, runtime, invoke, save, addLog, rerend
     const label = item.kind === "cli" ? "Claude (premium)" : item.model;
     runtime.results.obsScan = err
       ? { ok: false, text: err }
-      : { ok: true, text: `${label} toegewezen aan ${role?.icon || ""} Top-3 ${role?.label || roleId} (${(ensureSpecialistTeams(getData())[roleId] || []).length}/3).` };
+      : { ok: true, text: `${label} toegewezen aan ${role?.icon || ""} Top-${SPECIALIST_TEAM_SIZE} ${role?.label || roleId} (${(ensureSpecialistTeams(getData())[roleId] || []).length}/${SPECIALIST_TEAM_SIZE}).` };
     if (!err) addLog(`Specialist toegewezen: ${label} → ${role?.label || roleId}`);
     save(); rerender();
   });

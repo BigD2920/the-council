@@ -1,3 +1,11 @@
+## 2026-12-14 — v0.18.0 Easier member recruitment (Claude)
+- Owner: fill the council with all possible free models; Kandidaten and Council-leden as collapsible tabs under AI-verbindingen; top 3/5/10 with medals; unclear what a role is for.
+- Three more free providers: **Cerebras** (Qwen, Llama, GPT-OSS), **Mistral** (Europe, free Experiment plan) and **GitHub Models** (DeepSeek, Mistral, Phi, Cohere …; catalog at models.github.ai). Key pages are clickable links. Free limits per provider not verified by us.
+- Models load automatically: Kandidaten scans all linked providers when never scanned, after a new key, or after 24 h; with "zelf regelen" on, the council, bench and teams are rearranged straight away.
+- Regions still follow the model maker, not the host (unchanged); AI21/Jamba counted as "Andere regio's".
+- Team size per role: Top 3, 5 or 10 (`data.specialistTeamSize`); slots show 🥇🥈🥉; each card explains what a role is for.
+- Navigation: Council-leden and Kandidaten are sub-tabs that unfold under AI-verbindingen.
+
 ## 2026-12-14 — v0.17.4 Get an AI straight from its Kandidaten card (Claude)
 - Owner: "ik wil het hier ook kunnen downloaden". Cards that are not linked now show free routes: Google AI Studio key, Groq key, free models on OpenRouter, local download via Ollama, or Claude Code setup, plus a shortcut to AI-verbindingen.
 - New `open_external` command: https links open in the default browser (rundll32 url.dll, no shell parsing); a global click handler routes all `target=_blank` links through it.

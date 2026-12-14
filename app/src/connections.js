@@ -13,6 +13,15 @@ export const CLOUD_PROVIDERS = [
   { id: "openrouter", label: "OpenRouter (alleen gratis modellen)", keyUrl: "openrouter.ai/keys",
     hint: "Eén sleutel voor veel gratis modellen, ook uit Azië (DeepSeek, Qwen). De app laat alleen modellen met ':free' toe.",
     preferred: ["deepseek/deepseek-chat-v3-0324:free", "deepseek/deepseek-r1:free", "qwen/qwen3-235b-a22b:free"] },
+  { id: "cerebras", label: "Cerebras", keyUrl: "cloud.cerebras.ai",
+    hint: "Gratis account. Zeer snel; biedt o.a. Qwen (Azië), Llama en GPT-OSS.",
+    preferred: ["qwen-3-235b-a22b-instruct-2507", "llama-3.3-70b"] },
+  { id: "mistral", label: "Mistral (Europa, gratis Experiment-plan)", keyUrl: "console.mistral.ai/api-keys",
+    hint: "Europese AI (Frankrijk). Kies het gratis Experiment-plan; daarbij mag Mistral je invoer gebruiken om te verbeteren.",
+    preferred: ["mistral-small-latest", "mistral-large-latest"] },
+  { id: "github", label: "GitHub Models (gratis met je GitHub-account)", keyUrl: "github.com/settings/personal-access-tokens/new",
+    hint: "Maak een fine-grained token met alleen de rechten Models: Read. Biedt o.a. DeepSeek, Mistral, Llama, Phi en Cohere met lage dagelijkse limieten.",
+    preferred: ["deepseek/DeepSeek-V3-0324", "mistral-ai/mistral-small-2503"] },
 ];
 
 export const CLI_TOOLS = [
@@ -29,7 +38,7 @@ export const CLI_TOOLS = [
 export const BLOC_RULES = [
   ["Europa", ["mistral", "mixtral", "codestral", "devstral", "magistral", "ministral", "pixtral", "apertus", "eurollm", "teuken", "aleph-alpha"]],
   ["Azië", ["qwen", "qwq", "deepseek", "kimi", "moonshot", "glm", "zhipu", "z-ai", "minimax", "baichuan", "internlm", "hunyuan", "tencent", "ernie", "baidu", "sarvam", "exaone", "stepfun"]],
-  ["Andere regio's", ["falcon", "tiiuae", "yandex", "gigachat", "jais"]],
+  ["Andere regio's", ["falcon", "tiiuae", "yandex", "gigachat", "jais", "jamba", "ai21"]],
   ["Amerika's", ["llama", "meta", "gemini", "gemma", "claude", "anthropic", "gpt", "openai", "nemotron", "nvidia", "phi-", "microsoft", "cohere", "command-", "granite", "ibm", "hermes", "nous", "olmo", "allenai", "arcee"]],
 ];
 export const BLOCS = BLOC_RULES.map(([bloc]) => bloc);
@@ -115,7 +124,7 @@ export function connectionsView(data, runtime, esc) {
     const status = runtime.providers.find(s => s.id === p.id);
     const hasKey = !!status?.has_key, models = runtime.models[p.id] || [], busy = runtime.busy[p.id];
     return `<article class="conn-card"><div class="conn-head"><h3>${esc(p.label)}</h3>${statusPill(hasKey, "sleutel bewaard", "geen sleutel")}</div>
-<p>${esc(p.hint)}</p><small>Sleutel aanmaken: <code>${esc(p.keyUrl)}</code></small>
+<p>${esc(p.hint)}</p><small>Sleutel aanmaken: <a href="https://${esc(p.keyUrl)}" target="_blank" rel="noopener noreferrer">${esc(p.keyUrl)} ↗</a></small>
 <div class="conn-row"><input type="password" autocomplete="off" spellcheck="false" id="key-${p.id}" placeholder="${hasKey ? "Nieuwe sleutel plakken om te vervangen" : "Plak hier je API-sleutel"}"><button data-key-save="${p.id}" ${busy ? "disabled" : ""}>Bewaren</button>${hasKey ? `<button class="reject" data-key-delete="${p.id}" ${busy ? "disabled" : ""}>Verwijderen</button>` : ""}</div>
 ${hasKey ? `<div class="conn-row"><button data-models="${p.id}" ${busy ? "disabled" : ""}>${models.length ? "Modellen vernieuwen" : "Modellen laden"}</button><select data-model-select="${p.id}" ${models.length ? "" : "disabled"}>${models.length ? models.map(m => `<option value="${esc(m)}" ${prefs[p.id].model === m ? "selected" : ""}>${stars.has(p.id + "|" + m) ? "★ " : ""}${esc(m)}</option>`).join("") : `<option>${prefs[p.id].model ? esc(prefs[p.id].model) : "Nog geen modellen geladen"}</option>`}</select><button class="primary" data-cloud-test="${p.id}" ${busy || !prefs[p.id].model ? "disabled" : ""}>${busy ? "Bezig…" : "Test"}</button><button data-add-member="${p.id}" ${busy || !prefs[p.id].model ? "disabled" : ""}>＋ Aan raad</button></div>` : ""}
 ${resultBlock(esc, runtime.results[p.id])}</article>`;
@@ -225,6 +234,7 @@ export function bindConnections({ getData, runtime, invoke, save, addLog, rerend
       try {
         await invoke("provider_save_key", { provider: id, key });
         addLog("Sleutel bewaard voor " + id);
+        const d = getData(); d.observatory ??= {}; d.observatory.needsRescan = true; runtime.autoScanTried = false;
         await refreshConnections(runtime, invoke);
         runtime.results[id] = { ok: true, text: "Sleutel bewaard. Laad nu de modellen en klik op Test." };
       } catch (e) { runtime.results[id] = { ok: false, text: errText(e) }; }

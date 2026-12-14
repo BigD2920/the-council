@@ -29,12 +29,18 @@ pub struct CloudProvider {
     pub base_url: &'static str,
     /// Only models whose id ends with this suffix may be used (keeps OpenRouter free).
     pub required_model_suffix: Option<&'static str>,
+    /// Model list URL when it is not `<base_url>/models` (GitHub Models catalog).
+    pub models_url: Option<&'static str>,
 }
 
 pub const CLOUD_PROVIDERS: &[CloudProvider] = &[
-    CloudProvider { id: "groq", label: "Groq", base_url: "https://api.groq.com/openai/v1", required_model_suffix: None },
-    CloudProvider { id: "gemini", label: "Google Gemini (AI Studio)", base_url: "https://generativelanguage.googleapis.com/v1beta/openai", required_model_suffix: None },
-    CloudProvider { id: "openrouter", label: "OpenRouter (alleen gratis modellen)", base_url: "https://openrouter.ai/api/v1", required_model_suffix: Some(":free") },
+    CloudProvider { id: "groq", label: "Groq", base_url: "https://api.groq.com/openai/v1", required_model_suffix: None, models_url: None },
+    CloudProvider { id: "gemini", label: "Google Gemini (AI Studio)", base_url: "https://generativelanguage.googleapis.com/v1beta/openai", required_model_suffix: None, models_url: None },
+    CloudProvider { id: "openrouter", label: "OpenRouter (alleen gratis modellen)", base_url: "https://openrouter.ai/api/v1", required_model_suffix: Some(":free"), models_url: None },
+    // Added 2026-12-14 for member recruitment (owner: "alle mogelijke gratis modellen").
+    CloudProvider { id: "cerebras", label: "Cerebras", base_url: "https://api.cerebras.ai/v1", required_model_suffix: None, models_url: None },
+    CloudProvider { id: "mistral", label: "Mistral (Europa, gratis Experiment-plan)", base_url: "https://api.mistral.ai/v1", required_model_suffix: None, models_url: None },
+    CloudProvider { id: "github", label: "GitHub Models (gratis met je GitHub-account)", base_url: "https://models.github.ai/inference", required_model_suffix: None, models_url: Some("https://models.github.ai/catalog/models") },
 ];
 
 pub const CLI_TOOLS: &[&str] = &["claude", "gemini"];
@@ -179,8 +185,10 @@ pub fn parse_chat_response(body: &str) -> Result<String, String> {
 pub fn parse_model_list(provider: &CloudProvider, body: &str) -> Result<Vec<String>, String> {
     let value: serde_json::Value = serde_json::from_str(body)
         .map_err(|_| "De modellenlijst kon niet worden gelezen.".to_string())?;
+    // OpenAI-style {"data":[{"id":..}]} or a bare array (GitHub Models catalog).
     let mut models: Vec<String> = value["data"]
         .as_array()
+        .or_else(|| value.as_array())
         .map(|items| items.iter().filter_map(|item| item["id"].as_str().map(str::to_string)).collect())
         .unwrap_or_default();
     // Gemini lists ids as "models/<name>"; the chat endpoint takes the bare name.
@@ -271,7 +279,7 @@ pub async fn cloud_list_models(provider: String) -> Result<Vec<String>, String> 
     let provider = find_provider(&provider)?;
     let key = read_key(provider.id)?;
     let response = http_client(Duration::from_secs(20))?
-        .get(format!("{}/models", provider.base_url))
+        .get(provider.models_url.map(str::to_string).unwrap_or_else(|| format!("{}/models", provider.base_url)))
         .bearer_auth(key)
         .send()
         .await
