@@ -43,3 +43,8 @@ ADR-007 Collaboration: private GitHub repository as source of truth. Confirmed; 
 - Windows screen understanding benchmark on actual apps.
 - Tauri behavior with multiple monitors, HDR, high DPI and fullscreen games.
 - Whether remote sync is required in MVP.
+
+## Local AI chat implementation research (2026-12-14)
+- Ollama local API introduction: https://github.com/ollama/ollama/blob/main/docs/api/introduction.mdx — local server base URL is `http://localhost:11434/api`; local inference does not require an API key.
+- Ollama API reference: https://github.com/ollama/ollama/blob/main/docs/api.md — `GET /api/tags` lists installed models; `POST /api/chat` accepts message history and supports non-streaming responses with `stream: false`.
+- Implementation choice: first experimental chat adapter calls only the fixed loopback host `127.0.0.1:11434` from Rust. This is a practical free-first prototype, not a final provider architecture decision. Ollama can also proxy cloud models; users must select a genuinely local model for offline/private inference.

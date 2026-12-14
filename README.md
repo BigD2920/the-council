@@ -1,58 +1,46 @@
-# THE COUNCIL — Project baseline
-Version 0.2.0 | 14 December 2026 | Status: draft for approval
+# THE COUNCIL
 
-## Vision
-A Windows-first personal AI workspace with one user-facing assistant and specialized AI teams behind it. The user can speak naturally, share a selected screen, consult a geographically diverse 20-seat AI council, and receive evidence-based optimization proposals.
+**For any AI contributor, start with [AGENTS.md](AGENTS.md), then [AI_CONTEXT_PACK.md](AI_CONTEXT_PACK.md) and [AI_COLLABORATION_PROTOCOL.md](AI_COLLABORATION_PROTOCOL.md).** These files explain the project, prevent agents overwriting each other, and define the standard handoff format.
 
-## Product modules
-1. Council Desktop — full dashboard and settings.
-2. Council Companion — tiny movable always-on-top window, accessible without Alt+Tab.
-3. Council Vision — user-activated screen sharing, UI Automation, OCR and multimodal analysis.
-4. Council Voice — natural Dutch voice with interruptions and one consistent speaking voice.
-5. Council Roundtable — 20 geographic seats, independent opinions, critique, revision, voting and synthesis.
-6. Council Optimizer — discovers improvements, benchmarks them in a sandbox and asks approval before production changes.
-7. Council Roster Manager — user-selectable seats, pin/veto controls, fixed geographic allocation and benchmark-based replacement proposals.
-8. Council Improvement Board — all 20 active seats collaborate on continuous, evidence-based improvements under user approval.
+A Windows-first personal AI workspace with a geographically balanced 20-seat AI council. This repository is the single source of truth for product requirements, architecture, decisions, code, tests and progress.
 
-## Confirmed requirements
-- Real Windows program, not just a website.
-- User-controlled live screen sharing.
-- Natural voice chat in Dutch; English words pronounced authentically.
-- Automatic specialist selection and collaboration.
-- Exactly 20 active seats, always allocated 5 Europe / 5 Asia / 5 Americas / 5 Other regions-Eurasia. No cross-bloc substitution.
-- At least one Russian-origin model should be represented when lawful, technically available and qualified.
-- Prefer less dependence on US and Israeli technology; apply transparent, configurable concentration caps while preserving equal geographic blocs.
-- User can manually choose, pin, lock or veto models and providers.
-- New and emerging models are continuously discovered, benchmarked and proposed as same-bloc replacements; no automatic replacement.
-- All 20 active seats can contribute to scheduled Council improvement cycles, with proposals and sandbox tests.
-- Small always-on-top mini-window, global shortcut, tray and expanded chat.
-- No computer action, paid service, major architectural change, external data sharing or irreversible action without explicit approval.
-- Durable progress tracking and collaboration by multiple AI development agents.
+## Start here (especially for another AI contributor)
+1. [AGENTS.md — mandatory instructions for all agents](AGENTS.md)
+2. [AI context pack — upload this with the repository](AI_CONTEXT_PACK.md)
+3. [AI collaboration protocol — communication, task ownership and handoff](AI_COLLABORATION_PROTOCOL.md)
+4. [AI contributor handoff](AGENT_HANDOFF.md)
+5. [User requirements, decisions and project conversation log](USER_REQUIREMENTS_AND_DECISIONS.md)
+4. [Product requirements](01_PRODUCT_REQUIREMENTS.md)
+5. [System architecture](02_SYSTEM_ARCHITECTURE.md)
+6. [AI Council and benchmark policy](03_AI_COUNCIL_AND_BENCHMARKS.md)
+7. [Provider permissions, agent access and free-first failover](PROVIDER_PERMISSIONS_AND_FAILOVER.md)
+8. [Security, privacy and QA](05_SECURITY_PRIVACY_QA.md)
+9. [Roadmap and progress](04_ROADMAP_PROGRESS.md)
+10. [GitHub collaboration rules](06_GITHUB_COLLABORATION.md)
+11. [Decisions and research sources](07_DECISIONS_AND_SOURCES.md)
+12. [Visual design directions](DESIGN_DIRECTIONS.md)
 
-## Architecture proposal
-Tauri 2 + React + TypeScript desktop UI; Rust/Windows native layer; Windows.Graphics.Capture; Microsoft UI Automation; OCR; provider-neutral orchestrator; voice adapters; model registry and candidate observatory; roster governance; benchmark/replacement evaluator; improvement board; SQLite local state; optional PostgreSQL backend; private GitHub repository with branches, issues, pull requests and CI.
+## Non-negotiable product rules
+- Exactly 20 geographic seats: 5 Europe / 5 Asia / 5 Americas / 5 Other regions-Eurasia.
+- The 5/5/5/5 allocation cannot be changed by a model or silently bypassed during failover.
+- Permanent seat replacement is same-bloc and requires user approval.
+- Temporary task failover does not change seat membership.
+- Provider permissions are granular, visible, scoped and revocable.
+- Default paid-service budget is €0; no purchase or paid API without explicit approval.
+- The user approves production changes, sensitive external data sharing, new permissions and releases.
+- Candidate models are not active members until legal, privacy, security, access and benchmark checks pass.
 
-## Current status
-- Product and architecture: drafted.
-- Technical research: initial official-documentation review completed.
-- Implementation: not started.
-- GitHub repository: created and verified as private at https://github.com/BigD2920/the-council.
-- Model top-three rankings: not established; benchmark suite required.
-- Provider/API access for all 20 seats: not yet verified.
+## Workspace UI preview
+The current preview includes a chat workspace with an experimental local Ollama adapter, user-managed local memory, voice/screen-share status views, a learning center and a self-improvement workflow explainer. Ollama must be installed separately with a local model; no Council cloud provider, microphone access, screen capture or autonomous repository agent is connected yet. See [app/README.md](app/README.md) for exact scope.
 
-## MVP acceptance
-- Stable Windows app and compact companion.
-- Companion always-on-top over ordinary windows; move/resize/hide/restore.
-- Global shortcut and tray controls.
-- Screen selection, visible capture state, pause and immediate stop.
-- One natural Dutch voice provider with interruption and reconnect.
-- Orchestrator routes to at least two specialists.
-- Exact-action approval gate blocks every computer action.
-- Cost, latency, errors and task history visible.
-- Roster UI enforces 5/5/5/5 and supports user selection/pinning/veto.
-- Replacement proposals show comparable benchmark evidence and require approval.
-- Improvement board records all-20 proposals, critique, tests and user decisions.
-- Three QA cycles completed and documented.
+## Desktop preview
+The first Tauri 2 Windows desktop preview is in [app/](app/README.md), on branch `feature/001-windows-desktop-mvp`. Review [PR #3](https://github.com/BigD2920/the-council/pull/3). Roster policy tests passed in earlier Windows CI; an expanded suite and local Ollama Rust integration are now awaiting a fresh Windows build. An earlier packaging run found a missing ICO, now added. Do not assume an installer exists until a successful Actions artifact is verified.
 
-## Scope boundary
-The Council is a separate project. It is not dependent on JobHunter or any other app.
+## Current implementation limits
+The preview includes a local dashboard, seat placeholders, candidate observatory, nomination/approval workflow, versioned JSON backup/restore and optional local Ollama chat. It does **not** yet connect AI providers, run voice or screen sharing, coordinate twenty models, execute computer actions, sync to cloud or install signed background updates.
+
+## Design direction
+Three styles are being considered: Future Command, The Round Table and Modern Hybrid. See [DESIGN_DIRECTIONS.md](DESIGN_DIRECTIONS.md). Modern Hybrid is the recommended usability baseline; the final visual choice remains with the user.
+
+## Project boundary
+The Council is independent of JobHunter and other applications.
