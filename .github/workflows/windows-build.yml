@@ -26,6 +26,9 @@ jobs:
       - name: Test roster invariants
         working-directory: app
         run: npm test
+      - name: Generate Windows application icon
+        working-directory: app
+        run: node scripts/generate-icon.mjs
       - name: Build Windows installers
         working-directory: app
         run: npm run tauri -- build
