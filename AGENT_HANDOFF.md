@@ -20,9 +20,9 @@ You are joining an existing project. Do not treat it as a blank-slate idea. Read
 - Current review PR: https://github.com/BigD2920/the-council/pull/3 (draft; do not merge without review).
 - App directory: `app/`.
 - Stack: Tauri 2 + Vite + vanilla JavaScript/CSS at this first-preview stage. The target architecture still proposes React/TypeScript and Rust native services; do not perform a broad migration without a small, justified plan.
-- Existing preview features: dashboard, twenty fixed geographic seat placeholders, candidate list, same-bloc nomination proposal, pin toggle, approve/reject queue, local webview persistence and JSON backup.
+- Existing preview features: dashboard, twenty fixed geographic seat placeholders, candidate list, same-bloc nomination proposal, pin toggle, approve/reject queue, local webview persistence and JSON backup. Added chat workspace (local notes only), user-managed local memory, voice/screen status pages (disconnected), learning center and self-improvement workflow explainer.
 - CI workflow: `.github/workflows/windows-build.yml`. Check actual run status before claiming installer output.
-- No AI provider is connected in this preview. No live screen capture, microphone, voice, computer control, cloud sync, model discovery, multi-agent runtime or signed background updater is implemented.
+- No AI provider is connected in this preview. Chat does not generate model responses; voice/screen controls are disabled; memory is manual local CRUD only. No live screen capture, microphone, voice, computer control, cloud sync, model discovery, multi-agent runtime or signed background updater is implemented.
 - No benchmark-certified top-three model rankings exist.
 - Do not treat the starter candidate list as verified membership.
 - No paid service or API key is required by the current local preview.
@@ -48,5 +48,5 @@ You are joining an existing project. Do not treat it as a blank-slate idea. Read
 - Report what changed, what was tested, what failed, what remains blocked and the exact commit/PR URL.
 - Never claim the Windows app is installable until the CI artifact exists and is verified.
 
-## Suggested next milestone
+## Immediate UI verification tasks\n1. Check JavaScript syntax and Vite production build after workspace UI changes.\n2. Test chat local-note persistence and memory add/delete/export/reset.\n3. Test layout at supported window sizes and keyboard accessibility.\n4. Keep voice and screen-share controls disabled until native capture/audio permission and provider adapters are functional.\n\n## Suggested next milestone
 Make the desktop shell reproducibly build and run on Windows. Then implement the native companion window and secure local settings. Do not begin with twenty remote model integrations: first build provider-neutral contracts, permission grants, cost guardrails, health checks and a local-model path.
