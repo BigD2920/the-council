@@ -57,3 +57,12 @@ First report: (a) what you inspected, (b) current branch/commit, (c) latest CI s
 - Security/privacy/cost implications:
 - Decisions needed from the user:
 - Best next task:
+
+
+## Collaboration-first specialist system (owner-confirmed 2026-12-15)
+- The Council must behave as one coordinated team: complementary parallel work, open cross-specialty contributions, early sharing, risk-based independent checks, constructive conflict resolution and one integrated best result. No specialist may bottleneck or claim exclusive ownership of an idea.
+- Do not duplicate the same whole task across multiple AIs just to triple-check it. Give each contributor a complementary work package; independently review important/high-risk outputs against actual evidence. Keep unrelated work moving while a blocker is resolved.
+- Specialist roles are overlapping capabilities, not additional permanent seats. Preserve 5/5/5/5 geographic seats. Any member can help outside its primary specialty when useful.
+- Desired capability coverage includes two complementary document creators, at least two graphic-design contributors and a dedicated video specialist, with reviewers/supporting skills selected dynamically. Graphic AIs must still be allowed to contribute when the user is personally doing graphic work.
+- The coordinator synthesizes the strongest contributions into one coherent deliverable, removes duplication/conflicts, records review findings and explains uncertainty. Track progress per work package and show blockers/substitutions.
+- Read COUNCIL_COLLABORATION_FIRST_SPECIALISTS.md for the full role map, collaboration lifecycle, anti-bottleneck rules, scorecards and logging contract.
