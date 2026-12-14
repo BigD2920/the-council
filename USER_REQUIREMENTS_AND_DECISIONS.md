@@ -77,3 +77,13 @@ The user wants The Council to become a genuinely useful Windows desktop AI works
 - Multiple desktop windows should share the same project state.
 - Product goal: a unified AI workspace that brings together the useful capabilities the user relies on in Claude and other AI applications. This is a long-term parity goal, not a claim that every third-party capability can be reproduced or used without provider subscriptions/permissions.
 - Privacy constraint: personal data is reusable but not indiscriminately broadcast to every model. Ask-first is the default until explicit project/provider permissions exist.
+
+## 2026-12-14 — Owner decisions with Claude (thread "Maak The Council af")
+- The Council must become the ONLY program the owner opens: a "super AI" that integrates all useful AI features (skills, plugins, projects, files, libraries of information and assets).
+- Free cloud AIs with owner-made free accounts/keys are allowed for The Council (exception to "no API keys"). No paid AI services; the owner pays only for their existing Claude plan and has Gemini Pro via school.
+- Claude (via Claude Code, owner's subscription) has a fixed seat, by default as chair writing the final answer (1 Claude request per round) to save Claude usage; free AIs do the bulk work.
+- Gemini gets a fixed place too (AI Studio free key; `-latest` aliases preferred).
+- Wanted: live activity panel showing what each AI is doing (built); in-app guidance on which models to add (small version built); specialist teams of ≥3 strong models per skill (voice, screen sharing, …); a regularly updated overview of AI strengths/weaknesses where a newly dominant model can be elected in.
+- The Council should repair and improve itself (self-improvement loop with PRs and owner approval).
+- Everything must be documented in this repository and the program itself must live here.
+- Owner asked to be frugal with Claude usage (34% of the weekly limit on Monday evening): further features should preferably be developed by The Council itself.

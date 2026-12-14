@@ -30,7 +30,15 @@ You are joining an existing project. Do not treat it as a blank-slate idea. Foll
 - Do not treat the starter candidate list as verified membership.
 - No paid service or API key is required by the local Ollama chat path. Ollama can itself be configured for cloud models; use a genuinely local model for offline/private inference.
 
-## Shared workspace milestone (latest)
+## Claude milestone 2026-12-14 (latest, PR #4 → base `feature/001-windows-desktop-mvp`)
+- Branch `claude/project-thread-f0ed3d`, PR https://github.com/BigD2920/the-council/pull/4. Merge order: PR #4 into the feature branch, then PR #3 into `main`. Only the owner merges.
+- Added: Cargo `[lib]` build fix; `providers.rs` (free cloud tiers + Claude Code/Gemini CLI, keys in Windows Credential Manager); `library.rs` (Bibliotheek + `claude_task` plan/run); JS modules `connections.js`, `council-round.js`, `council-chat.js`, `library.js`, `recommendations.js` with node tests in `app/tests/`.
+- UI pages: AI-verbindingen (keys, models, recommendations, "Jouw raad" 5/5/5/5, Claude role), Chat mode "Council-ronde" with live activity panel, Bibliotheek.
+- Privacy rules in code: profile and personal memories are never sent to cloud AIs; library files only when the user marks them as context; OpenRouter limited to `:free` models.
+- Known gaps: real-key runtime on Windows only partly verified by owner; Gemini CLI not a round member; Council-leden (20 seats) not linked to connections; no observatory/benchmarks; no self-improvement loop yet; installer unsigned (SmartScreen warning).
+- Test pattern without Windows: run the real `app/src/main.js` in Playwright via `page.route` with an import map that maps `@tauri-apps/api/core` to a mock `invoke`.
+
+## Shared workspace milestone
 - **SQLite persistence added:** Rust commands store the complete workspace state in the per-user app-data `the-council.sqlite3` database. WAL mode, busy timeout, immediate write transactions and expected-revision checks are enabled. SQLite is authoritative after bootstrap; localStorage is a best-effort cross-window signal/migration fallback.
 - Stale concurrent writes are rejected on revision mismatch; the UI reloads the newest snapshot and asks the user to reapply any unsaved change. This prevents silent last-write-wins overwrites, but does not yet provide field-level merge.
 - Windows CI now generates its ICO asset from a dependency-free Node script before packaging.
