@@ -128,3 +128,10 @@ svg.obs-flag{width:42px;height:28px;border-radius:4px;flex-shrink:0;box-shadow:0
 .chat-compose textarea{min-height:76px;font-size:13px;line-height:1.5}
 .chat-compose textarea:focus{outline:2px solid #8e82e7;outline-offset:1px}
 @media(max-width:900px){.chat-msg,.chat-msg.assistant{max-width:96%}}
+
+
+.message-body table{display:block;width:100%;max-width:100%;overflow-x:auto;border-collapse:collapse;margin:12px 0 16px;font-size:12px}
+.message-body th,.message-body td{padding:9px 12px;border:1px solid #354057;text-align:left;vertical-align:top}
+.message-body th{background:#24283a;color:#f1efff;font-weight:700}
+.message-body td{background:#111925;color:#dce3ef}
+.message-body tr:nth-child(even) td{background:#151e2b}
