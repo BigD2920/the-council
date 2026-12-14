@@ -27,3 +27,12 @@ This is the repository-wide entry point for Claude, ChatGPT, GitHub Copilot, Cur
 
 ## Definition of done
 A task is done only when code/docs are updated, relevant tests are run, limitations are recorded, and a concise handoff is posted in the PR using AI_COLLABORATION_PROTOCOL.md. A green build is not proof of actual Windows runtime correctness.
+
+
+## Collaboration, scorecards and safe self-updates
+- Follow COUNCIL_COLLABORATION_RANKINGS_AND_SAFE_UPDATES.md for the shared-outcome collaboration loop, three app-development roles, role-based scorecards and safe repository-to-app update design.
+- Optimize for the combined task result. Select complementary specialists, critique, synthesize and independently verify; do not reward agreement or verbosity.
+- Never label a model Top 3 worldwide without current, reproducible worldwide evidence for that specific role. Show “Top 3 among tested models” when coverage is limited.
+- Keep model origin, provider headquarters and hosting region distinct.
+- Never install arbitrary branch commits into production or overwrite user data from Git. Use verified releases, staged updates, WAL-aware backups, schema migrations, integrity checks and rollback.
+- Keep the three app-development roles active in Council self-improvement: software architect, application engineer and QA/security/reliability engineer.
