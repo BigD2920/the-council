@@ -124,6 +124,7 @@ svg.obs-flag{width:42px;height:28px;border-radius:4px;flex-shrink:0;box-shadow:0
 .message-body blockquote{margin:12px 0;padding:9px 14px;border-left:3px solid #8e82e7;background:#171c2a;color:#aeb8ca;border-radius:0 8px 8px 0}
 .message-body hr{border:0;border-top:1px solid #343d51;margin:16px 0}
 .chat-msg.assistant{max-width:min(900px,92%);background:linear-gradient(145deg,#18232d,#182b2a);border-color:#35534f}
+.chat-msg.user .message-body,.chat-msg.system .message-body{white-space:pre-wrap}
 .chat-msg.user .message-body{color:#f1efff}
 .chat-compose textarea{min-height:76px;font-size:13px;line-height:1.5}
 .chat-compose textarea:focus{outline:2px solid #8e82e7;outline-offset:1px}

@@ -5,18 +5,19 @@ const safeUrl = value => /^(https?:\/\/|mailto:)/i.test(value.trim()) ? value.tr
 function inline(source, escapeHtml) {
   const tokens = [];
   const hold = html => { const key = "\u0000" + tokens.length + "\u0000"; tokens.push(html); return key; };
-  let text = String(source ?? "");
+  let text = String(source ?? "").replace(/\u0000/g, "");
+  // Protect inline code spans first so links and emphasis inside backticks remain literal.
+  text = text.replace(/`([^`\n]+)`/g, (_, code) => hold("<code>" + escapeHtml(code) + "</code>"));
   text = text.replace(/\[([^\]]+)\]\(([^\s)]+)(?:\s+["'][^"']*["'])?\)/g, (_, label, rawUrl) => {
     const url = safeUrl(rawUrl);
     return hold(url ? '<a href="' + escapeHtml(url) + '" target="_blank" rel="noopener noreferrer">' + escapeHtml(label) + '</a>' : escapeHtml(label));
   });
   text = escapeHtml(text);
-  text = text.replace(/`([^`\n]+)`/g, "<code>$1</code>");
   text = text.replace(/\*\*([^*\n]+)\*\*/g, "<strong>$1</strong>");
   text = text.replace(/__([^_\n]+)__/g, "<strong>$1</strong>");
   text = text.replace(/~~([^~\n]+)~~/g, "<del>$1</del>");
   text = text.replace(/(^|[^*])\*([^*\n]+)\*/g, "$1<em>$2</em>");
-  text = text.replace(/(^|[^_])_([^_\n]+)_/g, "$1<em>$2</em>");
+  text = text.replace(/(^|[\s(\[])_([^_\n]+)_(?=$|[\s.,!?;:)\]])/g, "$1<em>$2</em>");
   return text.replace(/\u0000(\d+)\u0000/g, (_, i) => tokens[Number(i)]);
 }
 

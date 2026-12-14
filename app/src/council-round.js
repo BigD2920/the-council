@@ -121,10 +121,9 @@ export function applyRoundHealth(data, answers, now = Date.now()) {
       benchMember(data, m.provider, m.model);
       h.until = now + 24 * 3600e3;
       const region = classifyModel(m.model);
-      const sub = prefs.bench.find(b => memberKey(b) !== key && classifyModel(b.model) === region && !isResting(prefs, b, now))
-        || prefs.bench.find(b => memberKey(b) !== key && !isResting(prefs, b, now));
+      const sub = prefs.bench.find(b => memberKey(b) !== key && classifyModel(b.model) === region && !isResting(prefs, b, now));
       if (sub && !addMember(data, sub.provider, sub.model)) notes.push(`Automatisch: ${m.model} werkt niet meer en zit op de bank; ${sub.model} neemt de plaats in.`);
-      else notes.push(`Automatisch: ${m.model} werkt niet meer en zit op de bank.`);
+      else notes.push(`Automatisch: ${m.model} werkt niet meer en zit op de bank (zetel in ${region} blijft leeg tot er een vervanger uit dezelfde regio is).`);
     } else if (/limiet|rate|429|quota|too many/i.test(err)) {
       h.until = now + 15 * 60e3;
       notes.push(`${m.model} heeft zijn gratis limiet bereikt en rust 15 minuten; de bank valt in.`);

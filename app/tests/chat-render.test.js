@@ -29,3 +29,19 @@ test("renders simple Markdown tables",()=>{
  assert.ok(html.includes("<table><thead><tr><th>Model</th><th>Score</th></tr></thead><tbody>"));
  assert.ok(html.includes("<td>Claude</td><td>95</td>"));
 });
+
+test("preserves inline code and snake_case identifiers without corrupting underscores or links",()=>{
+ const html=renderMarkdown("Gebruik `the_council_lib` en `[geen link](https://example.com)` en `*letterlijk*` bij save_app_state met _echte nadruk_.",esc);
+ assert.ok(html.includes("<code>the_council_lib</code>"),html);
+ assert.ok(html.includes("<code>[geen link](https://example.com)</code>"),html);
+ assert.ok(html.includes("<code>*letterlijk*</code>"),html);
+ assert.ok(html.includes("save_app_state"),html);
+ assert.ok(!html.includes("save<em>app</em>state"),html);
+ assert.ok(html.includes("<em>echte nadruk</em>"),html);
+});
+
+test("strips NUL bytes so placeholder tokens cannot be injected",()=>{
+ const html=renderMarkdown("Voor \u00000\u0000 en [link](https://example.com)",esc);
+ assert.ok(!html.includes("\u0000"));
+ assert.match(html,/Voor 0 en <a href="https:\/\/example\.com"/);
+});

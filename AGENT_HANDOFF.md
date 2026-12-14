@@ -30,12 +30,18 @@ You are joining an existing project. Do not treat it as a blank-slate idea. Foll
 - Do not treat the starter candidate list as verified membership.
 - No paid service or API key is required by the local Ollama chat path. Ollama can itself be configured for cloud models; use a genuinely local model for offline/private inference.
 
-## Claude milestone 2026-12-14 (latest, PR #4 → base `feature/001-windows-desktop-mvp`)
+## Antigravity consolidation milestone 2026-12-14 (branch `ai/antigravity/consolidate-baseline` → base `feature/001-windows-desktop-mvp`)
+- Consolidates Claude's PR #4 (v0.13.0) with ChatGPT's PR #5 (AI tracking ledger), PR #6 (safe Markdown/tables, strict project chat isolation, honest dashboard occupancy) and PR #7 (default candidate catalog migration).
+- Fixes discovered during cross-PR review: inline-code/snake_case corruption in `chat-render.js`; post-SQLite/backup workspace migration & `candidateCatalogVersion` persistence in `workspace-migration.js`; seat pinning ID type bug; unreachable duplicate `Activiteit` view; candidate `#search` handler rebinding; honest Chat privacy hint reflecting `data.profile.sharing`; strict same-bloc-only 404 bench substitution in `council-round.js`.
+- Verified locally on Linux: `node --test` (63/63 pass), `node scripts/generate-icon.mjs` (pass), `npm run build` (Vite build pass). Windows Rust tests and MSI/NSIS packaging run on Windows CI for this PR.
+- Merge order (owner-approved only): review and merge the consolidated PR into `feature/001-windows-desktop-mvp` (retiring superseded PRs #4–#7 if desired), then review/merge PR #3 into `main`.
+
+## Claude milestone 2026-12-14 (PR #4 → base `feature/001-windows-desktop-mvp`)
 - Branch `claude/project-thread-f0ed3d`, PR https://github.com/BigD2920/the-council/pull/4. Merge order: PR #4 into the feature branch, then PR #3 into `main`. Only the owner merges.
-- Added: Cargo `[lib]` build fix; `providers.rs` (free cloud tiers + Claude Code/Gemini CLI, keys in Windows Credential Manager); `library.rs` (Bibliotheek + `claude_task` plan/run); JS modules `connections.js`, `council-round.js`, `council-chat.js`, `library.js`, `recommendations.js` with node tests in `app/tests/`.
-- UI pages: AI-verbindingen (keys, models, recommendations, "Jouw raad" 5/5/5/5, Claude role), Chat mode "Council-ronde" with live activity panel, Bibliotheek.
-- Privacy rules in code: profile and personal memories are never sent to cloud AIs; library files only when the user marks them as context; OpenRouter limited to `:free` models.
-- Known gaps: real-key runtime on Windows only partly verified by owner; Gemini CLI not a round member; Council-leden (20 seats) not linked to connections; no observatory/benchmarks; no self-improvement loop yet; installer unsigned (SmartScreen warning).
+- Added: Cargo `[lib]` build fix; `providers.rs` (free cloud tiers + Claude Code/Gemini CLI, keys in Windows Credential Manager); `library.rs` (Bibliotheek + `claude_task` plan/run); JS modules `connections.js`, `council-round.js`, `council-chat.js`, `library.js`, `recommendations.js`, `observatory.js` with node tests in `app/tests/`.
+- UI pages: AI-verbindingen (keys, models, recommendations, "Jouw raad" 5/5/5/5, Claude role), Chat mode "Council-ronde" with live activity panel, Bibliotheek, Kandidaten (AI-observatorium with scores, filters, bench/rotation/self-management).
+- Privacy rules in code: profile and personal memories follow `data.profile.sharing` (`ask` / `relevant` / `none`, updated in v0.11.3 per owner decision); library files only when the user marks them as context; OpenRouter limited to `:free` models.
+- Known gaps: real-key runtime on Windows only partly verified by owner; Gemini CLI not a round member; Council-leden (20 seats) not yet linked to live connections; observatory scores are estimated (no real benchmark suite yet); no companion mini-window, voice, live screen sharing or self-improvement PR loop yet; installer unsigned (SmartScreen warning).
 - Test pattern without Windows: run the real `app/src/main.js` in Playwright via `page.route` with an import map that maps `@tauri-apps/api/core` to a mock `invoke`.
 
 ## Shared workspace milestone

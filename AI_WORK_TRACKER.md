@@ -6,11 +6,13 @@ This file is the human-readable index of work. GitHub Issues/PRs are the authori
 
 | Work item | Owner | Location | State | Coordination rule |
 |---|---|---|---|---|
-| First runnable Windows desktop preview, SQLite snapshot, projects/chat/profile/log UI | ChatGPT-led implementation; Copilot review requested | PR #3, branch `feature/001-windows-desktop-mvp` | Open; verify current CI and review | Avoid overlapping source edits without coordination. |
-| Free AI providers, Claude CLI, Council rounds, library and observatory | Claude | PR #4, branch `claude/project-thread-f0ed3d` | Open; Windows CI building installers | Claude owns this branch; review before merging. |
-| Chat readability, safe Markdown, project isolation and honest dashboard occupancy | ChatGPT | PR #6, branch `ai/chatgpt/chat-experience` (stacked on PR #4) | Draft / review; isolated tests 6/6 pass, CI pending | Keep PR #6 based on PR #4 until PR #4 is integrated; do not merge independently into feature branch. |
+| First runnable Windows desktop preview, SQLite snapshot, projects/chat/profile/log UI | ChatGPT-led implementation | PR #3, branch `feature/001-windows-desktop-mvp` | Draft; base for PR #4, #5 and consolidation PR | Do not merge directly into `main` until consolidated PR is reviewed and merged. |
+| Free AI providers, Claude CLI, Council rounds, library, observatory and 20-seat bench/rotation | Claude | PR #4, branch `claude/project-thread-f0ed3d` | Open; Windows CI passed (run 49371099270) | Integrated into consolidation branch `ai/antigravity/consolidate-baseline`. |
+| Activity tracking / handoff ledger | ChatGPT | PR #5, branch `ai/chatgpt/agent-activity-tracking` | Open (docs-only) | Integrated into consolidation branch `ai/antigravity/consolidate-baseline`. |
+| Chat readability, safe Markdown, project isolation and honest dashboard occupancy | ChatGPT | PR #6, branch `ai/chatgpt/chat-experience` (stacked on PR #4) | Draft; Windows CI passed (run 49373778950) | Integrated into consolidation branch with inline-code, snake_case and post-SQLite-restore fixes. |
+| Automatic default candidate catalog migration | ChatGPT | PR #7, branch `ai/chatgpt/easier-candidate-discovery` (stacked on PR #4) | Draft; Windows CI passed (run 49376869586) | Integrated into consolidation branch with version-persistence fix and unit tests. |
+| Consolidated baseline review & bugfixes (PR #4 + #5 + #6 + #7) | Antigravity | Branch `ai/antigravity/consolidate-baseline` (PR targeting `feature/001-windows-desktop-mvp`) | Review (owner merge approval required) | Combines PR #4–#7 cleanly with 8 review bugfixes and 63/63 JS tests + Vite build passing. |
 | AI onboarding and collaboration protocol | ChatGPT | PR #3 branch, commit history | Added | Present in current base commit; do not duplicate. |
-| Activity tracking / handoff ledger | ChatGPT | PR #5, branch `ai/chatgpt/agent-activity-tracking` | Open / review | Documentation-only; append verifiable activity events and keep the tracker current. |
 
 **Important:** this table is a snapshot, not a live API. Before claiming work, inspect open PRs, issues, branches and latest CI. Update stale rows rather than trusting them.
 
