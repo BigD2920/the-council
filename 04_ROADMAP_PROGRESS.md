@@ -1,72 +1,59 @@
 # Roadmap and progress register
-Version 0.2.0 | Updated after user requirements for dynamic, balanced Council membership
+Version 0.3.0 | Updated 2026-12-14
 
 ## Phase 0 — Foundation
-Private repository, protected main branch, CI, docs, threat model, decision log.
-Exit: another AI can clone and contribute; CI runs on PRs.
+Private repository and project documentation are in place. A contributor handoff, user requirements/decision log, provider permission/failover policy and visual design directions have been added. CI workflow exists; Windows build is currently being checked.
+Exit: another AI can understand the project, claim a task and contribute safely; CI passes.
 
 ## Phase 1 — Desktop and Companion
-Tauri shell, dashboard, separate floating window, always-on-top, tray, shortcut, multi-monitor/DPI behavior.
-Exit: companion stays above ordinary windows, does not steal focus while idle, restores after restart.
+**In progress.** Tauri 2 shell, dashboard, roster/candidate/approval preview and local JSON backup are committed on `feature/001-windows-desktop-mvp`; draft PR #3 is open. Need verify actual Windows build, fix issues, test desktop window, add separate always-on-top companion, tray and shortcut.
+Exit: installable Windows app; companion works above ordinary windows, does not steal focus while idle and restores reliably.
 
 ## Phase 2 — Provider foundation and chat
-Provider interface, secrets, one primary text model, fallback, task history, cost/latency.
-Exit: provider replaceable without UI rewrite; no secrets in client/logs.
+Not started. Provider-neutral contracts, local-first runtime, secrets, one primary model, task fallback, usage/cost and history.
+Exit: provider replaceable without UI rewrite; no secrets in client/logs; paid spend defaults to €0.
 
 ## Phase 3 — Voice
-One realtime voice provider, Dutch, interruption, mute, device selection, reconnect, transcript.
-Exit: reliable lifecycle, no overlapping audio, graceful network failure.
-
+Not started. One realtime speaker, Dutch, interruption, mute, device selection and reconnect.
 ## Phase 4 — Live screen sharing
-Windows capture, monitor/window selection, capture state, pause/stop, UIA/OCR, vision adapter, redaction.
-Exit: no capture before user start; immediate stop; no default raw media retention; multi-monitor/DPI tests.
-
+Not started. Windows capture picker, clear indicator, pause/stop, UIA/OCR, vision adapter and redaction.
 ## Phase 5 — Specialist panels
-Vision, coding, research, document and verification adapters; routing and benchmark harness.
-Exit: model selection based on measured results; fallback and budget controls.
-
+Not started. Vision, coding, research, document and verifier adapters; benchmark harness and routing.
 ## Phase 6 — 20-seat Council and roster governance
-Four equal blocs, 5 seats each; candidate observatory; roster manager; user pin/veto/selection; benchmark-based nominations and replacement proposals.
-Exit: exactly 5/5/5/5 active allocation; every seat has verified lawful API access and terms; user approves all replacements; no cross-bloc seat substitution.
-
+Policy and prototype placeholders exist. Need verified model metadata, legal/privacy gates, same-bloc candidate replacement, pin/veto and benchmarks. Exactly 5/5/5/5 is a hard invariant.
 ## Phase 7 — Council-wide continuous improvement
-All 20 active seats participate in scheduled, permission-aware improvement reviews. Shared proposal board, independent critique, sandbox experiments, pull requests, user approval and rollback.
-Exit: proposals have reproducible evidence, risk, cost, security/privacy review, test results and rollback; no autonomous production changes.
-
+Architecture specified; runtime not started. All twenty may propose, critique and sandbox-test; user approval remains mandatory.
 ## Phase 8 — Optimizer and model observatory
-Discover emerging models, track version/API/pricing/terms changes, benchmark challengers against incumbents, detect regressions and propose same-bloc replacements.
-Exit: no automatic seat changes; every proposal shows benchmark deltas, geographic/provider concentration, cost and privacy impacts.
-
+Architecture specified; discovery and benchmark automation not started.
 ## Phase 9 — Hardening and release
-Three QA cycles, installer, update strategy, backup/recovery, privacy export/delete, performance profiling.
-Exit: no open critical defects; test evidence and known limitations published.
+Not started. Installer, signing, background updater, backup/recovery, privacy export/delete, performance and three QA cycles.
 
 ## Progress snapshot
-| Item | Status | Next step |
+| Item | Status | Evidence / next step |
 |---|---|---|
-| MASTER_PROMPT.md review | Done | Requirements aligned |
-| Product vision | Drafted | Continue refinement |
-| Companion design | Drafted | Prototype |
-| Windows capture research | Initial official-documentation review done | Native spike |
-| Always-on-top research | Initial official-documentation review done | Windows validation |
-| Model candidates | Drafted; not benchmarked | Build candidate observatory and benchmark suite |
-| Equal 5/5/5/5 allocation | Requirement confirmed | Implement roster constraints |
-| US/Israel/provider concentration policy | Proposed defaults; requires user confirmation | Add visible settings and confirmation |
-| Manual seat selection, pin and veto | Requirement confirmed | Design roster manager |
-| All-20 Council improvement workflow | Requirement confirmed | Design improvement board and sandbox |
-| GitHub repo | Created; private; initial documentation published | Repository guardrails and CI |
-| Code implementation | Not started | Start only after scope approval |
-| QA | Not started | No application exists |
+| MASTER_PROMPT review | Done | Requirements aligned |
+| Product/architecture | Drafted | See numbered design docs |
+| User decisions and conversation log | Done (curated, Council-specific) | `USER_REQUIREMENTS_AND_DECISIONS.md` |
+| AI handoff | Done | `AGENT_HANDOFF.md` |
+| Provider permissions and failover | Designed | `PROVIDER_PERMISSIONS_AND_FAILOVER.md` |
+| Visual directions | Designed | `DESIGN_DIRECTIONS.md` |
+| Private GitHub repo | Verified | Canonical URL in README |
+| Desktop shell source | Committed | PR #3, feature branch |
+| Windows CI | In progress / not yet verified passing | Check GitHub Actions run #1 |
+| Native companion | Not started | After build is stable |
+| Live voice/screen sharing | Not started | Provider/native integration |
+| 20 active verified models | Not started | Candidates are not active members |
+| AI multi-agent collaboration | Designed, not implemented | Permission model and branch isolation |
+| Background updates | Not started | Requires signed release channel |
+| QA | Not run | Do not claim tests passed |
 
 ## Contributor rules
-Every AI contributor reads docs, claims one issue, works on its own branch, limits scope, adds tests, updates docs, opens a PR and reports actual test results. No AI merges its own PR. No AI may modify secrets, data-sharing policy, approval rules or production directly.
+Read `AGENT_HANDOFF.md` and all linked requirements before work. Use a dedicated branch and PR, add tests, update docs, record exact test evidence and never merge your own PR. Do not expose secrets or private user data.
 
-## Project board
+## Board
 Backlog → Ready → In Progress → Review → QA → Needs User Approval → Done.
 
-## Labels
-type:feature, type:bug, type:research, type:benchmark, type:security, type:documentation; priority:critical/high/medium/low; area:desktop/companion/vision/voice/roundtable/optimizer/roster.
-
 ## Changelog
-0.1.0 — 2026-12-14: initial requirements, architecture, candidate roster, roadmap and research sources. Documentation baseline published; no implementation claimed.
-0.2.0 — 2026-12-14: added fixed 5/5/5/5 allocation, fairness and provider concentration policy, candidate observatory, user-controlled roster manager, same-bloc benchmark replacement process and all-20 improvement board.
+0.1.0 — initial product requirements, architecture and research.
+0.2.0 — fixed geographic 5/5/5/5 composition, candidate observatory, roster governance and all-20 improvement board.
+0.3.0 — first Tauri desktop preview source and Windows CI workflow; contributor handoff, user decision log, provider permissions/failover and three visual directions documented. Windows build and application QA remain unverified.
