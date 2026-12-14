@@ -21,7 +21,7 @@ Build: `npm run tauri -- build`. GitHub Actions generates the Windows icon and u
 - JSON backup export/import remains available. Export backups regularly before preview updates. The database is local to this Windows user profile and is not cloud-synced.
 
 ## Projects, profile and logs
-- Projects have separate descriptions, instructions, chat context and progress. A project can be opened in its own native Tauri window.
+- Projects have separate editable descriptions, persistent AI instructions, chat context and manually updated progress. A project can be opened in its own native Tauri window.
 - One central personal profile (name, region, work experience, education, skills and preferences) can be reused by projects. The default is ask-first before profile context is passed to the selected local model.
 - User messages, local model answers and local model errors are stored in the project-tagged conversation log. The current UI does not yet provide full-text log search, per-entry deletion or configurable retention.
 - Project progress is currently user-updated; automatic progress from background AI agents is not implemented.
