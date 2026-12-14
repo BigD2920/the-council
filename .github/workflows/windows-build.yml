@@ -29,6 +29,9 @@ jobs:
       - name: Generate Windows application icon
         working-directory: app
         run: node scripts/generate-icon.mjs
+      - name: Rust storage tests
+        working-directory: app
+        run: cargo test --manifest-path src-tauri/Cargo.toml
       - name: Build Windows installers
         working-directory: app
         run: npm run tauri -- build
