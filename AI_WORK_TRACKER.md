@@ -52,3 +52,10 @@ When finished: update issue, PR, this board, activity log and handoff docs.
 - CI: Not required for this documentation-only PR; no CI result claimed.
 - Limitations: This PR records the product/engineering contract. It does not yet implement the collaboration scheduler, UI, orchestration, scorecards or specialist assignments in the app.
 - Next action: Claude / next implementation owner — inspect the current specialist-team orchestration and implement this contract incrementally without overwriting other active branches. Start with task decomposition, parallel complementary work, shared progress, review/synthesis and regression tests.
+
+
+## 2026-12-15 — Prompt Studio in Chat
+- Owner request: add a right-side automatic prompt improver in the chat screen, supported by a few context-sensitive multiple-choice questions because prompt quality is crucial to AI output.
+- Status: requirement/design brief recorded in PROMPT_STUDIO_CHAT_REQUIREMENTS.md and referenced from onboarding rules. Implementation not yet started or claimed.
+- Key UX: optional, task-aware clarification; preserve original draft; preview changes and assumptions; apply/edit/regenerate/discard/revert; never auto-send; responsive/collapsible side panel; free-first and privacy-aware; no disruption to queued messages.
+- Next: Claude / implementation owner should inspect current composer and queue code, propose a small scoped design, implement with tests on a dedicated branch and avoid broad chat rewrites.
