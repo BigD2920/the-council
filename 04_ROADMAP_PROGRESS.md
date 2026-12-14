@@ -1,5 +1,5 @@
 # Roadmap and progress register
-Version 0.6.0 | Updated 2026-12-14
+Version 0.7.0 | Updated 2026-12-14
 
 ## Phase 0 — Foundation
 Private repository and project documentation are in place. A contributor handoff, user requirements/decision log, provider permission/failover policy and visual design directions have been added. CI workflow exists; Windows build is currently being checked; latest local AI Rust integration is in CI.
@@ -10,7 +10,7 @@ Exit: another AI can understand the project, claim a task and contribute safely;
 Exit: installable Windows app; companion works above ordinary windows, does not steal focus while idle and restores reliably.
 
 ## Phase 2 — Workspace shell, chat and learning
-**Workspace UI committed; first local AI adapter added.** Chat can discover local Ollama models and call Ollama's chat API through fixed loopback-only Rust commands. Requires separately installed Ollama and a local model. Memory remains manual/local; voice/screen pages are disconnected. The newest Rust+Vite+Windows build is awaiting CI.
+**Shared workspace foundation added.** Projects, one central personal profile, project-scoped chat context, conversation logs, project progress cards and native separate project windows are implemented in the UI/native command. Chat can discover local Ollama models and call Ollama's chat API through fixed loopback-only Rust commands. Requires separately installed Ollama and a local model. Profile and chat logs remain local to the current WebView storage; cross-window storage refresh is best-effort and needs real Windows validation. Memory remains manual/local; voice/screen pages are disconnected. The newest Rust+Vite+Windows build is awaiting CI.
 Exit: verified local Ollama chat with streaming, cancellation, model health, context controls and robust persistence; then add optional provider adapters behind explicit permissions.
 
 ## Phase 3 — Provider foundation and live chat
@@ -48,7 +48,7 @@ Not started. Installer verification, signing, background updater, backup/recover
 | Local memory UI | Committed; user-managed CRUD | Passed to selected local model as bounded context when chatting |
 | Voice/screen UI | Status views committed; controls disabled | Native capture/audio not implemented |
 | Learning center | Committed | Introductory workflow guides |
-| Backup restore | Committed; schema-checked JSON import | Manual import/export; latest changes await CI |
+| Backup restore | Committed; schema-checked JSON import | Manual import/export; latest changes await CI |\n| Projects workspace | Committed | Create projects, project-scoped chat, native separate windows; test pending |\n| Central personal profile | Committed | Single local profile; consent prompt before sending context to local model |\n| Conversation log | Committed | User and model messages logged locally; storage capacity and retention policy need SQLite milestone |\n| Project progress tracker | Committed | Manual percentage and phase tracking; automatic agent task telemetry not yet connected |
 | Windows app icon | Committed | Added after CI identified missing ICO; fresh packaging verification pending |
 | Local Ollama adapter | Committed, experimental | Fixed loopback endpoint; CI and runtime validation pending |
 | Native companion | Not started | After build is stable |
