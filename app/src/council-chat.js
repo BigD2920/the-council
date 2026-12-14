@@ -3,6 +3,7 @@ import { refreshConnections } from "./connections.js";
 import { messagesForProject } from "./project-chat.js";
 import { readContextFiles, buildFileContext, ensureLibraryData } from "./library.js";
 import { ensureCouncilPrefs, roundMembers, runCouncilRound, messagesToPrompt, memberLabel, clip, MAX_QUESTION_CHARS, applyRoundHealth } from "./council-round.js";
+import { devTeamFor, DEV_ROLES, ensureApps } from "./apps.js";
 import { SPECIALIST_ROLES, ensureSpecialistTeams, runSpecialistCollaboration, entryLabel, SCREEN_INJECTION_GUARD, isVisionModel } from "./specialist-teams.js";
 
 export const councilStatus = { text: "", members: [], timeline: [], running: false };
@@ -73,7 +74,11 @@ export function chatModeBar(data, esc) {
   const selectedTeam = prefs.chatTeam || "all";
   const teamOpts = [
     `<option value="all" ${selectedTeam === "all" ? "selected" : ""}>Alle raadsleden (standaard)</option>`,
+    `<optgroup label="Raad: Top-3 teams">`,
     ...SPECIALIST_ROLES.map(r => `<option value="${esc(r.id)}" ${selectedTeam === r.id ? "selected" : ""}>${r.icon} Top-3 ${esc(r.label)} (${teams[r.id].length}/3)</option>`),
+    `</optgroup><optgroup label="Ontwikkelteam (apps)">`,
+    ...(ensureApps(data), DEV_ROLES.map(r => `<option value="${esc(r.id)}" ${selectedTeam === r.id ? "selected" : ""}>${r.icon} ${esc(r.label)} (${data.devTeam[r.id].length}/3)</option>`)),
+    `</optgroup>`,
   ].join("");
   return `<div class="mode-bar"><label>Antwoord van: <select id="chat-mode"><option value="council" ${prefs.chatMode === "council" ? "selected" : ""}>Council-ronde (gratis AI's${prefs.claudeRole !== "uit" ? " + Claude" : ""})</option><option value="local" ${prefs.chatMode === "local" ? "selected" : ""}>Lokaal model (Ollama)</option></select></label>${prefs.chatMode === "council" ? `<label>Team/rol: <select id="chat-team">${teamOpts}</select></label>` : ""}${ensureLibraryData(data).preferences.contextFiles.length && prefs.chatMode === "council" ? `<small>📎 ${data.preferences.contextFiles.length} bestand(en) uit de bibliotheek</small>` : ""}${councilStatus.text ? `<small class="council-status">${esc(councilStatus.text)}</small>` : ""}</div>`;
 }
@@ -115,7 +120,8 @@ export async function councilSubmit({ data, text, imageDataUrl = null, invoke, r
 
     // Als een screenshot is bijgevoegd óf een specifiek Top-3 specialistenteam is gekozen:
     if (imageDataUrl || (selectedTeam && selectedTeam !== "all")) {
-      let specialists = (teams[selectedTeam] || []).filter(m => m.kind === "cli" ? (!imageDataUrl && claudeAvailable) : !!keys[m.provider]);
+      const dev = devTeamFor(data, selectedTeam);
+      let specialists = ((dev ? dev.members : teams[selectedTeam]) || []).filter(m => m.kind === "cli" ? (!imageDataUrl && claudeAvailable) : !!keys[m.provider]);
       if (imageDataUrl && !specialists.length) {
         // Val automatisch terug op top 3 verbonden vision-modellen
         const visionPool = [];
@@ -135,6 +141,8 @@ export async function councilSubmit({ data, text, imageDataUrl = null, invoke, r
         shell();
         const res = await runSpecialistCollaboration({
           roleId: selectedTeam,
+          roleOverride: dev ? { ...dev.role, label: "Ontwikkelteam · " + dev.role.label } : null,
+          leader: dev && claudeAvailable && prefs.claudeRole !== "uit" ? { kind: "cli", tool: "claude", label: "Claude (premium)", bloc: "Amerika's" } : null,
           question,
           systemGuard: imageDataUrl ? SCREEN_INJECTION_GUARD : "",
           imageDataUrl,

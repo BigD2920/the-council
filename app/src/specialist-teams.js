@@ -231,6 +231,8 @@ export function autoFillSpecialistTeams(data, { runtime = null, includeClaude = 
  */
 export async function runSpecialistCollaboration({
   roleId,
+  roleOverride = null, // bv. een rol van het ontwikkelteam (apps.js)
+  leader = null, // optioneel: leider (bv. Claude) schrijft het eindoordeel als eerste keuze
   question,
   systemGuard = "",
   imageDataUrl = null,
@@ -239,7 +241,7 @@ export async function runSpecialistCollaboration({
   ask,
   onProgress = () => {},
 }) {
-  const role = SPECIALIST_ROLES.find(r => r.id === roleId) || SPECIALIST_ROLES[0];
+  const role = roleOverride || SPECIALIST_ROLES.find(r => r.id === roleId) || SPECIALIST_ROLES[0];
   if (!String(question ?? "").trim()) throw new Error("Lege vraag.");
   const team = specialists.slice(0, SPECIALIST_TEAM_SIZE);
   if (!team.length) throw new Error(`Nog geen specialisten gekozen voor ${role.label}.`);
@@ -304,7 +306,7 @@ export async function runSpecialistCollaboration({
   } catch { /* fallback naar synthese zonder kritiek */ }
 
   // Stap 3: Verbeterd eindoordeel door specialist #1 (of #3 als #1 de checker was)
-  const synthOrder = [good[0].member, ...good.slice(2).map(a => a.member), good[1].member].filter(Boolean);
+  const synthOrder = [...(leader ? [leader] : []), good[0].member, ...good.slice(2).map(a => a.member), good[1].member].filter(Boolean);
   onProgress(`Stap 3/3 · ${entryLabel(synthOrder[0])} maakt het gecontroleerde en verbeterde eindoordeel…`);
   for (const synth of synthOrder) {
     try {
