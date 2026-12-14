@@ -23,3 +23,9 @@ test("handles unclosed code fences and plain text",()=>{
  assert.equal(renderMarkdown("Gewone tekst",esc),"<p>Gewone tekst</p>");
  assert.match(renderMarkdown("```\n<svg>\n",esc),/<pre><code>&lt;svg&gt;/);
 });
+
+test("renders simple Markdown tables",()=>{
+ const html=renderMarkdown("| Model | Score |\\n| --- | ---: |\\n| Claude | 95 |\\n| Gemini | 91 |",esc);
+ assert.match(html,/<table><thead><tr><th>Model<\\/th><th>Score<\\/th><\\/tr><\\/thead><tbody>/);
+ assert.match(html,/<td>Claude<\\/td><td>95<\\/td>/);
+});
