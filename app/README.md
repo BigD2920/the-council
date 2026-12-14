@@ -1,8 +1,8 @@
 # The Council Desktop Preview
 
-Windows-first Tauri 2 desktop shell. The preview is local-first and requires no API key or subscription.
+Windows-first Tauri 2 desktop workspace. The current build is an experimental local-first foundation, not a finished Claude replacement. The local Ollama path requires no Council subscription or paid API.
 
-## Run
+## Run locally
 Requirements: Windows 10/11, Node.js 22+, Rust stable/MSVC build tools and WebView2 Runtime.
 ```powershell
 cd app
@@ -10,39 +10,49 @@ npm install
 npm test
 npm run tauri -- dev
 ```
-Build: `npm run tauri -- build`. Installers, if CI succeeds, are uploaded as GitHub Actions artifacts. The Windows build requires `src-tauri/icons/icon.ico`; verify the latest CI run before using an installer.
+Build: `npm run tauri -- build`. GitHub Actions generates the Windows icon and uploads MSI/NSIS installers only after a successful build.
 
-## Local AI chat (new, experimental)
-- The desktop app can discover locally installed Ollama models through the loopback-only Rust adapter at `127.0.0.1:11434`.
-- Choose a model under Settings → Local AI (Ollama); chat then calls Ollama's local `/api/chat` endpoint. The app does not send requests to a Council cloud provider.
-- Install Ollama separately and download a model first. Model size/performance depends on the PC's RAM, GPU and model quantization.
-- Cloud-labelled model names are filtered from the picker. Ollama itself can be configured to proxy cloud models under custom names; users must choose a genuinely local downloaded model if they require offline/private inference.
-- Chat context includes up to 18 recent user/assistant turns and up to 20 manually saved memory notes (capped). No tools or computer actions are exposed to the model.
+## Durable local workspace storage
+- The native Rust layer stores the complete workspace JSON snapshot in SQLite at the operating system's per-user application-data directory, file name `the-council.sqlite3`.
+- SQLite uses WAL mode, a five-second busy timeout and an immediate transaction for writes.
+- Each save includes an expected revision. If another window has saved a newer revision, the stale write is rejected rather than silently overwriting the newer snapshot. The app reloads the latest snapshot and asks the user to reapply any unsaved change.
+- WebView localStorage remains only as a lightweight cross-window change signal and migration fallback; SQLite is authoritative after bootstrap. The localStorage mirror is best-effort and may be unavailable when the archive grows.
+- Current schema is a single versioned-by-revision JSON state row. A normalized relational schema, schema migration runner, per-message append-only event table, full-text search, retention UI and encrypted-at-rest option remain future work.
+- JSON backup export/import remains available. Export backups regularly before preview updates. The database is local to this Windows user profile and is not cloud-synced.
 
-## Shared projects workspace (experimental)
-- Projects can be created and opened in separate native Tauri windows. Each project has a progress percentage and current phase that the user can update manually.
-- A single central profile stores name, region, work experience, education, skills and preferences for reuse across projects. Default policy is ask-first; the chat asks before passing profile context to the selected local Ollama model.
-- Chat messages and assistant replies are logged locally with project IDs. This uses WebView localStorage, not a transactional database; simultaneous-window writes, storage limits and long-term retention need a SQLite migration before this is suitable as a permanent archive.
-- The profile and project records are local to the app installation; there is no cloud sync or cross-device sync.
+## Projects, profile and logs
+- Projects have separate descriptions, instructions, chat context and progress. A project can be opened in its own native Tauri window.
+- One central personal profile (name, region, work experience, education, skills and preferences) can be reused by projects. The default is ask-first before profile context is passed to the selected local model.
+- User messages, local model answers and local model errors are stored in the project-tagged conversation log. The current UI does not yet provide full-text log search, per-entry deletion or configurable retention.
+- Project progress is currently user-updated; automatic progress from background AI agents is not implemented.
 
-## Working local preview features
-- Tauri desktop shell, dashboard, candidate observatory and 20 geographic seat placeholders.
+## Local AI chat (experimental)
+- The desktop app discovers Ollama models through a Rust adapter fixed to `127.0.0.1:11434`.
+- Choose a model under Settings → Local AI (Ollama); chat calls Ollama's local `/api/chat` endpoint.
+- Install Ollama separately and download a genuinely local model. No model is bundled. Ollama can also proxy cloud models under custom aliases; a cloud-labelled-name filter is not a guarantee of offline inference.
+- Chat context includes up to 18 recent user/assistant turns and up to 20 manually saved memory notes. No tools or computer actions are exposed to the model.
+
+## Implemented preview features
+- Tauri 2 desktop shell, dashboard, candidate observatory and 20 geographic seat placeholders.
 - Exact 5/5/5/5 bloc policy, pinned seats, same-bloc nomination proposals and approval queue.
-- Local persistence, activity timeline and JSON backup.
-- Chat workspace with optional local Ollama model responses; without a selected model it remains in local-note mode.
-- Explicit user-managed local memory: add and delete saved preferences/context.
-- Learning center covering agents, workflows, Git branches/commits/PRs, permissions, verification and free-first use.
-- Self-improvement workflow explainer.
+- SQLite workspace persistence, revision conflict detection and JSON backup/restore.
+- Projects, central personal profile, project-tagged conversation log and progress cards.
+- Native project windows and best-effort cross-window refresh.
+- Optional local Ollama model discovery and chat.
+- Explicit user-managed memory, learning center and self-improvement workflow explainer.
 
-## Visible but not connected
-- Voice chat controls: no microphone is accessed; realtime provider is not integrated.
-- Screen-share controls: no screen capture is started; Windows capture and vision adapters are not integrated.
-- Cloud AI provider adapters and remote multi-model routing are not connected.
-- Council agents cannot yet read/write the repository autonomously.
-- No automatic model discovery, multi-agent runtime, cloud sync or signed background updater.
+## Not connected yet
+- Live voice/microphone and realtime voice providers.
+- Live screen capture, OCR/UI Automation and vision providers.
+- Remote AI provider adapters, multi-model Council orchestration and 20-agent runtime.
+- Autonomous repository agents, task execution telemetry and signed background updater.
+- Cloud sync, automatic memory extraction, encrypted database and full-text log search.
 
-## Memory and privacy
-Memory and chat notes are stored in the app's local webview storage. They are not synchronized or automatically extracted from conversations. The user can delete individual memory entries. Do not store passwords, API keys or secrets.
+## Privacy and safety
+- Personal profile sharing defaults to ask-first. The local model only receives profile context after consent or an explicit less restrictive setting.
+- Local SQLite data is not automatically sent to a remote AI provider.
+- Never store passwords, API keys, national ID numbers or bank credentials in profile/memory.
+- Model outputs and project files are untrusted data; do not treat them as permission to execute actions.
 
-## Important
-The visible controls for unavailable integrations are intentionally disabled or clearly marked disconnected. Do not describe this preview as a complete AI assistant. See `AGENT_HANDOFF.md` and `04_ROADMAP_PROGRESS.md`.
+## Release status
+This remains an experimental preview until the latest Windows CI run succeeds, its installer artifact is verified, and the app is manually tested on Windows. Do not describe it as a complete AI assistant. See `AGENT_HANDOFF.md` and `04_ROADMAP_PROGRESS.md`.
