@@ -1,3 +1,11 @@
+## 2026-12-14 — v0.7.0 shared workspace foundation
+- Added project creation and project-scoped chat context.
+- Added central personal profile for reuse across projects, with ask-first consent before sharing profile context with the selected local model.
+- Added project-tagged local conversation logs for user messages, assistant replies and errors.
+- Added project progress cards with a visual progress bar and manually editable phase/percentage.
+- Added native Tauri command to open a project in a separate desktop window and best-effort localStorage refresh between windows.
+- Added roadmap and contributor handoff notes, including the need to migrate from localStorage to SQLite for reliable concurrent writes and durable searchable logs.
+
 # Changelog
 
 All notable project and application changes are recorded here. Entries distinguish committed work from verified test/release results.
