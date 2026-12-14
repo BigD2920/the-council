@@ -92,3 +92,11 @@ When finished: update issue, PR, this board, activity log and handoff docs.
 - Support multi-select choices and typed/voice shorthand such as “1, 3, 4, begin”; show interpretation and allow correction. Require exact confirmation for high-impact actions.
 - Concise result-first answers by default; preserve full detail in expandable sections/artifacts.
 - Status: requirements only; UI, voice parsing and tests not implemented in this docs update.
+
+
+## 2026-12-15 — Priority 0 updater / repo workflow and Priority 1 Theme Studio
+- Owner priority: eliminate manual installer downloads through automatic, verified installed-app updates from approved GitHub releases.
+- Separate binary update, local Git development sync, and PR-based self-improvement delivery. CI builds the binary; Council changes remain isolated, tested, independently reviewed and owner-approved before merge/release.
+- Next engineering task: audit current Tauri updater and release workflow end-to-end, including signing/authentication, credential scope, canonical branch integration, Windows update tests, backup/rollback and recovery. Do not assume SHA256SUMS alone authenticates publisher identity.
+- Following task: implement Theme & Layout Studio with live colour preview, custom palettes, preset gallery, responsive panel sizing/reordering, saved workspace layouts, accessibility, import/export and reset.
+- Status: requirements documented only; no runtime changes or tests performed in this task.
