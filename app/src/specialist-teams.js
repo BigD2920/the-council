@@ -15,7 +15,10 @@ export function isVisionModel(modelId) {
   return /gemini|llama-4|pixtral|qwen.*vl|vl-|vision|gpt-4o|claude|mistral-small-3|gemma-3/i.test(String(modelId ?? ""));
 }
 
-export const SPECIALIST_TEAM_SIZE = 3;
+// Teamgrootte 3, 5 of 10 (eigenaar 2026-12-14: "ook andere tops 3, 5 en 10 met goud, zilver en brons").
+// Live binding: ensureSpecialistTeams(data) zet de waarde uit data.specialistTeamSize.
+export const TEAM_SIZES = [3, 5, 10];
+export let SPECIALIST_TEAM_SIZE = 3;
 
 export const SPECIALIST_ROLES = [
   {
@@ -70,9 +73,10 @@ export const SPECIALIST_ROLES = [
 ];
 
 export const SLOT_ROLES = [
-  "1. Primair specialist",
-  "2. Foutenchecker & criticus",
-  "3. Verbeteraar & verifier",
+  "🥇 1. Primair specialist",
+  "🥈 2. Foutenchecker & criticus",
+  "🥉 3. Verbeteraar & verifier",
+  ...Array.from({ length: 7 }, (_, i) => `${i + 4}. Extra specialist (controleert mee)`),
 ];
 
 function validEntry(item) {
@@ -89,6 +93,8 @@ export function entryLabel(item) {
 }
 
 export function ensureSpecialistTeams(data) {
+  if (!TEAM_SIZES.includes(data.specialistTeamSize)) data.specialistTeamSize = 3;
+  SPECIALIST_TEAM_SIZE = data.specialistTeamSize;
   data.specialistTeams ??= {};
   for (const role of SPECIALIST_ROLES) {
     const raw = Array.isArray(data.specialistTeams[role.id]) ? data.specialistTeams[role.id] : [];
@@ -118,9 +124,9 @@ export function assignToRole(data, roleId, item) {
   const teams = ensureSpecialistTeams(data);
   const list = teams[roleId];
   const id = entryId(item);
-  if (list.some(x => entryId(x) === id)) return `Dit model zit al in de Top 3 voor ${role.label}.`;
+  if (list.some(x => entryId(x) === id)) return `Dit model zit al in het topteam voor ${role.label}.`;
   if (list.length >= SPECIALIST_TEAM_SIZE) {
-    return `De Top 3 voor ${role.label} is vol (max ${SPECIALIST_TEAM_SIZE}). Verwijder eerst een lid of vervang een positie.`;
+    return `Het Top-${SPECIALIST_TEAM_SIZE}-team voor ${role.label} is vol (max ${SPECIALIST_TEAM_SIZE}). Verwijder eerst een lid of vervang een positie.`;
   }
   list.push(
     item.kind === "cli"
@@ -231,6 +237,8 @@ export function autoFillSpecialistTeams(data, { runtime = null, includeClaude = 
  */
 export async function runSpecialistCollaboration({
   roleId,
+  roleOverride = null, // bv. een rol van het ontwikkelteam (apps.js)
+  leader = null, // optioneel: leider (bv. Claude) schrijft het eindoordeel als eerste keuze
   question,
   systemGuard = "",
   imageDataUrl = null,
@@ -239,7 +247,7 @@ export async function runSpecialistCollaboration({
   ask,
   onProgress = () => {},
 }) {
-  const role = SPECIALIST_ROLES.find(r => r.id === roleId) || SPECIALIST_ROLES[0];
+  const role = roleOverride || SPECIALIST_ROLES.find(r => r.id === roleId) || SPECIALIST_ROLES[0];
   if (!String(question ?? "").trim()) throw new Error("Lege vraag.");
   const team = specialists.slice(0, SPECIALIST_TEAM_SIZE);
   if (!team.length) throw new Error(`Nog geen specialisten gekozen voor ${role.label}.`);
@@ -304,7 +312,7 @@ export async function runSpecialistCollaboration({
   } catch { /* fallback naar synthese zonder kritiek */ }
 
   // Stap 3: Verbeterd eindoordeel door specialist #1 (of #3 als #1 de checker was)
-  const synthOrder = [good[0].member, ...good.slice(2).map(a => a.member), good[1].member].filter(Boolean);
+  const synthOrder = [...(leader ? [leader] : []), good[0].member, ...good.slice(2).map(a => a.member), good[1].member].filter(Boolean);
   onProgress(`Stap 3/3 · ${entryLabel(synthOrder[0])} maakt het gecontroleerde en verbeterde eindoordeel…`);
   for (const synth of synthOrder) {
     try {

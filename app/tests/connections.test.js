@@ -100,3 +100,13 @@ test("noise models are hidden from lists", () => {
   for (const id of ["gemini-flash-latest", "gemini-pro-latest", "gemini-2.5-flash", "gemini-3.8-flash", "llama-3.3-70b-versatile", "deepseek/deepseek-r1:free", "qwen/qwen3-32b"])
     assert.equal(isUsefulModel(id), true, id);
 });
+
+import { refreshConnections as refreshForTimeout } from "../src/connections.js";
+test("refreshConnections blijft niet hangen als een controle nooit antwoordt", async () => {
+  const rt = {};
+  const invoke = cmd => cmd === "cli_status" ? new Promise(() => {}) : Promise.resolve([{ id: "gemini", has_key: true }]);
+  await refreshForTimeout(rt, invoke, 50);
+  assert.equal(rt.loaded, true);
+  assert.equal(rt.providers[0].has_key, true);
+  assert.match(rt.loadError, /CLI zoeken/);
+});

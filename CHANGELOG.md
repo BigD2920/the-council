@@ -1,3 +1,63 @@
+## 2026-12-15 — v0.21.0 Background tasks next to the chat (Claude)
+- Owner: "maak het dat de council aan iets kan werken maar dat ik toch nog vragen kan stellen, zoals threads". New "🛠️ Als taak" button under the chat box: the text becomes a task; Claude Code works on the repo in the background (plan → owner approves in the Taken panel → edits, tests, PR; never merges) while the chat stays free. Taken panel (coloured states) on Chat and Zelf verbeteren; one task at a time in the repo; resumes after restart.
+- Council members are told the app can work on its own repo via "Als taak" instead of answering that they have no access.
+
+## 2026-12-15 — v0.20.0 The Council works on itself via the repo; status screen (Claude)
+- Owner: "wees zeker dat alle software daar is dat The Council aan zichzelf kan werken (repo gebruiken)" and "een status schermpje met leden-activiteit in kleurtjes".
+- `app/src-tauri/src/selfwork.rs` + `app/src/selfwork-ui.js` on Zelf verbeteren: checks Git, GitHub CLI and Claude Code (with install links), clones/fetches the repo into the app data folder, writes a fixed allow/deny permission list to the clone (`.claude/settings.local.json`, git-excluded: git/gh pr create/npm test allowed; merge, force-push, reset --hard, rm denied). Claude Code makes a read-only plan; after approval it edits, tests, commits on a new `council/*` branch, pushes and opens a PR. It never merges.
+- Overzicht starts with "Status van je raad": every council and bench member as a coloured tile (green works, orange resting after a limit, red last call failed, grey not used yet) with counters.
+- Not verified on real Windows: cloning a private repo needs the owner's Git login (Git Credential Manager); `gh auth login` once.
+
+## 2026-12-15 — v0.19.0 Download local AIs inside the app; more families; honest score confidence (Claude)
+- Owner: "maak het mogelijk om dit allemaal binnen de app te doen, die Japanse en Russische, alle mogelijke AI's in de lijst en een eerlijke grondige scoreverdeling".
+- New Rust command `ollama_pull`: download a model through the local Ollama (library tag or `hf.co/<org>/<repo>` GGUF). Kandidaten cards get "⬇ Lokaal downloaden" (e.g. YandexGPT 5 Lite, GigaChat 20B, ELYZA JP 8B, Qwen3, DeepSeek-R1, Mistral …); a link to install Ollama when it is not running.
+- Local Ollama models are council members like cloud models (provider `ollama`, no key): found automatically, usable in rounds and teams (not for screenshots).
+- 15 more families: T-Pro (RU), ELYZA, Swallow, PLaMo, LLM-jp (JP), HyperCLOVA X, Solar, Kanana (KR), SEA-LION (SG), Typhoon (TH), ALLaM (SA), Poro/Viking (FI), Bielik (PL), Salamandra (ES), Grok (US); flags and region rules added.
+- Every score shows its confidence (zeker / schatting / onzeker); the note points to the in-app benchmark for real measurements. Scores are still estimates, not measurements.
+
+## 2026-12-14 — v0.18.0 Easier member recruitment (Claude)
+- Owner: fill the council with all possible free models; Kandidaten and Council-leden as collapsible tabs under AI-verbindingen; top 3/5/10 with medals; unclear what a role is for.
+- Three more free providers: **Cerebras** (Qwen, Llama, GPT-OSS), **Mistral** (Europe, free Experiment plan) and **GitHub Models** (DeepSeek, Mistral, Phi, Cohere …; catalog at models.github.ai). Key pages are clickable links. Free limits per provider not verified by us.
+- Models load automatically: Kandidaten scans all linked providers when never scanned, after a new key, or after 24 h; with "zelf regelen" on, the council, bench and teams are rearranged straight away.
+- Regions still follow the model maker, not the host (unchanged); AI21/Jamba counted as "Andere regio's".
+- Team size per role: Top 3, 5 or 10 (`data.specialistTeamSize`); slots show 🥇🥈🥉; each card explains what a role is for.
+- Navigation: Council-leden and Kandidaten are sub-tabs that unfold under AI-verbindingen.
+
+## 2026-12-14 — v0.17.4 Get an AI straight from its Kandidaten card (Claude)
+- Owner: "ik wil het hier ook kunnen downloaden". Cards that are not linked now show free routes: Google AI Studio key, Groq key, free models on OpenRouter, local download via Ollama, or Claude Code setup, plus a shortcut to AI-verbindingen.
+- New `open_external` command: https links open in the default browser (rundll32 url.dll, no shell parsing); a global click handler routes all `target=_blank` links through it.
+
+## 2026-12-14 — v0.17.3 Kandidaten recognises linked AIs (Claude)
+- Owner saw Claude and Gemini as "niet gratis gevonden" although linked. Availability now also counts models already in the council or on the bench, and Claude Code when the CLI is found, even before a scan; the page loads the connection status itself.
+
+## 2026-12-14 — v0.17.2 AI-verbindingen no longer hangs; real version shown (Claude)
+- Owner saw "Verbindingen worden gecontroleerd…" forever. Each check (keys, CLI search) now has an 8 s time-out and the page shows what failed with a retry; `provider_list` runs off the main thread. Cause on the owner's PC not confirmed.
+- Sidebar and footer show the installed version (from the updater) instead of the hardcoded v0.1.0.
+
+## 2026-12-14 — v0.17.1 Fix blank companion window (Claude)
+- Owner saw a blank "The Council — Companion" window on real Windows. Cause (likely, not verified on Windows): `WebviewUrl::App("index.html?mode=companion")` puts a query string in an asset path, which Tauri does not serve, so nothing loads. Companion and project windows now load `index.html` and get their mode via `initialization_script` (`window.__COUNCIL_MODE` / `window.__COUNCIL_PROJECT`).
+
+## 2026-12-14 — v0.17.0 Personal knowledge and automatic remembering (Claude)
+- Owner request: all personal variables (where they live, work, income, study, health, dog Lola, …) available to the council so nothing has to be retyped, and the council must keep track of everything.
+- **Knowledge files**: `.md`/`.txt` files in folder `kennis/` of the owner's private data repo `the-council-data` are read at every sync (`sync_knowledge` in `sync.rs`, max 40 files × 256 KB) and sent to the council as context (up to 8,000 characters). Personal data stays out of this code repo (AGENTS.md).
+- **Automatic remembering** (`app/src/personal-memory.js`): after each answer one connected free model extracts at most 3 lasting facts from the user's question into Mijn geheugen (category "Automatisch"); duplicates and secrets (keys, Belgian account/national numbers, passwords) are skipped. Toggle on Mijn geheugen; off when "Standaard delen" is "Nooit". Memories already sync between PCs.
+- Context sent to the council: profile + 60 memories + knowledge files (was 20 memories, 3,000 characters).
+- Tests: 4 new JS tests (89/89); mocked-app crawl of all pages without page errors.
+
+## 2026-12-14 — v0.16.0 Apps tab and separate development team (small version, Claude)
+- New **Apps** page (`app/src/apps.js`): the owner's apps (StudyBuddy, TeamPulse — confidential, Webshop Projectplanner, SneakPeak, JobHunter, Studio-launcher) with status, open/repo links (https only) and "💬 Werk eraan met het ontwikkelteam", which creates/opens one project per app in Chat with app-specific instructions (confidentiality rule for the work app). "＋ Nieuwe app bedenken" creates an app + project.
+- **Development team, separate from the council**: 8 roles × 3 specialists — Onderzoeker, Productontwerper, Architect, UX/UI-ontwerper, Bouwer, Tester, Beveiliging & privacy, Documentatie & release. "✨ Vul automatisch" picks the best-fitting scanned models per role (different families first). In Chat → Team/rol a new group "Ontwikkelteam (apps)"; the chosen role's 3 specialists answer, check each other and **Claude (leader) writes the final answer** when available (`runSpecialistCollaboration` gained optional `roleOverride` and `leader`).
+- Not yet: Claude Code building in a local clone and opening PRs from the Apps tab (owner chose the small version first).
+- Tests: 3 new JS tests (85/85); mocked-app Playwright check (apps list, auto-fill 8×3, work-on-app opens project + dev role, Claude writes final answer, new app) without page errors.
+
+## 2026-12-14 — v0.15.0 Automatic updates and sync between the owner's PCs (Claude)
+- **Automatic updates** (owner decision: private repo + one read-only/read-write key): new `.github/workflows/release.yml` builds every merge into `main` (tests, Rust tests, installers) and publishes release `v0.2.<run>` with the NSIS setup, the MSI and `SHA256SUMS.txt`. `app/src-tauri/src/updater.rs`: at start-up the app reads the latest release with the owner's GitHub key (Windows Credential Manager), and if it is newer it downloads the matching installer (MSI for Program Files installs, NSIS otherwise), verifies SHA-256, makes a WAL-safe SQLite backup (`VACUUM INTO`, newest 10 kept), closes, installs silently and restarts. Unsigned code-signing remains (SmartScreen); provenance = private repo + HTTPS + checksum.
+- **Sync between 2 PCs** (owner decision "eerst alleen 2 pc's", phone later): `app/src-tauri/src/sync.rs` + `app/src/sync.js`. Each PC writes only its own `devices/<id>.json` in the owner's private repo `the-council-data` (not this code repo), every 5 minutes and at start-up. Merge: chats/memories/activity are unioned (nothing lost, chats ordered by time), projects by id, other shared fields from the most recently saved PC; local-only fields (Ollama models, context files, model health) are never overwritten. Keys and library files are not synced. Opt-in toggle.
+- **Instellingen → Updates en synchronisatie** card with step-by-step setup, key field, check-now and sync-now.
+- Fix: chat textarea used a typewriter font because `font:12px inherit` is invalid CSS.
+- Note vs. PR #12 design: owner explicitly chose to sync raw chats via a private data repo; this differs from the "never sync raw chats by default" proposal and is opt-in.
+- Tests: 3 new JS tests (82/82), Rust unit tests for version/asset/checksum/token/device-id (run on Windows CI); mocked-app Playwright check (wrong key rejected, key not in app state, sync merges another PC's chat, startup update shows banner and installs) without page errors. Not verified on real Windows: real release download, silent install/restart, real GitHub sync.
+
 ## 2026-12-14 — v0.14.2 Non-Interrupting Queued Messages & Live Draft Preservation (Antigravity)
 - **Non-Interrupting Message Queue (`app/src/chat-queue.js`, `app/src/main.js`, `app/src/companion.js`, `app/src/style.css`)**: added a sleek collapsible **Berichten in wachtrij** panel above the composer in both *Chat* and *Companion*. While The Council is busy answering, the user can keep typing (with draft text, focus, and cursor position preserved across every live activity re-render) and press `Enter` or click **＋ In wachtrij** to queue follow-up prompts (including attached screenshots) without interrupting the active run. Each queued message supports **→** (prioritize next), **✎** (load back into the input for editing), and **🗑** (delete), and automatically drains in FIFO order once the active Council/Ollama run completes.
 - **Owner Requirement Recorded**: persisted the non-interrupting queue requirement in `AGENTS.md`, `AI_CONTEXT_PACK.md`, `USER_REQUIREMENTS_AND_DECISIONS.md`, `01_PRODUCT_REQUIREMENTS.md`, `AI_WORK_TRACKER.md`, `AI_ACTIVITY_LOG.md`, and `AGENT_HANDOFF.md`.

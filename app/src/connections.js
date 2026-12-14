@@ -13,6 +13,19 @@ export const CLOUD_PROVIDERS = [
   { id: "openrouter", label: "OpenRouter (alleen gratis modellen)", keyUrl: "openrouter.ai/keys",
     hint: "Eén sleutel voor veel gratis modellen, ook uit Azië (DeepSeek, Qwen). De app laat alleen modellen met ':free' toe.",
     preferred: ["deepseek/deepseek-chat-v3-0324:free", "deepseek/deepseek-r1:free", "qwen/qwen3-235b-a22b:free"] },
+  { id: "cerebras", label: "Cerebras", keyUrl: "cloud.cerebras.ai",
+    hint: "Gratis account. Zeer snel; biedt o.a. Qwen (Azië), Llama en GPT-OSS.",
+    preferred: ["qwen-3-235b-a22b-instruct-2507", "llama-3.3-70b"] },
+  { id: "mistral", label: "Mistral (Europa, gratis Experiment-plan)", keyUrl: "console.mistral.ai/api-keys",
+    hint: "Europese AI (Frankrijk). Kies het gratis Experiment-plan; daarbij mag Mistral je invoer gebruiken om te verbeteren.",
+    preferred: ["mistral-small-latest", "mistral-large-latest"] },
+  { id: "github", label: "GitHub Models (gratis met je GitHub-account)", keyUrl: "github.com/settings/personal-access-tokens/new",
+    hint: "Maak een fine-grained token met alleen de rechten Models: Read. Biedt o.a. DeepSeek, Mistral, Llama, Phi en Cohere met lage dagelijkse limieten.",
+    preferred: ["deepseek/DeepSeek-V3-0324", "mistral-ai/mistral-small-2503"] },
+  // Lokale modellen via Ollama: geen sleutel, draait op je eigen pc (ook Japanse/Russische modellen).
+  { id: "ollama", label: "Ollama (lokaal op je pc)", local: true, keyUrl: "ollama.com/download",
+    hint: "Gratis en privé: het model draait op je eigen pc. Download modellen op de pagina Kandidaten.",
+    preferred: [] },
 ];
 
 export const CLI_TOOLS = [
@@ -27,10 +40,10 @@ export const CLI_TOOLS = [
 // Herkomst van een model op basis van de ontwikkelaar in de modelnaam (zelfde 4 blokken als de zetels).
 // Volgorde telt: "deepseek-r1-distill-llama" is van DeepSeek, dus Azië wordt vóór Amerika's gecontroleerd.
 export const BLOC_RULES = [
-  ["Europa", ["mistral", "mixtral", "codestral", "devstral", "magistral", "ministral", "pixtral", "apertus", "eurollm", "teuken", "aleph-alpha"]],
-  ["Azië", ["qwen", "qwq", "deepseek", "kimi", "moonshot", "glm", "zhipu", "z-ai", "minimax", "baichuan", "internlm", "hunyuan", "tencent", "ernie", "baidu", "sarvam", "exaone", "stepfun"]],
-  ["Andere regio's", ["falcon", "tiiuae", "yandex", "gigachat", "jais"]],
-  ["Amerika's", ["llama", "meta", "gemini", "gemma", "claude", "anthropic", "gpt", "openai", "nemotron", "nvidia", "phi-", "microsoft", "cohere", "command-", "granite", "ibm", "hermes", "nous", "olmo", "allenai", "arcee"]],
+  ["Europa", ["mistral", "mixtral", "codestral", "devstral", "magistral", "ministral", "pixtral", "apertus", "eurollm", "teuken", "aleph-alpha", "poro", "viking", "bielik", "salamandra"]],
+  ["Azië", ["qwen", "qwq", "deepseek", "kimi", "moonshot", "glm", "zhipu", "z-ai", "minimax", "baichuan", "internlm", "hunyuan", "tencent", "ernie", "baidu", "sarvam", "exaone", "stepfun", "elyza", "swallow", "plamo", "llm-jp", "hyperclova", "clova", "solar", "kanana", "sea-lion", "sealion", "typhoon"]],
+  ["Andere regio's", ["falcon", "tiiuae", "yandex", "gigachat", "jais", "jamba", "ai21", "allam", "t-pro", "t-lite", "tbank"]],
+  ["Amerika's", ["llama", "meta", "gemini", "gemma", "claude", "anthropic", "gpt", "openai", "nemotron", "nvidia", "phi-", "microsoft", "cohere", "command-", "granite", "ibm", "hermes", "nous", "olmo", "allenai", "arcee", "grok", "xai"]],
 ];
 export const BLOCS = BLOC_RULES.map(([bloc]) => bloc);
 // Weergavevolgorde gelijk aan de zetels in main.js.
@@ -111,11 +124,11 @@ export function connectionsView(data, runtime, esc) {
   const prefs = ensureConnectionPrefs(data);
   if (!runtime.loaded) return `<div class="panel">Verbindingen worden gecontroleerd…</div>`;
   const stars = recommendedSet(runtime.models);
-  const cloud = CLOUD_PROVIDERS.map(p => {
+  const cloud = CLOUD_PROVIDERS.filter(p => !p.local).map(p => {
     const status = runtime.providers.find(s => s.id === p.id);
     const hasKey = !!status?.has_key, models = runtime.models[p.id] || [], busy = runtime.busy[p.id];
     return `<article class="conn-card"><div class="conn-head"><h3>${esc(p.label)}</h3>${statusPill(hasKey, "sleutel bewaard", "geen sleutel")}</div>
-<p>${esc(p.hint)}</p><small>Sleutel aanmaken: <code>${esc(p.keyUrl)}</code></small>
+<p>${esc(p.hint)}</p><small>Sleutel aanmaken: <a href="https://${esc(p.keyUrl)}" target="_blank" rel="noopener noreferrer">${esc(p.keyUrl)} ↗</a></small>
 <div class="conn-row"><input type="password" autocomplete="off" spellcheck="false" id="key-${p.id}" placeholder="${hasKey ? "Nieuwe sleutel plakken om te vervangen" : "Plak hier je API-sleutel"}"><button data-key-save="${p.id}" ${busy ? "disabled" : ""}>Bewaren</button>${hasKey ? `<button class="reject" data-key-delete="${p.id}" ${busy ? "disabled" : ""}>Verwijderen</button>` : ""}</div>
 ${hasKey ? `<div class="conn-row"><button data-models="${p.id}" ${busy ? "disabled" : ""}>${models.length ? "Modellen vernieuwen" : "Modellen laden"}</button><select data-model-select="${p.id}" ${models.length ? "" : "disabled"}>${models.length ? models.map(m => `<option value="${esc(m)}" ${prefs[p.id].model === m ? "selected" : ""}>${stars.has(p.id + "|" + m) ? "★ " : ""}${esc(m)}</option>`).join("") : `<option>${prefs[p.id].model ? esc(prefs[p.id].model) : "Nog geen modellen geladen"}</option>`}</select><button class="primary" data-cloud-test="${p.id}" ${busy || !prefs[p.id].model ? "disabled" : ""}>${busy ? "Bezig…" : "Test"}</button><button data-add-member="${p.id}" ${busy || !prefs[p.id].model ? "disabled" : ""}>＋ Aan raad</button></div>` : ""}
 ${resultBlock(esc, runtime.results[p.id])}</article>`;
@@ -127,7 +140,7 @@ ${resultBlock(esc, runtime.results[p.id])}</article>`;
 <div class="conn-row"><button class="primary" data-cli-test="${t.id}" ${busy || !found ? "disabled" : ""}>${busy ? "Bezig… (kan tot 4 min duren)" : "Test"}</button></div>
 ${resultBlock(esc, runtime.results["cli-" + t.id])}</article>`;
   }).join("");
-  return `<div class="intro"><div><h2>AI-verbindingen</h2><p>Koppel gratis AI's aan The Council. Er wordt alleen iets verstuurd als jij op Test klikt.</p></div><button id="conn-refresh">Opnieuw controleren</button></div>
+  return `<div class="intro"><div><h2>AI-verbindingen</h2><p>Koppel gratis AI's aan The Council. Er wordt alleen iets verstuurd als jij op Test klikt.</p></div><button id="conn-refresh">Opnieuw controleren</button></div>${runtime.loadError ? `<div class="conn-result err"><small>Controle onvolledig</small><p>${esc(runtime.loadError)}. Klik op Opnieuw controleren. Je bewaarde sleutels staan in Windows Referentiebeheer en blijven bewaard.</p></div>` : ""}
 <div class="panel"><b>Privacy</b><p>Wat je naar een cloud-AI stuurt, gaat naar die aanbieder. Sleutels worden bewaard in Windows Referentiebeheer, niet in de app-database, back-ups of logboeken.</p></div>
 ${recommendView(data, runtime, esc)}
 ${membersView(data, runtime, esc)}
@@ -183,10 +196,32 @@ function coverageView(runtime, esc) {
 
 const errText = error => String(error?.message ?? error ?? "Onbekende fout");
 
-export async function refreshConnections(runtime, invoke) {
-  const [providers, cli] = await Promise.allSettled([invoke("provider_list"), invoke("cli_status")]);
-  runtime.providers = providers.status === "fulfilled" ? providers.value : [];
-  runtime.cli = cli.status === "fulfilled" ? cli.value : [];
+/** Rejects when a check takes too long, so the page never stays on "worden gecontroleerd…" (owner bug 2026-12-14). */
+export function withTimeout(promise, ms, label) {
+  let timer;
+  return Promise.race([
+    promise,
+    new Promise((_, reject) => { timer = setTimeout(() => reject(new Error(`${label} duurde langer dan ${ms / 1000} s`)), ms); }),
+  ]).finally(() => clearTimeout(timer));
+}
+
+export async function refreshConnections(runtime, invoke, ms = 8000) {
+  const [providers, cli] = await Promise.allSettled([
+    withTimeout(Promise.resolve().then(() => invoke("provider_list")), ms, "Sleutels lezen"),
+    withTimeout(Promise.resolve().then(() => invoke("cli_status")), ms, "Claude/Gemini CLI zoeken"),
+  ]);
+  runtime.providers = providers.status === "fulfilled" && Array.isArray(providers.value) ? providers.value : (runtime.providers || []);
+  runtime.cli = cli.status === "fulfilled" && Array.isArray(cli.value) ? cli.value : (runtime.cli || []);
+  runtime.loadError = [providers, cli].filter(r => r.status === "rejected").map(r => String(r.reason?.message ?? r.reason)).join(" · ");
+  // Ollama telt als "gekoppeld" zodra er lokale modellen zijn (stil falen als Ollama niet draait).
+  try {
+    const local = await withTimeout(Promise.resolve().then(() => invoke("ollama_list_models")), Math.min(ms, 4000), "Ollama");
+    const names = (Array.isArray(local) ? local : []).map(m => m?.name).filter(n => typeof n === "string" && isValidModelName("ollama", n) && !/cloud/i.test(n));
+    runtime.models ??= {};
+    runtime.models.ollama = names;
+    runtime.ollamaRunning = true;
+    runtime.providers = [...runtime.providers.filter(p => p.id !== "ollama"), { id: "ollama", label: "Ollama (lokaal)", has_key: names.length > 0 }];
+  } catch { runtime.ollamaRunning = false; }
   runtime.loaded = true;
 }
 
@@ -212,6 +247,7 @@ export function bindConnections({ getData, runtime, invoke, save, addLog, rerend
       try {
         await invoke("provider_save_key", { provider: id, key });
         addLog("Sleutel bewaard voor " + id);
+        const d = getData(); d.observatory ??= {}; d.observatory.needsRescan = true; runtime.autoScanTried = false;
         await refreshConnections(runtime, invoke);
         runtime.results[id] = { ok: true, text: "Sleutel bewaard. Laad nu de modellen en klik op Test." };
       } catch (e) { runtime.results[id] = { ok: false, text: errText(e) }; }

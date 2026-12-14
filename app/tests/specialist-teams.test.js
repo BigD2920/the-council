@@ -45,7 +45,7 @@ test("assignToRole, promoteInRole, removeFromRole, and rolesForModel enforce Top
   const m4 = { kind: "cloud", provider: "groq", model: "llama-3.3-70b-versatile" };
 
   assert.equal(assignToRole(data, "voice", m1), "");
-  assert.match(assignToRole(data, "voice", m1), /al in de Top 3/);
+  assert.match(assignToRole(data, "voice", m1), /al in het topteam/);
   assert.equal(assignToRole(data, "voice", m2), "");
   assert.equal(assignToRole(data, "voice", m3), "");
   assert.match(assignToRole(data, "voice", m4), /vol \(max 3\)/);
@@ -171,4 +171,14 @@ test("runSpecialistCollaboration degrades gracefully when only 1 specialist resp
     }),
     /Geen enkele Voicechat-specialist kon antwoorden/
   );
+});
+
+test("teamgrootte 3/5/10 via data.specialistTeamSize", async () => {
+  const mod = await import("../src/specialist-teams.js");
+  const data = { specialistTeamSize: 5 };
+  mod.ensureSpecialistTeams(data);
+  assert.equal(mod.SPECIALIST_TEAM_SIZE, 5);
+  mod.ensureSpecialistTeams({ specialistTeamSize: 7 });
+  assert.equal(mod.SPECIALIST_TEAM_SIZE, 3);
+  assert.match(mod.SLOT_ROLES[0], /🥇/);
 });

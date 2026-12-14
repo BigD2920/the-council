@@ -3,6 +3,8 @@ import { refreshConnections } from "./connections.js";
 import { messagesForProject } from "./project-chat.js";
 import { readContextFiles, buildFileContext, ensureLibraryData } from "./library.js";
 import { ensureCouncilPrefs, roundMembers, runCouncilRound, messagesToPrompt, memberLabel, clip, MAX_QUESTION_CHARS, applyRoundHealth } from "./council-round.js";
+import { devTeamFor, DEV_ROLES, ensureApps } from "./apps.js";
+import { knowledgeContext, rememberFromMessage } from "./personal-memory.js";
 import { SPECIALIST_ROLES, ensureSpecialistTeams, runSpecialistCollaboration, entryLabel, SCREEN_INJECTION_GUARD, isVisionModel } from "./specialist-teams.js";
 
 export const councilStatus = { text: "", members: [], timeline: [], running: false };
@@ -41,7 +43,9 @@ ${timeline ? `<h4>Tijdlijn</h4><ol class="act-timeline">${timeline}</ol>` : ""}<
 export function makeAsk(invoke) {
   return (member, messages) => member.kind === "cli"
     ? invoke("cli_chat", { tool: member.tool, prompt: messagesToPrompt(messages) })
-    : invoke("cloud_chat", { provider: member.provider, model: member.model, messages });
+    : member.provider === "ollama"
+      ? invoke("ollama_chat", { model: member.model, messages: messages.map(m => ({ role: m.role, content: String(m.content ?? "") })) })
+      : invoke("cloud_chat", { provider: member.provider, model: member.model, messages });
 }
 
 /** Projectcontext (naam, beschrijving, instructies). */
@@ -61,10 +65,11 @@ export function personalContext(data, confirmFn) {
   if (sharing === "none") return "";
   const fields = [["Naam", p.name], ["Woonplaats/regio", p.location], ["Werkervaring", p.workExperience], ["Opleiding", p.education], ["Vaardigheden", p.skills], ["Voorkeuren en doelen", p.preferences]]
     .filter(([, v]) => String(v || "").trim()).map(([k, v]) => `${k}: ${String(v).trim()}`);
-  const memories = (Array.isArray(data.memory) ? data.memory : []).slice(0, 20).map(m => `• ${m.category || "Algemeen"}: ${m.text || ""}`);
-  if (!fields.length && !memories.length) return "";
+  const memories = (Array.isArray(data.memory) ? data.memory : []).slice(0, 60).map(m => `• ${m.category || "Algemeen"}: ${m.text || ""}`);
+  const knowledge = knowledgeContext(data);
+  if (!fields.length && !memories.length && !knowledge) return "";
   if (sharing === "ask" && !(typeof confirmFn === "function" && confirmFn("Mag de raad je profiel en herinneringen gebruiken voor deze vraag? (Zet 'Standaard delen' in Mijn profiel op 'Relevante profielvelden delen' om dit niet meer te vragen.)"))) return "";
-  return clip(["Over de gebruiker (alleen gebruiken als het relevant is):", ...fields, ...(memories.length ? ["Herinneringen:", ...memories] : [])].join("\n"), 3000);
+  return clip(["Over de gebruiker (gebruik dit zodat de gebruiker niets opnieuw hoeft uit te leggen; alleen wat relevant is voor de vraag):", ...fields, ...(memories.length ? ["Herinneringen:", ...memories] : []), ...(knowledge ? ["Kennisbestanden van de gebruiker:", knowledge] : [])].join("\n"), 14000);
 }
 
 export function chatModeBar(data, esc) {
@@ -73,7 +78,11 @@ export function chatModeBar(data, esc) {
   const selectedTeam = prefs.chatTeam || "all";
   const teamOpts = [
     `<option value="all" ${selectedTeam === "all" ? "selected" : ""}>Alle raadsleden (standaard)</option>`,
+    `<optgroup label="Raad: Top-3 teams">`,
     ...SPECIALIST_ROLES.map(r => `<option value="${esc(r.id)}" ${selectedTeam === r.id ? "selected" : ""}>${r.icon} Top-3 ${esc(r.label)} (${teams[r.id].length}/3)</option>`),
+    `</optgroup><optgroup label="Ontwikkelteam (apps)">`,
+    ...(ensureApps(data), DEV_ROLES.map(r => `<option value="${esc(r.id)}" ${selectedTeam === r.id ? "selected" : ""}>${r.icon} ${esc(r.label)} (${data.devTeam[r.id].length}/3)</option>`)),
+    `</optgroup>`,
   ].join("");
   return `<div class="mode-bar"><label>Antwoord van: <select id="chat-mode"><option value="council" ${prefs.chatMode === "council" ? "selected" : ""}>Council-ronde (gratis AI's${prefs.claudeRole !== "uit" ? " + Claude" : ""})</option><option value="local" ${prefs.chatMode === "local" ? "selected" : ""}>Lokaal model (Ollama)</option></select></label>${prefs.chatMode === "council" ? `<label>Team/rol: <select id="chat-team">${teamOpts}</select></label>` : ""}${ensureLibraryData(data).preferences.contextFiles.length && prefs.chatMode === "council" ? `<small>📎 ${data.preferences.contextFiles.length} bestand(en) uit de bibliotheek</small>` : ""}${councilStatus.text ? `<small class="council-status">${esc(councilStatus.text)}</small>` : ""}</div>`;
 }
@@ -100,11 +109,13 @@ export async function councilSubmit({ data, text, imageDataUrl = null, invoke, r
   councilStatus.members = []; councilStatus.timeline = []; councilStatus.running = true;
   shell();
   let finalReply = "";
+  let rememberWith = [];
   try {
     await refreshConnections(runtime, invoke);
     const keys = Object.fromEntries(runtime.providers.map(p => [p.id, !!p.has_key]));
     const claudeAvailable = !!runtime.cli.find(s => s.tool === "claude")?.available;
     const prefs = ensureCouncilPrefs(data);
+    rememberWith = [...prefs.councilMembers, ...prefs.bench].filter(m => m.kind !== "cli" && keys[m.provider]).slice(0, 2);
     const teams = ensureSpecialistTeams(data);
     const selectedTeam = imageDataUrl ? "screen" : (prefs.chatTeam || "all");
 
@@ -115,15 +126,16 @@ export async function councilSubmit({ data, text, imageDataUrl = null, invoke, r
 
     // Als een screenshot is bijgevoegd óf een specifiek Top-3 specialistenteam is gekozen:
     if (imageDataUrl || (selectedTeam && selectedTeam !== "all")) {
-      let specialists = (teams[selectedTeam] || []).filter(m => m.kind === "cli" ? (!imageDataUrl && claudeAvailable) : !!keys[m.provider]);
+      const dev = devTeamFor(data, selectedTeam);
+      let specialists = ((dev ? dev.members : teams[selectedTeam]) || []).filter(m => m.kind === "cli" ? (!imageDataUrl && claudeAvailable) : !!keys[m.provider]);
       if (imageDataUrl && !specialists.length) {
         // Val automatisch terug op top 3 verbonden vision-modellen
         const visionPool = [];
         for (const m of [...prefs.councilMembers, ...prefs.bench]) {
-          if (keys[m.provider] && isVisionModel(m.model)) visionPool.push({ kind: "cloud", provider: m.provider, model: m.model });
+          if (keys[m.provider] && m.provider !== "ollama" && isVisionModel(m.model)) visionPool.push({ kind: "cloud", provider: m.provider, model: m.model });
         }
         for (const [prov, list] of Object.entries(runtime.models || {})) {
-          if (!keys[prov]) continue;
+          if (!keys[prov] || prov === "ollama") continue;
           for (const model of list) if (isVisionModel(model) && !visionPool.some(x => x.provider === prov && x.model === model)) {
             visionPool.push({ kind: "cloud", provider: prov, model });
           }
@@ -135,6 +147,8 @@ export async function councilSubmit({ data, text, imageDataUrl = null, invoke, r
         shell();
         const res = await runSpecialistCollaboration({
           roleId: selectedTeam,
+          roleOverride: dev ? { ...dev.role, label: "Ontwikkelteam · " + dev.role.label } : null,
+          leader: dev && claudeAvailable && prefs.claudeRole !== "uit" ? { kind: "cli", tool: "claude", label: "Claude (premium)", bloc: "Amerika's" } : null,
           question,
           systemGuard: imageDataUrl ? SCREEN_INJECTION_GUARD : "",
           imageDataUrl,
@@ -208,5 +222,8 @@ export async function councilSubmit({ data, text, imageDataUrl = null, invoke, r
     save();
     shell();
   }
+  // Blijvende feiten uit de vraag onthouden (op de achtergrond, faalt stil).
+  if (finalReply && !imageDataUrl) rememberFromMessage({ data, question, members: rememberWith, ask: makeAsk(invoke), save })
+    .then(f => { if (f.length) { addLog(`${f.length} nieuw(e) feit(en) onthouden in Mijn geheugen`); shell(); } });
   return finalReply;
 }

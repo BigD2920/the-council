@@ -70,3 +70,33 @@ test("autoArrange: per regio max 5, beste eerst, rest op de bank", async () => {
   assert.ok(prefs.councilMembers.some(m => m.model === "gemini-flash-latest"), "-latest eerst");
   assert.equal(new Set(prefs.councilMembers.filter(m => familyOf(m.model).region === "Azië").map(m => familyOf(m.model).id)).size, 5, "eerst één per familie");
 });
+
+import { availability as availForLinked } from "../src/observatory.js";
+test("availability telt raadsleden en Claude CLI mee zonder scan", () => {
+  const { map } = availForLinked({ models: {} }, { councilMembers: [{ provider: "gemini", model: "gemini-flash-latest" }], bench: [] }, { cli: [{ tool: "claude", available: true }] });
+  assert.equal(map.gemini.length, 1);
+  assert.equal(map.claude[0].cli, "claude");
+});
+
+import { getRoutes } from "../src/observatory.js";
+test("getRoutes geeft gratis bronnen per familie, alleen https", () => {
+  const q = getRoutes("qwen", "Qwen");
+  assert.ok(q.some(r => /groq/.test(r.url)) && q.some(r => /openrouter/.test(r.url)) && q.some(r => /ollama/.test(r.url)));
+  assert.match(getRoutes("claude", "Claude")[0].url, /^https:\/\/code\.claude\.com/);
+  for (const f of ["gemini", "mistral", "yandex"]) for (const r of getRoutes(f, f)) assert.match(r.url, /^https:\/\//);
+});
+
+import { LOCAL_PICKS, confidenceOf } from "../src/observatory.js";
+import { classifyModel as classifyForNew, isValidModelName as validForNew } from "../src/connections.js";
+test("nieuwe families en lokale downloads", () => {
+  assert.equal(familyOf("hf.co/elyza/Llama-3-ELYZA-JP-8B-GGUF:latest")?.id, "elyza");
+  assert.equal(familyOf("hf.co/yandex/YandexGPT-5-Lite-8B-instruct-GGUF:latest")?.id, "yandex");
+  assert.equal(classifyForNew("hf.co/elyza/Llama-3-ELYZA-JP-8B-GGUF"), "Azië");
+  assert.equal(classifyForNew("bielik-11b"), "Europa");
+  for (const [id, tag] of Object.entries(LOCAL_PICKS)) {
+    assert.ok(FAMILIES.some(f => f.id === id), id);
+    assert.ok(validForNew("ollama", tag), tag);
+  }
+  assert.equal(confidenceOf("claude"), "hoog");
+  assert.equal(confidenceOf("elyza"), "laag");
+});
