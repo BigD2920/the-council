@@ -2,13 +2,14 @@
 Status: Draft for approval | Version 0.1.0
 
 ## Main interface
-- Home: current session, tasks, provider status, usage and quick actions.
-- Companion: compact floating window, always-on-top toggle, drag/resize, collapse/expand, hide/restore, tray, configurable global shortcut, text entry, push-to-talk, mute, screen share/pause/stop, open full dashboard.
-- Voice: Dutch by default, interruption/barge-in, device selection, mute, reconnect, transcript; one active speaking model.
-- Screen: explicit user start, monitor/window picker, persistent capture indicator, pause/resume/stop, configurable sampling, change detection, UI Automation + OCR + vision, no default raw-media retention.
-- Roundtable: 20-seat directory, provider/model/capabilities/region/cost/status, independent first pass, critique, revision, vote, chair synthesis and minority report.
-- Optimizer: metrics, model discovery, benchmark results, proposed prompt/routing/UX/performance/security improvements, sandbox and approval flow.
-- Settings: providers, per-provider data permissions, cost ceilings, retention, memory, export/delete, approvals and emergency stop.
+- Home: current session, tasks, provider status, cost/latency/errors metrics, usage and quick actions.
+- Chat: project-scoped chat with safe Markdown/tables, `Enter` to send (`Shift+Enter` newline), direct screenshot upload / `Ctrl+V` clipboard paste / drag-and-drop (routed to Top-3 Vision specialists without default disk retention), selectable Council-ronde or Top-3 specialist teams, and a **non-interrupting message queue** (`Berichten in wachtrij`) with preserved draft/cursor while The Council works (prioritize, edit, delete, auto-send when done).
+- Companion: compact floating window, always-on-top toggle, drag/resize, collapse/expand, hide/restore, tray, configurable global shortcut (`Ctrl+Alt+C`), `Enter`-to-send text entry, non-interrupting message queue, team selector, open full dashboard.
+- Voice: Dutch by default, interruption/barge-in, device selection, mute, reconnect, transcript; **Top-3 Voicechat specialist team** collaborating behind the scenes (independent answers → peer error-checking → improved answer) while **one active speaking voice** delivers the verified result.
+- Screen: explicit user start, monitor/window picker, persistent capture indicator, pause/resume/stop, best-effort redaction, change detection, **Top-3 Screen Share / Vision specialist team** analyzing frames independently, checking each other for errors/hallucinations, and synthesizing an improved answer; no default raw-media retention.
+- Roundtable & Recruitment: 20-seat fixed 5/5/5/5 directory + clickable Top-3 specialist team manager (`Council-leden`, `Kandidaten` Observatory, `AI-verbindingen`), independent first pass, peer error-checking critique, revision/improved synthesis, chair synthesis and minority report.
+- Optimizer: metrics, model discovery, versioned synthetic benchmark suite with prompt-injection safety gate, proposed prompt/routing/UX/performance/security improvements, and owner approval flow.
+- Settings: providers, per-provider data permissions, cost ceilings (€0 default), retention, memory, export/delete, privacy wipes, approvals and emergency stop.
 
 ## User journeys
 ### Live screen help

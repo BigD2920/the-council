@@ -1,7 +1,171 @@
+mod providers;
+mod library;
+mod updater;
+mod sync;
+mod selfwork;
+
+const COMPANION_LABEL: &str = "companion";
+
+fn focus_main_impl(app: &tauri::AppHandle) -> Result<(), String> {
+    if let Some(window) = app.get_webview_window("main") {
+        let _ = window.unminimize();
+        let _ = window.show();
+        window.set_focus().map_err(|e| format!("Hoofdvenster kon niet focussen: {e}"))?;
+    }
+    Ok(())
+}
+
+fn open_companion_impl(app: &tauri::AppHandle) -> Result<(), String> {
+    if let Some(window) = app.get_webview_window(COMPANION_LABEL) {
+        let _ = window.unminimize();
+        let _ = window.show();
+        window.set_focus().map_err(|e| format!("Companion kon niet focussen: {e}"))?;
+        return Ok(());
+    }
+    // No query string in WebviewUrl::App: on Windows "index.html?mode=companion" is treated as a
+    // file name that does not exist, which gave the owner a blank companion window (2026-12-14).
+    // The mode is passed with an initialization script instead.
+    WebviewWindowBuilder::new(app, COMPANION_LABEL, WebviewUrl::App("index.html".into()))
+        .initialization_script("window.__COUNCIL_MODE = 'companion';")
+        .title("The Council — Companion")
+        .inner_size(430.0, 620.0)
+        .min_inner_size(340.0, 420.0)
+        .always_on_top(true)
+        .resizable(true)
+        .disable_drag_drop_handler()
+        .build()
+        .map(|_| ())
+        .map_err(|e| format!("Companion-venster kon niet worden geopend: {e}"))
+}
+
+fn toggle_companion_impl(app: &tauri::AppHandle) -> Result<bool, String> {
+    if let Some(window) = app.get_webview_window(COMPANION_LABEL) {
+        if window.is_visible().unwrap_or(false) {
+            window.hide().map_err(|e| format!("Companion kon niet worden verborgen: {e}"))?;
+            return Ok(false);
+        }
+        let _ = window.unminimize();
+        let _ = window.show();
+        let _ = window.set_focus();
+        return Ok(true);
+    }
+    open_companion_impl(app)?;
+    Ok(true)
+}
+
+#[tauri::command]
+fn open_companion_window(app: tauri::AppHandle) -> Result<(), String> {
+    open_companion_impl(&app)
+}
+
+#[tauri::command]
+fn toggle_companion_window(app: tauri::AppHandle) -> Result<bool, String> {
+    toggle_companion_impl(&app)
+}
+
+#[tauri::command]
+fn set_companion_always_on_top(app: tauri::AppHandle, enabled: bool) -> Result<bool, String> {
+    let window = app.get_webview_window(COMPANION_LABEL)
+        .ok_or_else(|| "Companion-venster is niet geopend.".to_string())?;
+    window.set_always_on_top(enabled)
+        .map_err(|e| format!("Altijd-bovenop kon niet worden gewijzigd: {e}"))?;
+    Ok(enabled)
+}
+
+/// Opens an https link in the default browser (links in the app otherwise open inside the webview or not at all).
+#[tauri::command]
+fn open_external(url: String) -> Result<(), String> {
+    let ok = url.starts_with("https://") && url.len() <= 2000
+        && !url.chars().any(|c| c.is_control() || c == '"' || c.is_whitespace());
+    if !ok { return Err("Alleen https-links kunnen geopend worden.".into()); }
+    #[cfg(windows)]
+    {
+        use std::os::windows::process::CommandExt;
+        // rundll32 passes the URL as one argument, without cmd.exe interpreting & or |.
+        std::process::Command::new("rundll32").args(["url.dll,FileProtocolHandler", &url])
+            .creation_flags(0x0800_0000).spawn().map_err(|e| format!("Link openen mislukt: {e}"))?;
+    }
+    #[cfg(not(windows))]
+    {
+        std::process::Command::new("xdg-open").arg(&url).spawn().map_err(|e| format!("Link openen mislukt: {e}"))?;
+    }
+    Ok(())
+}
+
+#[tauri::command]
+fn focus_main_window(app: tauri::AppHandle) -> Result<(), String> {
+    focus_main_impl(&app)
+}
+
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
     tauri::Builder::default()
-        .invoke_handler(tauri::generate_handler![ollama_list_models, ollama_chat, open_project_window, load_app_state, save_app_state])
+        .setup(|app| {
+            #[cfg(desktop)]
+            {
+                use tauri::{
+                    menu::{Menu, MenuItem},
+                    tray::{MouseButton, MouseButtonState, TrayIconBuilder, TrayIconEvent},
+                };
+                if let (Ok(comp_i), Ok(dash_i), Ok(quit_i)) = (
+                    MenuItem::with_id(app, "companion", "Companion tonen / verbergen (Ctrl+Alt+C)", true, None::<&str>),
+                    MenuItem::with_id(app, "dashboard", "Open dashboard", true, None::<&str>),
+                    MenuItem::with_id(app, "quit", "Afsluiten", true, None::<&str>),
+                ) {
+                    if let Ok(menu) = Menu::with_items(app, &[&comp_i, &dash_i, &quit_i]) {
+                        let mut builder = TrayIconBuilder::new()
+                            .tooltip("The Council")
+                            .menu(&menu)
+                            .show_menu_on_left_click(false)
+                            .on_menu_event(|app, event| match event.id.as_ref() {
+                                "companion" => { let _ = toggle_companion_impl(app); }
+                                "dashboard" => { let _ = focus_main_impl(app); }
+                                "quit" => app.exit(0),
+                                _ => {}
+                            })
+                            .on_tray_icon_event(|tray, event| {
+                                if let TrayIconEvent::Click {
+                                    button: MouseButton::Left,
+                                    button_state: MouseButtonState::Up,
+                                    ..
+                                } = event
+                                {
+                                    let _ = toggle_companion_impl(tray.app_handle());
+                                }
+                            });
+                        if let Some(icon) = app.default_window_icon() {
+                            builder = builder.icon(icon.clone());
+                        }
+                        let _ = builder.build(app);
+                    }
+                }
+
+                use tauri_plugin_global_shortcut::{Code, GlobalShortcutExt, Modifiers, Shortcut, ShortcutState};
+                let companion_shortcut = Shortcut::new(Some(Modifiers::CONTROL | Modifiers::ALT), Code::KeyC);
+                if app.handle().plugin(
+                    tauri_plugin_global_shortcut::Builder::new()
+                        .with_handler(move |app, shortcut, event| {
+                            if shortcut == &companion_shortcut && event.state() == ShortcutState::Pressed {
+                                let _ = toggle_companion_impl(app);
+                            }
+                        })
+                        .build(),
+                ).is_ok() {
+                    let _ = app.global_shortcut().register(companion_shortcut);
+                }
+            }
+            Ok(())
+        })
+        .invoke_handler(tauri::generate_handler![ollama_list_models, ollama_chat, ollama_pull, open_project_window,
+            open_companion_window, toggle_companion_window, set_companion_always_on_top, focus_main_window, open_external,
+            load_app_state, save_app_state,
+            providers::provider_list, providers::provider_save_key, providers::provider_delete_key,
+            providers::cloud_list_models, providers::cloud_chat, providers::cli_status, providers::cli_chat,
+            library::library_root_path, library::library_list, library::library_import, library::library_read_text,
+            library::library_trash, library::library_open_folder, library::claude_task,
+            updater::update_status, updater::update_save_token, updater::update_delete_token, updater::update_check, updater::update_install,
+            sync::sync_pull, sync::sync_push, sync::sync_knowledge,
+            selfwork::self_status, selfwork::self_prepare, selfwork::self_work])
         .run(tauri::generate_context!())
         .expect("error while running The Council");
 }
@@ -89,6 +253,32 @@ async fn ollama_list_models() -> Result<Vec<LocalModelInfo>, String> {
     }).collect())
 }
 
+/// Downloads a local model through Ollama (owner 2026-12-15: "dit allemaal binnen de app doen",
+/// e.g. Japanese/Russian models). Accepts Ollama library tags and hf.co/<org>/<repo>[:quant] GGUF repos.
+#[tauri::command]
+async fn ollama_pull(model: String) -> Result<String, String> {
+    let model = model.trim().to_string();
+    if model.is_empty() || model.len() > 160 || model.contains("..") ||
+        !model.chars().all(|c| c.is_ascii_alphanumeric() || "-_.:/".contains(c)) {
+        return Err("Ongeldige lokale modelnaam.".to_string());
+    }
+    let client = ollama_client(Duration::from_secs(3 * 3600))?;
+    let response = client
+        .post(format!("{OLLAMA_BASE}/api/pull"))
+        .json(&serde_json::json!({ "model": model, "stream": false }))
+        .send()
+        .await
+        .map_err(|_| "Ollama is niet bereikbaar op 127.0.0.1:11434. Installeer en start Ollama (ollama.com/download).".to_string())?;
+    let status = response.status();
+    let body = response.text().await.unwrap_or_default();
+    if !status.is_success() {
+        let detail = serde_json::from_str::<serde_json::Value>(&body).ok()
+            .and_then(|v| v["error"].as_str().map(str::to_string)).unwrap_or_else(|| format!("HTTP {status}"));
+        return Err(format!("Downloaden mislukt: {detail}"));
+    }
+    Ok(model)
+}
+
 #[tauri::command]
 async fn ollama_chat(model: String, messages: Vec<ChatMessage>) -> Result<String, String> {
     let model = model.trim();
@@ -154,12 +344,15 @@ fn open_project_window(app: tauri::AppHandle, project_id: String) -> Result<(), 
         window.set_focus().map_err(|e| format!("Projectvenster kon niet focussen: {e}"))?;
         return Ok(());
     }
-    let url = format!("index.html?project={project_id}");
-    WebviewWindowBuilder::new(&app, &label, WebviewUrl::App(url.into()))
+    // project_id is validated above (ASCII letters, digits, - and _ only), so it is safe in the script.
+    let script = format!("window.__COUNCIL_PROJECT = '{project_id}';");
+    WebviewWindowBuilder::new(&app, &label, WebviewUrl::App("index.html".into()))
+        .initialization_script(&script)
         .title("The Council — Project")
         .inner_size(1180.0, 820.0)
         .min_inner_size(850.0, 620.0)
         .resizable(true)
+        .disable_drag_drop_handler()
         .build()
         .map(|_| ())
         .map_err(|e| format!("Projectvenster kon niet worden geopend: {e}"))
@@ -198,6 +391,26 @@ fn open_state_database(app: &tauri::AppHandle) -> Result<Connection, String> {
          PRAGMA user_version=1;"
     ).map_err(|error| format!("Database-schema kon niet worden voorbereid: {error}"))?;
     Ok(connection)
+}
+
+/// Consistent copy of the SQLite state (WAL-safe via VACUUM INTO) before risky steps
+/// such as an update. Keeps the newest 10 backups. Returns the backup path.
+pub(crate) fn backup_state_database(app: &tauri::AppHandle, label: &str) -> Result<String, String> {
+    let db = state_database_path(app)?;
+    let dir = db.parent().ok_or("Geen gegevensmap.")?.join("backups");
+    fs::create_dir_all(&dir).map_err(|error| format!("Back-upmap kon niet worden aangemaakt: {error}"))?;
+    let safe: String = label.chars().map(|c| if c.is_ascii_alphanumeric() || c == '-' || c == '.' { c } else { '_' }).collect();
+    let stamp = std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).map(|d| d.as_secs()).unwrap_or(0);
+    let target = dir.join(format!("the-council-{stamp}-{safe}.sqlite3"));
+    let connection = open_state_database(app)?;
+    connection.execute("VACUUM INTO ?1", [target.to_string_lossy().to_string()])
+        .map_err(|error| format!("Back-up mislukt: {error}"))?;
+    let mut backups: Vec<_> = fs::read_dir(&dir).map_err(|e| e.to_string())?
+        .filter_map(|e| e.ok()).map(|e| e.path())
+        .filter(|p| p.extension().map(|x| x == "sqlite3").unwrap_or(false)).collect();
+    backups.sort();
+    while backups.len() > 10 { let _ = fs::remove_file(backups.remove(0)); }
+    Ok(target.to_string_lossy().to_string())
 }
 
 #[tauri::command]
