@@ -83,7 +83,34 @@ export const FAMILIES = [
     ["Sterk in Russisch"], ["Russisch bedrijf: geen gevoelige gegevens sturen", "Geen gratis sleutel gevonden"]),
   F("gigachat", "GigaChat", "Sber", "Rusland", "🇷🇺", "Andere regio's", /gigachat/, ["snel"],
     ["Sterk in Russisch"], ["Russisch bedrijf: geen gevoelige gegevens sturen", "Geen gratis sleutel gevonden"]),
+  // Uitbreiding 2026-12-15 (eigenaar: "alle mogelijke AI's in de lijst", ook Japans en Russisch).
+  F("tpro", "T-Pro", "T-Bank", "Rusland", "🇷🇺", "Andere regio's", /t-pro|t-lite|tbank/, ["denken"], ["Russisch, open gewichten (Qwen-basis)"], ["Russisch bedrijf: geen gevoelige gegevens sturen", "Alleen lokaal"]),
+  F("elyza", "ELYZA", "ELYZA", "Japan", "🇯🇵", "Azië", /elyza/, ["snel"], ["Sterk in Japans", "Lokaal te downloaden (8B)"], ["Klein model, zwakker in Nederlands"]),
+  F("swallow", "Swallow", "Institute of Science Tokyo", "Japan", "🇯🇵", "Azië", /swallow/, ["snel"], ["Japans, open gewichten"], ["Alleen lokaal", "Zwakker in Nederlands"]),
+  F("plamo", "PLaMo", "Preferred Networks", "Japan", "🇯🇵", "Azië", /plamo/, ["snel"], ["Japans bedrijf, open kleine modellen"], ["Alleen lokaal", "Zwakker in Nederlands"]),
+  F("llmjp", "LLM-jp", "NII", "Japan", "🇯🇵", "Azië", /llm-jp/, ["snel"], ["Japans onderzoeksmodel, open"], ["Alleen lokaal"]),
+  F("hyperclova", "HyperCLOVA X", "Naver", "Zuid-Korea", "🇰🇷", "Azië", /hyperclova|clova/, ["snel"], ["Koreaans, kleine open SEED-modellen"], ["Alleen lokaal"]),
+  F("solar", "Solar", "Upstage", "Zuid-Korea", "🇰🇷", "Azië", /solar/, ["snel"], ["Goed voor zijn grootte"], ["Weinig gratis aanbod"]),
+  F("kanana", "Kanana", "Kakao", "Zuid-Korea", "🇰🇷", "Azië", /kanana/, ["snel"], ["Koreaans, open"], ["Alleen lokaal"]),
+  F("sealion", "SEA-LION", "AI Singapore", "Singapore", "🇸🇬", "Azië", /sea-?lion/, ["snel"], ["Zuidoost-Aziatische talen"], ["Alleen lokaal"]),
+  F("typhoon", "Typhoon", "SCB 10X", "Thailand", "🇹🇭", "Azië", /typhoon/, ["snel"], ["Thais"], ["Alleen lokaal"]),
+  F("allam", "ALLaM", "SDAIA", "Saoedi-Arabië", "🇸🇦", "Andere regio's", /allam/, ["snel"], ["Arabisch"], ["Weinig gratis aanbod"]),
+  F("poro", "Poro / Viking", "Silo AI / AMD", "Finland", "🇫🇮", "Europa", /poro|viking/, ["snel"], ["Noordse talen, Europees"], ["Alleen lokaal", "Ouder"]),
+  F("bielik", "Bielik", "SpeakLeash", "Polen", "🇵🇱", "Europa", /bielik/, ["snel"], ["Pools, Europees open model"], ["Alleen lokaal"]),
+  F("salamandra", "Salamandra", "Barcelona Supercomputing Center", "Spanje", "🇪🇸", "Europa", /salamandra/, ["snel"], ["35 Europese talen"], ["Alleen lokaal", "Zwakker dan topmodellen"]),
+  F("grok", "Grok", "xAI", "Verenigde Staten", "🇺🇸", "Amerika's", /grok/, ["denken"], ["Sterk in redeneren"], ["Zelden gratis"]),
 ];
+
+// Lokaal te downloaden via Ollama (Ollama-bibliotheek of hf.co GGUF). Namen gecontroleerd op 2026-12-15 waar
+// aangegeven; bibliotheek-tags kunnen veranderen. Downloaden gebeurt in de app (ollama_pull).
+export const LOCAL_PICKS = {
+  qwen: "qwen3:8b", deepseek: "deepseek-r1:8b", llama: "llama3.1:8b", gemma: "gemma3:4b", mistral: "mistral:7b",
+  phi: "phi4-mini", granite: "granite3.3:8b", falcon: "falcon3:7b", exaone: "exaone3.5:7.8b", glm: "glm4:9b",
+  olmo: "olmo2:7b", command: "command-r7b", hermes: "hermes3:8b", internlm: "internlm2:7b", openai: "gpt-oss:20b",
+  yandex: "hf.co/yandex/YandexGPT-5-Lite-8B-instruct-GGUF",
+  gigachat: "hf.co/ai-sage/GigaChat-20B-A3B-instruct-GGUF",
+  elyza: "hf.co/elyza/Llama-3-ELYZA-JP-8B-GGUF",
+};
 
 // Scores 1-10: schatting door Claude op 2026-12-14 op basis van algemeen bekende eigenschappen, NIET gemeten.
 // [denken, code, snel, nederlands, beelden, tools/integraties] + belangrijkste functies/integraties.
@@ -125,7 +152,27 @@ export const SCORES = {
   jais: S(4, 3, 6, 3, 1, 2, "Arabisch"),
   yandex: S(5, 4, 6, 4, 2, 3, "Russisch"),
   gigachat: S(5, 4, 6, 4, 4, 3, "Russisch, ook beelden"),
+  tpro: S(6, 5, 6, 4, 1, 3, "Russisch, lokaal"),
+  elyza: S(4, 3, 7, 3, 1, 2, "Japans, lokaal"),
+  swallow: S(5, 4, 6, 3, 1, 2, "Japans, lokaal"),
+  plamo: S(4, 3, 7, 2, 1, 2, "Japans, lokaal"),
+  llmjp: S(4, 3, 6, 2, 1, 2, "Japans, lokaal"),
+  hyperclova: S(4, 3, 7, 3, 3, 2, "Koreaans, lokaal"),
+  solar: S(5, 4, 7, 4, 1, 3, "Compact, Koreaans/Engels"),
+  kanana: S(4, 3, 7, 3, 1, 2, "Koreaans, lokaal"),
+  sealion: S(4, 3, 7, 3, 1, 2, "Zuidoost-Aziatische talen"),
+  typhoon: S(4, 3, 7, 3, 2, 2, "Thais"),
+  allam: S(4, 3, 6, 3, 1, 2, "Arabisch"),
+  poro: S(3, 3, 6, 4, 1, 2, "Noordse talen"),
+  bielik: S(4, 3, 7, 4, 1, 2, "Pools"),
+  salamandra: S(3, 2, 7, 5, 1, 2, "Europese talen"),
+  grok: S(9, 8, 7, 7, 7, 7, "Zoeken op X, beelden"),
 };
+
+// Hoe zeker is de schatting? hoog = veel publieke vergelijkingen, laag = weinig of geen.
+const HIGH = new Set(["gemini", "claude", "openai", "llama", "qwen", "deepseek", "mistral", "gemma", "grok"]);
+const LOW = new Set(["elyza", "swallow", "plamo", "llmjp", "hyperclova", "kanana", "sealion", "typhoon", "allam", "poro", "bielik", "salamandra", "teuken", "eurollm", "apertus", "aleph", "baichuan", "step", "ernie", "hunyuan", "jais", "sarvam", "yandex", "gigachat", "tpro"]);
+export const confidenceOf = id => HIGH.has(id) ? "hoog" : LOW.has(id) ? "laag" : "middel";
 
 /** Totaalscore 0-100 (denken telt dubbel) of één categorie x10. */
 export function scoreOf(familyId, key = "totaal") {
@@ -139,7 +186,7 @@ export function scoreOf(familyId, key = "totaal") {
 const GENERIC = new Set(["llama", "openai"]);
 
 // Vereenvoudigde vlaggen als SVG: Windows toont vlag-emoji niet (alleen letters).
-const COUNTRY_CODE = { "Verenigde Staten": "US", "Canada": "CA", "Frankrijk": "FR", "Zwitserland": "CH", "Portugal": "PT", "Duitsland": "DE", "China": "CN", "India": "IN", "Zuid-Korea": "KR", "Verenigde Arabische Emiraten": "AE", "Rusland": "RU" };
+const COUNTRY_CODE = { "Japan": "JP", "Singapore": "SG", "Thailand": "TH", "Saoedi-Arabië": "SA", "Finland": "FI", "Polen": "PL", "Spanje": "ES", "Verenigde Staten": "US", "Canada": "CA", "Frankrijk": "FR", "Zwitserland": "CH", "Portugal": "PT", "Duitsland": "DE", "China": "CN", "India": "IN", "Zuid-Korea": "KR", "Verenigde Arabische Emiraten": "AE", "Rusland": "RU" };
 const h3 = (a, b, c) => `<rect width="30" height="7" fill="${a}"/><rect y="7" width="30" height="6" fill="${b}"/><rect y="13" width="30" height="7" fill="${c}"/>`;
 const v3 = (a, b, c) => `<rect width="10" height="20" fill="${a}"/><rect x="10" width="10" height="20" fill="${b}"/><rect x="20" width="10" height="20" fill="${c}"/>`;
 const FLAG_SVG = {
@@ -154,6 +201,13 @@ const FLAG_SVG = {
   PT: `<rect width="30" height="20" fill="#da291c"/><rect width="12" height="20" fill="#046a38"/><circle cx="12" cy="10" r="4" fill="#ffe900"/>`,
   KR: `<rect width="30" height="20" fill="#fff"/><path d="M11 10a4 4 0 0 1 8 0z" fill="#cd2e3a"/><path d="M11 10a4 4 0 0 0 8 0z" fill="#0047a0"/>`,
   AE: h3("#00732f", "#fff", "#000") + `<rect width="8" height="20" fill="#ff0000"/>`,
+  JP: `<rect width="30" height="20" fill="#fff"/><circle cx="15" cy="10" r="6" fill="#bc002d"/>`,
+  SG: `<rect width="30" height="10" fill="#ef3340"/><rect y="10" width="30" height="10" fill="#fff"/><circle cx="7" cy="5" r="3" fill="#fff"/><circle cx="8.2" cy="5" r="3" fill="#ef3340"/>`,
+  TH: `<rect width="30" height="20" fill="#a51931"/><rect y="3.3" width="30" height="13.4" fill="#f4f5f8"/><rect y="6.7" width="30" height="6.6" fill="#2d2a4a"/>`,
+  SA: `<rect width="30" height="20" fill="#006c35"/><rect x="8" y="12" width="14" height="1.2" fill="#fff"/>`,
+  FI: `<rect width="30" height="20" fill="#fff"/><rect x="8" width="5" height="20" fill="#003580"/><rect y="7.5" width="30" height="5" fill="#003580"/>`,
+  PL: `<rect width="30" height="10" fill="#fff"/><rect y="10" width="30" height="10" fill="#dc143c"/>`,
+  ES: `<rect width="30" height="20" fill="#aa151b"/><rect y="5" width="30" height="10" fill="#f1bf00"/>`,
 };
 export function flagHtml(country) {
   const code = COUNTRY_CODE[country];
@@ -189,7 +243,9 @@ export async function scanModels(data, runtime, invoke) {
   let total = 0;
   for (const p of runtime.providers.filter(p => p.has_key)) {
     try {
-      const models = (await invoke("cloud_list_models", { provider: p.id })).filter(isUsefulModel);
+      const models = p.id === "ollama"
+        ? (runtime.models.ollama || [])
+        : (await invoke("cloud_list_models", { provider: p.id })).filter(isUsefulModel);
       o.models[p.id] = models;
       runtime.models[p.id] = models;
       total += models.length;
@@ -324,6 +380,15 @@ export function getRoutes(familyId, familyName) {
   return r;
 }
 
+function localPull(f, list, runtime, esc) {
+  const tag = LOCAL_PICKS[f.id];
+  if (!tag) return "";
+  const have = list.some(a => a.provider === "ollama");
+  const busy = runtime.busy?.["pull-" + f.id];
+  const res = runtime.results?.["pull-" + f.id];
+  return `<div class="obs-pull">${have ? `<small class="obs-ok">✓ Lokaal gedownload</small>` : `<button data-obs-pull="${esc(f.id)}" ${busy ? "disabled" : ""}>${busy ? "⏳ Downloaden… (kan lang duren)" : "⬇ Lokaal downloaden (gratis, privé)"}</button><small class="obs-muted">${esc(tag)} via Ollama${runtime.ollamaRunning === false ? ' · Ollama niet gevonden: <a href="https://ollama.com/download" target="_blank" rel="noopener noreferrer">installeer Ollama ↗</a>' : ""}</small>`}${res ? `<small class="${res.ok ? "obs-ok" : "obs-err"}">${esc(res.text)}</small>` : ""}</div>`;
+}
+
 function howToGet(f, esc) {
   const links = getRoutes(f.id, f.name).map(x => `<a class="obs-get-link" href="${esc(x.url)}" target="_blank" rel="noopener noreferrer">⬇ ${esc(x.label)} ↗</a>`).join("");
   return `<div class="obs-get"><small class="obs-muted">Nog niet gekoppeld. Zo krijg je ${esc(f.name)} gratis:</small><div class="obs-get-links">${links}</div><small class="obs-muted">Sleutel gemaakt? Plak hem in <button class="link-btn" data-page="AI-verbindingen">AI-verbindingen</button> en klik hierboven op Scannen. Een lokaal model vind je bij Instellingen → Lokale AI.</small></div>`;
@@ -331,7 +396,7 @@ function howToGet(f, esc) {
 
 const providerLabel = id => CLOUD_PROVIDERS.find(p => p.id === id)?.label.split(" (")[0] || id;
 
-function familyCard(f, list, prefs, teams, esc) {
+function familyCard(f, list, prefs, teams, esc, runtime = {}) {
   const inCouncil = prefs.councilMembers.filter(m => familyOf(m.model)?.id === f.id);
   const onBench = prefs.bench.filter(m => familyOf(m.model)?.id === f.id).length;
   const cloud = list.filter(a => a.provider);
@@ -350,7 +415,7 @@ function familyCard(f, list, prefs, teams, esc) {
   const total = scoreOf(f.id);
   const tone = total >= 75 ? "hi" : total >= 55 ? "mid" : "lo";
   const bars = SCORE_KEYS.map(k => { const v = SCORES[f.id]?.scores[k.id] ?? 0; return `<div class="obs-bar" title="${esc(k.label)}: ${v}/10"><small>${esc(k.label)}</small><i><b style="width:${v * 10}%"></b></i><span>${v}</span></div>`; }).join("");
-  return `<article class="obs-card ${list.length ? "" : "off"}"><div class="obs-head">${flagHtml(f.country)}<div><b>${esc(f.name)}</b><small>${esc(f.maker)} · ${esc(f.country)} · ${esc(f.region)}</small></div><span class="obs-score ${tone}" title="Totaalscore (schatting)">${total}</span></div><div class="obs-tags">${list.length ? `<span class="pill conn-ok">${list.length} beschikbaar</span>` : `<span class="pill">niet gratis gevonden</span>`}${inCouncil.length ? `<span class="pill obs-in">In je raad: ${inCouncil.length}</span>` : ""}${onBench ? `<span class="pill">Op de bank: ${onBench}</span>` : ""}${roleBadges}</div><div class="obs-bars">${bars}</div><details class="obs-more"><summary>Meer info</summary><div class="obs-tasks">${tasks}</div><p class="obs-feat"><b>Functies & integraties:</b> ${esc(SCORES[f.id]?.features || "")}</p><ul class="obs-pm">${f.plus.map(p => `<li class="plus">＋ ${esc(p)}</li>`).join("")}${f.minus.map(p => `<li class="minus">－ ${esc(p)}</li>`).join("")}</ul></details>${add}</article>`;
+  return `<article class="obs-card ${list.length ? "" : "off"}"><div class="obs-head">${flagHtml(f.country)}<div><b>${esc(f.name)}</b><small>${esc(f.maker)} · ${esc(f.country)} · ${esc(f.region)}</small></div><span class="obs-score ${tone}" title="Totaalscore: schatting, vertrouwen ${confidenceOf(f.id)}">${total}<small class="obs-conf conf-${confidenceOf(f.id)}">${confidenceOf(f.id) === "hoog" ? "zeker" : confidenceOf(f.id) === "laag" ? "onzeker" : "schatting"}</small></span></div><div class="obs-tags">${list.length ? `<span class="pill conn-ok">${list.length} beschikbaar</span>` : `<span class="pill">niet gratis gevonden</span>`}${inCouncil.length ? `<span class="pill obs-in">In je raad: ${inCouncil.length}</span>` : ""}${onBench ? `<span class="pill">Op de bank: ${onBench}</span>` : ""}${roleBadges}</div><div class="obs-bars">${bars}</div><details class="obs-more"><summary>Meer info</summary><div class="obs-tasks">${tasks}</div><p class="obs-feat"><b>Functies & integraties:</b> ${esc(SCORES[f.id]?.features || "")}</p><ul class="obs-pm">${f.plus.map(p => `<li class="plus">＋ ${esc(p)}</li>`).join("")}${f.minus.map(p => `<li class="minus">－ ${esc(p)}</li>`).join("")}</ul></details>${add}${localPull(f, list, runtime, esc)}</article>`;
 }
 
 function rosterLists(prefs, esc) {
@@ -384,8 +449,8 @@ export function observatoryView(data, runtime, esc) {
   <p class="obs-sub">Raad: <b>${prefs.councilMembers.length}/${MAX_MEMBERS}</b> · Bank: <b>${prefs.bench.length}</b> · Elke vraag kiest om de beurt ${prefs.perRound} leden uit de raad, verdeeld over de regio's. Een lid dat zijn limiet haalt rust even en iemand van de bank valt in. Een model dat niet meer werkt gaat vanzelf naar de bank.</p>
   ${rosterLists(prefs, esc)}<div class="obs-needs">${regionRow}</div><div class="obs-needs">${specRow}</div></div>
   <div class="obs-filters"><input id="obs-q" class="search" placeholder="Zoek model, maker of land…" value="${esc(o.filters.query)}"><select id="obs-region">${opt("", "Alle regio's", o.filters.region)}${REGIONS.map(r => opt(r, r, o.filters.region)).join("")}</select><select id="obs-country">${opt("", "Alle landen", o.filters.country)}${countries.map(c => opt(c, c, o.filters.country)).join("")}</select><select id="obs-task">${opt("", "Alle taken", o.filters.task)}${SPECIALTIES.map(s => opt(s.id, s.icon + " " + s.label, o.filters.task)).join("")}</select><select id="obs-sort">${opt("totaal", "Sorteer: totaalscore", o.filters.sort)}${SCORE_KEYS.map(k => opt(k.id, "Sorteer: " + k.label, o.filters.sort)).join("")}</select><select id="obs-min">${[0, 50, 60, 70, 80].map(v => opt(String(v), v ? "Min. score " + v : "Elke score", String(o.filters.minScore))).join("")}</select><label class="obs-check"><input type="checkbox" id="obs-avail" ${o.filters.onlyAvailable ? "checked" : ""}> Alleen beschikbaar</label></div>
-  <small class="obs-muted">${esc(scanned)} · Scores en plus/minpunten: schatting van ${OBS_UPDATED} op basis van algemeen bekende eigenschappen, nog niet gemeten door The Council.</small>
-  <div class="obs-grid">${families.map(f => familyCard(f, avail.map[f.id], prefs, teams, esc)).join("") || `<p class="obs-muted">Geen AI's met deze filters.</p>`}</div>
+  <small class="obs-muted">${esc(scanned)} · Scores en plus/minpunten: schatting van ${OBS_UPDATED} op basis van algemeen bekende eigenschappen, nog niet gemeten door The Council. Bij elke score staat hoe zeker die is (zeker / schatting / onzeker). Echte metingen doe je met de Live benchmarksuite bovenaan deze pagina.</small>
+  <div class="obs-grid">${families.map(f => familyCard(f, avail.map[f.id], prefs, teams, esc, runtime)).join("") || `<p class="obs-muted">Geen AI's met deze filters.</p>`}</div>
 </div>`;
 }
 
@@ -396,6 +461,19 @@ export function bindObservatory({ getData, runtime, invoke, save, addLog, rerend
     runtime.loadingForObs = true;
     refreshConnections(runtime, invoke).then(rerender).finally(() => { runtime.loadingForObs = false; });
   }
+  document.querySelectorAll("[data-obs-pull]").forEach(b => b.onclick = async () => {
+    const id = b.dataset.obsPull, tag = LOCAL_PICKS[id];
+    if (!tag || runtime.busy["pull-" + id]) return;
+    runtime.busy["pull-" + id] = true; runtime.results["pull-" + id] = null; rerender();
+    try {
+      await invoke("ollama_pull", { model: tag });
+      runtime.results["pull-" + id] = { ok: true, text: "Gedownload. Het model staat nu bij je beschikbare AI's." };
+      addLog(`Lokaal model gedownload: ${tag}`);
+      runtime.loaded = false; await refreshConnections(runtime, invoke);
+      o().needsRescan = true; runtime.autoScanTried = false; save();
+    } catch (e) { runtime.results["pull-" + id] = { ok: false, text: String(e?.message ?? e) }; }
+    runtime.busy["pull-" + id] = false; rerender();
+  });
   const ts = $("#obs-teamsize");
   if (ts) ts.onchange = () => { getData().specialistTeamSize = Number(ts.value); ensureSpecialistTeams(getData()); addLog(`Teamgrootte per rol: Top ${ts.value}`); save(); rerender(); };
   const scan = $("#obs-scan");

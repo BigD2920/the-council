@@ -43,7 +43,9 @@ ${timeline ? `<h4>Tijdlijn</h4><ol class="act-timeline">${timeline}</ol>` : ""}<
 export function makeAsk(invoke) {
   return (member, messages) => member.kind === "cli"
     ? invoke("cli_chat", { tool: member.tool, prompt: messagesToPrompt(messages) })
-    : invoke("cloud_chat", { provider: member.provider, model: member.model, messages });
+    : member.provider === "ollama"
+      ? invoke("ollama_chat", { model: member.model, messages: messages.map(m => ({ role: m.role, content: String(m.content ?? "") })) })
+      : invoke("cloud_chat", { provider: member.provider, model: member.model, messages });
 }
 
 /** Projectcontext (naam, beschrijving, instructies). */
@@ -130,10 +132,10 @@ export async function councilSubmit({ data, text, imageDataUrl = null, invoke, r
         // Val automatisch terug op top 3 verbonden vision-modellen
         const visionPool = [];
         for (const m of [...prefs.councilMembers, ...prefs.bench]) {
-          if (keys[m.provider] && isVisionModel(m.model)) visionPool.push({ kind: "cloud", provider: m.provider, model: m.model });
+          if (keys[m.provider] && m.provider !== "ollama" && isVisionModel(m.model)) visionPool.push({ kind: "cloud", provider: m.provider, model: m.model });
         }
         for (const [prov, list] of Object.entries(runtime.models || {})) {
-          if (!keys[prov]) continue;
+          if (!keys[prov] || prov === "ollama") continue;
           for (const model of list) if (isVisionModel(model) && !visionPool.some(x => x.provider === prov && x.model === model)) {
             visionPool.push({ kind: "cloud", provider: prov, model });
           }

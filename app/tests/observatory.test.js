@@ -85,3 +85,18 @@ test("getRoutes geeft gratis bronnen per familie, alleen https", () => {
   assert.match(getRoutes("claude", "Claude")[0].url, /^https:\/\/code\.claude\.com/);
   for (const f of ["gemini", "mistral", "yandex"]) for (const r of getRoutes(f, f)) assert.match(r.url, /^https:\/\//);
 });
+
+import { LOCAL_PICKS, confidenceOf } from "../src/observatory.js";
+import { classifyModel as classifyForNew, isValidModelName as validForNew } from "../src/connections.js";
+test("nieuwe families en lokale downloads", () => {
+  assert.equal(familyOf("hf.co/elyza/Llama-3-ELYZA-JP-8B-GGUF:latest")?.id, "elyza");
+  assert.equal(familyOf("hf.co/yandex/YandexGPT-5-Lite-8B-instruct-GGUF:latest")?.id, "yandex");
+  assert.equal(classifyForNew("hf.co/elyza/Llama-3-ELYZA-JP-8B-GGUF"), "Azië");
+  assert.equal(classifyForNew("bielik-11b"), "Europa");
+  for (const [id, tag] of Object.entries(LOCAL_PICKS)) {
+    assert.ok(FAMILIES.some(f => f.id === id), id);
+    assert.ok(validForNew("ollama", tag), tag);
+  }
+  assert.equal(confidenceOf("claude"), "hoog");
+  assert.equal(confidenceOf("elyza"), "laag");
+});

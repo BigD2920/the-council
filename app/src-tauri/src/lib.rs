@@ -155,7 +155,7 @@ pub fn run() {
             }
             Ok(())
         })
-        .invoke_handler(tauri::generate_handler![ollama_list_models, ollama_chat, open_project_window,
+        .invoke_handler(tauri::generate_handler![ollama_list_models, ollama_chat, ollama_pull, open_project_window,
             open_companion_window, toggle_companion_window, set_companion_always_on_top, focus_main_window, open_external,
             load_app_state, save_app_state,
             providers::provider_list, providers::provider_save_key, providers::provider_delete_key,
@@ -249,6 +249,32 @@ async fn ollama_list_models() -> Result<Vec<LocalModelInfo>, String> {
         size: model.size,
         parameter_size: model.details.and_then(|details| details.parameter_size),
     }).collect())
+}
+
+/// Downloads a local model through Ollama (owner 2026-12-15: "dit allemaal binnen de app doen",
+/// e.g. Japanese/Russian models). Accepts Ollama library tags and hf.co/<org>/<repo>[:quant] GGUF repos.
+#[tauri::command]
+async fn ollama_pull(model: String) -> Result<String, String> {
+    let model = model.trim().to_string();
+    if model.is_empty() || model.len() > 160 || model.contains("..") ||
+        !model.chars().all(|c| c.is_ascii_alphanumeric() || "-_.:/".contains(c)) {
+        return Err("Ongeldige lokale modelnaam.".to_string());
+    }
+    let client = ollama_client(Duration::from_secs(3 * 3600))?;
+    let response = client
+        .post(format!("{OLLAMA_BASE}/api/pull"))
+        .json(&serde_json::json!({ "model": model, "stream": false }))
+        .send()
+        .await
+        .map_err(|_| "Ollama is niet bereikbaar op 127.0.0.1:11434. Installeer en start Ollama (ollama.com/download).".to_string())?;
+    let status = response.status();
+    let body = response.text().await.unwrap_or_default();
+    if !status.is_success() {
+        let detail = serde_json::from_str::<serde_json::Value>(&body).ok()
+            .and_then(|v| v["error"].as_str().map(str::to_string)).unwrap_or_else(|| format!("HTTP {status}"));
+        return Err(format!("Downloaden mislukt: {detail}"));
+    }
+    Ok(model)
 }
 
 #[tauri::command]

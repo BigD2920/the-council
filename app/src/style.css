@@ -249,3 +249,8 @@ nav button.nav-sub{padding-left:34px;font-size:.92em;opacity:.95}
 .nav-caret{display:inline-block;width:12px;margin-right:2px;opacity:.7}
 .obs-role-help{font-size:12px;margin-top:6px}
 .obs-role-help ul{margin:6px 0 0 16px;padding:0;display:grid;gap:4px}
+
+.obs-score{display:flex;flex-direction:column;align-items:center;line-height:1}
+.obs-conf{font-size:9px;font-weight:500;opacity:.8;margin-top:2px;letter-spacing:.02em}
+.obs-pull{display:grid;gap:4px;margin-top:8px}
+.obs-err{color:#ff8a8a}

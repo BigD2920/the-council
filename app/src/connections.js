@@ -22,6 +22,10 @@ export const CLOUD_PROVIDERS = [
   { id: "github", label: "GitHub Models (gratis met je GitHub-account)", keyUrl: "github.com/settings/personal-access-tokens/new",
     hint: "Maak een fine-grained token met alleen de rechten Models: Read. Biedt o.a. DeepSeek, Mistral, Llama, Phi en Cohere met lage dagelijkse limieten.",
     preferred: ["deepseek/DeepSeek-V3-0324", "mistral-ai/mistral-small-2503"] },
+  // Lokale modellen via Ollama: geen sleutel, draait op je eigen pc (ook Japanse/Russische modellen).
+  { id: "ollama", label: "Ollama (lokaal op je pc)", local: true, keyUrl: "ollama.com/download",
+    hint: "Gratis en privé: het model draait op je eigen pc. Download modellen op de pagina Kandidaten.",
+    preferred: [] },
 ];
 
 export const CLI_TOOLS = [
@@ -36,10 +40,10 @@ export const CLI_TOOLS = [
 // Herkomst van een model op basis van de ontwikkelaar in de modelnaam (zelfde 4 blokken als de zetels).
 // Volgorde telt: "deepseek-r1-distill-llama" is van DeepSeek, dus Azië wordt vóór Amerika's gecontroleerd.
 export const BLOC_RULES = [
-  ["Europa", ["mistral", "mixtral", "codestral", "devstral", "magistral", "ministral", "pixtral", "apertus", "eurollm", "teuken", "aleph-alpha"]],
-  ["Azië", ["qwen", "qwq", "deepseek", "kimi", "moonshot", "glm", "zhipu", "z-ai", "minimax", "baichuan", "internlm", "hunyuan", "tencent", "ernie", "baidu", "sarvam", "exaone", "stepfun"]],
-  ["Andere regio's", ["falcon", "tiiuae", "yandex", "gigachat", "jais", "jamba", "ai21"]],
-  ["Amerika's", ["llama", "meta", "gemini", "gemma", "claude", "anthropic", "gpt", "openai", "nemotron", "nvidia", "phi-", "microsoft", "cohere", "command-", "granite", "ibm", "hermes", "nous", "olmo", "allenai", "arcee"]],
+  ["Europa", ["mistral", "mixtral", "codestral", "devstral", "magistral", "ministral", "pixtral", "apertus", "eurollm", "teuken", "aleph-alpha", "poro", "viking", "bielik", "salamandra"]],
+  ["Azië", ["qwen", "qwq", "deepseek", "kimi", "moonshot", "glm", "zhipu", "z-ai", "minimax", "baichuan", "internlm", "hunyuan", "tencent", "ernie", "baidu", "sarvam", "exaone", "stepfun", "elyza", "swallow", "plamo", "llm-jp", "hyperclova", "clova", "solar", "kanana", "sea-lion", "sealion", "typhoon"]],
+  ["Andere regio's", ["falcon", "tiiuae", "yandex", "gigachat", "jais", "jamba", "ai21", "allam", "t-pro", "t-lite", "tbank"]],
+  ["Amerika's", ["llama", "meta", "gemini", "gemma", "claude", "anthropic", "gpt", "openai", "nemotron", "nvidia", "phi-", "microsoft", "cohere", "command-", "granite", "ibm", "hermes", "nous", "olmo", "allenai", "arcee", "grok", "xai"]],
 ];
 export const BLOCS = BLOC_RULES.map(([bloc]) => bloc);
 // Weergavevolgorde gelijk aan de zetels in main.js.
@@ -120,7 +124,7 @@ export function connectionsView(data, runtime, esc) {
   const prefs = ensureConnectionPrefs(data);
   if (!runtime.loaded) return `<div class="panel">Verbindingen worden gecontroleerd…</div>`;
   const stars = recommendedSet(runtime.models);
-  const cloud = CLOUD_PROVIDERS.map(p => {
+  const cloud = CLOUD_PROVIDERS.filter(p => !p.local).map(p => {
     const status = runtime.providers.find(s => s.id === p.id);
     const hasKey = !!status?.has_key, models = runtime.models[p.id] || [], busy = runtime.busy[p.id];
     return `<article class="conn-card"><div class="conn-head"><h3>${esc(p.label)}</h3>${statusPill(hasKey, "sleutel bewaard", "geen sleutel")}</div>
@@ -209,6 +213,15 @@ export async function refreshConnections(runtime, invoke, ms = 8000) {
   runtime.providers = providers.status === "fulfilled" && Array.isArray(providers.value) ? providers.value : (runtime.providers || []);
   runtime.cli = cli.status === "fulfilled" && Array.isArray(cli.value) ? cli.value : (runtime.cli || []);
   runtime.loadError = [providers, cli].filter(r => r.status === "rejected").map(r => String(r.reason?.message ?? r.reason)).join(" · ");
+  // Ollama telt als "gekoppeld" zodra er lokale modellen zijn (stil falen als Ollama niet draait).
+  try {
+    const local = await withTimeout(Promise.resolve().then(() => invoke("ollama_list_models")), Math.min(ms, 4000), "Ollama");
+    const names = (Array.isArray(local) ? local : []).map(m => m?.name).filter(n => typeof n === "string" && isValidModelName("ollama", n) && !/cloud/i.test(n));
+    runtime.models ??= {};
+    runtime.models.ollama = names;
+    runtime.ollamaRunning = true;
+    runtime.providers = [...runtime.providers.filter(p => p.id !== "ollama"), { id: "ollama", label: "Ollama (lokaal)", has_key: names.length > 0 }];
+  } catch { runtime.ollamaRunning = false; }
   runtime.loaded = true;
 }
 

@@ -1,3 +1,10 @@
+## 2026-12-15 — v0.19.0 Download local AIs inside the app; more families; honest score confidence (Claude)
+- Owner: "maak het mogelijk om dit allemaal binnen de app te doen, die Japanse en Russische, alle mogelijke AI's in de lijst en een eerlijke grondige scoreverdeling".
+- New Rust command `ollama_pull`: download a model through the local Ollama (library tag or `hf.co/<org>/<repo>` GGUF). Kandidaten cards get "⬇ Lokaal downloaden" (e.g. YandexGPT 5 Lite, GigaChat 20B, ELYZA JP 8B, Qwen3, DeepSeek-R1, Mistral …); a link to install Ollama when it is not running.
+- Local Ollama models are council members like cloud models (provider `ollama`, no key): found automatically, usable in rounds and teams (not for screenshots).
+- 15 more families: T-Pro (RU), ELYZA, Swallow, PLaMo, LLM-jp (JP), HyperCLOVA X, Solar, Kanana (KR), SEA-LION (SG), Typhoon (TH), ALLaM (SA), Poro/Viking (FI), Bielik (PL), Salamandra (ES), Grok (US); flags and region rules added.
+- Every score shows its confidence (zeker / schatting / onzeker); the note points to the in-app benchmark for real measurements. Scores are still estimates, not measurements.
+
 ## 2026-12-14 — v0.18.0 Easier member recruitment (Claude)
 - Owner: fill the council with all possible free models; Kandidaten and Council-leden as collapsible tabs under AI-verbindingen; top 3/5/10 with medals; unclear what a role is for.
 - Three more free providers: **Cerebras** (Qwen, Llama, GPT-OSS), **Mistral** (Europe, free Experiment plan) and **GitHub Models** (DeepSeek, Mistral, Phi, Cohere …; catalog at models.github.ai). Key pages are clickable links. Free limits per provider not verified by us.
