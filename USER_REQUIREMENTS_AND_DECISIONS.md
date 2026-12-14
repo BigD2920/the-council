@@ -146,3 +146,13 @@ Acceptance criteria for implementation:
 8. Tests cover prompt preservation, optional answers, no auto-send, undo/revert, responsive state and failure fallback.
 
 This is a product requirement for Claude and all future contributors to consider in chat UX and multi-agent orchestration. The exact visual design and implementation approach remain open to implementation review; do not perform a broad chat rewrite.
+
+
+## 2026-12-15 — Additional owner requirements
+
+- Council roles must cover a broad ecosystem, especially capable researchers and testers/QA. All AIs can contribute across specialties; roles are not silos.
+- AIs may proactively suggest new roles or specialization changes when backed by recurring need, clear responsibilities, candidate capability evidence and measurable outcomes. Owner approval is required before permanent role changes; temporary task roles may be used dynamically.
+- The app must feel fast. Simple requests should not wait for a full Council round. Use complexity/risk-based routing, parallel complementary work, timeouts, cancellation, quota-aware failover and progressive results.
+- Show clear live status of what the Council is doing and make AI questions/approval requests unmistakable and persistent until handled. Default user-facing answers should be concise, with optional expanded details.
+- GitHub repository is the canonical shared source of truth for project-level instructions, requirements, decisions, architecture, work status, handoffs and test evidence. Record project instructions/decisions in the appropriate repo file/issue/PR during the same work session.
+- This does not authorize putting all personal or confidential information in a code repo. Secrets, credentials, raw private conversations, sensitive personal data and employer-confidential materials must remain in appropriately secured private storage with scoped consent for any provider sharing.
