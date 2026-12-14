@@ -9,6 +9,24 @@ import { libraryView, bindLibrary, createLibraryRuntime } from "./library.js";
 import { observatoryView, bindObservatory, maybeAutoManage } from "./observatory.js";
 const libraryRuntime=createLibraryRuntime();
 const blocs=["Europa","Azië","Amerika's","Andere regio's"];
+const DEFAULT_CANDIDATES=[
+  ["Mistral","Mistral AI","Europa","Frankrijk"],["Apertus","Swiss AI Initiative","Europa","Zwitserland"],
+  ["Qwen","Alibaba","Azië","China"],["DeepSeek","DeepSeek","Azië","China"],["Kimi","Moonshot AI","Azië","China"],
+  ["OpenAI","OpenAI","Amerika's","Verenigde Staten"],["Anthropic","Anthropic","Amerika's","Verenigde Staten"],
+  ["Falcon","TII","Andere regio's","VAE"],["YandexGPT","Yandex","Andere regio's","Rusland"]
+];
+function migrateDefaultCandidates(workspace){
+  if((workspace.candidateCatalogVersion||0)>=1)return false;
+  workspace.candidates=Array.isArray(workspace.candidates)?workspace.candidates:[];
+  let added=0;
+  for(const [name,provider,bloc,origin] of DEFAULT_CANDIDATES){
+    const exists=workspace.candidates.some(c=>String(c.name||"").toLowerCase()===name.toLowerCase()&&String(c.provider||"").toLowerCase()===provider.toLowerCase());
+    if(!exists){workspace.candidates.push({id:"seed-"+name.toLowerCase().replace(/[^a-z0-9]+/g,"-"),name,provider,bloc,origin,notes:"Onderzoeks-kandidaat; API, legaliteit, privacy en prestaties nog te verifiëren."});added++;}
+  }
+  workspace.candidateCatalogVersion=1;
+  if(added){workspace.activity=Array.isArray(workspace.activity)?workspace.activity:[];workspace.activity.unshift({at:new Date().toISOString(),text:added+" standaard-AI-kandidaten automatisch toegevoegd aan de bestaande werkruimte."});}
+  return added>0;
+}
 const initial=()=>({seats:blocs.flatMap((bloc,b)=>Array.from({length:5},(_,i)=>({id:b*5+i+1,bloc,label:bloc+" · "+String(i+1).padStart(2,"0"),pinned:false,candidateId:null}))),candidates:[["Mistral","Mistral AI","Europa","Frankrijk"],["Apertus","Swiss AI Initiative","Europa","Zwitserland"],["Qwen","Alibaba","Azië","China"],["DeepSeek","DeepSeek","Azië","China"],["Kimi","Moonshot AI","Azië","China"],["OpenAI","OpenAI","Amerika's","Verenigde Staten"],["Anthropic","Anthropic","Amerika's","Verenigde Staten"],["Falcon","TII","Andere regio's","VAE"],["YandexGPT","Yandex","Andere regio's","Rusland"]].map((x,i)=>({id:"c"+i,name:x[0],provider:x[1],bloc:x[2],origin:x[3],notes:"Onderzoeks-kandidaat; API, legaliteit, privacy en prestaties nog te verifiëren."})),proposals:[{id:"p1",title:"Onderzoek lokale AI-runtime",detail:"Onderzoek gratis lokale modellen om de basis zonder betaalde API's bruikbaar te houden.",status:"Nieuw",source:"Voorbeeldvoorstel"},{id:"p2",title:"Breid Nederlandse benchmark uit",detail:"Meet natuurlijk Nederlands, Engelse vaktermen, latency en betrouwbaarheid.",status:"Nieuw",source:"Voorbeeldvoorstel"}],activity:["Desktopbasis gestart","20 geografische zetels aangemaakt (5/5/5/5)","Kandidaat-observatorium geladen"],memory:[],chat:[],preferences:{name:"",language:"Nederlands"},profile:{name:"",location:"",workExperience:"",education:"",skills:"",preferences:"",sharing:"ask"},projects:[{id:"council-core",name:"The Council",description:"De centrale ontwikkeling van The Council.",instructions:"Werk veilig, documenteer beslissingen en vraag goedkeuring voor belangrijke wijzigingen.",status:"Actief",progress:0,phase:"Nog niet gestart",steps:["Productvisie en architectuur","Desktopfundament","Projecten en gedeeld profiel","Lokale AI-chat","Voice en schermdeling","Multi-agent samenwerking","Release en updater"],createdAt:new Date().toISOString()}],activeProjectId:"council-core",logs:[],jobs:[]});
 let data;try{data=JSON.parse(localStorage.getItem("council-v1"))}catch{};if(!data||!validateSeatLayout(data.seats))data=initial();data.candidates??=[];data.proposals??=[];data.activity??=[];data.memory=Array.isArray(data.memory)?data.memory:[];data.chat=Array.isArray(data.chat)?data.chat:[];data.preferences??={name:"",language:"Nederlands"};data.preferences.localModel??="";data.availableModels=Array.isArray(data.availableModels)?data.availableModels:[];
 data.profile={name:"",location:"",workExperience:"",education:"",skills:"",preferences:"",sharing:"ask",...data.profile};
@@ -135,7 +153,10 @@ async function bootstrapWorkspace(){
       save();
       await persistQueue;
     }
-  }catch(error){
+  }
+  const migrated=migrateDefaultCandidates(data);
+  if(migrated||!data.candidateCatalogVersion){save();await persistQueue;}
+  try{}catch(error){
     console.error("SQLite workspace initialization failed:",error);
     document.querySelector("#app").innerHTML='<main class="panel"><h2>Lokale database niet beschikbaar</h2><p>The Council kon de lokale SQLite-werkruimte niet openen. Je bestaande lokale browsergegevens zijn niet verwijderd. Controleer de installatie en bekijk de foutmelding.</p><pre></pre></main>';
     document.querySelector("#app pre").textContent=String(error);
