@@ -153,15 +153,14 @@ async function bootstrapWorkspace(){
       save();
       await persistQueue;
     }
-  }
-  const migrated=migrateDefaultCandidates(data);
-  if(migrated||!data.candidateCatalogVersion){save();await persistQueue;}
-  try{}catch(error){
+  }catch(error){
     console.error("SQLite workspace initialization failed:",error);
     document.querySelector("#app").innerHTML='<main class="panel"><h2>Lokale database niet beschikbaar</h2><p>The Council kon de lokale SQLite-werkruimte niet openen. Je bestaande lokale browsergegevens zijn niet verwijderd. Controleer de installatie en bekijk de foutmelding.</p><pre></pre></main>';
     document.querySelector("#app pre").textContent=String(error);
     return;
   }
+  const migrated=migrateDefaultCandidates(data);
+  if(migrated||!data.candidateCatalogVersion){save();await persistQueue;}
   shell();
   maybeAutoManage({data,runtime:connectionRuntime,invoke,save,addLog}).then(t=>{if(t)shell();});
 }
