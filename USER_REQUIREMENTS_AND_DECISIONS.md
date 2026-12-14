@@ -156,3 +156,11 @@ This is a product requirement for Claude and all future contributors to consider
 - Show clear live status of what the Council is doing and make AI questions/approval requests unmistakable and persistent until handled. Default user-facing answers should be concise, with optional expanded details.
 - GitHub repository is the canonical shared source of truth for project-level instructions, requirements, decisions, architecture, work status, handoffs and test evidence. Record project instructions/decisions in the appropriate repo file/issue/PR during the same work session.
 - This does not authorize putting all personal or confidential information in a code repo. Secrets, credentials, raw private conversations, sensitive personal data and employer-confidential materials must remain in appropriately secured private storage with scoped consent for any provider sharing.
+
+
+## 2026-12-15 — Owner priority: automatic repository updates and Theme Studio
+- Immediate priority: stop requiring manual installer downloads. The installed app should check, download, verify, stage, install and restart automatically from the canonical approved GitHub release, with visible progress and recovery.
+- Distinguish installed-app binary updates, safe local development-workspace Git sync, and approval-gated self-improvement delivery. A source-code commit is not an installable binary; CI must build and verify releases. Never overwrite the running installation directly from arbitrary repository source.
+- Council self-development must use isolated agent branches, tests, independent review and explicit owner approval before merge/release. Preserve uncommitted local work and other agents' changes.
+- Settings must include an extensive Theme & Layout Studio: custom colours/HEX values, live preview, curated presets, light/dark palettes, accessibility controls, adjustable/reorderable sidebars and panels, chat width/density/typography, saved workspace layouts, import/export and reset.
+- Delivery order: (1) reliable automatic updater/release pipeline, (2) safe repo sync and approval-gated self-improvement, (3) Theme & Layout Studio. These are requirements, not claims of existing implementation.
