@@ -1,5 +1,6 @@
 // Koppelt de Council-ronde aan het Chat-scherm. Houdt main.js zo klein mogelijk gewijzigd.
 import { refreshConnections } from "./connections.js";
+import { messagesForProject } from "./project-chat.js";
 import { readContextFiles, buildFileContext, ensureLibraryData } from "./library.js";
 import { ensureCouncilPrefs, roundMembers, runCouncilRound, messagesToPrompt, memberLabel, clip, MAX_QUESTION_CHARS, applyRoundHealth } from "./council-round.js";
 
@@ -82,8 +83,8 @@ export async function councilSubmit({ data, text, invoke, runtime, activeProject
   const projectId = data.activeProjectId;
   const question = clip(text, MAX_QUESTION_CHARS);
   if (text.length > MAX_QUESTION_CHARS) data.chat.push({ role: "system", projectId, text: `Je bericht was langer dan ${MAX_QUESTION_CHARS} tekens en is ingekort.`, at: at() });
-  const history = data.chat
-    .filter(m => (m.role === "user" || m.role === "assistant") && m.projectId === projectId)
+  const history = messagesForProject(data.chat, projectId)
+    .filter(m => m.role === "user" || m.role === "assistant")
     .slice(-6).map(m => ({ role: m.role, content: m.text }));
   data.chat.push({ role: "user", text, projectId, at: at() });
   logMessage("user", text);
