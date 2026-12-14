@@ -136,3 +136,13 @@ Append-only, sanitized project activity log. It is not a transcript of private u
 - Core safeguards: preserve the original draft; no silent rewrite or auto-send; questions optional and task-specific; show changes/assumptions; apply/edit/regenerate/discard/revert; maintain responsive layout, queue behavior, privacy and free-first constraints.
 - Tests: NOT RUN — documentation-only update; no app code changed.
 - Handoff: Claude and future contributors should inspect the current chat composer and message queue, then implement this as a scoped feature with regression tests.
+
+
+## 2026-12-15 — ChatGPT — Prompt Studio sidecar and continuous Council improvement clarification
+- Task / PR: Extend PR #14 requirements from the owner's clarification.
+- Summary: Specified that prompt improvement is a separate automatically updating sidecar, never a chat reply; it preserves draft/focus/cursor and only applies to the unsent composer after explicit user action. Added a continuous, deduplicated, evidence-backed Council product-improvement proposal pipeline with visual previews and owner approval/rejection/refinement. Added a separately measured backup bench while preserving exactly 20 permanent geographic seats (5/5/5/5).
+- Files changed: PROMPT_STUDIO_CHAT_REQUIREMENTS.md, AI_WORK_TRACKER.md, AI_ACTIVITY_LOG.md.
+- Tests: NOT RUN — documentation-only update; no app code changed.
+- CI: NOT CHECKED; no CI result claimed.
+- Limitations: Requirements only. No sidecar, autonomous proposal engine, visual gallery, backup routing or runtime behavior implemented.
+- Next action: Claude / implementation owner — review PR #14 and implement scoped increments with tests; preserve approval gates and distinguish discovered/tested/connected/available/active candidates.
