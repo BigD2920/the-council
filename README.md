@@ -3,17 +3,18 @@
 A Windows-first personal AI workspace with a geographically balanced 20-seat AI council. This repository is the single source of truth for product requirements, architecture, decisions, code, tests and progress.
 
 ## Start here (especially for another AI contributor)
-1. [AI contributor handoff](AGENT_HANDOFF.md)
-2. [User requirements, decisions and project conversation log](USER_REQUIREMENTS_AND_DECISIONS.md)
-3. [Product requirements](01_PRODUCT_REQUIREMENTS.md)
-4. [System architecture](02_SYSTEM_ARCHITECTURE.md)
-5. [AI Council and benchmark policy](03_AI_COUNCIL_AND_BENCHMARKS.md)
-6. [Provider permissions, agent access and free-first failover](PROVIDER_PERMISSIONS_AND_FAILOVER.md)
-7. [Security, privacy and QA](05_SECURITY_PRIVACY_QA.md)
-8. [Roadmap and progress](04_ROADMAP_PROGRESS.md)
-9. [GitHub collaboration rules](06_GITHUB_COLLABORATION.md)
-10. [Decisions and research sources](07_DECISIONS_AND_SOURCES.md)
-11. [Visual design directions](DESIGN_DIRECTIONS.md)
+1. [Changelog](CHANGELOG.md)
+2. [AI contributor handoff](AGENT_HANDOFF.md)
+3. [User requirements, decisions and project conversation log](USER_REQUIREMENTS_AND_DECISIONS.md)
+4. [Product requirements](01_PRODUCT_REQUIREMENTS.md)
+5. [System architecture](02_SYSTEM_ARCHITECTURE.md)
+6. [AI Council and benchmark policy](03_AI_COUNCIL_AND_BENCHMARKS.md)
+7. [Provider permissions, agent access and free-first failover](PROVIDER_PERMISSIONS_AND_FAILOVER.md)
+8. [Security, privacy and QA](05_SECURITY_PRIVACY_QA.md)
+9. [Roadmap and progress](04_ROADMAP_PROGRESS.md)
+10. [GitHub collaboration rules](06_GITHUB_COLLABORATION.md)
+11. [Decisions and research sources](07_DECISIONS_AND_SOURCES.md)
+12. [Visual design directions](DESIGN_DIRECTIONS.md)
 
 ## Non-negotiable product rules
 - Exactly 20 geographic seats: 5 Europe / 5 Asia / 5 Americas / 5 Other regions-Eurasia.
