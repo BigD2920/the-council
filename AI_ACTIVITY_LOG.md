@@ -105,3 +105,15 @@ Append-only, sanitized project activity log. It is not a transcript of private u
 - Blockers / risks: Owner was previously running an older Windows preview build; must install the new `the-council-windows-preview` MSI/NSIS artifact from PR #10 to test all v0.14.1 features on Windows hardware.
 - Next action + owner: Antigravity — commit, push, watch Windows CI until green; Owner — download & install the new PR #10 Windows preview build and review/merge PR #10 → `feature/001-windows-desktop-mvp` → `main`.
 
+## 2026-12-14 21:37 UTC — Antigravity — non-interrupting queued messages & live draft preservation (v0.14.2)
+- Task / issue / PR: PR #10 (`feature/complete-council-mvp` → `feature/001-windows-desktop-mvp`).
+- Status before → after: v0.14.1 passed Windows CI (`49396291974`), but owner requested a non-interrupting message queue ("Queued Messages") so they can keep typing and queue messages without interrupting The Council → implemented in `app/src/chat-queue.js`, wired into Chat & Companion with draft/cursor preservation across live re-renders, and verified with 79/79 JS tests + Vite build.
+- Summary: Added `app/src/chat-queue.js` (`createChatQueue`, `enqueueMessage`, `dequeueNext`, `removeQueued`, `moveQueuedToFront`, `popForEdit`, `queueForProject`, `chatQueueView`). Updated `main.js`, `companion.js`, and `style.css` so typing is never wiped or defocused during live Council updates, submitting while busy queues the message (including screenshots) with collapse/prioritize/edit/delete controls, and queued items auto-send in FIFO order when the active run finishes. Recorded requirement in `AGENTS.md`, `AI_CONTEXT_PACK.md`, `USER_REQUIREMENTS_AND_DECISIONS.md`, `01_PRODUCT_REQUIREMENTS.md`, `CHANGELOG.md`, `AI_WORK_TRACKER.md`, `AI_ACTIVITY_LOG.md`, and `AGENT_HANDOFF.md`.
+- Files changed: `app/src/chat-queue.js`, `app/src/main.js`, `app/src/companion.js`, `app/src/style.css`, `app/tests/chat-queue.test.js`, `AGENTS.md`, `AI_CONTEXT_PACK.md`, `USER_REQUIREMENTS_AND_DECISIONS.md`, `01_PRODUCT_REQUIREMENTS.md`, `CHANGELOG.md`, `AI_WORK_TRACKER.md`, `AI_ACTIVITY_LOG.md`, `AGENT_HANDOFF.md`.
+- Commit: pending single atomic commit & push on `feature/complete-council-mvp`.
+- Tests: `npm --prefix app test` (`node --test`: 79/79 pass, 0 fail); `npm --prefix app run build` (`vite build`, 24 modules transformed, 935 ms, pass).
+- CI: Prior v0.14.1 run `49396291974` passed (9m4s, 76 JS + 18 Rust tests + MSI/NSIS uploaded); new Windows CI run will execute on push to PR #10.
+- Blockers / risks: Real Windows runtime validation of typing/queueing during live Council rounds still requires installing the Windows preview artifact on PC.
+- Next action + owner: Antigravity — commit, push, watch Windows CI until green; Owner — download new `the-council-windows-preview` artifact from PR #10 and test on Windows.
+
+

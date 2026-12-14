@@ -17,7 +17,7 @@ Build The Council, a genuinely usable Windows desktop AI workspace with projects
 - Long-running work continues while the user opens other windows/projects; show trustworthy progress, phase, blockers and outputs.
 - Keep the system free-first: €0 paid-service budget by default. Free tiers may expire or change; do not promise unlimited free access.
 - **Top-3 collaborating specialist teams per role (always-on peer error-checking)**: the user explicitly wants Top-3 specialist teams for **Voicechat** (1 speaking voice, 3 specialists checking and improving each other for errors), **Screen Share / Vision** (3 vision specialists checking each other for errors/hallucinations), **Coding**, **Reasoning/Strategy**, **Research**, and **Documents** — all clickable to recruit, assign roles, promote, remove, or auto-fill.
-- **Chat ergonomics**: `Enter` submits messages (`Shift+Enter` inserts a newline) and users can upload, paste (`Ctrl+V`), or drag screenshots directly into Chat (analyzed by the Top-3 Vision team, never stored on disk by default).
+- **Chat ergonomics & non-interrupting message queue**: `Enter` submits messages (`Shift+Enter` inserts a newline), users can upload/paste (`Ctrl+V`)/drag screenshots directly into Chat (analyzed by the Top-3 Vision team, never stored on disk by default), and users can keep typing and queue follow-up messages (`Berichten in wachtrij`) while The Council is working without interrupting the active run.
 - User wants comprehensive logs, memory, voice chat, live screen sharing, a small floating companion, safe background updates, and a future **mobile version** (tracked in GitHub Issue #9).
 - The user wants any capable AI to understand the repository quickly and contribute without re-discovering the project.
 

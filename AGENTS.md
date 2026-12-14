@@ -23,7 +23,7 @@ This is the repository-wide entry point for Claude, ChatGPT, GitHub Copilot, Cur
 - UI default language is Dutch.
 - Maintain **Top-3 collaborating specialist teams** per role (especially **Voicechat** and **Screen Share / Vision**, plus Coding, Reasoning/Strategy, Research, Documents): at all times support up to 3 specialists working together — independent answers → peer error-checking & critique → improved final result — with 1 active speaking voice in Voicechat while all 3 check each other for errors.
 - Keep model recruitment and specialist role assignment 100% clickable and professional across *Council-leden*, *Kandidaten* (Observatory + 20-seat roster), and *AI-verbindingen*.
-- Preserve Chat ergonomics: `Enter` submits (`Shift+Enter` inserts a newline, respecting IME composition), and users can attach/paste (`Ctrl+V`)/drag screenshots directly in Chat without storing raw images on disk by default.
+- Preserve Chat ergonomics: `Enter` submits (`Shift+Enter` inserts a newline, respecting IME composition), users can attach/paste (`Ctrl+V`)/drag screenshots directly in Chat without storing raw images on disk by default, and users can **keep typing and queue messages (`Berichten in wachtrij`) while The Council is working without interrupting the active run** (preserving draft text, cursor focus, edit/prioritize/delete controls, and auto-sending once the current run finishes).
 
 ## Definition of done
 A task is done only when code/docs are updated, relevant tests are run, limitations are recorded, and a concise handoff is posted in the PR using AI_COLLABORATION_PROTOCOL.md. A green build is not proof of actual Windows runtime correctness.

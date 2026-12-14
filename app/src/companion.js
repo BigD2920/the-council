@@ -3,12 +3,13 @@ import { renderMarkdown } from "./chat-render.js";
 import { messagesForProject } from "./project-chat.js";
 import { chatModeBar, councilDetails, councilStatus } from "./council-chat.js";
 import { ensureCouncilPrefs } from "./council-round.js";
+import { chatQueueView } from "./chat-queue.js";
 
 export function createCompanionRuntime() {
   return { alwaysOnTop: true, collapsed: false, notice: "" };
 }
 
-export function companionView({ data, rt, esc, chatBusy, privacyHint }) {
+export function companionView({ data, rt, esc, chatBusy, chatQueue, privacyHint }) {
   const prefs = ensureCouncilPrefs(data);
   const projectChat = messagesForProject(data.chat, data.activeProjectId).slice(-14);
   const projectOptions = (data.projects || [])
@@ -37,12 +38,13 @@ export function companionView({ data, rt, esc, chatBusy, privacyHint }) {
       ? projectChat.map(m => `<article class="chat-msg ${m.role === "user" ? "user" : m.role === "assistant" ? "assistant" : "system"}"><small>${m.role === "user" ? "Jij" : m.role === "assistant" ? "The Council" : "Status"} · ${esc(m.at || "")}</small><div class="message-body">${m.role === "assistant" ? renderMarkdown(m.text, esc) : esc(m.text)}</div>${councilDetails(m, esc)}</article>`).join("")
       : `<div class="comp-empty"><p>Stel snel een vraag zonder Alt+Tab. Antwoorden worden bewaard bij dit project.</p></div>`}
   </div>
+  ${chatQueue ? chatQueueView(chatQueue, data.activeProjectId, esc) : ""}
   <form id="chat-form" class="chat-compose comp-compose">
     ${chatModeBar(data, esc)}
-    <textarea id="chat-input" placeholder="Vraag iets aan The Council… (Enter = versturen, Shift+Enter = nieuwe regel)" rows="2"></textarea>
+    <textarea id="chat-input" placeholder="${chatBusy ? "Blijf gerust typen… (Enter = in wachtrij zonder te onderbreken)" : "Vraag iets aan The Council… (Enter = versturen, Shift+Enter = nieuwe regel)"}" rows="2">${esc(chatQueue?.draft || "")}</textarea>
     <div>
       <small>${esc(privacyHint)}</small>
-      <button class="primary" type="submit" ${chatBusy ? "disabled" : ""}>${chatBusy ? "Bezig…" : "Versturen"}</button>
+      <button class="primary" type="submit">${chatBusy ? "＋ In wachtrij" : "Versturen"}</button>
     </div>
   </form>`}
 </div>`;
