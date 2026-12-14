@@ -42,3 +42,16 @@ test("scan en filters", async () => {
   o.filters.country = ""; o.filters.task = "code"; o.filters.onlyAvailable = false;
   assert.ok(filterFamilies(o, av).every(f => f.tasks.includes("code")));
 });
+
+test("scores: elke familie heeft scores, topmodellen hoger, sorteren en minimum", async () => {
+  const { SCORES, scoreOf } = await import("../src/observatory.js");
+  for (const f of FAMILIES) assert.ok(SCORES[f.id], "scores voor " + f.id);
+  assert.ok(scoreOf("claude") > scoreOf("olmo"));
+  assert.equal(scoreOf("deepseek", "denken"), 90);
+  const o = ensureObservatory({});
+  const av = { map: Object.fromEntries(FAMILIES.map(f => [f.id, []])) };
+  o.filters.sort = "code"; o.filters.minScore = 80;
+  const ids = filterFamilies(o, av).map(f => f.id);
+  assert.ok(ids.length && ids.every(id => scoreOf(id, "code") >= 80));
+  assert.equal(ids[0], "claude");
+});

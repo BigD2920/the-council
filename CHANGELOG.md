@@ -2,8 +2,9 @@
 - New `app/src/observatory.js`: "🔍 Scan naar AI's" reads the model lists of all free keys (no manual entry). Every model is matched to one of 32 model families with maker, country, flag (simplified SVG, because Windows does not render flag emoji), region, specialties and plus/minus points.
 - "Wat je raad nog nodig heeft": per region x/5 members and per specialty (hard questions, fast bulk work, code, images/screen, voice) x/3 specialists, with how many are still missing. Claude counts as chair.
 - Filters: search, region, country, task, only available. "＋ Aan raad" per family. Bigger text. The old manual candidate list for the 20 seats moved into a collapsible section.
-- Plus/minus points are a start list from 2026-12-14 based on generally known traits, not measured. A round still uses at most 8 free members at a time.
-- Tests: 3 new JS tests (48/48); mocked-app Playwright check (scan, add, filters, focus) without page errors.
+- Scores: total 0-100 (thinking counts double) plus six bars (thinking, code, speed, Dutch, images, tools/plugins) per family; sort by any score, minimum-score filter, "Meer info" expands specialties, features/integrations and plus/minus in place.
+- Scores and plus/minus points are an estimate from 2026-12-14 based on generally known traits, not measured. A round still uses at most 8 free members at a time.
+- Tests: 4 new JS tests (49/49); mocked-app Playwright check (scan, add, filters, focus) without page errors.
 
 ## 2026-12-14 — v0.11.3 Council may use profile and memories (Claude)
 - Owner decision: personal info may be shared with the council. The council round now sends "Mijn profiel" fields and up to 20 memories as context, following the existing "Standaard delen" setting: "Relevante profielvelden delen" = always, "Altijd eerst vragen" = confirm per question, "Nooit automatisch delen" = never. Max 3,000 characters.

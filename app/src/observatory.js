@@ -84,6 +84,57 @@ export const FAMILIES = [
     ["Sterk in Russisch"], ["Russisch bedrijf: geen gevoelige gegevens sturen", "Geen gratis sleutel gevonden"]),
 ];
 
+// Scores 1-10: schatting door Claude op 2026-12-14 op basis van algemeen bekende eigenschappen, NIET gemeten.
+// [denken, code, snel, nederlands, beelden, tools/integraties] + belangrijkste functies/integraties.
+export const SCORE_KEYS = [
+  { id: "denken", label: "Denken", weight: 2 }, { id: "code", label: "Code", weight: 1 }, { id: "snel", label: "Snelheid", weight: 1 },
+  { id: "nl", label: "Nederlands", weight: 1 }, { id: "beeld", label: "Beelden", weight: 1 }, { id: "tools", label: "Tools/plugins", weight: 1 },
+];
+const S = (d, c, sn, nl, b, t, features) => ({ scores: { denken: d, code: c, snel: sn, nl, beeld: b, tools: t }, features });
+export const SCORES = {
+  gemini: S(9, 8, 9, 8, 9, 8, "Live spraak, beelden en video, Google Zoeken, zeer lange context"),
+  gemma: S(5, 5, 8, 6, 6, 3, "Open model, draait ook lokaal"),
+  claude: S(10, 10, 6, 9, 8, 10, "Claude Code, MCP-plugins, skills, projecten, bestanden"),
+  openai: S(8, 7, 8, 6, 2, 7, "Tool-aanroepen, instelbaar redeneren"),
+  llama: S(6, 6, 9, 6, 6, 5, "Llama 4 begrijpt beelden; draait ook lokaal"),
+  nemotron: S(7, 6, 6, 5, 3, 5, "Afgeleid van Llama, getraind op nauwkeurigheid"),
+  phi: S(5, 5, 8, 4, 4, 3, "Klein, draait lokaal"),
+  command: S(6, 5, 7, 7, 2, 7, "Zoeken in documenten (RAG) en tools"),
+  granite: S(5, 6, 7, 5, 4, 6, "Bedrijfsgericht, open licentie"),
+  hermes: S(6, 5, 7, 5, 2, 6, "Volgt instructies en tool-formaten goed"),
+  olmo: S(5, 4, 7, 4, 2, 3, "Volledig open onderzoeksmodel"),
+  mistral: S(7, 8, 8, 8, 7, 7, "Devstral/Codestral voor code, Pixtral voor beelden"),
+  apertus: S(5, 4, 6, 7, 1, 2, "Volledig open, meer dan 1000 talen"),
+  eurollm: S(4, 3, 7, 7, 1, 2, "Alle officiële EU-talen"),
+  teuken: S(4, 3, 6, 6, 1, 2, "Europese talen"),
+  aleph: S(5, 3, 5, 6, 2, 4, "Bedrijfsgericht, Duits"),
+  qwen: S(8, 9, 8, 7, 8, 8, "Qwen-Coder voor code, Qwen-VL voor beelden"),
+  deepseek: S(9, 8, 5, 7, 2, 6, "R1 met zichtbaar redeneren"),
+  kimi: S(8, 9, 7, 6, 5, 9, "Sterk in taken met tools (agent)"),
+  glm: S(8, 8, 7, 6, 6, 8, "Agent- en codetaken"),
+  minimax: S(7, 7, 6, 5, 4, 7, "Zeer lange context"),
+  hunyuan: S(6, 5, 6, 4, 6, 4, "Chinees, ook beelden"),
+  ernie: S(6, 5, 6, 4, 6, 4, "Chinees, ook beelden"),
+  step: S(6, 5, 6, 4, 6, 4, "Chinees, ook beelden"),
+  internlm: S(5, 5, 6, 4, 6, 3, "Open onderzoeksmodel"),
+  baichuan: S(5, 4, 6, 4, 2, 3, "Chinees"),
+  sarvam: S(5, 4, 6, 3, 2, 3, "Indiase talen"),
+  exaone: S(7, 6, 6, 4, 2, 4, "Koreaans/Engels redeneren"),
+  falcon: S(5, 4, 7, 5, 2, 3, "Open model"),
+  jais: S(4, 3, 6, 3, 1, 2, "Arabisch"),
+  yandex: S(5, 4, 6, 4, 2, 3, "Russisch"),
+  gigachat: S(5, 4, 6, 4, 4, 3, "Russisch, ook beelden"),
+};
+
+/** Totaalscore 0-100 (denken telt dubbel) of één categorie x10. */
+export function scoreOf(familyId, key = "totaal") {
+  const s = SCORES[familyId]?.scores;
+  if (!s) return 0;
+  if (key !== "totaal") return (s[key] ?? 0) * 10;
+  const w = SCORE_KEYS.reduce((n, k) => n + k.weight, 0);
+  return Math.round(SCORE_KEYS.reduce((n, k) => n + k.weight * s[k.id], 0) / w * 10);
+}
+
 const GENERIC = new Set(["llama", "openai"]);
 
 // Vereenvoudigde vlaggen als SVG: Windows toont vlag-emoji niet (alleen letters).
@@ -125,6 +176,7 @@ export function ensureObservatory(data) {
   o.filters ??= {};
   o.filters.region ??= ""; o.filters.country ??= ""; o.filters.task ??= ""; o.filters.query ??= "";
   o.filters.onlyAvailable ??= false;
+  o.filters.sort ??= "totaal"; o.filters.minScore = Number(o.filters.minScore) || 0;
   return o;
 }
 
@@ -186,8 +238,9 @@ export function filterFamilies(o, avail) {
     (!f.country || x.country === f.country) &&
     (!f.task || x.tasks.includes(f.task)) &&
     (!f.onlyAvailable || avail.map[x.id].length) &&
+    scoreOf(x.id, f.sort || "totaal") >= (f.minScore || 0) &&
     (!q || [x.name, x.maker, x.country, x.region, ...avail.map[x.id].map(a => a.model)].join(" ").toLowerCase().includes(q))
-  ).sort((a, b) => (avail.map[b.id].length ? 1 : 0) - (avail.map[a.id].length ? 1 : 0));
+  ).sort((a, b) => scoreOf(b.id, f.sort || "totaal") - scoreOf(a.id, f.sort || "totaal") || scoreOf(b.id) - scoreOf(a.id));
 }
 
 const providerLabel = id => CLOUD_PROVIDERS.find(p => p.id === id)?.label.split(" (")[0] || id;
@@ -199,7 +252,10 @@ function familyCard(f, list, prefs, esc) {
   const add = cloud.length
     ? `<div class="obs-add"><select data-obs-model="${f.id}">${cloud.map(a => `<option value="${esc(a.provider + "|" + a.model)}">${esc(a.model)} · ${esc(providerLabel(a.provider))}</option>`).join("")}</select><button class="primary" data-obs-add="${f.id}">＋ Aan raad</button></div>`
     : list.length ? `<small class="obs-ok">✓ Beschikbaar via je Claude-abonnement</small>` : `<small class="obs-muted">Niet gevonden met je gratis sleutels.</small>`;
-  return `<article class="obs-card ${list.length ? "" : "off"}"><div class="obs-head">${flagHtml(f.country)}<div><b>${esc(f.name)}</b><small>${esc(f.maker)} · ${esc(f.country)} · ${esc(f.region)}</small></div>${list.length ? `<span class="pill conn-ok">${list.length} beschikbaar</span>` : ""}${inCouncil.length ? `<span class="pill obs-in">In je raad: ${inCouncil.length}</span>` : ""}</div><div class="obs-tasks">${tasks}</div><ul class="obs-pm">${f.plus.map(p => `<li class="plus">＋ ${esc(p)}</li>`).join("")}${f.minus.map(p => `<li class="minus">－ ${esc(p)}</li>`).join("")}</ul>${add}</article>`;
+  const total = scoreOf(f.id);
+  const tone = total >= 75 ? "hi" : total >= 55 ? "mid" : "lo";
+  const bars = SCORE_KEYS.map(k => { const v = SCORES[f.id]?.scores[k.id] ?? 0; return `<div class="obs-bar" title="${esc(k.label)}: ${v}/10"><small>${esc(k.label)}</small><i><b style="width:${v * 10}%"></b></i><span>${v}</span></div>`; }).join("");
+  return `<article class="obs-card ${list.length ? "" : "off"}"><div class="obs-head">${flagHtml(f.country)}<div><b>${esc(f.name)}</b><small>${esc(f.maker)} · ${esc(f.country)} · ${esc(f.region)}</small></div><span class="obs-score ${tone}" title="Totaalscore (schatting)">${total}</span></div><div class="obs-tags">${list.length ? `<span class="pill conn-ok">${list.length} beschikbaar</span>` : `<span class="pill">niet gratis gevonden</span>`}${inCouncil.length ? `<span class="pill obs-in">In je raad: ${inCouncil.length}</span>` : ""}</div><div class="obs-bars">${bars}</div><details class="obs-more"><summary>Meer info</summary><div class="obs-tasks">${tasks}</div><p class="obs-feat"><b>Functies & integraties:</b> ${esc(SCORES[f.id]?.features || "")}</p><ul class="obs-pm">${f.plus.map(p => `<li class="plus">＋ ${esc(p)}</li>`).join("")}${f.minus.map(p => `<li class="minus">－ ${esc(p)}</li>`).join("")}</ul></details>${add}</article>`;
 }
 
 export function observatoryView(data, runtime, esc) {
@@ -217,8 +273,8 @@ export function observatoryView(data, runtime, esc) {
   <div class="intro"><div><h2>AI-observatorium</h2><p>Scan je gratis sleutels: The Council zoekt zelf welke AI's je kunt gebruiken, met land, sterktes en zwaktes.</p></div><button class="primary obs-scan" id="obs-scan" ${runtime.busy.obsScan ? "disabled" : ""}>${runtime.busy.obsScan ? "Scannen…" : "🔍 Scan naar AI's"}</button></div>
   ${runtime.results.obsScan ? `<div class="conn-result ${runtime.results.obsScan.ok ? "ok" : "err"}"><p>${esc(runtime.results.obsScan.text)}</p></div>` : ""}
   <div class="panel"><h3>Wat je raad nog nodig heeft</h3><p class="obs-sub">Per regio ${REGION_TARGET} leden en per taak minstens ${SPECIALIST_TARGET} specialisten. Claude telt mee als voorzitter. Een ronde gebruikt nu maximaal ${needs.max} gratis leden tegelijk (je hebt er ${needs.memberCount}).</p><div class="obs-needs">${regionRow}</div><div class="obs-needs">${specRow}</div></div>
-  <div class="obs-filters"><input id="obs-q" class="search" placeholder="Zoek model, maker of land…" value="${esc(o.filters.query)}"><select id="obs-region">${opt("", "Alle regio's", o.filters.region)}${REGIONS.map(r => opt(r, r, o.filters.region)).join("")}</select><select id="obs-country">${opt("", "Alle landen", o.filters.country)}${countries.map(c => opt(c, c, o.filters.country)).join("")}</select><select id="obs-task">${opt("", "Alle taken", o.filters.task)}${SPECIALTIES.map(s => opt(s.id, s.icon + " " + s.label, o.filters.task)).join("")}</select><label class="obs-check"><input type="checkbox" id="obs-avail" ${o.filters.onlyAvailable ? "checked" : ""}> Alleen beschikbaar</label></div>
-  <small class="obs-muted">${esc(scanned)} · Plus- en minpunten: startlijst van ${OBS_UPDATED}, algemeen bekend, nog niet gemeten.</small>
+  <div class="obs-filters"><input id="obs-q" class="search" placeholder="Zoek model, maker of land…" value="${esc(o.filters.query)}"><select id="obs-region">${opt("", "Alle regio's", o.filters.region)}${REGIONS.map(r => opt(r, r, o.filters.region)).join("")}</select><select id="obs-country">${opt("", "Alle landen", o.filters.country)}${countries.map(c => opt(c, c, o.filters.country)).join("")}</select><select id="obs-task">${opt("", "Alle taken", o.filters.task)}${SPECIALTIES.map(s => opt(s.id, s.icon + " " + s.label, o.filters.task)).join("")}</select><select id="obs-sort">${opt("totaal", "Sorteer: totaalscore", o.filters.sort)}${SCORE_KEYS.map(k => opt(k.id, "Sorteer: " + k.label, o.filters.sort)).join("")}</select><select id="obs-min">${[0, 50, 60, 70, 80].map(v => opt(String(v), v ? "Min. score " + v : "Elke score", String(o.filters.minScore))).join("")}</select><label class="obs-check"><input type="checkbox" id="obs-avail" ${o.filters.onlyAvailable ? "checked" : ""}> Alleen beschikbaar</label></div>
+  <small class="obs-muted">${esc(scanned)} · Scores en plus/minpunten: schatting van ${OBS_UPDATED} op basis van algemeen bekende eigenschappen, nog niet gemeten door The Council.</small>
   <div class="obs-grid">${families.map(f => familyCard(f, avail.map[f.id], prefs, esc)).join("") || `<p class="obs-muted">Geen AI's met deze filters.</p>`}</div>
 </div>`;
 }
@@ -246,8 +302,8 @@ export function bindObservatory({ getData, runtime, invoke, save, addLog, rerend
     const pos = q.selectionStart; rerender();
     const again = $("#obs-q"); if (again) { again.focus(); again.setSelectionRange(pos, pos); }
   };
-  for (const [sel, key] of [["#obs-region", "region"], ["#obs-country", "country"], ["#obs-task", "task"]]) {
-    const el = $(sel); if (el) el.onchange = () => setFilter(key, el.value);
+  for (const [sel, key] of [["#obs-region", "region"], ["#obs-country", "country"], ["#obs-task", "task"], ["#obs-sort", "sort"], ["#obs-min", "minScore"]]) {
+    const el = $(sel); if (el) el.onchange = () => setFilter(key, key === "minScore" ? Number(el.value) : el.value);
   }
   const av = $("#obs-avail"); if (av) av.onchange = () => setFilter("onlyAvailable", av.checked);
   document.querySelectorAll("[data-obs-add]").forEach(b => b.onclick = () => {

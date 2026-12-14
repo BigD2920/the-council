@@ -93,3 +93,8 @@ aside{position:sticky;top:0;height:100vh;overflow-y:auto;align-self:flex-start}
 .obs-muted{color:#8590a5;font-size:12px}.obs-ok{color:#58d68d;font-size:12px}.obs-old{margin-top:24px}.obs-old summary{cursor:pointer;font-size:13px;color:#afa3ff}
 svg.obs-flag{width:42px;height:28px;border-radius:4px;flex-shrink:0;box-shadow:0 0 0 1px #ffffff22}
 .obs .intro .obs-scan{background:#9286ec;color:#17152b;border-radius:8px;font-weight:bold;font-size:13px;padding:11px 16px}
+.obs-score{font-size:22px;font-weight:bold;border-radius:10px;padding:6px 10px;min-width:52px;text-align:center}.obs-score.hi{background:#1f4d36;color:#7fe0a8}.obs-score.mid{background:#4d4120;color:#f2c14e}.obs-score.lo{background:#4a2a2e;color:#ff9a9a}
+.obs-tags{display:flex;gap:6px;flex-wrap:wrap}
+.obs-bars{display:grid;grid-template-columns:1fr 1fr;gap:4px 14px}.obs-bar{display:grid;grid-template-columns:92px 1fr 18px;align-items:center;gap:6px}.obs-bar small{font-size:11px;color:#9aa5b8}.obs-bar i{height:6px;background:#273044;border-radius:6px;overflow:hidden}.obs-bar i b{display:block;height:100%;background:linear-gradient(90deg,#5aa9ff,#9286ec)}.obs-bar span{font-size:11px;color:#cfd6e3;text-align:right}
+.obs-more summary{cursor:pointer;color:#afa3ff;font-size:13px}.obs-more[open]{display:flex;flex-direction:column;gap:8px}.obs-more[open] summary{margin-bottom:4px}.obs-feat{font-size:13px;color:#c5cdda;margin:0}
+.obs-bars{grid-template-columns:1fr}.obs-bar{grid-template-columns:100px 1fr 20px}.obs-bar small{font-size:12px}
