@@ -202,7 +202,7 @@ export async function scanModels(data, runtime, invoke) {
 }
 
 /** Per familie: welke modellen je gratis kunt gebruiken (provider + model). */
-export function availability(o) {
+export function availability(o, prefs = null, runtime = null) {
   const map = Object.fromEntries(FAMILIES.map(f => [f.id, []]));
   let unknown = 0;
   for (const [provider, models] of Object.entries(o.models || {})) {
@@ -211,7 +211,13 @@ export function availability(o) {
       if (f) map[f.id].push({ provider, model }); else unknown++;
     }
   }
-  if (o.claude) map.claude.unshift({ cli: "claude", model: "Claude via je abonnement" });
+  // Ook zonder scan: modellen die al in je raad of op de bank zitten zijn gekoppeld (owner bug 2026-12-14).
+  for (const m of [...(prefs?.councilMembers || []), ...(prefs?.bench || [])]) {
+    const f = m?.provider && m?.model ? familyOf(m.model) : null;
+    if (f && !map[f.id].some(a => a.provider === m.provider && a.model === m.model)) map[f.id].push({ provider: m.provider, model: m.model });
+  }
+  const claudeCli = o.claude || !!runtime?.cli?.find?.(c => c.tool === "claude" && c.available);
+  if (claudeCli) map.claude.unshift({ cli: "claude", model: "Claude via je abonnement" });
   return { map, unknown };
 }
 
@@ -332,7 +338,7 @@ export function observatoryView(data, runtime, esc) {
   const o = ensureObservatory(data);
   const prefs = ensureCouncilPrefs(data);
   const teams = ensureSpecialistTeams(data);
-  const avail = availability(o);
+  const avail = availability(o, prefs, runtime);
   const needs = councilNeeds(data, o.claude ?? true);
   const families = filterFamilies(o, avail);
   const countries = [...new Set(FAMILIES.map(f => f.country))].sort();
@@ -356,6 +362,10 @@ export function observatoryView(data, runtime, esc) {
 export function bindObservatory({ getData, runtime, invoke, save, addLog, rerender }) {
   const $ = s => document.querySelector(s);
   const o = () => ensureObservatory(getData());
+  if (runtime && !runtime.loaded && !runtime.loadingForObs) {
+    runtime.loadingForObs = true;
+    refreshConnections(runtime, invoke).then(rerender).finally(() => { runtime.loadingForObs = false; });
+  }
   const scan = $("#obs-scan");
   if (scan) scan.onclick = async () => {
     runtime.busy.obsScan = true; runtime.results.obsScan = null; rerender();

@@ -1,3 +1,6 @@
+## 2026-12-14 — v0.17.3 Kandidaten recognises linked AIs (Claude)
+- Owner saw Claude and Gemini as "niet gratis gevonden" although linked. Availability now also counts models already in the council or on the bench, and Claude Code when the CLI is found, even before a scan; the page loads the connection status itself.
+
 ## 2026-12-14 — v0.17.2 AI-verbindingen no longer hangs; real version shown (Claude)
 - Owner saw "Verbindingen worden gecontroleerd…" forever. Each check (keys, CLI search) now has an 8 s time-out and the page shows what failed with a retry; `provider_list` runs off the main thread. Cause on the owner's PC not confirmed.
 - Sidebar and footer show the installed version (from the updater) instead of the hardcoded v0.1.0.

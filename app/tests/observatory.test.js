@@ -70,3 +70,10 @@ test("autoArrange: per regio max 5, beste eerst, rest op de bank", async () => {
   assert.ok(prefs.councilMembers.some(m => m.model === "gemini-flash-latest"), "-latest eerst");
   assert.equal(new Set(prefs.councilMembers.filter(m => familyOf(m.model).region === "Azië").map(m => familyOf(m.model).id)).size, 5, "eerst één per familie");
 });
+
+import { availability as availForLinked } from "../src/observatory.js";
+test("availability telt raadsleden en Claude CLI mee zonder scan", () => {
+  const { map } = availForLinked({ models: {} }, { councilMembers: [{ provider: "gemini", model: "gemini-flash-latest" }], bench: [] }, { cli: [{ tool: "claude", available: true }] });
+  assert.equal(map.gemini.length, 1);
+  assert.equal(map.claude[0].cli, "claude");
+});
