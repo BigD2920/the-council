@@ -1,11 +1,23 @@
 {
   "project": "The Council",
-  "version": "0.1.0",
-  "status": "draft_for_approval",
+  "version": "0.3.0",
+  "status": "desktop_preview_in_progress",
   "date": "2026-12-14",
-  "implementation_started": false,
+  "implementation_started": true,
+  "implementation_branch": "feature/001-windows-desktop-mvp",
+  "pull_request": "https://github.com/BigD2920/the-council/pull/3",
+  "canonical_online_repo": "https://github.com/BigD2920/the-council",
+  "repository_visibility": "private",
+  "documentation_uploaded": true,
+  "windows_build_verified": false,
+  "automated_tests_verified": false,
+  "app_installer_available": false,
   "files": [
     "README.md",
+    "AGENT_HANDOFF.md",
+    "USER_REQUIREMENTS_AND_DECISIONS.md",
+    "DESIGN_DIRECTIONS.md",
+    "PROVIDER_PERMISSIONS_AND_FAILOVER.md",
     "01_PRODUCT_REQUIREMENTS.md",
     "02_SYSTEM_ARCHITECTURE.md",
     "03_AI_COUNCIL_AND_BENCHMARKS.md",
@@ -13,9 +25,5 @@
     "05_SECURITY_PRIVACY_QA.md",
     "06_GITHUB_COLLABORATION.md",
     "07_DECISIONS_AND_SOURCES.md"
-  ],
-  "canonical_online_repo": "https://github.com/BigD2920/the-council",
-  "repository_visibility": "private",
-  "documentation_uploaded": true,
-  "implementation_started": false
+  ]
 }
