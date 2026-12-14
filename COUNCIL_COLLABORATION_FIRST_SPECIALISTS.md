@@ -129,3 +129,12 @@ Every agent must report observable work in the shared task registry/activity log
 6. **Paused / cancelled / failed:** report why, current safe state, unfinished work and hand-off owner. Never leave a task appearing active or complete when it is not.
 
 The user-facing activity view should distinguish queued, claimed, in_progress, blocked, review, done, failed, paused and cancelled; show agent, task, current action, last update, next step and blockers. Stale activity must be visibly marked stale rather than presented as live. Completion requires evidence, not an agent's unsupported done message.
+
+
+## Decision rail, concise answers and voice-first interaction
+
+Do not make the user hunt through long assistant messages for questions or approval requests. Put all pending questions, choices, blockers and approvals in a persistent decision rail beside the conversation. It stays visible while chat scrolls, shows an unread/pending count, and prioritizes blocking items. Cards identify the requesting agent/task, ask one clear question, explain why it matters, and offer direct choices plus safe skip/defer options.
+
+The default chat response is concise and result-first. Detailed research, individual agent contributions, logs and technical evidence remain available in expandable details or linked artifacts rather than being dumped into the main conversation.
+
+The user may answer by clicking multiple non-adjacent choices, typing shorthand, or speaking naturally (e.g. “1, 3, 4, and start”). Resolve shorthand only against unambiguous active cards; show the interpreted choices and allow correction. A “start” instruction applies only to the clearly identified approved task. Merges, releases, paid spend, external sharing and destructive actions still require explicit confirmation of the exact action.
