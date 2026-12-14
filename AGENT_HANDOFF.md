@@ -1,9 +1,12 @@
 # AI contributor handoff — start here
 Last updated: 2026-12-14 | Project: The Council | Repository: BigD2920/the-council
 
-You are joining an existing project. Do not treat it as a blank-slate idea. Read the following files in order before changing code:
-1. `README.md`
-2. `USER_REQUIREMENTS_AND_DECISIONS.md`
+**Universal AI onboarding:** read [AGENTS.md](AGENTS.md), [AI_CONTEXT_PACK.md](AI_CONTEXT_PACK.md) and [AI_COLLABORATION_PROTOCOL.md](AI_COLLABORATION_PROTOCOL.md) before taking a task. These are the canonical rules for ChatGPT, Claude, Copilot and other contributors.
+
+You are joining an existing project. Do not treat it as a blank-slate idea. Follow the onboarding order in AGENTS.md. At minimum read:
+1. `AI_CONTEXT_PACK.md`
+2. `AI_COLLABORATION_PROTOCOL.md`
+3. `USER_REQUIREMENTS_AND_DECISIONS.md`
 3. `01_PRODUCT_REQUIREMENTS.md`
 4. `02_SYSTEM_ARCHITECTURE.md`
 5. `03_AI_COUNCIL_AND_BENCHMARKS.md`
@@ -34,7 +37,7 @@ You are joining an existing project. Do not treat it as a blank-slate idea. Read
 - Added Projects page with project creation, editable descriptions and persistent project-specific AI instructions, project-scoped chat context and progress cards.
 - Added central personal profile fields (name, region, work experience, education, skills, preferences) reusable across projects. Default sharing is ask-first; the chat prompts before sending profile context to the selected local model.
 - Added local conversation audit log for user messages, model answers and errors; log entries are tagged by project. The log view now supports full-text search across the loaded log array and dedicated JSON export. Logs are retained in the SQLite workspace snapshot (no automatic retention cap in the log array).
-- Added native Tauri command to open a project in a separate desktop WebView window. Project ID is passed in the URL; windows refresh from localStorage storage events when supported. This is a preview implementation, not a transactional shared database.
+- Added native Tauri command to open a project in a separate desktop WebView window. Project ID is passed in the URL. SQLite is authoritative; localStorage is used only as a best-effort change notification/migration fallback. Multi-window behavior still needs Windows runtime validation.
 - Project progress is currently user-updated (percentage and phase). Automatic task progress from agent runtimes is future work.
 - Remaining persistence work: normalized relational tables, schema migration runner, append-only per-message event records, full-text search, retention/delete UI, optional encryption and field-level conflict merging. The current SQLite snapshot has a 100 MB per-save guard; it is not an unlimited archive.
 
