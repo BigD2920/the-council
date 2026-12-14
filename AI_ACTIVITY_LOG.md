@@ -105,3 +105,15 @@ Append-only, sanitized project activity log. It is not a transcript of private u
 - Blockers / risks: Owner was previously running an older Windows preview build; must install the new `the-council-windows-preview` MSI/NSIS artifact from PR #10 to test all v0.14.1 features on Windows hardware.
 - Next action + owner: Antigravity — commit, push, watch Windows CI until green; Owner — download & install the new PR #10 Windows preview build and review/merge PR #10 → `feature/001-windows-desktop-mvp` → `main`.
 
+
+
+## 2026-12-14 — ChatGPT — independent peer-review and improvement workflow documented
+- Task / issue / PR: Make cross-agent review, error-checking and improvement proposals mandatory for every AI contributor.
+- Status before → after: protocol already required isolated branches, handoffs and user approval; explicit independent review stages, finding severity/evidence, author response, fix verification and improvement-proposal workflow were not sufficiently formalized → added mandatory peer-review and continuous-improvement rules.
+- Summary: Added a repository-wide hard rule and detailed protocol section. Requires an independent reviewer for substantive PRs, risk-based specialist review for high-risk changes, adversarial checks, evidence-based findings, explicit author responses, verification of fixes, and separate tracking of required fixes vs recommendations vs exploratory ideas. Avoids wasteful all-20 reviews and protects the €0 budget and privacy boundaries.
+- Files changed: AGENTS.md, AI_COLLABORATION_PROTOCOL.md, AI_DECISION_LOG.md, AI_ACTIVITY_LOG.md, AI_WORK_TRACKER.md.
+- Commit: recorded in this PR after push.
+- Tests: NOT RUN — documentation-only change.
+- CI: NOT CHECKED — documentation-only change; no implementation claim.
+- Blockers / risks: A written protocol cannot technically force an external AI to comply; every contributor must be onboarded and repository permissions/branch protection should enforce what GitHub can enforce.
+- Next action + owner: all active AI contributors — read and follow the new peer-review section; owner — approve/merge this documentation PR when satisfied.
