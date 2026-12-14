@@ -1,3 +1,8 @@
+## 2026-12-14 — v0.8.1 project context and searchable logs
+- Added editable per-project descriptions and persistent AI instructions.
+- Added full-text search across the locally loaded conversation log and a dedicated JSON log export.
+- Updated app and contributor documentation with current SQLite and log behavior.
+
 ## 2026-12-14 — v0.8.0 durable local workspace
 - Added a bundled SQLite database in the native Rust layer for the complete workspace snapshot.
 - Enabled WAL mode, a busy timeout, immediate write transactions and expected-revision checks to reject stale writes from concurrent project windows.
