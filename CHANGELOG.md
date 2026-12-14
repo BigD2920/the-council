@@ -7,6 +7,8 @@ All notable project and application changes are recorded here. Entries distingui
 - Expanded automated tests for malformed and duplicate roster state.
 - Added versioned JSON backup export and validated restore with file-size guard and explicit overwrite confirmation.
 - Added defensive defaults when loading older or incomplete local state.
+- Added the missing Windows ICO application asset after CI identified the packaging blocker; rerun packaging to verify the fix.
+- Prevented deletion of active roster members and made stale seat proposals expire safely.
 - CI verification of this commit is pending; do not infer passing tests from earlier runs.
 
 ## 2026-12-14 — v0.4.0 workspace UI foundation
