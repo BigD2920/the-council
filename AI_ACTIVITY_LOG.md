@@ -146,3 +146,13 @@ Append-only, sanitized project activity log. It is not a transcript of private u
 - CI: NOT CHECKED; no CI result claimed.
 - Limitations: Requirements only. No sidecar, autonomous proposal engine, visual gallery, backup routing or runtime behavior implemented.
 - Next action: Claude / implementation owner — review PR #14 and implement scoped increments with tests; preserve approval gates and distinguish discovered/tested/connected/available/active candidates.
+
+
+## 2026-12-15 — ChatGPT — role ecosystem, speed and durable project instructions
+- Task / PR: Record the owner's expanded Council operating requirements on PR #14.
+- Summary: Added an extensible role ecosystem with research and broad QA/testing specialties; allowed AIs to propose new roles with evidence and owner approval; specified fast-path routing, parallel execution, timeout/fallback behavior, visible persistent question/approval cards and concise synthesized answers. Clarified GitHub as canonical project-level source of truth with explicit privacy boundaries for personal/confidential data and secrets.
+- Files changed: COUNCIL_COLLABORATION_FIRST_SPECIALISTS.md, AI_WORK_TRACKER.md, AI_ACTIVITY_LOG.md, USER_REQUIREMENTS_AND_DECISIONS.md.
+- Tests: NOT RUN — documentation-only update; no application code changed.
+- CI: NOT CHECKED; no CI result claimed.
+- Limitations: No latency, notification, autosave or orchestration code has been implemented in this update.
+- Next action: implementation owner — prioritize a responsiveness/visibility audit and implement scoped improvements with measurable latency and regression tests.
