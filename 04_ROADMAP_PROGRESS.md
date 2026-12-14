@@ -1,5 +1,5 @@
 # Roadmap and progress register
-Version 0.3.0 | Updated 2026-12-14
+Version 0.4.0 | Updated 2026-12-14
 
 ## Phase 0 — Foundation
 Private repository and project documentation are in place. A contributor handoff, user requirements/decision log, provider permission/failover policy and visual design directions have been added. CI workflow exists; Windows build is currently being checked.
@@ -43,8 +43,8 @@ Not started. Installer, signing, background updater, backup/recovery, privacy ex
 | Visual directions | Designed | `DESIGN_DIRECTIONS.md` |
 | Private GitHub repo | Verified | Canonical URL in README |
 | Desktop shell source | Committed | PR #3, feature branch |
-| Roster policy tests | Passed in GitHub Actions run #6 | Node tests passed on Windows runner |
-| Chat workspace UI | Committed; local notes only | No AI backend connected |\n| Local memory UI | Committed; user-managed CRUD | No automatic extraction or sync |\n| Voice/screen UI | Status views committed; controls disabled | Native capture/audio not implemented |\n| Learning center | Committed | Introductory workflow guides |\n| Native companion | Not started | After build is stable |
+| Roster policy tests | Passed in GitHub Actions run #6; expanded suite added | Latest expanded suite awaits CI result |
+| Chat workspace UI | Committed; local notes only | No AI backend connected |\n| Local memory UI | Committed; user-managed CRUD | No automatic extraction or sync |\n| Voice/screen UI | Status views committed; controls disabled | Native capture/audio not implemented |\n| Learning center | Committed | Introductory workflow guides |\n| Backup restore | Committed; schema-checked JSON import | Manual import/export; latest changes await CI |\n| Native companion | Not started | After build is stable |
 | Live voice/screen sharing | Not started | Provider/native integration |
 | 20 active verified models | Not started | Candidates are not active members |
 | AI multi-agent collaboration | Designed, not implemented | Permission model and branch isolation |
