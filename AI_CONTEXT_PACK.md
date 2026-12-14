@@ -66,3 +66,7 @@ First report: (a) what you inspected, (b) current branch/commit, (c) latest CI s
 - Desired capability coverage includes two complementary document creators, at least two graphic-design contributors and a dedicated video specialist, with reviewers/supporting skills selected dynamically. Graphic AIs must still be allowed to contribute when the user is personally doing graphic work.
 - The coordinator synthesizes the strongest contributions into one coherent deliverable, removes duplication/conflicts, records review findings and explains uncertainty. Track progress per work package and show blockers/substitutions.
 - Read COUNCIL_COLLABORATION_FIRST_SPECIALISTS.md for the full role map, collaboration lifecycle, anti-bottleneck rules, scorecards and logging contract.
+
+
+## Prompt Studio in Chat (owner requirement, 2026-12-15)
+The user wants a right-side prompt improver in the chat screen with a few relevant optional multiple-choice questions to clarify important missing details. It must preserve the draft, show what changed, support apply/edit/regenerate/discard/revert, and never auto-send. Questions are task-aware and skippable; no generic long form on every message. It must be responsive, free-first, privacy-aware and integrated without breaking typing or queued messages. Read PROMPT_STUDIO_CHAT_REQUIREMENTS.md for acceptance criteria and design details.
