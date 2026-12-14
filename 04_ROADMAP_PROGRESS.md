@@ -30,7 +30,7 @@ Architecture specified; runtime not started. All twenty may propose, critique an
 ## Phase 9 — Optimizer and model observatory
 Architecture specified; discovery and benchmark automation not started.
 ## Phase 10 — Hardening and release
-Not started. Installer, signing, background updater, backup/recovery, privacy export/delete, performance and three QA cycles.
+Not started. Installer verification, signing, background updater, backup/recovery, privacy export/delete, performance and three QA cycles.
 
 ## Progress snapshot
 | Item | Status | Evidence / next step |
@@ -49,6 +49,7 @@ Not started. Installer, signing, background updater, backup/recovery, privacy ex
 | Voice/screen UI | Status views committed; controls disabled | Native capture/audio not implemented |
 | Learning center | Committed | Introductory workflow guides |
 | Backup restore | Committed; schema-checked JSON import | Manual import/export; latest changes await CI |
+| Windows app icon | Committed | Added after CI identified missing ICO; fresh packaging verification pending |
 | Native companion | Not started | After build is stable |
 | Live voice/screen sharing | Not started | Provider/native integration |
 | 20 active verified models | Not started | Candidates are not active members |
