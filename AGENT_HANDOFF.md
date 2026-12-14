@@ -18,17 +18,18 @@ You are joining an existing project. Do not treat it as a blank-slate idea. Foll
 11. `app/README.md`
 
 ## Current repository state
-- Canonical repo: https://github.com/BigD2920/the-council (private).
-- Current implementation branch: `feature/001-windows-desktop-mvp`.
-- Current review PR: https://github.com/BigD2920/the-council/pull/3 (draft; do not merge without review).
-- App directory: `app/`.
-- Stack: Tauri 2 + Vite + vanilla JavaScript/CSS at this first-preview stage. The target architecture still proposes React/TypeScript and Rust native services; do not perform a broad migration without a small, justified plan.
-- Existing preview features: dashboard, twenty fixed geographic seat placeholders, candidate list, same-bloc nomination proposal, pin toggle, approve/reject queue, local webview persistence and JSON backup. Added chat workspace with optional localhost-only Ollama chat, user-managed local memory, voice/screen status pages (disconnected), learning center and self-improvement workflow explainer.
-- CI workflow: `.github/workflows/windows-build.yml`. Check actual run status before claiming installer output.
-- Optional local Ollama chat is implemented through fixed loopback Rust commands; it requires Ollama and a locally downloaded model. There is no Council cloud-provider adapter. Voice/screen controls remain disabled; memory is manual local CRUD only. No live screen capture, microphone, voice, computer control, cloud sync, model discovery, multi-agent runtime or signed background updater is implemented.
-- No benchmark-certified top-three model rankings exist.
-- Do not treat the starter candidate list as verified membership.
-- No paid service or API key is required by the local Ollama chat path. Ollama can itself be configured for cloud models; use a genuinely local model for offline/private inference.
+- Canonical repo: https://github.com/BigD2920/the-council (private). The default release branch is `main`; verify active PR integration before assuming a feature branch is included in a release.
+- App directory: `app/`. Current stack is Tauri 2 + Vite + vanilla JavaScript/CSS + Rust. Do not perform a broad framework migration without a justified incremental plan.
+- **Updater prototype exists on main**: `app/src-tauri/src/updater.rs` checks the latest private GitHub release, downloads a Windows MSI/NSIS installer and verifies SHA-256 against `SHA256SUMS.txt` before launching it. This is not yet a production-grade signed updater: a checksum distributed beside an artifact does not authenticate the publisher. The updater is credential-dependent and needs cryptographic signature verification, background staging/progress, failure recovery/rollback and Windows runtime validation.
+- **Release pipeline exists on main**: `.github/workflows/release.yml` builds Windows MSI/NSIS packages and publishes `v0.2.<run_number>` releases from pushes to `main` touching `app/**` or the workflow. It does not currently build Android/iOS artifacts. Confirm the exact run and published assets before saying a release is available.
+- **Workspace sync prototype exists on main**: `app/src-tauri/src/sync.rs` stores per-device JSON snapshots in the separate private repo `BigD2920/the-council-data`; `app/src/sync.js` merges chats/memory/activity and projects. It is an initial Windows-oriented PC sync design, not a finished mobile-ready sync service. Several shared fields use last-saved-device-wins; concurrent edits can be lost. There is no robust revision/tombstone/conflict-resolution protocol yet.
+- **Self-work prototype exists on main**: `app/src-tauri/src/selfwork.rs` can prepare a local repo clone and invoke Claude Code in plan/edit modes, with branch/PR intent. It is not yet a general multi-agent engineering orchestrator, and must not be described as autonomous end-to-end self-improvement. Agents must remain isolated; tests, independent review and explicit owner approval are required before merge/release.
+- The owner’s active cross-device and self-improvement program is tracked in GitHub Issue #15: https://github.com/BigD2920/the-council/issues/15. It distinguishes (1) platform-specific app releases, (2) workspace/data sync, and (3) Git-based development collaboration.
+- Existing app capabilities vary by branch/commit. The development branch/PR chain must be reconciled with `main` before assuming all PR #8/#10 functionality is in the production release. Inspect current source and CI; do not rely on stale milestone prose.
+- Future mobile target: Android/iOS clients should share a platform-neutral workspace protocol and product version, but use platform-specific secure storage, native capabilities and OS-compliant update distribution. Do not promise silent iOS/Android installation where platform policy requires store/user approval.
+- The app includes optional local Ollama integration and provider/CLI integrations in the current development history; check the exact branch before describing availability. No paid service may be added or used without explicit owner approval.
+- No benchmark-certified top-three model rankings should be claimed without current reproducible evidence.
+- Keep secrets, API keys, passwords, raw private transcripts, private screen/audio captures and employer-confidential source materials out of the code repository and ordinary sync snapshots.
 
 ## Antigravity complete MVP milestone 2026-12-14 (v0.14.0 → v0.14.2, PR #10, branch `feature/complete-council-mvp` → base `feature/001-windows-desktop-mvp`)
 - Builds on PR #8 (`ai/antigravity/consolidate-baseline`, Windows CI green run `49389904933`) and implements the full Council MVP + owner's latest UX & collaboration requirements:
