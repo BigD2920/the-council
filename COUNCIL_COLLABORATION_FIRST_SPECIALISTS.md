@@ -104,3 +104,28 @@ All members remain free to contribute outside their assigned role. Roles are rou
 - Keep repo records structured, deduplicated and append/update the correct source document rather than copying the same instruction into every file.
 - The repository is not a dumping ground for all personal or confidential data. Never commit credentials, API keys, raw private conversations, personal secrets, private health data, employer-confidential material or unrestricted personal files. Such data belongs only in an appropriately secured app/private store or separately permissioned repository, with explicit scoped consent before provider sharing. The repo remains canonical for project instructions and project data, not a blanket mirror of the user's entire life or local app database.
 - Distinguish user-approved requirements from AI proposals, assumptions and unverified implementation claims.
+
+## Coordination integrity: agents must not work against one another
+
+The Council must coordinate writes and task ownership so contributors cannot unknowingly overwrite, duplicate, invalidate or block one another.
+
+- **Shared task registry:** before substantive work, every agent claims a task with a unique task ID, goal, owner, status, branch/PR, files or resources it intends to touch, dependencies, expected deliverable and acceptance criteria.
+- **Conflict detection and file ownership:** overlapping edits to the same file/module/resource require explicit coordination. Prefer separate files/modules and clear interfaces. If overlap is unavoidable, designate one editor/integrator and have others submit review notes or patches against a clearly defined hand-off; never race-write the same file.
+- **Branch isolation:** agents work on dedicated branches/worktrees and submit PRs. Never force-push, overwrite, amend another agent's work, or commit directly to another agent's branch without explicit coordination and authorization.
+- **Dependencies and hand-offs:** record what another task needs, who owns it and when it is ready. A dependent task must not assume upstream work is complete until the owner reports completion with evidence.
+- **Concurrency control:** use atomic task claims/leases for shared resources where supported. Claims have an expiry/heartbeat so abandoned or crashed agents do not lock work forever. Before reclaiming an expired claim, check the latest branch, PR and activity record; never infer abandonment from silence alone.
+- **Integration ownership:** one named integrator resolves merge conflicts and validates the combined result. Contributors must communicate interface changes early and avoid incompatible assumptions.
+- **No destructive competition:** do not delete, revert, disable, replace or invalidate another agent's work without an explicit linked reason, evidence and coordination with its owner. If a change conflicts, pause only the conflicting part and continue independent work.
+- **Escalation:** when agents disagree, create a concise conflict record (decision needed, competing proposals, evidence, impact, owner). Continue safe independent work; do not silently override or let a disagreement deadlock the whole project.
+
+### Mandatory progress reporting
+
+Every agent must report observable work in the shared task registry/activity log:
+1. **Claimed / started:** task ID, objective, owner, branch/PR, files/resources, planned approach and acceptance criteria.
+2. **In progress:** concise milestone updates when state materially changes; report what is completed, what is next and whether another task is blocked. Do not spam every keystroke.
+3. **Needs input / blocked:** exact question or blocker, who must respond, why it blocks, what can continue meanwhile. Surface user-facing questions as persistent visible notifications.
+4. **Review:** link the PR/commit, summarize changed files, list tests actually run and known risks.
+5. **Completed:** explicitly mark done only when acceptance criteria and required tests/reviews are met; link commit/PR/evidence and state any remaining limitations.
+6. **Paused / cancelled / failed:** report why, current safe state, unfinished work and hand-off owner. Never leave a task appearing active or complete when it is not.
+
+The user-facing activity view should distinguish queued, claimed, in_progress, blocked, review, done, failed, paused and cancelled; show agent, task, current action, last update, next step and blockers. Stale activity must be visibly marked stale rather than presented as live. Completion requires evidence, not an agent's unsupported done message.
