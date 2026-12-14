@@ -20,6 +20,9 @@ jobs:
       - name: Install dependencies
         working-directory: app
         run: npm install
+      - name: Test roster invariants
+        working-directory: app
+        run: npm test
       - name: Build Windows installers
         working-directory: app
         run: npm run tauri -- build
