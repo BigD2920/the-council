@@ -153,3 +153,19 @@ Known limitations:
 Rollback:
 Next task:
 User decision required:
+
+
+## 13. Shared-outcome Council collaboration
+The goal is one best combined result, not a pile of isolated model answers. For every substantial task, classify task/risk/data scope, select complementary specialists, obtain independent first opinions when useful, run evidence-based peer critique, synthesize compatible findings while preserving minority views, then independently verify the final result. Return contributor/role attribution, evidence, uncertainty, disagreements and unresolved risks. Use up to three complementary specialists per role where beneficial; do not invoke all twenty for routine tasks. Measure team outcome separately from individual capability: task success, defect detection, synthesis quality, verification effectiveness, reliability, latency and cost. Never reward verbosity or agreement.
+
+### Three app-development roles
+- Software architect / systems engineer: architecture, interfaces, data model, migration and maintainability.
+- Application engineer / product developer: implement approved scoped changes across UI, desktop, backend and providers.
+- QA, security and reliability engineer: independently test correctness, permissions, privacy, prompt injection, persistence, recovery, accessibility and runtime claims.
+The roles collaborate on self-improvement; architect proposes, application engineer implements only approved work, QA verifies. No role can approve its own changes or a release.
+
+## 14. AI scorecards and worldwide rank claims
+Every model profile should expose country/model origin, provider HQ and hosting region separately where known; bloc; role; strengths/weaknesses; capability, reliability and collaboration measures; safety eligibility; benchmark version/date/sample count/confidence; availability/cost and provenance. Rank per role, not by one universal score. A “Top 3 worldwide” label requires documented current reproducible worldwide coverage for that role. With partial coverage, show “Top 3 among tested models”; otherwise show insufficient data. Safety/privacy are pass/fail gates. Preserve historical results and never auto-replace a permanent seat based on score alone.
+
+## 15. Repository-to-app update safety
+GitHub is the source for approved code/docs, never the source of truth for live user data. Development branch commits are not production update packages. Discover approved signed releases, stage and verify artifacts, create WAL-aware SQLite backups, apply versioned migrations transactionally, validate data and roster invariants, then switch versions. Keep previous app and backup for rollback. Never overwrite local databases with repo snapshots, silently discard unknown/newer schema fields, or run model-generated shell commands. Development hot reload must be explicit opt-in with isolated test data. Code update and personal knowledge sync are separate consent-controlled systems. See COUNCIL_COLLABORATION_RANKINGS_AND_SAFE_UPDATES.md.
