@@ -100,3 +100,12 @@ When finished: update issue, PR, this board, activity log and handoff docs.
 - Next engineering task: audit current Tauri updater and release workflow end-to-end, including signing/authentication, credential scope, canonical branch integration, Windows update tests, backup/rollback and recovery. Do not assume SHA256SUMS alone authenticates publisher identity.
 - Following task: implement Theme & Layout Studio with live colour preview, custom palettes, preset gallery, responsive panel sizing/reordering, saved workspace layouts, accessibility, import/export and reset.
 - Status: requirements documented only; no runtime changes or tests performed in this task.
+
+
+## 2026-12-15 — Unified multi-device Council and AI self-improvement
+- Owner asks for one Council across desktop PC, laptop and future phone: aligned approved versions, shared workspace and a growing self-improving AI team.
+- Main-branch audit recorded in Issue #15: existing Windows updater + per-device private-repo JSON sync + Claude-only self-work are prototypes, not a complete cross-platform system. Sync has last-write-wins fields; mobile secure storage/platform adapters are not ready.
+- Priority sequence: harden signed desktop releases and canonical branch pipeline; make PC/laptop data sync conflict-safe and platform-neutral; add multi-agent self-work/recruitment with evidence and owner gates; then Android/iOS clients using the same versioned workspace protocol.
+- Keep code updates, user-data sync and AI development as separate audited subsystems. Preserve local-only credentials, hardware/model state and device paths. No silent data loss, self-merge or paid spend.
+- Detailed work packages: https://github.com/BigD2920/the-council/issues/15
+- Status: requirements and audit only; no runtime changes or tests performed in this update.
