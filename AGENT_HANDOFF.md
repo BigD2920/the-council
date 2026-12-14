@@ -28,8 +28,10 @@ You are joining an existing project. Do not treat it as a blank-slate idea. Read
 - No paid service or API key is required by the current local preview.
 
 ## Immediate review tasks
+- Latest hardening: unique seat IDs, unique active candidates, validated backup restore, protection against deleting active members and stale seat proposal expiry.
+- Windows packaging blocker identified from CI logs: missing `app/src-tauri/icons/icon.ico`; icon asset added in commit cbe29b2. Verify a fresh run before claiming success.
 - Latest changes: hardened the 20-seat validator (unique IDs, valid bloc/pin state, no duplicate active candidates); added tests for corrupted roster state; added schema-checked JSON backup restore and safer state defaults.
-1. Check PR #3 and Windows Actions run #6; roster policy tests have passed, but Tauri installer packaging is still in progress. Record the final build result.
+1. Check the newest Windows Actions run on the current PR head. An earlier build failed because `app/src-tauri/icons/icon.ico` was missing; an ICO asset has now been added. Confirm the new run gets past Tauri packaging and uploads the installer artifact.
 2. Verify the Vite dev server port matches Tauri `devUrl`.
 3. Verify Tauri 2 config, Rust crate names, Windows prerequisites, bundle icon requirements and installer output.
 4. Add unit tests for 5/5/5/5 allocation, same-bloc nomination, pinned-seat behavior, duplicate candidates and stale proposals.
