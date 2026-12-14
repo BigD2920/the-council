@@ -218,8 +218,8 @@ fn save_app_state(
     expected_revision: i64,
     state_json: String,
 ) -> Result<i64, String> {
-    if state_json.len() > 20 * 1024 * 1024 {
-        return Err("De lokale werkruimte is groter dan 20 MB; exporteer oude logs of bestanden.".to_string());
+    if state_json.len() > 100 * 1024 * 1024 {
+        return Err("De lokale werkruimte is groter dan 100 MB; exporteer oude logs of bestanden.".to_string());
     }
     let parsed: serde_json::Value = serde_json::from_str(&state_json)
         .map_err(|_| "De werkruimte bevat ongeldige JSON en is niet opgeslagen.".to_string())?;
