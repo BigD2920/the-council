@@ -32,6 +32,10 @@ Architecture specified; discovery and benchmark automation not started.
 ## Phase 10 — Hardening and release
 Not started. Installer verification, signing, background updater, backup/recovery, privacy export/delete, performance and three QA cycles.
 
+## Phase 11 — Mobile version (Issue #9)
+Not started (added to backlog 2026-12-14). Mobile access to The Council (chat, Council rounds, Dutch voice, projects, library and proposal approvals) alongside the Windows desktop app. Target platform (Android/iOS via Tauri 2 Mobile or PWA) and secure sync/credential architecture require owner confirmation before implementation.
+Exit: verified mobile client with safe sync, no exposed secrets, Dutch default UI, €0 default spend and preserved 5/5/5/5 governance.
+
 ## Progress snapshot
 | Item | Status | Evidence / next step |
 |---|---|---|
@@ -68,6 +72,7 @@ Not started. Installer verification, signing, background updater, backup/recover
 | 20 active verified models | Not started | Candidates are not active members |
 | AI multi-agent collaboration | Designed, not implemented | Permission model and branch isolation |
 | Background updates | Not started | Requires signed release channel |
+| Mobile version (Android/iOS/PWA) | Backlog (Issue #9) | Owner requested 2026-12-14; confirm target OS, Tauri Mobile vs PWA and safe sync strategy before starting |
 | QA | Not run | Do not claim tests passed |
 
 ## Contributor rules

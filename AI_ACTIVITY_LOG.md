@@ -71,3 +71,14 @@ Append-only, sanitized project activity log. It is not a transcript of private u
 - CI: Prior runs passed on PR #4 (`49371099270`), PR #6 (`49373778950`) and PR #7 (`49376869586`). New Windows CI run will execute on this PR.
 - Blockers / risks: Real Windows desktop runtime, real provider API keys, Credential Manager and installer install/uninstall still require Windows validation.
 - Next action + owner: Owner — review PR and Windows CI artifact, then decide on merging into `feature/001-windows-desktop-mvp` (and closing superseded draft PRs) before merging PR #3 to `main`. Next feature candidate: Council Companion (always-on-top mini-window + tray + shortcut) or Voice/Screen Sharing.
+
+## 2026-12-14 20:53 UTC — Antigravity — added mobile version to roadmap and backlog
+- Task / issue / PR: GitHub Issue #9 (`Mobile version of The Council`), tracked on PR #8 (`ai/antigravity/consolidate-baseline`).
+- Status before → after: desktop-only roadmap → mobile version recorded in requirements, roadmap (Phase 11), work tracker and GitHub Issue #9.
+- Summary: Recorded the owner's request to also build a mobile version of The Council, keeping target OS (Android/iOS), Tauri 2 Mobile vs PWA, and secure sync/credential architecture explicitly marked as open decisions for owner confirmation before implementation.
+- Files changed: `USER_REQUIREMENTS_AND_DECISIONS.md`, `04_ROADMAP_PROGRESS.md`, `AI_WORK_TRACKER.md`, `AI_ACTIVITY_LOG.md`.
+- Commit: pending push on `ai/antigravity/consolidate-baseline`.
+- Tests: NOT RUN (documentation-only update; does not touch `app/` or cancel Windows CI run `49389904933`).
+- CI: Windows CI run `49389904933` in progress on PR #8.
+- Blockers / risks: Mobile platform choice and safe desktop↔mobile sync architecture need owner confirmation before implementation.
+- Next action + owner: Owner — review PR #8 and confirm next feature priority.
