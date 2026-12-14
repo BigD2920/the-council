@@ -273,3 +273,14 @@ nav button.nav-sub{padding-left:34px;font-size:.92em;opacity:.95}
 .ms-err{border-left-color:#ff6b6b}.ms-err i{background:#ff6b6b}
 .ms-new i{background:#59607a}
 .sw-tools a{color:#c9c3ff}
+
+.tk-panel{margin-bottom:14px}.tk-panel summary{cursor:pointer;display:flex;gap:10px;align-items:center}
+.tk-list{list-style:none;padding:0;margin:8px 0 0;display:grid;gap:8px}
+.tk{padding:10px;border-radius:10px;background:#141729;border-left:4px solid #59607a;display:grid;gap:6px}
+.tk-head{display:flex;gap:8px;align-items:center}.tk-head b{flex:1;font-size:13px}.tk-head span{font-size:11px;color:#9aa3b8}
+.tk-head i{width:10px;height:10px;border-radius:50%;background:#59607a;flex:none}
+.tk-busy{border-left-color:#5dade2}.tk-busy i{background:#5dade2;animation:tkpulse 1.2s infinite}
+.tk-ask{border-left-color:#f5b041}.tk-ask i{background:#f5b041}
+.tk-done{border-left-color:#58d68d}.tk-done i{background:#58d68d}
+.tk-err{border-left-color:#ff6b6b}.tk-err i{background:#ff6b6b}
+@keyframes tkpulse{50%{opacity:.35}}

@@ -20,3 +20,19 @@ test("zelfwerk-opdrachten: plan wijzigt niets, uitvoeren merget nooit", () => {
   assert.match(runPrompt("x", "p"), /Merge NOOIT/);
   assert.match(runPrompt("x", "p"), /gh pr create/);
 });
+
+import { addTask, ensureTasks, processTasks, tasksPanel } from "../src/selfwork-ui.js";
+test("taken: plan, wachten op goedkeuring, uitvoeren met PR-link", async () => {
+  const data = {};
+  addTask(data, "Toon links een lijst met gesprekken");
+  const calls = [];
+  const invoke = async (cmd, a) => { calls.push(cmd); if (cmd === "self_status") return { git: true, claude: true }; if (cmd === "self_work") return a.mode === "plan" ? "Plan: x" : "Klaar https://github.com/BigD2920/the-council/pull/99"; return "ok"; };
+  const ctx = { getData: () => data, rt: {}, invoke, save() {}, addLog() {}, rerender() {} };
+  await processTasks(ctx);
+  assert.equal(data.selfTasks[0].state, "wacht");
+  data.selfTasks[0].state = "goedgekeurd";
+  await processTasks(ctx);
+  assert.equal(data.selfTasks[0].state, "klaar");
+  assert.match(tasksPanel(data, {}, s => String(s)), /pull\/99/);
+  data.selfTasks[0].state = "bezig"; ensureTasks(data); assert.equal(data.selfTasks[0].state, "goedgekeurd");
+});

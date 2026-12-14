@@ -79,3 +79,84 @@ export function bindSelfWork({ rt, invoke, addLog, rerender }) {
     rt.message = "Klaar. Bekijk de pull request op GitHub en merge als je tevreden bent."; addLog("Zelfwerk: uitgevoerd, pull request geopend");
   });
 }
+
+// ---- Taken op de achtergrond (eigenaar 2026-12-15: "dat de council aan iets kan werken maar dat ik toch
+// nog vragen kan stellen, zoals threads"). Eén taak tegelijk in de repo; de chat blijft vrij.
+const TASK_STATES = {
+  nieuw: ["In de rij", "tk-wait"], plannen: ["Maakt plan…", "tk-busy"], wacht: ["Wacht op jouw goedkeuring", "tk-ask"],
+  goedgekeurd: ["Goedgekeurd, in de rij", "tk-wait"], bezig: ["Werkt eraan…", "tk-busy"], klaar: ["Klaar · pull request", "tk-done"],
+  fout: ["Mislukt", "tk-err"], gestopt: ["Gestopt", "tk-wait"],
+};
+
+export function ensureTasks(data) {
+  if (!Array.isArray(data.selfTasks)) data.selfTasks = [];
+  // Na een herstart kan een taak niet meer "bezig" zijn.
+  for (const t of data.selfTasks) if (t.state === "plannen") t.state = "nieuw"; else if (t.state === "bezig") t.state = "goedgekeurd";
+  return data.selfTasks;
+}
+
+export function addTask(data, text) {
+  const tasks = ensureTasks(data);
+  const t = { id: "t" + Date.now().toString(36), text: String(text).trim().slice(0, 8000), state: "nieuw", plan: "", output: "", error: "", at: new Date().toLocaleString("nl-BE") };
+  tasks.unshift(t);
+  if (tasks.length > 50) tasks.length = 50;
+  return t;
+}
+
+const prLink = text => (String(text || "").match(/https:\/\/github\.com\/[\w.-]+\/[\w.-]+\/pull\/\d+/) || [])[0] || "";
+
+export function tasksPanel(data, rt, esc, { open = false } = {}) {
+  const tasks = ensureTasks(data);
+  const active = tasks.filter(t => !["klaar", "fout", "gestopt"].includes(t.state)).length;
+  const rows = tasks.slice(0, 12).map(t => {
+    const [label, cls] = TASK_STATES[t.state] || TASK_STATES.nieuw;
+    const pr = prLink(t.output);
+    return `<li class="tk ${cls}"><div class="tk-head"><i></i><b>${esc(t.text.split("\n")[0].slice(0, 120))}</b><span>${label}</span></div>
+<small class="obs-muted">${esc(t.at)}${pr ? ` · <a href="${esc(pr)}" target="_blank" rel="noopener noreferrer">pull request ↗</a>` : ""}</small>
+${t.state === "wacht" ? `<details open><summary>Plan</summary><pre class="sw-pre">${esc(t.plan)}</pre></details><div class="backup-actions"><button class="primary" data-task-ok="${t.id}">✓ Goedkeuren en uitvoeren</button><button class="reject" data-task-stop="${t.id}">Niet doen</button></div>` : ""}
+${t.state === "klaar" && t.output ? `<details><summary>Resultaat</summary><pre class="sw-pre">${esc(t.output)}</pre></details>` : ""}
+${t.state === "fout" ? `<small class="obs-err">${esc(t.error)}</small> <button data-task-retry="${t.id}">Opnieuw</button>` : ""}
+${["nieuw", "goedgekeurd"].includes(t.state) ? `<button class="reject" data-task-stop="${t.id}">Stoppen</button>` : ""}</li>`;
+  }).join("");
+  return `<details class="panel tk-panel" ${open || active ? "open" : ""}><summary><b>🛠️ Taken</b> <span class="pill ${active ? "st-busy" : ""}">${active} bezig · ${tasks.length} totaal</span></summary>
+<p class="obs-muted">Een taak laat Claude Code aan de repo van The Council werken (plan → jouw goedkeuring → pull request). Ondertussen kun je gewoon verder chatten. Start een taak met de knop <b>🛠️ Als taak</b> onder het chatvak.</p>
+${rows ? `<ul class="tk-list">${rows}</ul>` : `<p class="obs-muted">Nog geen taken.</p>`}</details>`;
+}
+
+/** Werkt de takenrij af op de achtergrond. Veilig om vaak aan te roepen. */
+export async function processTasks({ getData, rt, invoke, save, addLog, rerender }) {
+  if (rt.running) return;
+  const next = () => ensureTasks(getData()).slice().reverse().find(t => t.state === "nieuw" || t.state === "goedgekeurd");
+  let t = next();
+  if (!t) return;
+  rt.running = true;
+  try {
+    while (t) {
+      const planning = t.state === "nieuw";
+      t.state = planning ? "plannen" : "bezig"; save(); rerender();
+      try {
+        const st = await invoke("self_status");
+        if (!st?.git || !st?.claude) throw new Error("Git of Claude Code ontbreekt. Installeer ze via Zelf verbeteren.");
+        await invoke("self_prepare");
+        if (planning) {
+          t.plan = await invoke("self_work", { prompt: planPrompt(t.text), mode: "plan" });
+          t.state = "wacht"; addLog("Taak: plan klaar, wacht op goedkeuring");
+        } else {
+          t.output = await invoke("self_work", { prompt: runPrompt(t.text, t.plan), mode: "uitvoeren" });
+          t.state = "klaar"; addLog("Taak klaar" + (prLink(t.output) ? ": " + prLink(t.output) : ""));
+        }
+      } catch (e) { t.state = "fout"; t.error = String(e?.message ?? e).slice(0, 600); addLog("Taak mislukt"); }
+      save(); rerender();
+      t = next();
+    }
+  } finally { rt.running = false; }
+}
+
+export function bindTasks(ctx) {
+  const { getData, save, rerender } = ctx;
+  const find = id => ensureTasks(getData()).find(t => t.id === id);
+  document.querySelectorAll("[data-task-ok]").forEach(b => b.onclick = () => { const t = find(b.dataset.taskOk); if (t) { t.state = "goedgekeurd"; save(); rerender(); processTasks(ctx); } });
+  document.querySelectorAll("[data-task-stop]").forEach(b => b.onclick = () => { const t = find(b.dataset.taskStop); if (t) { t.state = "gestopt"; save(); rerender(); } });
+  document.querySelectorAll("[data-task-retry]").forEach(b => b.onclick = () => { const t = find(b.dataset.taskRetry); if (t) { t.state = t.plan ? "goedgekeurd" : "nieuw"; t.error = ""; save(); rerender(); processTasks(ctx); } });
+  processTasks(ctx);
+}
