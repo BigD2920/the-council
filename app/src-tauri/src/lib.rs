@@ -1,13 +1,16 @@
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
     tauri::Builder::default()
-        .invoke_handler(tauri::generate_handler![ollama_list_models, ollama_chat, open_project_window])
+        .invoke_handler(tauri::generate_handler![ollama_list_models, ollama_chat, open_project_window, load_app_state, save_app_state])
         .run(tauri::generate_context!())
         .expect("error while running The Council");
 }
 
 use serde::{Deserialize, Serialize};
 use std::time::Duration;
+use std::fs;
+use std::path::PathBuf;
+use rusqlite::{params, Connection, OptionalExtension, TransactionBehavior};
 use tauri::{Manager, WebviewUrl, WebviewWindowBuilder};
 
 const OLLAMA_BASE: &str = "http://127.0.0.1:11434";
@@ -160,4 +163,96 @@ fn open_project_window(app: tauri::AppHandle, project_id: String) -> Result<(), 
         .build()
         .map(|_| ())
         .map_err(|e| format!("Projectvenster kon niet worden geopend: {e}"))
+}
+
+#[derive(Serialize)]
+struct PersistedState {
+    revision: i64,
+    state_json: String,
+}
+
+fn state_database_path(app: &tauri::AppHandle) -> Result<PathBuf, String> {
+    let directory = app.path().app_data_dir()
+        .map_err(|error| format!("App-gegevensmap kon niet worden bepaald: {error}"))?;
+    fs::create_dir_all(&directory)
+        .map_err(|error| format!("App-gegevensmap kon niet worden aangemaakt: {error}"))?;
+    Ok(directory.join("the-council.sqlite3"))
+}
+
+fn open_state_database(app: &tauri::AppHandle) -> Result<Connection, String> {
+    let path = state_database_path(app)?;
+    let connection = Connection::open(path)
+        .map_err(|error| format!("Lokale database kon niet worden geopend: {error}"))?;
+    connection.busy_timeout(Duration::from_secs(5))
+        .map_err(|error| format!("Database-timeout kon niet worden ingesteld: {error}"))?;
+    connection.execute_batch(
+        "PRAGMA journal_mode=WAL;
+         PRAGMA synchronous=NORMAL;
+         PRAGMA foreign_keys=ON;
+         CREATE TABLE IF NOT EXISTS app_state (
+             state_id INTEGER PRIMARY KEY CHECK (state_id = 1),
+             revision INTEGER NOT NULL,
+             payload_json TEXT NOT NULL,
+             updated_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
+         );"
+    ).map_err(|error| format!("Database-schema kon niet worden voorbereid: {error}"))?;
+    Ok(connection)
+}
+
+#[tauri::command]
+fn load_app_state(app: tauri::AppHandle) -> Result<Option<PersistedState>, String> {
+    let connection = open_state_database(&app)?;
+    connection.query_row(
+        "SELECT revision, payload_json FROM app_state WHERE state_id = 1",
+        [],
+        |row| Ok(PersistedState {
+            revision: row.get(0)?,
+            state_json: row.get(1)?,
+        }),
+    ).optional().map_err(|error| format!("Lokale gegevens konden niet worden gelezen: {error}"))
+}
+
+#[tauri::command]
+fn save_app_state(
+    app: tauri::AppHandle,
+    expected_revision: i64,
+    state_json: String,
+) -> Result<i64, String> {
+    if state_json.len() > 20 * 1024 * 1024 {
+        return Err("De lokale werkruimte is groter dan 20 MB; exporteer oude logs of bestanden.".to_string());
+    }
+    let parsed: serde_json::Value = serde_json::from_str(&state_json)
+        .map_err(|_| "De werkruimte bevat ongeldige JSON en is niet opgeslagen.".to_string())?;
+    if !parsed.is_object() {
+        return Err("De werkruimte moet een JSON-object zijn.".to_string());
+    }
+
+    let mut connection = open_state_database(&app)?;
+    let transaction = connection.transaction_with_behavior(TransactionBehavior::Immediate)
+        .map_err(|error| format!("Database-transactie kon niet starten: {error}"))?;
+    let current_revision: i64 = transaction.query_row(
+        "SELECT revision FROM app_state WHERE state_id = 1",
+        [],
+        |row| row.get(0),
+    ).optional().map_err(|error| format!("Databaseversie kon niet worden gelezen: {error}"))?.unwrap_or(0);
+
+    if current_revision != expected_revision {
+        return Err(format!(
+            "WORKSPACE_CONFLICT: lokale versie {} wijkt af van opgeslagen versie {}. Herlaad de werkruimte voordat je verdergaat.",
+            expected_revision, current_revision
+        ));
+    }
+
+    let next_revision = current_revision + 1;
+    transaction.execute(
+        "INSERT INTO app_state (state_id, revision, payload_json, updated_at)
+         VALUES (1, ?1, ?2, CURRENT_TIMESTAMP)
+         ON CONFLICT(state_id) DO UPDATE SET
+             revision = excluded.revision,
+             payload_json = excluded.payload_json,
+             updated_at = CURRENT_TIMESTAMP",
+        params![next_revision, state_json],
+    ).map_err(|error| format!("Werkruimte kon niet worden opgeslagen: {error}"))?;
+    transaction.commit().map_err(|error| format!("Database-transactie kon niet worden afgerond: {error}"))?;
+    Ok(next_revision)
 }
