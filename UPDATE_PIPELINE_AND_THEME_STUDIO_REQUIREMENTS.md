@@ -97,3 +97,47 @@ The owner wants a substantial settings area where he can freely experiment with 
 - Second: implement safe repository development sync and approval-gated self-improvement delivery.
 - Third: build Theme & Layout Studio as a separate coherent settings feature.
 - Do not claim any requirement in this document is implemented until code, tests and Windows runtime evidence exist.
+
+
+## Priority 0A — one synchronized product across desktop, laptop and future phone
+
+The owner clarified that version alignment and workspace continuity across devices are part of the same goal. The Council must feel like one product, not separate installations with diverging state.
+
+### Three distinct synchronization layers
+
+1. **Release/version synchronization:** all supported devices track the same approved product release/channel and source version. Each platform receives its own compatible artifact from the same version/tag/source commit. Never deliver a Windows installer to a phone. Desktop auto-update should not require manual installer downloads. Mobile distribution must respect Android/iOS platform policies; do not promise silent installation where the OS/store requires user action.
+2. **Workspace/data synchronization:** projects, conversations, memory, preferences, files/knowledge references, and long-running task state can follow the owner between desktop PC, laptop and later phone. Keep device-specific settings, hardware details, local model inventories, machine paths, caches and credentials local unless there is a specific safe reason to share them.
+3. **Development synchronization:** the canonical GitHub repository remains the source-code authority. Local development clones fetch and contribute through isolated branches and PRs. This is not the same as syncing user data or installing a release.
+
+### Cross-device protocol requirements
+
+- Support Windows desktop/laptop first, but design a platform-neutral protocol and identity/device registry suitable for Android/iOS.
+- Give every device a stable revocable device identity; support device naming, last-seen status, authorization and remote revoke.
+- Replace last-write-wins for important shared objects with stable IDs, per-record revisions, conflict detection, merge policies and a visible conflict-resolution inbox. Preserve both sides when concurrent edits cannot be safely merged.
+- Use tombstones for deletions so removed records do not reappear from stale devices.
+- Queue local changes while offline; retry idempotently when online; surface stale sync and conflicts honestly.
+- Encrypt sensitive data in transit and at rest; use platform-native secure credential storage (Windows Credential Manager, macOS Keychain, Android Keystore, iOS Keychain). Never copy credentials/API keys into synced snapshots.
+- Keep the private GitHub data repository only as an interim transport if appropriate. Assess a dedicated sync backend before production mobile use; do not treat GitHub Contents API as a scalable multi-device database.
+- Sync status must show current device, authorized devices, last successful sync, pending changes, conflicts and errors.
+- User can choose which data categories sync and revoke a device without deleting the local data on other devices.
+
+### Self-improving Council and AI roster growth
+
+- Self-work must expand beyond a single Claude Code path into a coordinated multi-agent workflow using connected eligible providers and local tools. Do not assume every AI provider offers code execution or repo access.
+- Agents may discover new AI/model/tool candidates, gather legal/accessibility and geographic-origin evidence, benchmark task quality, latency, cost/quota and privacy, then propose additions or same-bloc replacements.
+- Maintain the exact 20-seat 5/5/5/5 invariant. Candidate discovery is not automatic membership; permanent changes require owner approval.
+- Council may implement code in isolated branches, run tests, create PRs and request independent review. It cannot approve its own changes, merge, broaden permissions, incur paid spend or deploy without explicit owner approval.
+- Self-optimization must use measured evidence (crashes, latency, task success, regressions, user feedback and resource usage), label uncertainty, and retain rollback paths.
+
+### Cross-device acceptance criteria
+
+1. Two Windows devices can share the same approved app version/channel and update without manual installer downloads.
+2. Shared projects/conversations/tasks synchronize without silently discarding concurrent edits.
+3. Device-specific models, paths, credentials and hardware settings remain local.
+4. Offline changes queue and later reconcile safely; deletions remain deleted through tombstones.
+5. The same workspace protocol can be used by a future phone client without depending on Windows-only APIs.
+6. Each platform release records the same product version and source commit, but uses its own signed compatible artifact.
+7. AI recruitment and self-improvement produce auditable proposals, benchmarks, PRs and independent review while preserving owner control.
+
+Implementation audit on main found an existing per-device JSON sync prototype and Claude-only self-work prototype. These are starting points, not proof that cross-platform synchronization or general multi-agent self-improvement is complete. See GitHub Issue #15 for the implementation work packages and discovered risks.
+
