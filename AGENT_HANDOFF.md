@@ -49,5 +49,11 @@ You are joining an existing project. Do not treat it as a blank-slate idea. Read
 - Report what changed, what was tested, what failed, what remains blocked and the exact commit/PR URL.
 - Never claim the Windows app is installable until the CI artifact exists and is verified.
 
-## Immediate UI verification tasks\n1. Check JavaScript syntax and Vite production build after workspace UI changes.\n2. Test chat local-note persistence and memory add/delete/export/reset.\n3. Test layout at supported window sizes and keyboard accessibility.\n4. Keep voice and screen-share controls disabled until native capture/audio permission and provider adapters are functional.\n\n## Suggested next milestone
+## Immediate UI verification tasks
+1. Check JavaScript syntax and Vite production build after workspace UI changes.
+2. Test chat local-note persistence and memory add/delete/export/reset.
+3. Test layout at supported window sizes and keyboard accessibility.
+4. Keep voice and screen-share controls disabled until native capture/audio permission and provider adapters are functional.
+
+## Suggested next milestone
 Make the desktop shell reproducibly build and run on Windows. Then implement the native companion window and secure local settings. Do not begin with twenty remote model integrations: first build provider-neutral contracts, permission grants, cost guardrails, health checks and a local-model path.
