@@ -1,0 +1,64 @@
+# User requirements, decisions and project conversation log
+Version 1.0 | 2026-12-14
+Status: maintained project source of truth
+
+This is a curated project log of the user's Council-specific requirements and decisions from the conversation. It is intentionally not a dump of unrelated private chat. Future AI contributors must read this file before proposing changes. Where a detail is a proposal rather than an approved setting, that distinction is explicit.
+
+## User's stated intent
+The user wants The Council to become a genuinely useful Windows desktop AI workspace, not a mock website or a static list of model names. The long-term goal is a geographically balanced team of twenty strong AI systems that can cooperate, critique one another, and continuously propose ways to improve The Council itself. The user remains the final decision-maker.
+
+## Confirmed user requirements
+1. The Council is a separate project, independent of JobHunter and other apps.
+2. It must ultimately be a real Windows desktop app with a small floating companion window.
+3. The user wants natural voice interaction and live screen sharing.
+4. The system should automatically choose relevant specialists and coordinate them; the user may also manually select which AIs join a task.
+5. The Council has exactly 20 geographic seats: Europe 5, Asia 5, Americas 5, Other regions/Eurasia 5. This 5/5/5/5 allocation is mandatory and must never be silently changed.
+6. The user prefers not to depend too heavily on American or Israeli technology. Membership decisions should be transparent, fair, evidence-based and geographically balanced. Do not treat the Americas as synonymous with the US or Other/Eurasia as synonymous with Israel.
+7. The user wants a Russian-origin member represented where legal, available and technically qualified. Never bypass sanctions, payment restrictions or provider terms.
+8. The user wants the Council to be the best twenty candidates available at a given time, not a frozen roster. Emerging models should be discovered, tested and compared; weaker or deprecated incumbents may receive same-bloc replacement proposals.
+9. Models may be temporarily substituted for task execution when a provider/model is down, rate-limited, quota-exhausted or deprecated, but this is task-level failover, not a permanent seat replacement. Preserve geographic accounting and report which model actually answered.
+10. The user wants all twenty active members to participate in Council self-improvement cycles, with proposals, critiques and evidence. The user approves or rejects changes; no autonomous production changes.
+11. The user is willing to grant permissions to other AI agents through The Council to unlock useful functionality. Permission must be granular, visible, revocable and scoped; willingness is not blanket consent to every provider or every data category.
+12. The system should remain free to use if feasible. Prefer local/open-weight models and free tiers, but do not claim that external free tiers are guaranteed, unlimited or permanent. Paid services and subscriptions require explicit approval.
+13. The user asked for a complete project record in GitHub, including enough context, decisions and logs that another AI can understand the project and contribute without restarting discovery.
+14. The user requested several distinct visual directions, including futuristic and old-school tribal/round-table aesthetics.
+15. The user expects the assistant to continue implementation, not merely provide advice, and intends to have another AI review the work.
+
+## Conversation timeline (Council-specific)
+- Initial project: separate AI collaboration desktop app named The Council, with twenty geographically represented AI members.
+- User specified five members per bloc: Europe, Asia, Americas and Other regions/Eurasia; a Russian-origin candidate should be included when feasible.
+- User requested the best three screen/vision systems and best three voice systems to collaborate; selection must be benchmark-driven rather than assumed.
+- User selected live screen understanding, natural voice, automatic collaboration and approval-before-actions as product preferences.
+- User asked for the app and project documentation to be maintained in GitHub so multiple AI contributors can work from one source of truth.
+- User approved preparing a private GitHub repository and supplied https://github.com/BigD2920/the-council.
+- User later clarified that twenty AI members should actively help optimize The Council itself, with proposals presented for user approval.
+- User requested a candidate-selection system where they can choose members, and emerging stronger models can be proposed as replacements for weaker members.
+- User reiterated the fixed 5/5/5/5 split and preference for low dependence on US/Israeli technology.
+- User approved beginning a runnable first version, placing work in the repository and making a real desktop app available.
+- User requested that the app remain free and that updates eventually happen automatically in the background.
+- User said they are busy and want the AI to carry out as much of the implementation as it can, while being honest about what is actually complete.
+- User now explicitly requests that all Council-relevant requirements and decisions be documented in the repository so another AI can immediately understand and continue the project.
+
+## Confirmed operating principles
+- Dutch is the default UI and conversation language; English technical terms should be pronounced naturally in English in voice mode.
+- Work method: inspect → understand → plan → implement → test → document.
+- Do not rebuild or replace working systems without justification.
+- Do not claim a build, test, install, upload or deployment succeeded unless verified.
+- User approval is required for production changes, paid services, external data sharing, irreversible actions and new permissions.
+- Keep an auditable decision history, changelog, test evidence, known limitations and rollback instructions.
+- Protect secrets and never commit API keys, passwords, recovery codes, private screen captures or private transcripts.
+
+## Important distinctions
+- **Seat membership**: a permanent portfolio assignment within one geographic bloc; only user-approved same-bloc replacement changes membership.
+- **Task failover**: temporary routing to another eligible model when an endpoint is unavailable; does not change seat membership or the 5/5/5/5 roster.
+- **Candidate**: discovered model that is not necessarily legally accessible, API-enabled, benchmarked or active.
+- **Active member**: model that has passed the applicable legal, privacy, security, capability and benchmark gates and has been explicitly approved.
+- **Permission to connect**: user-approved provider/agent capability scope; not a blanket right to read all files, screens, microphone data or accounts.
+
+## Open decisions (do not assume)
+- Exact US-origin and Israel-origin concentration caps. Earlier documentation suggested possible defaults, but these remain proposals until the user confirms them.
+- Whether remote sync/backend is needed, or local-first operation is sufficient for the first releases.
+- Which external provider accounts the user will connect and which data scopes they will grant.
+- Which visual design direction becomes the default.
+- Which model candidates become the twenty active seats; benchmark and legal checks are still required.
+- Whether any optional paid API is ever acceptable. Default assumption: no paid use without explicit approval.
