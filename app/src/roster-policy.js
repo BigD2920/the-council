@@ -23,14 +23,15 @@ export function findOpenSeat(seats, bloc) {
 }
 
 export function canAssignCandidate(seats, seat, candidate) {
+  if (!validateSeatLayout(seats) || !seat || !candidate) return false;
+  const actualSeat = seats.find((item) => item.id === seat.id);
+  if (!actualSeat) return false;
   return Boolean(
-    validateSeatLayout(seats) &&
-    seat && seats.some((item) => item.id === seat.id) &&
-    candidate && typeof candidate.id === "string" && candidate.id.length > 0 &&
+    typeof candidate.id === "string" && candidate.id.length > 0 &&
     BLOCS.includes(candidate.bloc) &&
-    seat.bloc === candidate.bloc &&
-    !seat.candidateId &&
-    !seat.pinned &&
+    actualSeat.bloc === candidate.bloc &&
+    !actualSeat.candidateId &&
+    !actualSeat.pinned &&
     !seats.some((other) => other.candidateId === candidate.id)
   );
 }
