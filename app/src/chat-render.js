@@ -38,10 +38,10 @@ export function renderMarkdown(value, escapeHtml) {
     }
     if (code !== null) { codeLines.push(line); continue; }
     if (!line.trim()) { flushParagraph(); flushList(); continue; }
-    const tableSeparator = lines[i + 1] && /^\\s*\\|?\\s*:?-{3,}:?\\s*(?:\\|\\s*:?-{3,}:?\\s*)+\\|?\\s*$/.test(lines[i + 1]);
+    const tableSeparator = lines[i + 1] && /^\s*\|?\s*:?-{3,}:?\s*(?:\|\s*:?-{3,}:?\s*)+\|?\s*$/.test(lines[i + 1]);
     if (line.includes("|") && tableSeparator) {
       flushParagraph(); flushList();
-      const cells = row => row.trim().replace(/^\\||\\|$/g, "").split("|").map(cell => cell.trim());
+      const cells = row => row.trim().replace(/^\||\|$/g, "").split("|").map(cell => cell.trim());
       const header = cells(line);
       out.push("<table><thead><tr>" + header.map(cell => "<th>" + inline(cell, escapeHtml) + "</th>").join("") + "</tr></thead><tbody>");
       i += 2;
