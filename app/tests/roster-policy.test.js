@@ -25,6 +25,28 @@ test("rejects a cross-bloc seat substitution", () => {
   assert.equal(validateSeatLayout(seats), false);
 });
 
+test("rejects duplicate or out-of-range seat identifiers", () => {
+  const duplicate = roster();
+  duplicate[1].id = duplicate[0].id;
+  assert.equal(validateSeatLayout(duplicate), false);
+  const outOfRange = roster();
+  outOfRange[0].id = 21;
+  assert.equal(validateSeatLayout(outOfRange), false);
+});
+
+test("rejects duplicate active candidate assignments in imported state", () => {
+  const seats = roster();
+  seats[0].candidateId = "m1";
+  seats[1].candidateId = "m1";
+  assert.equal(validateSeatLayout(seats), false);
+});
+
+test("rejects malformed pin state", () => {
+  const seats = roster();
+  seats[0].pinned = "false";
+  assert.equal(validateSeatLayout(seats), false);
+});
+
 test("does not nominate into a pinned empty seat", () => {
   const seats = roster();
   seats[0].pinned = true;
@@ -36,6 +58,12 @@ test("only allows assignment to an open seat in the same bloc", () => {
   const candidate = { id: "m1", bloc: "Europa" };
   assert.equal(canAssignCandidate(seats, seats[0], candidate), true);
   assert.equal(canAssignCandidate(seats, seats[5], candidate), false);
+});
+
+test("rejects a seat object that is not part of the roster", () => {
+  const seats = roster();
+  assert.equal(canAssignCandidate(seats, { ...seats[0] }, { id: "m1", bloc: "Europa" }), true);
+  assert.equal(canAssignCandidate(seats, { id: 21, bloc: "Europa", pinned: false }, { id: "m2", bloc: "Europa" }), false);
 });
 
 test("does not allow duplicate active candidate assignments", () => {
