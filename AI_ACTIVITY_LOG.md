@@ -156,3 +156,12 @@ Append-only, sanitized project activity log. It is not a transcript of private u
 - CI: NOT CHECKED; no CI result claimed.
 - Limitations: No latency, notification, autosave or orchestration code has been implemented in this update.
 - Next action: implementation owner — prioritize a responsiveness/visibility audit and implement scoped improvements with measurable latency and regression tests.
+
+## 2026-12-15 — ChatGPT — conflict-free collaboration and progress reporting requirements
+- Task / PR: Record the owner's requirement that Council AIs must not work against or overwrite one another and must report work status.
+- Summary: Added task claims, unique task IDs, file/resource ownership, isolated branch rules, hand-off/dependency tracking, conflict escalation, integration ownership and evidence-based completion. Defined mandatory start/progress/blocker/review/done/paused/failed/cancelled reports and stale-status visibility.
+- Files changed: COUNCIL_COLLABORATION_FIRST_SPECIALISTS.md, AI_COLLABORATION_PROTOCOL.md, AI_WORK_TRACKER.md, AI_ACTIVITY_LOG.md.
+- Tests: NOT RUN — documentation-only update; no runtime coordination code changed.
+- CI: NOT CHECKED; no CI result claimed.
+- Limitations: This establishes the operating contract only. Runtime locking, task leases, heartbeats, notifications and live status UI are not implemented by this documentation change.
+- Next action: implementation owner — inspect existing activity/queue/orchestration code and implement shared task registry, conflict prevention and honest live progress with concurrency/regression tests.
