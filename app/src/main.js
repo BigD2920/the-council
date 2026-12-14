@@ -12,7 +12,24 @@ const requestedProject=new URLSearchParams(location.search).get("project");if(re
 data.jobs=Array.isArray(data.jobs)?data.jobs:[];
 let page=requestedProject?"Chat":"Overzicht";
 let chatBusy=false;
-const save=()=>localStorage.setItem("council-v1",JSON.stringify(data));
+let stateRevision=0;
+let persistQueue=Promise.resolve();
+const save=()=>{
+  const snapshot=JSON.stringify(data);
+  localStorage.setItem("council-v1",snapshot);
+  persistQueue=persistQueue.then(async()=>{
+    const revision=await invoke("save_app_state",{expectedRevision:stateRevision,stateJson:snapshot});
+    stateRevision=revision;
+  }).catch(async error=>{
+    console.error("The Council SQLite save failed:",error);
+    if(String(error).includes("WORKSPACE_CONFLICT")){
+      try{
+        const latest=await invoke("load_app_state");
+        if(latest){stateRevision=latest.revision;const parsed=JSON.parse(latest.state_json);if(validateSeatLayout(parsed.seats)){data={...data,...parsed};shell();}}
+      }catch(loadError){console.error("Workspace conflict recovery failed:",loadError);}
+    }
+  });
+};
 const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const cls=b=>b==="Europa"?"eu":b==="Azië"?"as":b==="Amerika's"?"am":"ot";
 const addLog=t=>{const entry={at:new Date().toISOString(),text:t,projectId:data.activeProjectId||null};data.activity.unshift(entry);data.activity=data.activity.slice(0,500);save()};
@@ -64,5 +81,47 @@ const restore=document.querySelector("#restore"),restoreFile=document.querySelec
 const reset=document.querySelector("#reset");if(reset)reset.onclick=()=>{if(confirm("Alle lokale wijzigingen wissen?")){data=initial();save();shell()}};
 }
 function decide(id,yes){let p=data.proposals.find(x=>x.id===id);if(!p)return;if(yes&&p.title.startsWith("Zetelvoorstel:")){let name=p.title.split(": ")[1].split(" →")[0],seatLabel=p.title.split("→ ")[1],c=data.candidates.find(x=>x.name===name),seat=data.seats.find(x=>x.label===seatLabel);if(!c||!seat||c.bloc!==seat.bloc||seat.candidateId||seat.pinned||data.seats.some(x=>x.candidateId===c.id)){p.status="Verlopen";addLog("Zetelvoorstel verlopen; roster is intussen gewijzigd: "+p.title);save();shell();return;}seat.candidateId=c.id;}p.status=yes?"Goedgekeurd":"Afgewezen";addLog("Voorstel "+p.status.toLowerCase()+": "+p.title);save();shell()}
-window.addEventListener("storage",event=>{if(event.key==="council-v1"&&event.newValue){try{const next=JSON.parse(event.newValue);if(validateSeatLayout(next.seats)){data={...next};data.projects??=[];data.logs??=[];data.profile??={name:"",location:"",workExperience:"",education:"",skills:"",preferences:"",sharing:"ask"};shell();}}catch{}}});
-shell();
+window.addEventListener("storage",event=>{
+  if(event.key!=="council-v1")return;
+  setTimeout(async()=>{
+    try{
+      const latest=await invoke("load_app_state");
+      if(!latest||latest.revision<=stateRevision)return;
+      const next=JSON.parse(latest.state_json);
+      if(validateSeatLayout(next.seats)){
+        stateRevision=latest.revision;
+        data={...data,...next};
+        data.profile={name:"",location:"",workExperience:"",education:"",skills:"",preferences:"",sharing:"ask",...data.profile};
+        data.projects??=[];data.logs??=[];data.jobs??=[];
+        if(requestedProject&&data.projects.some(p=>p.id===requestedProject))data.activeProjectId=requestedProject;
+        shell();
+      }
+    }catch(error){console.error("Cross-window workspace refresh failed:",error);}
+  },180);
+});
+async function bootstrapWorkspace(){
+  try{
+    const stored=await invoke("load_app_state");
+    if(stored){
+      const restored=JSON.parse(stored.state_json);
+      if(!validateSeatLayout(restored.seats))throw new Error("De opgeslagen Council-zetelindeling is ongeldig; bestaande gegevens zijn niet overschreven.");
+      stateRevision=stored.revision;
+      data={...data,...restored};
+      data.profile={name:"",location:"",workExperience:"",education:"",skills:"",preferences:"",sharing:"ask",...data.profile};
+      data.projects=Array.isArray(data.projects)?data.projects:[];
+      data.logs=Array.isArray(data.logs)?data.logs:[];
+      data.jobs=Array.isArray(data.jobs)?data.jobs:[];
+      if(requestedProject&&data.projects.some(p=>p.id===requestedProject))data.activeProjectId=requestedProject;
+    }else{
+      save();
+      await persistQueue;
+    }
+  }catch(error){
+    console.error("SQLite workspace initialization failed:",error);
+    document.querySelector("#app").innerHTML='<main class="panel"><h2>Lokale database niet beschikbaar</h2><p>The Council kon de lokale SQLite-werkruimte niet openen. Je bestaande lokale browsergegevens zijn niet verwijderd. Controleer de installatie en bekijk de foutmelding.</p><pre></pre></main>';
+    document.querySelector("#app pre").textContent=String(error);
+    return;
+  }
+  shell();
+}
+bootstrapWorkspace();
