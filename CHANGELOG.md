@@ -1,3 +1,9 @@
+## 2026-12-14 — v0.11.2 Recommended models per task (small version, Claude)
+- New `app/src/recommendations.js`: per task (hard questions/chair, fast bulk work, code, European voice; voice and screen sharing marked "later") a top 3 chosen from the models the user's keys actually offer, matched by name patterns so newer versions and `-latest` aliases count; preview/lite/old builds skipped. Static start list dated 2026-12-14, no benchmark scores yet.
+- AI-verbindingen: "Aanbevolen per taak" cards with one-click "＋ Aan raad", and ★ before recommended models in the model dropdowns.
+- Not yet: automatic AI observatory with live strengths/weaknesses and elections (roadmap phase 8), specialist teams per skill (phase 5).
+- Tests: 3 new JS tests (43/43).
+
 ## 2026-12-14 — v0.11.1 Live activity panel (Claude)
 - Chat (Council-ronde) gets a right-hand "Live activiteit" panel: one card per AI with colour and current action (waiting grey, thinking blue, critique purple, chair gold, done green, error red) plus a timeline. `runCouncilRound` emits `onActivity` events; a failing UI callback can never break a round.
 - "Jouw raad" now shows Claude as chair when its role is "Alleen eindantwoord" (owner could not see Claude in the list).

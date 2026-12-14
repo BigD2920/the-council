@@ -70,3 +70,6 @@ code{overflow-wrap:anywhere}
 .pill.st-busy,.pill.st-done{color:var(--c)}
 .act-timeline{margin:0;padding-left:0;list-style:none;display:grid;gap:4px;font-size:11px;color:#aab3c5}
 .act-timeline li{border-left:2px solid var(--c);padding-left:7px;overflow-wrap:anywhere}.act-timeline small{color:#7d8799}
+.rec-grid{grid-template-columns:repeat(auto-fill,minmax(260px,1fr))}
+.rec-card p{margin:6px 0 0;color:#aab3c5;font-size:12px}.rec-card.later{opacity:.7}
+.link-btn.add{color:#b7aaff;font-weight:bold}

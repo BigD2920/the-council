@@ -1,3 +1,4 @@
+import { recommend, recommendedSet, UPDATED } from "./recommendations.js";
 import { ensureCouncilPrefs, addMember, removeMember, MAX_MEMBERS } from "./council-round.js";
 // AI-verbindingen (stap 1): gratis cloud-AI's met eigen sleutel en programma's op de pc.
 // Sleutels gaan rechtstreeks naar Windows Referentiebeheer via Rust en komen nooit in `data`.
@@ -103,13 +104,14 @@ function resultBlock(esc, result) {
 export function connectionsView(data, runtime, esc) {
   const prefs = ensureConnectionPrefs(data);
   if (!runtime.loaded) return `<div class="panel">Verbindingen worden gecontroleerd…</div>`;
+  const stars = recommendedSet(runtime.models);
   const cloud = CLOUD_PROVIDERS.map(p => {
     const status = runtime.providers.find(s => s.id === p.id);
     const hasKey = !!status?.has_key, models = runtime.models[p.id] || [], busy = runtime.busy[p.id];
     return `<article class="conn-card"><div class="conn-head"><h3>${esc(p.label)}</h3>${statusPill(hasKey, "sleutel bewaard", "geen sleutel")}</div>
 <p>${esc(p.hint)}</p><small>Sleutel aanmaken: <code>${esc(p.keyUrl)}</code></small>
 <div class="conn-row"><input type="password" autocomplete="off" spellcheck="false" id="key-${p.id}" placeholder="${hasKey ? "Nieuwe sleutel plakken om te vervangen" : "Plak hier je API-sleutel"}"><button data-key-save="${p.id}" ${busy ? "disabled" : ""}>Bewaren</button>${hasKey ? `<button class="reject" data-key-delete="${p.id}" ${busy ? "disabled" : ""}>Verwijderen</button>` : ""}</div>
-${hasKey ? `<div class="conn-row"><button data-models="${p.id}" ${busy ? "disabled" : ""}>${models.length ? "Modellen vernieuwen" : "Modellen laden"}</button><select data-model-select="${p.id}" ${models.length ? "" : "disabled"}>${models.length ? models.map(m => `<option value="${esc(m)}" ${prefs[p.id].model === m ? "selected" : ""}>${esc(m)}</option>`).join("") : `<option>${prefs[p.id].model ? esc(prefs[p.id].model) : "Nog geen modellen geladen"}</option>`}</select><button class="primary" data-cloud-test="${p.id}" ${busy || !prefs[p.id].model ? "disabled" : ""}>${busy ? "Bezig…" : "Test"}</button><button data-add-member="${p.id}" ${busy || !prefs[p.id].model ? "disabled" : ""}>＋ Aan raad</button></div>` : ""}
+${hasKey ? `<div class="conn-row"><button data-models="${p.id}" ${busy ? "disabled" : ""}>${models.length ? "Modellen vernieuwen" : "Modellen laden"}</button><select data-model-select="${p.id}" ${models.length ? "" : "disabled"}>${models.length ? models.map(m => `<option value="${esc(m)}" ${prefs[p.id].model === m ? "selected" : ""}>${stars.has(p.id + "|" + m) ? "★ " : ""}${esc(m)}</option>`).join("") : `<option>${prefs[p.id].model ? esc(prefs[p.id].model) : "Nog geen modellen geladen"}</option>`}</select><button class="primary" data-cloud-test="${p.id}" ${busy || !prefs[p.id].model ? "disabled" : ""}>${busy ? "Bezig…" : "Test"}</button><button data-add-member="${p.id}" ${busy || !prefs[p.id].model ? "disabled" : ""}>＋ Aan raad</button></div>` : ""}
 ${resultBlock(esc, runtime.results[p.id])}</article>`;
   }).join("");
   const cli = CLI_TOOLS.map(t => {
@@ -121,10 +123,26 @@ ${resultBlock(esc, runtime.results["cli-" + t.id])}</article>`;
   }).join("");
   return `<div class="intro"><div><h2>AI-verbindingen</h2><p>Koppel gratis AI's aan The Council. Er wordt alleen iets verstuurd als jij op Test klikt.</p></div><button id="conn-refresh">Opnieuw controleren</button></div>
 <div class="panel"><b>Privacy</b><p>Wat je naar een cloud-AI stuurt, gaat naar die aanbieder. Sleutels worden bewaard in Windows Referentiebeheer, niet in de app-database, back-ups of logboeken.</p></div>
+${recommendView(data, runtime, esc)}
 ${membersView(data, runtime, esc)}
 ${coverageView(runtime, esc)}
 <h3 class="conn-section">Gratis cloud-AI's</h3><div class="conn-grid">${cloud}</div>
 <h3 class="conn-section">Programma's op deze pc</h3><div class="conn-grid">${cli}</div>`;
+}
+
+function recommendView(data, runtime, esc) {
+  const prefs = ensureCouncilPrefs(data);
+  const cli = { claude: !!runtime.cli.find(s => s.tool === "claude")?.available };
+  const anyLoaded = Object.values(runtime.models).some(l => l.length);
+  const cards = recommend(runtime.models, cli).map(t => {
+    const items = t.found.map(f => {
+      if (f.cli) return `<li><b>${esc(f.model)}</b> <small>· ${esc(f.note)} · zit standaard in de raad</small></li>`;
+      const inCouncil = prefs.councilMembers.some(m => m.provider === f.provider && m.model === f.model);
+      return `<li><b>${esc(f.model)}</b> <small>· ${esc(f.note)}</small> ${inCouncil ? `<span class="pill conn-ok">✓ in raad</span>` : `<button class="link-btn add" data-rec-add="${esc(f.provider)}|${esc(f.model)}">＋ Aan raad</button>`}</li>`;
+    }).join("");
+    return `<article class="cov-card rec-card ${t.status === "later" ? "later" : ""}"><div class="conn-head"><b>${esc(t.title)}</b>${t.status === "later" ? `<span class="pill conn-off">later</span>` : ""}</div><p>${esc(t.why)}</p>${items ? `<ul>${items}</ul>` : t.status === "nu" ? `<p><small>${anyLoaded ? "Geen passend model in je geladen lijsten." : "Sla eerst een sleutel op en klik op Modellen laden."}</small></p>` : ""}</article>`;
+  }).join("");
+  return `<h3 class="conn-section">Aanbevolen per taak (top 3)</h3><p class="cov-note">Gekozen uit de modellen die jouw sleutels echt aanbieden. ★ in de keuzelijsten = aanbevolen. Startlijst van ${UPDATED} op basis van bekende sterktes, nog zonder eigen testscores. Het automatische AI-observatorium komt later.</p><div class="cov-grid rec-grid">${cards}</div>`;
 }
 
 function membersView(data, runtime, esc) {
@@ -246,6 +264,15 @@ export function bindConnections({ getData, runtime, invoke, save, addLog, rerend
     const problem = addMember(getData(), id, model);
     runtime.results[id] = problem ? { ok: false, text: problem } : { ok: true, text: model + " zit nu in je raad." };
     if (!problem) { addLog("Raadslid toegevoegd: " + model); save(); }
+    rerender();
+  });
+
+  all("[data-rec-add]").forEach(b => b.onclick = () => {
+    const [provider, ...rest] = b.dataset.recAdd.split("|");
+    const model = rest.join("|");
+    const problem = addMember(getData(), provider, model);
+    runtime.results[provider] = problem ? { ok: false, text: problem } : { ok: true, text: model + " zit nu in je raad." };
+    if (!problem) { addLog("Aanbevolen raadslid toegevoegd: " + model); save(); }
     rerender();
   });
 
