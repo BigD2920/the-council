@@ -27,3 +27,14 @@ This is the repository-wide entry point for Claude, ChatGPT, GitHub Copilot, Cur
 
 ## Definition of done
 A task is done only when code/docs are updated, relevant tests are run, limitations are recorded, and a concise handoff is posted in the PR using AI_COLLABORATION_PROTOCOL.md. A green build is not proof of actual Windows runtime correctness.
+
+
+## Mandatory peer review and continuous improvement
+- Every substantive code or architecture PR must receive an independent review by at least one other contributor/AI before it is considered ready for owner approval. The author must not count as their own independent reviewer.
+- Reviewers must inspect the actual diff and relevant surrounding code/tests, not just the PR description. Check correctness, security/privacy, data isolation, permissions, cost, geographic roster invariants, accessibility/UX, failure paths and regression coverage as relevant.
+- Report findings with severity (blocker/high/medium/low), exact file/line or reproducible evidence, impact, and a concrete fix or safer alternative. Separate verified defects from questions and optional suggestions.
+- Authors must respond to every material finding: fix it, explain with evidence why it is not a defect, or record it as an accepted/deferred risk with owner visibility. Do not silently ignore review feedback.
+- Reviewers must verify fixes and rerun affected tests where possible. A green CI run does not replace code review or Windows runtime checks.
+- Every agent should propose useful improvements when evidence supports them, but must not expand scope recklessly. Put follow-up ideas in GitHub Issues/PR comments with impact, effort, risk, acceptance criteria and priority.
+- Use risk-based review: do not send every change to every model. Select reviewers with relevant expertise, respect provider permissions and free-tier/cost limits, and never share private data with a reviewer/provider without authorization.
+- No AI may approve its own PR, merge protected branches, deploy, weaken safety/privacy rules or turn its own suggestion into an approved user decision.
