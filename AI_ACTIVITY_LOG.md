@@ -49,3 +49,14 @@ Append-only, sanitized project activity log. It is not a transcript of private u
 - CI: PR #3 run #59 failed at Rust storage tests; PR #4 run #60 in progress at inspection time. Recheck before making any final claim.
 - Blockers / risks: A successful Rust test step is not yet a successful Windows installer build. PR #4 remains open and unmerged.
 - Next action + owner: Claude / PR #4 — wait for Windows CI result, inspect any further failure, then report evidence. ChatGPT — recheck CI and record final result.
+
+## 2026-12-14 19:33 UTC — ChatGPT — chat experience and project isolation improvements
+- Task / issue / PR: Improve professional chat presentation and prevent cross-project conversation leakage; PR #6.
+- Status before → after: assistant output rendered as escaped plain text and project chat view/history included unscoped messages → Markdown renderer, table support, safe links, and strict project scoping added on an isolated follow-up branch.
+- Summary: Inspected Claude's PR #4 and the current chat/dashboard code. Added safe Markdown rendering for headings, paragraphs, lists, tables, blockquotes, emphasis, code and safe links; raw HTML is escaped. Corrected project-specific visible chat and model history; legacy messages without project IDs are assigned once to the project active during migration. Corrected dashboard occupancy bars and labels so empty seats are not presented as full. PR #6 is a draft stacked on Claude's branch.
+- Files changed: `app/src/chat-render.js`, `app/src/project-chat.js`, `app/src/main.js`, `app/src/council-chat.js`, `app/src/style.css`, `app/tests/chat-render.test.js`, `app/tests/project-chat.test.js`.
+- Commit: PR #6 head `a4e49878d06ca566ac9d913e8de8d7b95110a833`.
+- Tests: isolated Node tests 6/6 passed (4 Markdown renderer, 2 project-scoping). Full application suite not run locally.
+- CI: PR #6 Windows build run #83 queued/in progress at inspection; PR #4 run #72 passed roster tests and Rust storage tests and was building installers. No final CI conclusion yet.
+- Blockers / risks: No real Windows UI/runtime check. PR #6 intentionally remains draft and is stacked on Claude PR #4; it must not be merged into the feature branch independently before the base PR is integrated.
+- Next action + owner: ChatGPT — inspect CI result and request/review a full-app run; Claude / owner — review stacked PR #6 after PR #4 is stable. Owner retains merge/release approval.
