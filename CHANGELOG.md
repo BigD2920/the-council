@@ -1,3 +1,10 @@
+## 2026-12-14 — AI collaboration protocol v1.0
+- Added root AGENTS.md as mandatory cross-agent instructions for Claude, ChatGPT, Copilot, Cursor and local agents.
+- Added AI_CONTEXT_PACK.md as a compact uploadable project briefing.
+- Added AI_COLLABORATION_PROTOCOL.md with onboarding, task ownership, branch isolation, communication format, approvals, security and handoff rules.
+- Added GitHub issue and pull request templates for scoped AI tasks and evidence-based change reports.
+- Updated README and AGENT_HANDOFF to direct every new contributor to the same onboarding flow.
+
 ## 2026-12-14 — v0.8.1 project context and searchable logs
 - Added editable per-project descriptions and persistent AI instructions.
 - Added full-text search across the locally loaded conversation log and a dedicated JSON log export.
