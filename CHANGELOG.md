@@ -1,3 +1,12 @@
+## 2026-12-14 — v0.8.0 durable local workspace
+- Added a bundled SQLite database in the native Rust layer for the complete workspace snapshot.
+- Enabled WAL mode, a busy timeout, immediate write transactions and expected-revision checks to reject stale writes from concurrent project windows.
+- Made SQLite authoritative after startup; localStorage is retained only as a best-effort cross-window signal and migration fallback.
+- Added safe recovery that reloads the latest persisted snapshot after a revision conflict and asks the user to reapply unsaved edits.
+- Added dependency-free Node ICO generation in the Windows workflow and configured the Tauri bundle icon.
+- Updated backup compatibility and reset behavior for the expanded workspace schema.
+- Validation still pending: latest Windows CI, SQLite runtime behavior, concurrent-window conflict flow and installer artifact.
+
 ## 2026-12-14 — v0.7.0 shared workspace foundation
 - Added project creation and project-scoped chat context.
 - Added central personal profile for reuse across projects, with ask-first consent before sharing profile context with the selected local model.
