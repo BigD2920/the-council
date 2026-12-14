@@ -132,6 +132,49 @@ pub async fn sync_push(device_id: String, content: String) -> Result<(), String>
     Ok(())
 }
 
+#[derive(Serialize)]
+pub struct KnowledgeFile {
+    pub name: String,
+    pub content: String,
+}
+
+const MAX_KNOWLEDGE_FILES: usize = 40;
+const MAX_KNOWLEDGE_BYTES: u64 = 256 * 1024;
+
+fn is_knowledge_file(name: &str) -> bool {
+    let lower = name.to_ascii_lowercase();
+    !name.starts_with('.') && !name.contains("..") && (lower.ends_with(".md") || lower.ends_with(".txt"))
+}
+
+/// Reads the owner's knowledge files (kennis/*.md, kennis/*.txt) from the private data repo,
+/// so the council knows the owner's situation without retyping it (owner request 2026-12-14).
+/// Missing folder = empty list.
+#[tauri::command]
+pub async fn sync_knowledge() -> Result<Vec<KnowledgeFile>, String> {
+    let token = crate::updater::read_token()?;
+    let client = crate::updater::client()?;
+    let response = client.get(api("kennis"))
+        .bearer_auth(&token)
+        .header("Accept", "application/vnd.github+json")
+        .send().await.map_err(|error| format!("Geen verbinding met GitHub: {error}"))?;
+    if response.status().as_u16() == 404 { return Ok(vec![]); }
+    if !response.status().is_success() { return Err(sync_status_message(response.status().as_u16())); }
+    let entries: Vec<ContentEntry> = response.json().await.map_err(|error| format!("Onverwacht antwoord van GitHub: {error}"))?;
+    let mut out = Vec::new();
+    for entry in entries.into_iter()
+        .filter(|e| e.kind == "file" && is_knowledge_file(&e.name) && e.size <= MAX_KNOWLEDGE_BYTES)
+        .take(MAX_KNOWLEDGE_FILES) {
+        let file = client.get(api(&format!("kennis/{}", entry.name)))
+            .bearer_auth(&token)
+            .header("Accept", "application/vnd.github.raw")
+            .send().await.map_err(|error| format!("Geen verbinding met GitHub: {error}"))?;
+        if !file.status().is_success() { continue; }
+        let content = file.text().await.map_err(|error| format!("Lezen mislukt: {error}"))?;
+        out.push(KnowledgeFile { name: entry.name, content });
+    }
+    Ok(out)
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -145,5 +188,9 @@ mod tests {
         assert_eq!(device_from_file("pc-3f2a9c1d.json").as_deref(), Some("pc-3f2a9c1d"));
         assert_eq!(device_from_file("README.md"), None);
         assert_eq!(repo(), "BigD2920/the-council-data");
+        assert!(is_knowledge_file("over-mij.md"));
+        assert!(is_knowledge_file("Werk.TXT"));
+        assert!(!is_knowledge_file("foto.png"));
+        assert!(!is_knowledge_file(".verborgen.md"));
     }
 }

@@ -11,7 +11,7 @@
 
 export const SYNC_FORMAT = "the-council-sync-v1";
 const UNION_LISTS = { chat: 2000, memory: 500, activity: 300 };
-const LOCAL_ONLY = new Set(["availableModels", "logs", "jobs", "metrics"]);
+const LOCAL_ONLY = new Set(["availableModels", "logs", "jobs", "metrics", "knowledge"]);
 const LOCAL_ONLY_PREFS = ["localModel", "contextFiles", "health", "rotation"];
 export const SYNC_INTERVAL_MS = 5 * 60 * 1000;
 
@@ -130,6 +130,11 @@ export async function syncNow({ data, invoke, save, addLog, storage }) {
     const r = mergeSnapshots(data, snapshots, me);
     data.syncSavedAt = new Date().toISOString();
     await invoke("sync_push", { deviceId: me, content: JSON.stringify(buildSnapshot(data, me)) });
+    // Kennisbestanden (kennis/*.md) uit de datarepo: los van de rest, mag falen.
+    try {
+      const kn = await invoke("sync_knowledge");
+      if (Array.isArray(kn)) data.knowledge = kn.map(f => ({ name: String(f.name), text: String(f.content || "") }));
+    } catch { /* oudere app of geen map: niets doen */ }
     s.lastSync = new Date().toISOString(); s.lastError = "";
     save();
     if (r.changed) addLog(`Synchronisatie: gegevens van ${r.devices} andere pc('s) samengevoegd`);

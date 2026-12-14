@@ -139,7 +139,7 @@ pub fn run() {
             library::library_root_path, library::library_list, library::library_import, library::library_read_text,
             library::library_trash, library::library_open_folder, library::claude_task,
             updater::update_status, updater::update_save_token, updater::update_delete_token, updater::update_check, updater::update_install,
-            sync::sync_pull, sync::sync_push])
+            sync::sync_pull, sync::sync_push, sync::sync_knowledge])
         .run(tauri::generate_context!())
         .expect("error while running The Council");
 }

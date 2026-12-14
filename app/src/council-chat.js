@@ -4,6 +4,7 @@ import { messagesForProject } from "./project-chat.js";
 import { readContextFiles, buildFileContext, ensureLibraryData } from "./library.js";
 import { ensureCouncilPrefs, roundMembers, runCouncilRound, messagesToPrompt, memberLabel, clip, MAX_QUESTION_CHARS, applyRoundHealth } from "./council-round.js";
 import { devTeamFor, DEV_ROLES, ensureApps } from "./apps.js";
+import { knowledgeContext, rememberFromMessage } from "./personal-memory.js";
 import { SPECIALIST_ROLES, ensureSpecialistTeams, runSpecialistCollaboration, entryLabel, SCREEN_INJECTION_GUARD, isVisionModel } from "./specialist-teams.js";
 
 export const councilStatus = { text: "", members: [], timeline: [], running: false };
@@ -62,10 +63,11 @@ export function personalContext(data, confirmFn) {
   if (sharing === "none") return "";
   const fields = [["Naam", p.name], ["Woonplaats/regio", p.location], ["Werkervaring", p.workExperience], ["Opleiding", p.education], ["Vaardigheden", p.skills], ["Voorkeuren en doelen", p.preferences]]
     .filter(([, v]) => String(v || "").trim()).map(([k, v]) => `${k}: ${String(v).trim()}`);
-  const memories = (Array.isArray(data.memory) ? data.memory : []).slice(0, 20).map(m => `• ${m.category || "Algemeen"}: ${m.text || ""}`);
-  if (!fields.length && !memories.length) return "";
+  const memories = (Array.isArray(data.memory) ? data.memory : []).slice(0, 60).map(m => `• ${m.category || "Algemeen"}: ${m.text || ""}`);
+  const knowledge = knowledgeContext(data);
+  if (!fields.length && !memories.length && !knowledge) return "";
   if (sharing === "ask" && !(typeof confirmFn === "function" && confirmFn("Mag de raad je profiel en herinneringen gebruiken voor deze vraag? (Zet 'Standaard delen' in Mijn profiel op 'Relevante profielvelden delen' om dit niet meer te vragen.)"))) return "";
-  return clip(["Over de gebruiker (alleen gebruiken als het relevant is):", ...fields, ...(memories.length ? ["Herinneringen:", ...memories] : [])].join("\n"), 3000);
+  return clip(["Over de gebruiker (gebruik dit zodat de gebruiker niets opnieuw hoeft uit te leggen; alleen wat relevant is voor de vraag):", ...fields, ...(memories.length ? ["Herinneringen:", ...memories] : []), ...(knowledge ? ["Kennisbestanden van de gebruiker:", knowledge] : [])].join("\n"), 14000);
 }
 
 export function chatModeBar(data, esc) {
@@ -105,11 +107,13 @@ export async function councilSubmit({ data, text, imageDataUrl = null, invoke, r
   councilStatus.members = []; councilStatus.timeline = []; councilStatus.running = true;
   shell();
   let finalReply = "";
+  let rememberWith = [];
   try {
     await refreshConnections(runtime, invoke);
     const keys = Object.fromEntries(runtime.providers.map(p => [p.id, !!p.has_key]));
     const claudeAvailable = !!runtime.cli.find(s => s.tool === "claude")?.available;
     const prefs = ensureCouncilPrefs(data);
+    rememberWith = [...prefs.councilMembers, ...prefs.bench].filter(m => m.kind !== "cli" && keys[m.provider]).slice(0, 2);
     const teams = ensureSpecialistTeams(data);
     const selectedTeam = imageDataUrl ? "screen" : (prefs.chatTeam || "all");
 
@@ -216,5 +220,8 @@ export async function councilSubmit({ data, text, imageDataUrl = null, invoke, r
     save();
     shell();
   }
+  // Blijvende feiten uit de vraag onthouden (op de achtergrond, faalt stil).
+  if (finalReply && !imageDataUrl) rememberFromMessage({ data, question, members: rememberWith, ask: makeAsk(invoke), save })
+    .then(f => { if (f.length) { addLog(`${f.length} nieuw(e) feit(en) onthouden in Mijn geheugen`); shell(); } });
   return finalReply;
 }
