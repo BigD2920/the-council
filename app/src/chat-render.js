@@ -28,7 +28,8 @@ export function renderMarkdown(value, escapeHtml) {
   const flushParagraph = () => { if (paragraph.length) { out.push("<p>" + paragraph.map(x => inline(x, escapeHtml)).join("<br>") + "</p>"); paragraph = []; } };
   const flushList = () => { if (list) { out.push("</" + list + ">"); list = null; } };
   const flushCode = () => { if (code !== null) { out.push("<pre><code" + (code ? ' class="language-' + escapeHtml(code.replace(/[^a-z0-9_-]/gi, "")) + '"' : "") + ">" + escapeHtml(codeLines.join("\n")) + "</code></pre>"); code = null; codeLines = []; } };
-  for (let i = 0; i < lines.length; i++) {\n    const line = lines[i];
+  for (let i = 0; i < lines.length; i++) {
+    const line = lines[i];
     const fence = line.match(/^\s*```\s*([\w+-]*)\s*$/);
     if (fence) {
       flushParagraph(); flushList();
