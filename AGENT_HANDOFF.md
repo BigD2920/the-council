@@ -28,7 +28,7 @@ You are joining an existing project. Do not treat it as a blank-slate idea. Read
 - No paid service or API key is required by the current local preview.
 
 ## Immediate review tasks
-1. Check PR #3 and the Windows Actions run; record exact errors/results.
+1. Check PR #3 and Windows Actions run #6; roster policy tests have passed, but Tauri installer packaging is still in progress. Record the final build result.
 2. Verify the Vite dev server port matches Tauri `devUrl`.
 3. Verify Tauri 2 config, Rust crate names, Windows prerequisites, bundle icon requirements and installer output.
 4. Add unit tests for 5/5/5/5 allocation, same-bloc nomination, pinned-seat behavior, duplicate candidates and stale proposals.
