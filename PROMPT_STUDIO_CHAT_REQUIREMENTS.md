@@ -74,3 +74,33 @@ This is a product requirement for Claude and all future contributors to consider
 13. Approved proposals enter a tracked implementation/review workflow; no silent code changes, merges or releases occur.
 14. Permanent 20-seat geography remains intact while a separately measured backup bench is maintained and used for failover.
 15. UI clearly distinguishes discovered, tested, connected, available, active and backup AI candidates; no inflated roster/availability claims.
+
+
+## Owner clarification — compact answer layout and rapid decision rail (2026-12-15)
+
+The user explicitly dislikes scrolling through long AI answers to find questions or decisions. The chat must separate **the useful answer** from **questions and actions requiring the user's attention**.
+
+### Persistent decision rail beside the conversation
+- Render questions, multiple-choice decisions, approvals and blockers as compact, persistent cards in a dedicated side rail (right by default on wide displays; user may move it left; collapsible on narrow displays).
+- Keep these cards visible while the user scrolls the conversation. Show a clear badge/count for unanswered items and sort blocking/urgent items first.
+- Each card must show: short title, requesting AI/task, one-sentence reason, choices with large click targets, optional “other / tell me” and “skip / decide later” where safe, plus a clear consequence/impact label.
+- Support selecting multiple choices and a single compact “Apply / start” action when the choices form one decision. Example: the user can click options 1, 3 and 4 and then say or click “OK, begin”.
+- Do not force the user to scroll to the bottom of a long response to answer a question. Do not bury important questions in prose.
+- Keep a compact conversation answer by default: outcome first, then only essential rationale, risks and next action. Put detailed research, agent-by-agent contributions, logs and long explanations behind expandable sections or separate artifacts. Never discard detail; make it available on demand.
+- Provide sensible answer-length controls (concise default, normal, detailed) and remember the preference within the app.
+
+### Voice and shorthand decision input
+- Support voice chat / push-to-talk or a clearly accessible microphone action for answering pending decision cards.
+- The user can speak natural shorthand such as “1, 3, 4, en oké, begin er maar aan”. Resolve the numbers against the currently visible, still-pending card(s), read back the interpreted selection briefly, and apply it when the intent is clear.
+- Accept equivalent typed shorthand. Maintain a visible transcript/interpretation so the user can correct misrecognition.
+- If there are multiple cards with overlapping numbering, ambiguous references, or a consequential action (merge, release, paid spend, external sharing, destructive change), ask for explicit confirmation of the exact action before execution. Voice recognition alone is not authorization for high-impact actions.
+- “Begin” authorizes only the clearly identified, already-approved task scope. It must not silently approve unrelated cards or expand scope.
+
+### Acceptance criteria
+1. A pending question remains visible in the side rail while scrolling a long conversation.
+2. The user can select non-adjacent options (e.g. 1, 3, 4), see a compact selection summary and start the approved task.
+3. Voice and typed shorthand resolve against the active card, with ambiguity handling and a visible transcript.
+4. High-impact actions retain explicit confirmation gates.
+5. Default answers are compact; full detail remains accessible without flooding the main chat.
+6. Keyboard, mouse, touch and voice workflows are usable; the rail adapts to wide and narrow windows.
+7. Tests cover card persistence, selection state, shorthand parsing, ambiguity, voice transcript correction and approval boundaries.
