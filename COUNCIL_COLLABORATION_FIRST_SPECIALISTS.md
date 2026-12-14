@@ -68,3 +68,39 @@ These counts describe desired capability coverage and team composition, not a ri
 For each meaningful collaborative run, record the shared goal; coordinator; participating models and assigned contributions; selection rationale; tools/permissions used; work packages and owners; hand-offs/blockers; review findings and fixes; disagreements and resolution; final synthesis; evidence/outputs; confidence and limitations; elapsed time and resource/cost usage. Avoid storing raw private data or sending it to providers without required consent.
 
 Show progress by work package, not a misleading single spinner. Show which AIs are contributing, reviewing or waiting, what is complete, what is blocked and why, and the next integration milestone. Allow useful work to continue while one contributor is unavailable. The final deliverable should be the best combined result, not a pile of disconnected AI answers.
+
+
+## Expanded role ecosystem and self-proposed roles
+
+The capability map is deliberately open-ended. The Council should support a broad, discoverable role catalogue, including at minimum:
+- **Research:** web/open-source research, academic research, market/industry research, source verification, literature review, competitive analysis, investigative research, data research and research synthesis.
+- **Testing & quality:** software QA, automated testing, manual/exploratory testing, regression testing, usability testing, accessibility testing, performance/load testing, security testing, compatibility testing, fact-checking, document QA, visual QA and acceptance testing.
+- **Engineering:** product/solution architecture, frontend, backend, desktop/native, database, DevOps/release, integrations/API, automation, security/privacy and debugging.
+- **Design & media:** UX research, UI design, graphic design, branding, illustration, diagramming, presentation design, video editing, motion graphics, animation, audio, voice and captioning.
+- **Knowledge & communication:** technical writing, editing, documentation, translation, summarization, teaching, presentation, transcription and accessibility.
+- **Business & operations:** product management, project management, strategy, process optimization, operations, finance analysis, legal-information research (not legal advice), risk analysis and customer research.
+- **AI operations:** model evaluation, prompt engineering, orchestration, agent/tool integration, benchmark design, data governance, privacy review and cost/latency optimization.
+
+This is not a closed list. Any AI may propose a new role or a specialization split/merge when it identifies a real recurring need. A role proposal must include its purpose, boundaries, expected outputs, required tools, evidence of demand, candidate models, overlap with existing roles, measurable success criteria and estimated resource cost. The Council should compare it against existing capabilities, avoid role proliferation and present it to the owner for approval before making it permanent. Temporary task roles may be created dynamically without changing the permanent roster.
+
+All members remain free to contribute outside their assigned role. Roles are routing hints and accountability labels, not permissions or silos.
+
+## Speed, responsiveness and communication UX
+
+- Optimize for useful first response and perceived responsiveness, not maximum number of model calls. Do not make a full Council round the default for every simple user request.
+- Classify tasks by complexity and risk. Simple questions use one fast suitable member; moderate tasks use a small complementary group; complex/high-impact work uses broader parallel collaboration and risk-proportional review.
+- Start independent subtasks concurrently where safe. Apply timeouts, cancellation, bounded retries, quota-aware fallback and partial-result synthesis. A slow or unavailable member must not hold the whole task hostage.
+- Stream or show a concise acknowledgement quickly, then visible stages such as planning, researching, building, testing and synthesizing. Show which AI is doing what, whether it is waiting, and the next expected event. Do not show fake progress or invented ETAs.
+- Any question or approval request from an AI must become an unmistakable, persistent in-app notification/task card, not be buried in a long chat response. Include who is asking, the exact question, why it is needed, urgency/blocking status and clear answer/approve/skip actions. Keep it visible until answered or dismissed, and provide a notification badge/sound only according to user settings.
+- Prefer concise user-facing answers by default: result first, key evidence/risks, then optional details. Avoid dumping every agent's raw response. Provide expandable logs/details and a “show full reasoning summary / contributions” affordance without exposing hidden chain-of-thought.
+- Allow user-configurable verbosity and collaboration depth. Do not confuse concise delivery with shallow internal work; the Council can do thorough research and testing while presenting a short synthesis.
+- Record latency by stage and provider, identify bottlenecks, and benchmark end-to-end task completion. Optimize actual wall-clock time, not merely individual model speed.
+
+## Project instructions and durable source of truth
+
+- The GitHub repository is the canonical shared source of truth for **project-level** requirements, decisions, architecture, prompts/templates, implementation status, issues, handoffs, test evidence and AI activity that contributors need to continue the project.
+- When the owner gives a project instruction or makes a decision, the responsible agent must capture a concise, sanitized entry in the appropriate repo document/issue/PR during the same work session, then confirm what was recorded. Do not silently rely on chat history as the only record.
+- Agents must read the current project context and check for newer decisions before acting; resolve conflicts by honoring the latest explicit owner decision and documenting the resolution.
+- Keep repo records structured, deduplicated and append/update the correct source document rather than copying the same instruction into every file.
+- The repository is not a dumping ground for all personal or confidential data. Never commit credentials, API keys, raw private conversations, personal secrets, private health data, employer-confidential material or unrestricted personal files. Such data belongs only in an appropriately secured app/private store or separately permissioned repository, with explicit scoped consent before provider sharing. The repo remains canonical for project instructions and project data, not a blanket mirror of the user's entire life or local app database.
+- Distinguish user-approved requirements from AI proposals, assumptions and unverified implementation claims.
