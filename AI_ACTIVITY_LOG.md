@@ -117,3 +117,14 @@ Append-only, sanitized project activity log. It is not a transcript of private u
 - Next action + owner: Antigravity — commit, push, watch Windows CI until green; Owner — download new `the-council-windows-preview` artifact from PR #10 and test on Windows.
 
 
+
+
+## 2026-12-15 — ChatGPT — collaboration-first specialist system
+- Task: Record the owner's explicit requirement that The Council must operate as one cooperative team, with cross-specialty contributions, complementary parallel work, meaningful peer review, no unnecessary duplication or bottlenecks, and a single integrated best result.
+- Status: Documentation committed on a dedicated branch; PR opened for Claude and all future agents to review and implement.
+- Files: COUNCIL_COLLABORATION_FIRST_SPECIALISTS.md, AGENTS.md, AI_CONTEXT_PACK.md, AI_COLLABORATION_PROTOCOL.md, USER_REQUIREMENTS_AND_DECISIONS.md, AI_WORK_TRACKER.md, AI_ACTIVITY_LOG.md.
+- Key requirements: overlapping specialist capabilities (not extra geographic seats); two complementary document creators, at least two graphic-design contributors, one dedicated video specialist; graphic AIs remain free to help even when the user is doing graphic work; reviewers add evidence-based value rather than repeat entire tasks; risk-based double/triple checks; dynamic routing around unavailable or slow models; per-work-package progress and one synthesized deliverable.
+- Tests: NOT RUN — documentation-only changes; no application code changed.
+- CI: Not required for this documentation-only PR; no CI result claimed.
+- Limitations: This PR records the product/engineering contract. It does not yet implement the collaboration scheduler, UI, orchestration, scorecards or specialist assignments in the app.
+- Next action: Claude / next implementation owner — inspect the current specialist-team orchestration and implement this contract incrementally without overwriting other active branches. Start with task decomposition, parallel complementary work, shared progress, review/synthesis and regression tests.
