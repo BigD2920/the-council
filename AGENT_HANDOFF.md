@@ -27,6 +27,14 @@ You are joining an existing project. Do not treat it as a blank-slate idea. Read
 - Do not treat the starter candidate list as verified membership.
 - No paid service or API key is required by the local Ollama chat path. Ollama can itself be configured for cloud models; use a genuinely local model for offline/private inference.
 
+## Shared workspace milestone (latest)
+- Added Projects page with project creation, project-scoped chat context and progress cards.
+- Added central personal profile fields (name, region, work experience, education, skills, preferences) reusable across projects. Default sharing is ask-first; the chat prompts before sending profile context to the selected local model.
+- Added local conversation audit log for user messages, model answers and errors; log entries are tagged by project.
+- Added native Tauri command to open a project in a separate desktop WebView window. Project ID is passed in the URL; windows refresh from localStorage storage events when supported. This is a preview implementation, not a transactional shared database.
+- Project progress is currently user-updated (percentage and phase). Automatic task progress from agent runtimes is future work.
+- Important next architecture step: migrate projects/profile/chat/logs from WebView localStorage to SQLite with migrations, search, retention/export/delete, transactional writes and cross-window event sync. Never claim lossless unlimited logging until this exists.
+
 ## Immediate review tasks
 - New local AI milestone: Ollama `/api/tags` model discovery and `/api/chat` through a fixed `127.0.0.1:11434` Rust adapter; UI lets the user select a local model. No model is bundled and Ollama must be installed separately.
 - Validate Rust build, npm/Vite build, model discovery, local chat, error handling and that no arbitrary host can be supplied. Cloud-labelled models are filtered in the UI; custom Ollama aliases may still point to cloud backends.
