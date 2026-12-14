@@ -2,6 +2,13 @@
 
 All notable project and application changes are recorded here. Entries distinguish committed work from verified test/release results.
 
+## 2026-12-14 — v0.6.0 local AI chat foundation
+- Added a Rust adapter for Ollama model discovery and chat, fixed to the local loopback address `127.0.0.1:11434`.
+- Added local model selection in Settings and real chat replies through Ollama; bounded conversation history and explicitly saved memory are passed as context.
+- No model is bundled; users must install Ollama and download a local model. No Council cloud API or tool execution is enabled.
+- Cloud-labelled model names are filtered; custom aliases in Ollama may still proxy cloud models, so offline use requires a truly local model.
+- CI verification of the new Rust/Vite/Windows integration is pending.
+
 ## 2026-12-14 — v0.5.0 local data and roster hardening
 - Strengthened the fixed 20-seat roster validator: unique stable IDs, valid bloc/pin values and unique active candidate assignments.
 - Expanded automated tests for malformed and duplicate roster state.
@@ -9,6 +16,7 @@ All notable project and application changes are recorded here. Entries distingui
 - Added defensive defaults when loading older or incomplete local state.
 - Added the missing Windows ICO application asset after CI identified the packaging blocker; rerun packaging to verify the fix.
 - Prevented deletion of active roster members and made stale seat proposals expire safely.
+- Hardened assignment checks to use canonical roster state rather than trusting caller-supplied seat copies; added a spoofed-seat regression test.
 - CI verification of this commit is pending; do not infer passing tests from earlier runs.
 
 ## 2026-12-14 — v0.4.0 workspace UI foundation
