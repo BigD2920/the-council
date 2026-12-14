@@ -55,3 +55,18 @@ test("scores: elke familie heeft scores, topmodellen hoger, sorteren en minimum"
   assert.ok(ids.length && ids.every(id => scoreOf(id, "code") >= 80));
   assert.equal(ids[0], "claude");
 });
+
+test("autoArrange: per regio max 5, beste eerst, rest op de bank", async () => {
+  const { autoArrange } = await import("../src/observatory.js");
+  const data = { observatory: { models: {
+    openrouter: ["mistralai/mistral-small:free", "deepseek/deepseek-r1:free", "qwen/qwen3-coder:free", "qwen/qwen3-235b:free", "z-ai/glm-4.5-air:free", "moonshotai/kimi-k2:free", "minimax/minimax-m1:free", "meta-llama/llama-3.3-70b-instruct:free"],
+    gemini: ["gemini-flash-latest", "gemini-2.5-flash", "gemma-3-27b-it"] } } };
+  const r = autoArrange(data);
+  const prefs = data.preferences;
+  const per = reg => prefs.councilMembers.filter(m => familyOf(m.model).region === reg).length;
+  assert.equal(per("Azië"), 5); assert.equal(per("Europa"), 1); assert.ok(per("Amerika's") <= 5);
+  assert.equal(r.missing["Andere regio's"], 5); assert.equal(r.missing["Europa"], 4);
+  assert.equal(prefs.councilMembers.length + prefs.bench.length, 11);
+  assert.ok(prefs.councilMembers.some(m => m.model === "gemini-flash-latest"), "-latest eerst");
+  assert.equal(new Set(prefs.councilMembers.filter(m => familyOf(m.model).region === "Azië").map(m => familyOf(m.model).id)).size, 5, "eerst één per familie");
+});

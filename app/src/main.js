@@ -6,7 +6,7 @@ const connectionRuntime=createRuntime();
 import { chatModeBar, councilDetails, councilSubmit, activityPanel } from "./council-chat.js";
 import { ensureCouncilPrefs } from "./council-round.js";
 import { libraryView, bindLibrary, createLibraryRuntime } from "./library.js";
-import { observatoryView, bindObservatory } from "./observatory.js";
+import { observatoryView, bindObservatory, maybeAutoManage } from "./observatory.js";
 const libraryRuntime=createLibraryRuntime();
 const blocs=["Europa","Azië","Amerika's","Andere regio's"];
 const initial=()=>({seats:blocs.flatMap((bloc,b)=>Array.from({length:5},(_,i)=>({id:b*5+i+1,bloc,label:bloc+" · "+String(i+1).padStart(2,"0"),pinned:false,candidateId:null}))),candidates:[["Mistral","Mistral AI","Europa","Frankrijk"],["Apertus","Swiss AI Initiative","Europa","Zwitserland"],["Qwen","Alibaba","Azië","China"],["DeepSeek","DeepSeek","Azië","China"],["Kimi","Moonshot AI","Azië","China"],["OpenAI","OpenAI","Amerika's","Verenigde Staten"],["Anthropic","Anthropic","Amerika's","Verenigde Staten"],["Falcon","TII","Andere regio's","VAE"],["YandexGPT","Yandex","Andere regio's","Rusland"]].map((x,i)=>({id:"c"+i,name:x[0],provider:x[1],bloc:x[2],origin:x[3],notes:"Onderzoeks-kandidaat; API, legaliteit, privacy en prestaties nog te verifiëren."})),proposals:[{id:"p1",title:"Onderzoek lokale AI-runtime",detail:"Onderzoek gratis lokale modellen om de basis zonder betaalde API's bruikbaar te houden.",status:"Nieuw",source:"Voorbeeldvoorstel"},{id:"p2",title:"Breid Nederlandse benchmark uit",detail:"Meet natuurlijk Nederlands, Engelse vaktermen, latency en betrouwbaarheid.",status:"Nieuw",source:"Voorbeeldvoorstel"}],activity:["Desktopbasis gestart","20 geografische zetels aangemaakt (5/5/5/5)","Kandidaat-observatorium geladen"],memory:[],chat:[],preferences:{name:"",language:"Nederlands"},profile:{name:"",location:"",workExperience:"",education:"",skills:"",preferences:"",sharing:"ask"},projects:[{id:"council-core",name:"The Council",description:"De centrale ontwikkeling van The Council.",instructions:"Werk veilig, documenteer beslissingen en vraag goedkeuring voor belangrijke wijzigingen.",status:"Actief",progress:0,phase:"Nog niet gestart",steps:["Productvisie en architectuur","Desktopfundament","Projecten en gedeeld profiel","Lokale AI-chat","Voice en schermdeling","Multi-agent samenwerking","Release en updater"],createdAt:new Date().toISOString()}],activeProjectId:"council-core",logs:[],jobs:[]});
@@ -142,5 +142,6 @@ async function bootstrapWorkspace(){
     return;
   }
   shell();
+  maybeAutoManage({data,runtime:connectionRuntime,invoke,save,addLog}).then(t=>{if(t)shell();});
 }
 bootstrapWorkspace();

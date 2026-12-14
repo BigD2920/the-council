@@ -17,7 +17,7 @@ test("add/remove members with limits", () => {
   assert.equal(addMember(data, "groq", "llama-3.3-70b-versatile"), "");
   assert.match(addMember(data, "groq", "llama-3.3-70b-versatile"), /al in je raad/);
   assert.match(addMember(data, "openrouter", "openai/gpt-4o"), /Ongeldig/);
-  for (let i = 0; i < 10; i++) addMember(data, "openrouter", `x/m${i}:free`);
+  for (let i = 0; i < 25; i++) addMember(data, "openrouter", `x/m${i}:free`);
   assert.equal(data.preferences.councilMembers.length, MAX_MEMBERS);
   removeMember(data, "groq", "llama-3.3-70b-versatile");
   assert.equal(data.preferences.councilMembers.some(x => x.provider === "groq"), false);
@@ -112,4 +112,35 @@ test("activity events: wait, busy, done/fout, critique and chair", async () => {
 test("a throwing activity callback never breaks the round", async () => {
   const r = await runCouncilRound({ question: "x", members: [m("a")], ask: async () => "ok", onActivity: () => { throw new Error("ui"); } });
   assert.equal(r.final, "ok");
+});
+
+test("20 zetels: per vraag een deel, rotatie, bank valt in, zelfregeling", async () => {
+  const { applyRoundHealth, benchMember } = await import("../src/council-round.js");
+  const m = (provider, model) => ({ provider, model });
+  const data = { preferences: { claudeRole: "uit", perRound: 3, councilMembers: [
+    m("openrouter", "mistralai/a:free"), m("openrouter", "mistralai/b:free"), m("groq", "qwen/qwen3-32b"), m("groq", "moonshotai/kimi-k2-instruct"), m("groq", "llama-3.3-70b-versatile")],
+    bench: [m("openrouter", "deepseek/deepseek-r1:free")] } };
+  const keys = { groq: true, openrouter: true };
+  let r = roundMembers(data, { keys });
+  assert.equal(r.members.length, 3);
+  assert.deepEqual(r.members.map(x => x.bloc).sort(), ["Amerika's", "Azië", "Europa"]);
+  const first = r.members.map(x => x.model);
+  applyRoundHealth(data, r.members.map(member => ({ member, ok: true, text: "ok" })));
+  r = roundMembers(data, { keys });
+  assert.notDeepEqual(r.members.map(x => x.model), first, "rotatie wisselt leden");
+  // limiet: rust 15 min
+  const now = Date.now();
+  const notes = applyRoundHealth(data, [{ member: { kind: "cloud", provider: "groq", model: "qwen/qwen3-32b" }, ok: false, error: "Gratis limiet bereikt (429)" }], now);
+  assert.match(notes[0], /rust 15 minuten/);
+  data.preferences.perRound = 5;
+  r = roundMembers(data, { keys, now: now + 1000 });
+  assert.ok(!r.members.some(x => x.model === "qwen/qwen3-32b"));
+  assert.equal(r.substitutes, 1);
+  assert.ok(r.members.some(x => x.model === "deepseek/deepseek-r1:free" && x.substitute));
+  // 404: naar de bank, vervanger uit dezelfde regio (Azië)
+  const n2 = applyRoundHealth(data, [{ member: { kind: "cloud", provider: "groq", model: "moonshotai/kimi-k2-instruct" }, ok: false, error: "groq biedt dit model niet aan (404)" }], now);
+  assert.match(n2[0], /deepseek-r1:free neemt de plaats in/);
+  assert.ok(data.preferences.bench.some(x => x.model === "moonshotai/kimi-k2-instruct"));
+  assert.equal(benchMember(data, "groq", "llama-3.3-70b-versatile"), "");
+  assert.ok(!data.preferences.councilMembers.some(x => x.model === "llama-3.3-70b-versatile"));
 });

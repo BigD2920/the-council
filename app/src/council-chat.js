@@ -1,7 +1,7 @@
 // Koppelt de Council-ronde aan het Chat-scherm. Houdt main.js zo klein mogelijk gewijzigd.
 import { refreshConnections } from "./connections.js";
 import { readContextFiles, buildFileContext, ensureLibraryData } from "./library.js";
-import { ensureCouncilPrefs, roundMembers, runCouncilRound, messagesToPrompt, memberLabel, clip, MAX_QUESTION_CHARS } from "./council-round.js";
+import { ensureCouncilPrefs, roundMembers, runCouncilRound, messagesToPrompt, memberLabel, clip, MAX_QUESTION_CHARS, applyRoundHealth } from "./council-round.js";
 
 export const councilStatus = { text: "", members: [], timeline: [], running: false };
 
@@ -95,7 +95,7 @@ export async function councilSubmit({ data, text, invoke, runtime, activeProject
     await refreshConnections(runtime, invoke);
     const keys = Object.fromEntries(runtime.providers.map(p => [p.id, !!p.has_key]));
     const claudeAvailable = !!runtime.cli.find(s => s.tool === "claude")?.available;
-    const { members, claudeChair } = roundMembers(data, { keys, claudeAvailable });
+    const { members, claudeChair, substitutes } = roundMembers(data, { keys, claudeAvailable });
     const personal = personalContext(data, typeof globalThis.confirm === "function" ? m => globalThis.confirm(m) : null);
     const files = await readContextFiles(data, invoke);
     const fileContext = buildFileContext(files);
@@ -105,6 +105,8 @@ export async function councilSubmit({ data, text, invoke, runtime, activeProject
       onProgress: t => { councilStatus.text = t; shell(); },
       onActivity: (label, state, text, bloc) => { recordActivity(councilStatus, label, state, text, bloc); shell(); },
     });
+    if (substitutes) result.notes.push(`${substitutes} invaller(s) van de bank deden mee.`);
+    for (const n of applyRoundHealth(data, result.answers)) { result.notes.push(n); addLog(n); }
     for (const f of files) if (f.error) result.notes.push(`Contextbestand ${f.path} niet gelezen: ${f.error}`);
     if (files.some(f => f.text)) result.notes.push(`Context: ${files.filter(f => f.text).map(f => f.path).join(", ")}`);
     const council = {
@@ -118,6 +120,7 @@ export async function councilSubmit({ data, text, invoke, runtime, activeProject
     logMessage("assistant", result.final);
     addLog(`Council-ronde: ${council.answers.filter(a => a.ok).length}/${council.answers.length} antwoorden, eindantwoord door ${council.chair}`);
   } catch (error) {
+    if (error?.answers) for (const n of applyRoundHealth(data, error.answers)) addLog(n);
     const msg = String(error?.message ?? error);
     data.chat.push({ role: "system", text: "Council-fout: " + msg, projectId, at: at() });
     recordActivity(councilStatus, "The Council", "fout", clip(msg.split("\n")[0], 160));

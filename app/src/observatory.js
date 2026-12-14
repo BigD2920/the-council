@@ -6,7 +6,7 @@
 // The Council kan deze lijst later zelf bijwerken (roadmap fase 8).
 
 import { CLOUD_PROVIDERS, isUsefulModel, refreshConnections, classifyModel } from "./connections.js";
-import { ensureCouncilPrefs, addMember, MAX_MEMBERS } from "./council-round.js";
+import { ensureCouncilPrefs, addMember, benchMember, unbenchMember, memberKey, MAX_MEMBERS, MAX_BENCH, PER_ROUND_OPTIONS } from "./council-round.js";
 
 export const OBS_UPDATED = "2026-12-14";
 export const REGION_TARGET = 5;
@@ -230,6 +230,55 @@ export function councilNeeds(data, claudeAvailable = true) {
   return { regions, specialists, memberCount: prefs.councilMembers.length, max: MAX_MEMBERS };
 }
 
+/**
+ * Stelt de raad automatisch samen uit de gescande modellen: per regio de 5 best scorende
+ * (eerst één model per familie), zodat 5/5/5/5 gerespecteerd wordt. Lege zetels blijven leeg als
+ * een regio geen gratis modellen heeft. Alle andere bruikbare modellen gaan naar de bank.
+ */
+export function autoArrange(data) {
+  const o = ensureObservatory(data);
+  const prefs = ensureCouncilPrefs(data);
+  const { map } = availability(o);
+  const ranked = fam => map[fam.id].filter(a => a.provider)
+    .sort((a, b) => (/-latest$/.test(b.model) ? 1 : 0) - (/-latest$/.test(a.model) ? 1 : 0));
+  const council = [], missing = {};
+  for (const region of REGIONS) {
+    const fams = FAMILIES.filter(f => f.region === region).sort((a, b) => scoreOf(b.id) - scoreOf(a.id));
+    const lists = fams.map(ranked);
+    const picks = [];
+    for (let round = 0; picks.length < REGION_TARGET && lists.some(l => l.length > round); round++)
+      for (const l of lists) if (l[round] && picks.length < REGION_TARGET) picks.push(l[round]);
+    council.push(...picks);
+    if (picks.length < REGION_TARGET) missing[region] = REGION_TARGET - picks.length;
+  }
+  const inCouncil = new Set(council.map(memberKey));
+  const bench = FAMILIES.slice().sort((a, b) => scoreOf(b.id) - scoreOf(a.id)).flatMap(ranked).filter(a => !inCouncil.has(memberKey(a))).slice(0, MAX_BENCH);
+  prefs.councilMembers = council.slice(0, MAX_MEMBERS).map(a => ({ provider: a.provider, model: a.model }));
+  prefs.bench = bench.map(a => ({ provider: a.provider, model: a.model }));
+  o.arrangedAt = new Date().toISOString();
+  return { council: prefs.councilMembers.length, bench: prefs.bench.length, missing };
+}
+
+export const arrangeSummary = r => `Raad automatisch samengesteld: ${r.council} leden, ${r.bench} op de bank.${Object.keys(r.missing).length ? " Geen gratis modellen genoeg voor: " + Object.entries(r.missing).map(([k, v]) => `${k} (${v} leeg)`).join(", ") + "." : ""}`;
+
+/** Zelfregeling: als "zelf regelen" aan staat, één keer per dag scannen en de raad opnieuw samenstellen. */
+export async function maybeAutoManage({ data, runtime, invoke, save, addLog, force = false }) {
+  const prefs = ensureCouncilPrefs(data);
+  const o = ensureObservatory(data);
+  if (!prefs.autoManage || runtime.busy.obsScan) return null;
+  if (!force && o.scannedAt && Date.now() - Date.parse(o.scannedAt) < 24 * 3600e3) return null;
+  runtime.busy.obsScan = true;
+  try {
+    const r = await scanModels(data, runtime, invoke);
+    if (!r.keys || !r.total) return null;
+    const a = autoArrange(data);
+    const text = `Dagelijkse zelfregeling: ${r.total} modellen gescand. ${arrangeSummary(a)}`;
+    addLog(text); save();
+    return text;
+  } catch (e) { addLog("Zelfregeling mislukt: " + String(e?.message ?? e)); return null; }
+  finally { runtime.busy.obsScan = false; }
+}
+
 export function filterFamilies(o, avail) {
   const f = o.filters;
   const q = f.query.trim().toLowerCase();
@@ -247,15 +296,27 @@ const providerLabel = id => CLOUD_PROVIDERS.find(p => p.id === id)?.label.split(
 
 function familyCard(f, list, prefs, esc) {
   const inCouncil = prefs.councilMembers.filter(m => familyOf(m.model)?.id === f.id);
+  const onBench = prefs.bench.filter(m => familyOf(m.model)?.id === f.id).length;
   const cloud = list.filter(a => a.provider);
   const tasks = f.tasks.map(t => SPECIALTIES.find(s => s.id === t)).map(s => `<span class="obs-chip">${s.icon} ${esc(s.label)}</span>`).join("");
   const add = cloud.length
-    ? `<div class="obs-add"><select data-obs-model="${f.id}">${cloud.map(a => `<option value="${esc(a.provider + "|" + a.model)}">${esc(a.model)} · ${esc(providerLabel(a.provider))}</option>`).join("")}</select><button class="primary" data-obs-add="${f.id}">＋ Aan raad</button></div>`
+    ? `<div class="obs-add"><select data-obs-model="${f.id}">${cloud.map(a => `<option value="${esc(a.provider + "|" + a.model)}">${esc(a.model)} · ${esc(providerLabel(a.provider))}</option>`).join("")}</select><button class="primary" data-obs-add="${f.id}">＋ Aan raad</button><button data-obs-bench="${f.id}">Op de bank</button></div>`
     : list.length ? `<small class="obs-ok">✓ Beschikbaar via je Claude-abonnement</small>` : `<small class="obs-muted">Niet gevonden met je gratis sleutels.</small>`;
   const total = scoreOf(f.id);
   const tone = total >= 75 ? "hi" : total >= 55 ? "mid" : "lo";
   const bars = SCORE_KEYS.map(k => { const v = SCORES[f.id]?.scores[k.id] ?? 0; return `<div class="obs-bar" title="${esc(k.label)}: ${v}/10"><small>${esc(k.label)}</small><i><b style="width:${v * 10}%"></b></i><span>${v}</span></div>`; }).join("");
-  return `<article class="obs-card ${list.length ? "" : "off"}"><div class="obs-head">${flagHtml(f.country)}<div><b>${esc(f.name)}</b><small>${esc(f.maker)} · ${esc(f.country)} · ${esc(f.region)}</small></div><span class="obs-score ${tone}" title="Totaalscore (schatting)">${total}</span></div><div class="obs-tags">${list.length ? `<span class="pill conn-ok">${list.length} beschikbaar</span>` : `<span class="pill">niet gratis gevonden</span>`}${inCouncil.length ? `<span class="pill obs-in">In je raad: ${inCouncil.length}</span>` : ""}</div><div class="obs-bars">${bars}</div><details class="obs-more"><summary>Meer info</summary><div class="obs-tasks">${tasks}</div><p class="obs-feat"><b>Functies & integraties:</b> ${esc(SCORES[f.id]?.features || "")}</p><ul class="obs-pm">${f.plus.map(p => `<li class="plus">＋ ${esc(p)}</li>`).join("")}${f.minus.map(p => `<li class="minus">－ ${esc(p)}</li>`).join("")}</ul></details>${add}</article>`;
+  return `<article class="obs-card ${list.length ? "" : "off"}"><div class="obs-head">${flagHtml(f.country)}<div><b>${esc(f.name)}</b><small>${esc(f.maker)} · ${esc(f.country)} · ${esc(f.region)}</small></div><span class="obs-score ${tone}" title="Totaalscore (schatting)">${total}</span></div><div class="obs-tags">${list.length ? `<span class="pill conn-ok">${list.length} beschikbaar</span>` : `<span class="pill">niet gratis gevonden</span>`}${inCouncil.length ? `<span class="pill obs-in">In je raad: ${inCouncil.length}</span>` : ""}${onBench ? `<span class="pill">Op de bank: ${onBench}</span>` : ""}</div><div class="obs-bars">${bars}</div><details class="obs-more"><summary>Meer info</summary><div class="obs-tasks">${tasks}</div><p class="obs-feat"><b>Functies & integraties:</b> ${esc(SCORES[f.id]?.features || "")}</p><ul class="obs-pm">${f.plus.map(p => `<li class="plus">＋ ${esc(p)}</li>`).join("")}${f.minus.map(p => `<li class="minus">－ ${esc(p)}</li>`).join("")}</ul></details>${add}</article>`;
+}
+
+function rosterLists(prefs, esc) {
+  const now = Date.now();
+  const row = (m, inCouncil) => {
+    const h = prefs.health[memberKey(m)];
+    const rest = h?.until > now ? `<small class="obs-rest" title="${esc(h.last || "")}">rust tot ${new Date(h.until).toLocaleTimeString("nl-BE", { hour: "2-digit", minute: "2-digit" })}</small>` : "";
+    const f = familyOf(m.model);
+    return `<li>${f ? flagHtml(f.country) : ""}<span>${esc(m.model)} <small>${esc(providerLabel(m.provider))}</small></span>${rest}<button data-obs-${inCouncil ? "tobench" : "tocouncil"}="${esc(memberKey(m))}">${inCouncil ? "↓ bank" : "↑ raad"}</button></li>`;
+  };
+  return `<details class="obs-roster"><summary>Bekijk raad (${prefs.councilMembers.length}) en bank (${prefs.bench.length})</summary><div class="obs-roster-cols"><div><h4>Raad</h4><ul>${prefs.councilMembers.map(m => row(m, true)).join("") || "<li class=\"obs-muted\">Nog leeg</li>"}</ul></div><div><h4>Bank</h4><ul>${prefs.bench.map(m => row(m, false)).join("") || "<li class=\"obs-muted\">Nog leeg</li>"}</ul></div></div></details>`;
 }
 
 export function observatoryView(data, runtime, esc) {
@@ -272,7 +333,10 @@ export function observatoryView(data, runtime, esc) {
   return `<div class="obs">
   <div class="intro"><div><h2>AI-observatorium</h2><p>Scan je gratis sleutels: The Council zoekt zelf welke AI's je kunt gebruiken, met land, sterktes en zwaktes.</p></div><button class="primary obs-scan" id="obs-scan" ${runtime.busy.obsScan ? "disabled" : ""}>${runtime.busy.obsScan ? "Scannen…" : "🔍 Scan naar AI's"}</button></div>
   ${runtime.results.obsScan ? `<div class="conn-result ${runtime.results.obsScan.ok ? "ok" : "err"}"><p>${esc(runtime.results.obsScan.text)}</p></div>` : ""}
-  <div class="panel"><h3>Wat je raad nog nodig heeft</h3><p class="obs-sub">Per regio ${REGION_TARGET} leden en per taak minstens ${SPECIALIST_TARGET} specialisten. Claude telt mee als voorzitter. Een ronde gebruikt nu maximaal ${needs.max} gratis leden tegelijk (je hebt er ${needs.memberCount}).</p><div class="obs-needs">${regionRow}</div><div class="obs-needs">${specRow}</div></div>
+  <div class="panel"><h3>Wat je raad nog nodig heeft</h3><p class="obs-sub">Per regio ${REGION_TARGET} leden en per taak minstens ${SPECIALIST_TARGET} specialisten. Claude telt mee als voorzitter.</p>
+  <div class="obs-auto"><button class="primary" id="obs-arrange" ${Object.keys(o.models).length ? "" : "disabled title=\"Scan eerst\""}>✨ Stel mijn raad automatisch samen</button><label class="obs-check"><input type="checkbox" id="obs-automanage" ${prefs.autoManage ? "checked" : ""}> Laat The Council de raad zelf regelen (dagelijks scannen en opnieuw samenstellen)</label><label class="obs-check">Per vraag antwoorden <select id="obs-perround">${PER_ROUND_OPTIONS.map(n => `<option ${prefs.perRound === n ? "selected" : ""}>${n}</option>`).join("")}</select> leden</label></div>
+  <p class="obs-sub">Raad: <b>${prefs.councilMembers.length}/${MAX_MEMBERS}</b> · Bank: <b>${prefs.bench.length}</b> · Elke vraag kiest om de beurt ${prefs.perRound} leden uit de raad, verdeeld over de regio's. Een lid dat zijn limiet haalt rust even en iemand van de bank valt in. Een model dat niet meer werkt gaat vanzelf naar de bank.</p>
+  ${rosterLists(prefs, esc)}<div class="obs-needs">${regionRow}</div><div class="obs-needs">${specRow}</div></div>
   <div class="obs-filters"><input id="obs-q" class="search" placeholder="Zoek model, maker of land…" value="${esc(o.filters.query)}"><select id="obs-region">${opt("", "Alle regio's", o.filters.region)}${REGIONS.map(r => opt(r, r, o.filters.region)).join("")}</select><select id="obs-country">${opt("", "Alle landen", o.filters.country)}${countries.map(c => opt(c, c, o.filters.country)).join("")}</select><select id="obs-task">${opt("", "Alle taken", o.filters.task)}${SPECIALTIES.map(s => opt(s.id, s.icon + " " + s.label, o.filters.task)).join("")}</select><select id="obs-sort">${opt("totaal", "Sorteer: totaalscore", o.filters.sort)}${SCORE_KEYS.map(k => opt(k.id, "Sorteer: " + k.label, o.filters.sort)).join("")}</select><select id="obs-min">${[0, 50, 60, 70, 80].map(v => opt(String(v), v ? "Min. score " + v : "Elke score", String(o.filters.minScore))).join("")}</select><label class="obs-check"><input type="checkbox" id="obs-avail" ${o.filters.onlyAvailable ? "checked" : ""}> Alleen beschikbaar</label></div>
   <small class="obs-muted">${esc(scanned)} · Scores en plus/minpunten: schatting van ${OBS_UPDATED} op basis van algemeen bekende eigenschappen, nog niet gemeten door The Council.</small>
   <div class="obs-grid">${families.map(f => familyCard(f, avail.map[f.id], prefs, esc)).join("") || `<p class="obs-muted">Geen AI's met deze filters.</p>`}</div>
@@ -306,6 +370,39 @@ export function bindObservatory({ getData, runtime, invoke, save, addLog, rerend
     const el = $(sel); if (el) el.onchange = () => setFilter(key, key === "minScore" ? Number(el.value) : el.value);
   }
   const av = $("#obs-avail"); if (av) av.onchange = () => setFilter("onlyAvailable", av.checked);
+  const arrange = $("#obs-arrange");
+  if (arrange) arrange.onclick = () => {
+    const prefs = ensureCouncilPrefs(getData());
+    if (prefs.councilMembers.length && typeof globalThis.confirm === "function" && !globalThis.confirm("Je huidige raad en bank worden opnieuw samengesteld op basis van de scores. Doorgaan?")) return;
+    const text = arrangeSummary(autoArrange(getData()));
+    runtime.results.obsScan = { ok: true, text }; addLog(text); save(); rerender();
+  };
+  const am = $("#obs-automanage");
+  if (am) am.onchange = async () => {
+    ensureCouncilPrefs(getData()).autoManage = am.checked; save();
+    addLog(am.checked ? "Zelfregeling van de raad aangezet" : "Zelfregeling van de raad uitgezet");
+    if (am.checked) { rerender(); const t = await maybeAutoManage({ data: getData(), runtime, invoke, save, addLog, force: true }); if (t) runtime.results.obsScan = { ok: true, text: t }; }
+    rerender();
+  };
+  const pr = $("#obs-perround");
+  if (pr) pr.onchange = () => { ensureCouncilPrefs(getData()).perRound = Number(pr.value); save(); rerender(); };
+  const move = (attr, fn) => document.querySelectorAll(`[${attr}]`).forEach(b => b.onclick = () => {
+    const [provider, ...rest] = b.getAttribute(attr).split("|");
+    const err = fn(getData(), provider, rest.join("|"));
+    runtime.results.obsScan = err ? { ok: false, text: err } : null;
+    save(); rerender();
+    const d = document.querySelector(".obs-roster"); if (d) d.open = true;
+  });
+  move("data-obs-tobench", benchMember);
+  move("data-obs-tocouncil", unbenchMember);
+  document.querySelectorAll("[data-obs-bench]").forEach(b => b.onclick = () => {
+    const sel = document.querySelector(`[data-obs-model="${b.dataset.obsBench}"]`);
+    if (!sel?.value) return;
+    const [provider, ...rest] = sel.value.split("|");
+    const err = benchMember(getData(), provider, rest.join("|"));
+    runtime.results.obsScan = err ? { ok: false, text: err } : { ok: true, text: `${rest.join("|")} zit nu op de bank.` };
+    save(); rerender();
+  });
   document.querySelectorAll("[data-obs-add]").forEach(b => b.onclick = () => {
     const sel = document.querySelector(`[data-obs-model="${b.dataset.obsAdd}"]`);
     if (!sel?.value) return;

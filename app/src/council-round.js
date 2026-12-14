@@ -1,8 +1,11 @@
 // Council-ronde (stap 2): meerdere AI's antwoorden, één AI bekritiseert, één voorzitter schrijft het eindantwoord.
 // Puur JavaScript zonder DOM, zodat het met node:test getest kan worden. `ask` wordt van buitenaf meegegeven.
-import { CLOUD_PROVIDERS, isValidModelName, classifyModel } from "./connections.js";
+import { CLOUD_PROVIDERS, isValidModelName, classifyModel, SEAT_ORDER } from "./connections.js";
 
-export const MAX_MEMBERS = 8;
+export const MAX_MEMBERS = 20;      // 20 zetels (5/5/5/5)
+export const MAX_BENCH = 40;        // reservebank
+export const PER_ROUND_OPTIONS = [3, 4, 5, 6, 8, 10];
+export const DEFAULT_PER_ROUND = 6; // per vraag antwoorden zoveel leden (gratis limieten sparen)
 export const MAX_QUESTION_CHARS = 6000;
 export const CLAUDE_ROLES = ["uit", "eindantwoord", "lid"];
 const PER_MESSAGE_LIMIT = 11000; // Rust weigert berichten > 12.000 tekens
@@ -12,21 +15,30 @@ export const clip = (text, max) => {
   return s.length > max ? s.slice(0, Math.max(0, max - 1)) + "…" : s;
 };
 
-export function ensureCouncilPrefs(data) {
-  data.preferences ??= {};
-  const prefs = data.preferences;
-  if (!Array.isArray(prefs.councilMembers)) prefs.councilMembers = [];
-  const seen = new Set();
-  prefs.councilMembers = prefs.councilMembers.filter(m => {
+const cleanList = (list, max, exclude = new Set()) => {
+  const seen = new Set(exclude);
+  return (Array.isArray(list) ? list : []).filter(m => {
     if (!m || typeof m !== "object") return false;
     if (!CLOUD_PROVIDERS.some(p => p.id === m.provider) || !isValidModelName(m.provider, m.model)) return false;
     const key = m.provider + "|" + m.model;
     if (seen.has(key)) return false;
     seen.add(key);
     return true;
-  }).slice(0, MAX_MEMBERS).map(m => ({ provider: m.provider, model: m.model }));
+  }).slice(0, max).map(m => ({ provider: m.provider, model: m.model }));
+};
+export const memberKey = m => m.provider + "|" + m.model;
+
+export function ensureCouncilPrefs(data) {
+  data.preferences ??= {};
+  const prefs = data.preferences;
+  prefs.councilMembers = cleanList(prefs.councilMembers, MAX_MEMBERS);
+  prefs.bench = cleanList(prefs.bench, MAX_BENCH, new Set(prefs.councilMembers.map(memberKey)));
   if (!CLAUDE_ROLES.includes(prefs.claudeRole)) prefs.claudeRole = "eindantwoord";
   if (!["council", "local"].includes(prefs.chatMode)) prefs.chatMode = "council";
+  if (!PER_ROUND_OPTIONS.includes(prefs.perRound)) prefs.perRound = DEFAULT_PER_ROUND;
+  if (!Number.isInteger(prefs.rotation) || prefs.rotation < 0) prefs.rotation = 0;
+  if (!prefs.health || typeof prefs.health !== "object" || Array.isArray(prefs.health)) prefs.health = {};
+  prefs.autoManage = prefs.autoManage === true;
   return prefs;
 }
 
@@ -36,7 +48,34 @@ export function addMember(data, provider, model) {
   if (prefs.councilMembers.some(m => m.provider === provider && m.model === model)) return "Dit model zit al in je raad.";
   if (prefs.councilMembers.length >= MAX_MEMBERS) return `Maximaal ${MAX_MEMBERS} gratis raadsleden (gratis limieten).`;
   prefs.councilMembers.push({ provider, model });
+  prefs.bench = prefs.bench.filter(m => !(m.provider === provider && m.model === model));
   return "";
+}
+
+/** Naar de bank (of terug). Geeft een foutmelding of "" terug. */
+export function benchMember(data, provider, model) {
+  const prefs = ensureCouncilPrefs(data);
+  prefs.councilMembers = prefs.councilMembers.filter(m => !(m.provider === provider && m.model === model));
+  if (prefs.bench.some(m => m.provider === provider && m.model === model)) return "";
+  if (prefs.bench.length >= MAX_BENCH) return `De bank zit vol (max ${MAX_BENCH}).`;
+  prefs.bench.push({ provider, model });
+  return "";
+}
+export function unbenchMember(data, provider, model) {
+  const prefs = ensureCouncilPrefs(data);
+  if (prefs.councilMembers.length >= MAX_MEMBERS) return `Je raad is vol (${MAX_MEMBERS}). Zet eerst iemand op de bank.`;
+  return addMember(data, provider, model);
+}
+
+const isResting = (prefs, m, now) => (prefs.health[memberKey(m)]?.until || 0) > now;
+
+/** Volgorde per regio, om de beurt, met rotatie zodat alle 20 leden aan bod komen. */
+function rotateByRegion(list, rotation) {
+  const groups = SEAT_ORDER.concat("Onbekend").map(r => list.filter(m => classifyModel(m.model) === r)).filter(g => g.length);
+  for (const g of groups) { const k = rotation % g.length; g.push(...g.splice(0, k)); }
+  const out = [];
+  for (let i = 0; groups.some(g => i < g.length); i++) for (const g of groups) if (i < g.length) out.push(g[i]);
+  return out;
 }
 
 export function removeMember(data, provider, model) {
@@ -46,15 +85,55 @@ export function removeMember(data, provider, model) {
 
 export const memberLabel = m => m.kind === "cli" ? m.label : `${m.model} · ${CLOUD_PROVIDERS.find(p => p.id === m.provider)?.label.split(" (")[0] || m.provider}`;
 
-/** Leden voor een ronde. Claude doet alleen mee als lid bij rol "lid" en als Claude Code gevonden is. */
-export function roundMembers(data, { keys = {}, claudeAvailable = false } = {}) {
+/**
+ * Leden voor één vraag: maximaal `perRound` uit de raad, verdeeld over de regio's en om de beurt (rotatie).
+ * Leden die rusten (limiet bereikt) worden overgeslagen; lege plekken worden aangevuld vanaf de bank.
+ * Claude doet alleen mee als lid bij rol "lid" en als Claude Code gevonden is.
+ */
+export function roundMembers(data, { keys = {}, claudeAvailable = false, now = Date.now() } = {}) {
   const prefs = ensureCouncilPrefs(data);
-  const members = prefs.councilMembers
-    .filter(m => keys[m.provider])
-    .map(m => ({ kind: "cloud", provider: m.provider, model: m.model, bloc: classifyModel(m.model) }));
+  const usable = m => keys[m.provider] && !isResting(prefs, m, now);
+  const toMember = (m, substitute = false) => ({ kind: "cloud", provider: m.provider, model: m.model, bloc: classifyModel(m.model), ...(substitute ? { substitute: true } : {}) });
+  const picked = rotateByRegion(prefs.councilMembers.filter(usable), prefs.rotation).slice(0, prefs.perRound).map(m => toMember(m));
+  const subs = picked.length < prefs.perRound ? rotateByRegion(prefs.bench.filter(usable), prefs.rotation).slice(0, prefs.perRound - picked.length).map(m => toMember(m, true)) : [];
+  const members = [...picked, ...subs];
   const claude = claudeAvailable && prefs.claudeRole !== "uit" ? { kind: "cli", tool: "claude", label: "Claude (premium)", bloc: "Amerika's" } : null;
   if (claude && prefs.claudeRole === "lid") members.push(claude);
-  return { members, claudeChair: claude && ["eindantwoord", "lid"].includes(prefs.claudeRole) ? claude : null };
+  return { members, claudeChair: claude && ["eindantwoord", "lid"].includes(prefs.claudeRole) ? claude : null, substitutes: subs.length };
+}
+
+/**
+ * Zelfregeling na een ronde: limiet → 15 min rust; model bestaat niet (404) → naar de bank en vervangen;
+ * 3 fouten na elkaar → 1 uur rust. Geeft notities terug voor het overleg en het logboek.
+ */
+export function applyRoundHealth(data, answers, now = Date.now()) {
+  const prefs = ensureCouncilPrefs(data);
+  prefs.rotation = (prefs.rotation + 1) % 1000;
+  const notes = [];
+  for (const a of answers || []) {
+    const m = a.member;
+    if (!m || m.kind !== "cloud") continue;
+    const key = memberKey(m);
+    if (a.ok && a.text) { delete prefs.health[key]; continue; }
+    const err = String(a.error || "");
+    const h = prefs.health[key] = { fails: (prefs.health[key]?.fails || 0) + 1, until: 0, last: clip(err, 160) };
+    if (/404|biedt dit model niet|not found|bestaat niet/i.test(err) && prefs.councilMembers.some(x => memberKey(x) === key)) {
+      benchMember(data, m.provider, m.model);
+      h.until = now + 24 * 3600e3;
+      const region = classifyModel(m.model);
+      const sub = prefs.bench.find(b => memberKey(b) !== key && classifyModel(b.model) === region && !isResting(prefs, b, now))
+        || prefs.bench.find(b => memberKey(b) !== key && !isResting(prefs, b, now));
+      if (sub && !addMember(data, sub.provider, sub.model)) notes.push(`Automatisch: ${m.model} werkt niet meer en zit op de bank; ${sub.model} neemt de plaats in.`);
+      else notes.push(`Automatisch: ${m.model} werkt niet meer en zit op de bank.`);
+    } else if (/limiet|rate|429|quota|too many/i.test(err)) {
+      h.until = now + 15 * 60e3;
+      notes.push(`${m.model} heeft zijn gratis limiet bereikt en rust 15 minuten; de bank valt in.`);
+    } else if (h.fails >= 3) {
+      h.until = now + 3600e3;
+      notes.push(`${m.model} faalde 3 keer na elkaar en rust 1 uur.`);
+    }
+  }
+  return notes;
 }
 
 export function messagesToPrompt(messages) {
@@ -131,7 +210,9 @@ export async function runCouncilRound({ question, context = "", history = [], me
   const good = answers.filter(a => a.ok && a.text);
   if (!good.length) {
     const reasons = answers.map(a => `${memberLabel(a.member)}: ${a.error || "leeg antwoord"}`).join("\n");
-    throw new Error("Geen enkel raadslid kon antwoorden.\n" + reasons);
+    const err = new Error("Geen enkel raadslid kon antwoorden.\n" + reasons);
+    err.answers = answers;
+    throw err;
   }
   if (good.length < answers.length) notes.push(`${answers.length - good.length} lid/leden gaven geen antwoord (limiet of fout).`);
 

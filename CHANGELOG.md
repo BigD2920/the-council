@@ -1,3 +1,10 @@
+## 2026-12-14 — v0.13.0 20 seats, bench and self-management (Claude)
+- Council now holds up to 20 members (5/5/5/5 target) plus a bench of up to 40 reserves. Each question uses only "per vraag" members (default 6, choice 3-10), picked in turn per region with rotation so all members get used while free limits are spared.
+- Self-management after each round: a member that hits its free limit rests 15 min and a bench model fills in; a model that no longer exists (404) moves to the bench and the best bench model of the same region takes its seat; 3 failures in a row = 1 hour rest. All of it goes to the Activiteit log and the round notes.
+- Observatory: "✨ Stel mijn raad automatisch samen" (per region the 5 best-scoring scanned models, one per family first; empty seats stay empty when a region has no free models, so the 5/5/5/5 rule is never broken), "Laat The Council de raad zelf regelen" (daily scan + re-arrange, also at app start), raad/bank lists with ↓ bank / ↑ raad and rest status.
+- Note: with self-management on, the daily re-arrange overrides manual raad/bank moves.
+- Tests: 2 new JS tests (51/51); mocked-app Playwright check (arrange, bench, automanage, chat round) without page errors.
+
 ## 2026-12-14 — v0.12.0 AI observatory on the Kandidaten page (small version, Claude)
 - New `app/src/observatory.js`: "🔍 Scan naar AI's" reads the model lists of all free keys (no manual entry). Every model is matched to one of 32 model families with maker, country, flag (simplified SVG, because Windows does not render flag emoji), region, specialties and plus/minus points.
 - "Wat je raad nog nodig heeft": per region x/5 members and per specialty (hard questions, fast bulk work, code, images/screen, voice) x/3 specialists, with how many are still missing. Claude counts as chair.
