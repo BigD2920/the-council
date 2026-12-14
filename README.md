@@ -1,11 +1,15 @@
 # THE COUNCIL
 
+**For any AI contributor, start with [AGENTS.md](AGENTS.md), then [AI_CONTEXT_PACK.md](AI_CONTEXT_PACK.md) and [AI_COLLABORATION_PROTOCOL.md](AI_COLLABORATION_PROTOCOL.md).** These files explain the project, prevent agents overwriting each other, and define the standard handoff format.
+
 A Windows-first personal AI workspace with a geographically balanced 20-seat AI council. This repository is the single source of truth for product requirements, architecture, decisions, code, tests and progress.
 
 ## Start here (especially for another AI contributor)
-1. [Changelog](CHANGELOG.md)
-2. [AI contributor handoff](AGENT_HANDOFF.md)
-3. [User requirements, decisions and project conversation log](USER_REQUIREMENTS_AND_DECISIONS.md)
+1. [AGENTS.md — mandatory instructions for all agents](AGENTS.md)
+2. [AI context pack — upload this with the repository](AI_CONTEXT_PACK.md)
+3. [AI collaboration protocol — communication, task ownership and handoff](AI_COLLABORATION_PROTOCOL.md)
+4. [AI contributor handoff](AGENT_HANDOFF.md)
+5. [User requirements, decisions and project conversation log](USER_REQUIREMENTS_AND_DECISIONS.md)
 4. [Product requirements](01_PRODUCT_REQUIREMENTS.md)
 5. [System architecture](02_SYSTEM_ARCHITECTURE.md)
 6. [AI Council and benchmark policy](03_AI_COUNCIL_AND_BENCHMARKS.md)
