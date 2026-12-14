@@ -6,9 +6,11 @@ This file is the human-readable index of work. GitHub Issues/PRs are the authori
 
 | Work item | Owner | Location | State | Coordination rule |
 |---|---|---|---|---|
-| First runnable Windows desktop preview, SQLite snapshot, projects/chat/profile/log UI | ChatGPT-led implementation; review requested from Copilot | PR #3, branch `feature/001-windows-desktop-mvp` | Open / draft; active changes reported by Copilot | Do not edit this branch or overlapping app/Rust files. Copilot was asked to return review findings only. |
+| First runnable Windows desktop preview, SQLite snapshot, projects/chat/profile/log UI | ChatGPT-led implementation; Copilot review requested | PR #3, branch `feature/001-windows-desktop-mvp` | Open; verify current CI and review | Avoid overlapping source edits without coordination. |
+| Free AI providers, Claude CLI, Council rounds, library and observatory | Claude | PR #4, branch `claude/project-thread-f0ed3d` | Open; Windows CI building installers | Claude owns this branch; review before merging. |
+| Chat readability, safe Markdown, project isolation and honest dashboard occupancy | ChatGPT | PR #6, branch `ai/chatgpt/chat-experience` (stacked on PR #4) | Draft / review; isolated tests 6/6 pass, CI pending | Keep PR #6 based on PR #4 until PR #4 is integrated; do not merge independently into feature branch. |
 | AI onboarding and collaboration protocol | ChatGPT | PR #3 branch, commit history | Added | Present in current base commit; do not duplicate. |
-| Activity tracking / handoff ledger | ChatGPT | `ai/chatgpt/agent-activity-tracking` | In progress | Documentation-only branch; separate from PR #3 implementation. |
+| Activity tracking / handoff ledger | ChatGPT | PR #5, branch `ai/chatgpt/agent-activity-tracking` | Open / review | Documentation-only; append verifiable activity events and keep the tracker current. |
 
 **Important:** this table is a snapshot, not a live API. Before claiming work, inspect open PRs, issues, branches and latest CI. Update stale rows rather than trusting them.
 
