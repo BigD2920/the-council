@@ -59,3 +59,13 @@ When finished: update issue, PR, this board, activity log and handoff docs.
 - Status: requirement/design brief recorded in PROMPT_STUDIO_CHAT_REQUIREMENTS.md and referenced from onboarding rules. Implementation not yet started or claimed.
 - Key UX: optional, task-aware clarification; preserve original draft; preview changes and assumptions; apply/edit/regenerate/discard/revert; never auto-send; responsive/collapsible side panel; free-first and privacy-aware; no disruption to queued messages.
 - Next: Claude / implementation owner should inspect current composer and queue code, propose a small scoped design, implement with tests on a dedicated branch and avoid broad chat rewrites.
+
+
+## 2026-12-15 — Prompt Studio sidecar, continuous product improvement and backup bench
+- Owner clarification: the improved prompt must appear in a separate automatically updating side panel, never as an ordinary AI chat reply. It must preserve the unsent draft and only apply changes to the composer after explicit user action; applying must never send.
+- Broader product direction: all eligible Council AIs contribute to a continuous, coordinated improvement pipeline for The Council itself. They should propose evidence-backed UX, reliability, capability and performance improvements, avoid duplicate/noisy suggestions, and provide visual mockups/previews where tools support them.
+- Governance: owner can approve, reject, request changes or defer proposals. A mockup is not a live change. No silent code edits, merges, releases, paid use, external sharing or destructive actions.
+- Roster: preserve 20 permanent geographic seats (5/5/5/5) and maintain a separate substantial backup/candidate bench. Track discovered/tested/connected/available/active status honestly; route around unavailable/quota-limited members only to eligible backups.
+- Status: documentation update on this dedicated PR branch only; implementation not started or claimed.
+- Tests: NOT RUN — documentation-only update.
+- Next: Claude / implementation owner — review PROMPT_STUDIO_CHAT_REQUIREMENTS.md and COUNCIL_COLLABORATION_FIRST_SPECIALISTS.md; design the sidecar, proposal inbox, visual preview/approval workflow and backup routing as scoped, testable increments.
