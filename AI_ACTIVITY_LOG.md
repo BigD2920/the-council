@@ -165,3 +165,13 @@ Append-only, sanitized project activity log. It is not a transcript of private u
 - CI: NOT CHECKED; no CI result claimed.
 - Limitations: This establishes the operating contract only. Runtime locking, task leases, heartbeats, notifications and live status UI are not implemented by this documentation change.
 - Next action: implementation owner — inspect existing activity/queue/orchestration code and implement shared task registry, conflict prevention and honest live progress with concurrency/regression tests.
+
+
+## 2026-12-15 — ChatGPT — decision rail, concise chat and voice shorthand
+- Task / PR: Record owner request to reduce scrolling and make Council questions actionable by click or voice.
+- Summary: Specified persistent side-rail decision cards, multi-select choices, compact default answers, expandable detail, typed/voice shorthand interpretation and confirmation gates for consequential actions.
+- Files changed: PROMPT_STUDIO_CHAT_REQUIREMENTS.md, COUNCIL_COLLABORATION_FIRST_SPECIALISTS.md, AI_WORK_TRACKER.md, AI_ACTIVITY_LOG.md.
+- Tests: NOT RUN — documentation-only.
+- CI: NOT CHECKED.
+- Limitation: No UI, voice parsing or runtime behavior implemented yet.
+- Next action: implementation owner — inspect current chat layout and voice pipeline; build decision rail and accessible rapid-response flow with tests.
