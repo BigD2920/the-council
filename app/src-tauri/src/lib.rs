@@ -194,7 +194,8 @@ fn open_state_database(app: &tauri::AppHandle) -> Result<Connection, String> {
              revision INTEGER NOT NULL,
              payload_json TEXT NOT NULL,
              updated_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
-         );"
+         );
+         PRAGMA user_version=1;"
     ).map_err(|error| format!("Database-schema kon niet worden voorbereid: {error}"))?;
     Ok(connection)
 }
@@ -228,6 +229,19 @@ fn save_app_state(
     }
 
     let mut connection = open_state_database(&app)?;
+    save_state_to_connection(&mut connection, expected_revision, &state_json)
+}
+
+fn save_state_to_connection(
+    connection: &mut Connection,
+    expected_revision: i64,
+    state_json: &str,
+) -> Result<i64, String> {
+    let parsed: serde_json::Value = serde_json::from_str(state_json)
+        .map_err(|_| "De werkruimte bevat ongeldige JSON en is niet opgeslagen.".to_string())?;
+    if !parsed.is_object() {
+        return Err("De werkruimte moet een JSON-object zijn.".to_string());
+    }
     let transaction = connection.transaction_with_behavior(TransactionBehavior::Immediate)
         .map_err(|error| format!("Database-transactie kon niet starten: {error}"))?;
     let current_revision: i64 = transaction.query_row(
@@ -255,4 +269,63 @@ fn save_app_state(
     ).map_err(|error| format!("Werkruimte kon niet worden opgeslagen: {error}"))?;
     transaction.commit().map_err(|error| format!("Database-transactie kon niet worden afgerond: {error}"))?;
     Ok(next_revision)
+}
+
+
+#[cfg(test)]
+mod storage_tests {
+    use super::*;
+
+    fn test_database() -> Connection {
+        let connection = Connection::open_in_memory().expect("in-memory SQLite should open");
+        connection.execute_batch(
+            "CREATE TABLE app_state (
+                state_id INTEGER PRIMARY KEY CHECK (state_id = 1),
+                revision INTEGER NOT NULL,
+                payload_json TEXT NOT NULL,
+                updated_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
+            );"
+        ).expect("test schema should initialize");
+        connection
+    }
+
+    #[test]
+    fn first_save_increments_revision_and_persists_payload() {
+        let mut connection = test_database();
+        let revision = save_state_to_connection(&mut connection, 0, r#"{"projects":[]}"#)
+            .expect("first save should succeed");
+        assert_eq!(revision, 1);
+        let stored: String = connection.query_row(
+            "SELECT payload_json FROM app_state WHERE state_id = 1",
+            [],
+            |row| row.get(0),
+        ).expect("saved payload should be readable");
+        assert_eq!(stored, r#"{"projects":[]}"#);
+    }
+
+    #[test]
+    fn stale_revision_is_rejected_without_overwriting_newer_data() {
+        let mut connection = test_database();
+        save_state_to_connection(&mut connection, 0, r#"{"value":"new"}"#)
+            .expect("initial save should succeed");
+        let error = save_state_to_connection(&mut connection, 0, r#"{"value":"stale"}"#)
+            .expect_err("stale revision must fail");
+        assert!(error.contains("WORKSPACE_CONFLICT"));
+        let stored: String = connection.query_row(
+            "SELECT payload_json FROM app_state WHERE state_id = 1",
+            [],
+            |row| row.get(0),
+        ).expect("latest payload should remain readable");
+        assert_eq!(stored, r#"{"value":"new"}"#);
+    }
+
+    #[test]
+    fn invalid_or_non_object_json_is_rejected() {
+        let mut connection = test_database();
+        assert!(save_state_to_connection(&mut connection, 0, "not json").is_err());
+        assert!(save_state_to_connection(&mut connection, 0, "[]").is_err());
+        let count: i64 = connection.query_row("SELECT COUNT(*) FROM app_state", [], |row| row.get(0))
+            .expect("table should remain readable");
+        assert_eq!(count, 0);
+    }
 }
