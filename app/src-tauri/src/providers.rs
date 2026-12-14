@@ -128,10 +128,23 @@ pub fn parse_model_list(provider: &CloudProvider, body: &str) -> Result<Vec<Stri
         .as_array()
         .map(|items| items.iter().filter_map(|item| item["id"].as_str().map(str::to_string)).collect())
         .unwrap_or_default();
-    models.retain(|id| validate_model(provider, id).is_ok());
+    // Gemini lists ids as "models/<name>"; the chat endpoint takes the bare name.
+    for id in models.iter_mut() {
+        if let Some(stripped) = id.strip_prefix("models/") {
+            *id = stripped.to_string();
+        }
+    }
+    models.retain(|id| validate_model(provider, id).is_ok() && is_chat_model(id));
     models.sort();
     models.dedup();
     Ok(models)
+}
+
+/// Drops models that cannot chat (speech, images, embeddings, moderation).
+pub fn is_chat_model(id: &str) -> bool {
+    const NON_CHAT: &[&str] = &["embed", "whisper", "tts", "guard", "imagen", "veo", "image", "audio", "live", "aqa", "moderation", "rerank"];
+    let id = id.to_ascii_lowercase();
+    !NON_CHAT.iter().any(|word| id.contains(word))
 }
 
 pub fn http_error_message(provider: &CloudProvider, status: u16) -> String {
@@ -384,6 +397,16 @@ mod tests {
         let openrouter = find_provider("openrouter").unwrap();
         let body = r#"{"data":[{"id":"b/model:free"},{"id":"a/paid"},{"id":"a/model:free"}]}"#;
         assert_eq!(parse_model_list(openrouter, body).unwrap(), vec!["a/model:free", "b/model:free"]);
+    }
+
+    #[test]
+    fn model_list_strips_gemini_prefix_and_non_chat_models() {
+        let gemini = find_provider("gemini").unwrap();
+        let body = r#"{"data":[{"id":"models/gemini-2.5-flash"},{"id":"models/text-embedding-004"},{"id":"models/gemini-2.5-flash-preview-tts"},{"id":"models/imagen-3.0"}]}"#;
+        assert_eq!(parse_model_list(gemini, body).unwrap(), vec!["gemini-2.5-flash"]);
+        let groq = find_provider("groq").unwrap();
+        let body = r#"{"data":[{"id":"whisper-large-v3"},{"id":"llama-3.3-70b-versatile"},{"id":"meta-llama/llama-guard-4-12b"}]}"#;
+        assert_eq!(parse_model_list(groq, body).unwrap(), vec!["llama-3.3-70b-versatile"]);
     }
 
     #[test]

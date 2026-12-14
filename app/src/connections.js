@@ -8,7 +8,7 @@ export const CLOUD_PROVIDERS = [
     preferred: ["llama-3.3-70b-versatile", "qwen/qwen3-32b"] },
   { id: "gemini", label: "Google Gemini (AI Studio)", keyUrl: "aistudio.google.com/apikey",
     hint: "Gratis sleutel met een Google-account. Gebruik een project zónder facturering, dan kan het niets kosten.",
-    preferred: ["gemini-2.5-flash", "models/gemini-2.5-flash", "gemini-2.0-flash", "models/gemini-2.0-flash"] },
+    preferred: ["gemini-2.5-flash", "gemini-2.0-flash"] },
   { id: "openrouter", label: "OpenRouter (alleen gratis modellen)", keyUrl: "openrouter.ai/keys",
     hint: "Eén sleutel voor veel gratis modellen, ook uit Azië (DeepSeek, Qwen). De app laat alleen modellen met ':free' toe.",
     preferred: ["deepseek/deepseek-chat-v3-0324:free", "deepseek/deepseek-r1:free", "qwen/qwen3-235b-a22b:free"] },
