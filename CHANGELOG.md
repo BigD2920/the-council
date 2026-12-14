@@ -2,6 +2,14 @@
 
 All notable project and application changes are recorded here. Entries distinguish committed work from verified test/release results.
 
+## 2026-12-14 — v0.4.0 workspace UI foundation
+- Added chat workspace in local-note mode; no AI provider response is simulated.
+- Added explicit local memory management with add/delete and local persistence.
+- Added voice and screen-sharing pages with clearly disabled controls until integrations exist.
+- Added learning center for AI agents, workflows, Git, permissions, verification and cost control.
+- Added self-improvement workflow explainer for multi-agent repository contributions.
+- Updated roadmap and AI contributor handoff with accurate implementation boundaries.
+
 ## 2026-12-14 — v0.3.0 development
 - Added Tauri 2 desktop application shell and local-first management dashboard.
 - Added 20 geographic seat placeholders and candidate/approval workflows.
