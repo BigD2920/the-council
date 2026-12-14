@@ -21,3 +21,6 @@ Record durable project decisions, not every discussion. Each entry must identify
 - DEC-005 — Status: user-approved. Project context should be shared to avoid duplicate data entry, with privacy-aware scopes and consent before external sharing.
 - DEC-006 — Status: technical policy. GitHub Issues/PRs and sanitized repository docs are the shared engineering record; private chats, personal profile data, credentials, raw screen/audio and private conversation transcripts do not belong in Git.
 - DEC-007 — Status: observation. The current desktop preview's progress percentages are manually updated; automatic task/agent telemetry is not yet connected.
+
+
+- DEC-008 — Status: user-approved. Every substantive implementation change must receive independent peer review by at least one contributor other than its author; higher-risk changes should receive additional relevant specialist review when available. Contributors should actively challenge one another, verify fixes, and submit evidence-based improvement proposals. The user remains final approver for consequential changes. Review effort must be risk-based and respect privacy, provider permissions and the €0 default budget.
