@@ -44,7 +44,12 @@ Not started. Installer, signing, background updater, backup/recovery, privacy ex
 | Private GitHub repo | Verified | Canonical URL in README |
 | Desktop shell source | Committed | PR #3, feature branch |
 | Roster policy tests | Passed in GitHub Actions run #6; expanded suite added | Latest expanded suite awaits CI result |
-| Chat workspace UI | Committed; local notes only | No AI backend connected |\n| Local memory UI | Committed; user-managed CRUD | No automatic extraction or sync |\n| Voice/screen UI | Status views committed; controls disabled | Native capture/audio not implemented |\n| Learning center | Committed | Introductory workflow guides |\n| Backup restore | Committed; schema-checked JSON import | Manual import/export; latest changes await CI |\n| Native companion | Not started | After build is stable |
+| Chat workspace UI | Committed; local notes only | No AI backend connected |
+| Local memory UI | Committed; user-managed CRUD | No automatic extraction or sync |
+| Voice/screen UI | Status views committed; controls disabled | Native capture/audio not implemented |
+| Learning center | Committed | Introductory workflow guides |
+| Backup restore | Committed; schema-checked JSON import | Manual import/export; latest changes await CI |
+| Native companion | Not started | After build is stable |
 | Live voice/screen sharing | Not started | Provider/native integration |
 | 20 active verified models | Not started | Candidates are not active members |
 | AI multi-agent collaboration | Designed, not implemented | Permission model and branch isolation |
