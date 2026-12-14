@@ -2,6 +2,13 @@
 
 All notable project and application changes are recorded here. Entries distinguish committed work from verified test/release results.
 
+## 2026-12-14 — v0.5.0 local data and roster hardening
+- Strengthened the fixed 20-seat roster validator: unique stable IDs, valid bloc/pin values and unique active candidate assignments.
+- Expanded automated tests for malformed and duplicate roster state.
+- Added versioned JSON backup export and validated restore with file-size guard and explicit overwrite confirmation.
+- Added defensive defaults when loading older or incomplete local state.
+- CI verification of this commit is pending; do not infer passing tests from earlier runs.
+
 ## 2026-12-14 — v0.4.0 workspace UI foundation
 - Added chat workspace in local-note mode; no AI provider response is simulated.
 - Added explicit local memory management with add/delete and local persistence.
