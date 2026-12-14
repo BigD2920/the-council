@@ -51,6 +51,8 @@ jobs:
           New-Item -ItemType Directory -Force release-files | Out-Null
           Copy-Item app/src-tauri/target/release/bundle/nsis/*-setup.exe release-files/
           Copy-Item app/src-tauri/target/release/bundle/msi/*.msi release-files/
+          # GitHub turns spaces in asset names into dots; rename first so SHA256SUMS matches.
+          Get-ChildItem release-files | Where-Object { $_.Name -match ' ' } | ForEach-Object { Rename-Item $_.FullName ($_.Name -replace ' ', '.') }
           $lines = Get-ChildItem release-files | ForEach-Object { "{0}  {1}" -f (Get-FileHash $_.FullName -Algorithm SHA256).Hash.ToLower(), $_.Name }
           [IO.File]::WriteAllLines("$PWD/release-files/SHA256SUMS.txt", $lines)
           Get-Content release-files/SHA256SUMS.txt

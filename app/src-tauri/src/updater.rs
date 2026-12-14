@@ -92,12 +92,15 @@ pub fn pick_asset_name<'a>(names: &[&'a str], kind: &str) -> Option<&'a str> {
 }
 
 /// Line format of `sha256sum`: "<64 hex>  <name>" (also accepts "*<name>").
+/// File names may contain spaces; GitHub stores spaces in asset names as dots,
+/// so both spellings match.
 pub fn checksum_for(sums: &str, name: &str) -> Option<String> {
+    let norm = |n: &str| n.trim().trim_start_matches('*').replace(' ', ".");
+    let wanted = norm(name);
     sums.lines().find_map(|line| {
-        let mut it = line.split_whitespace();
-        let hash = it.next()?;
-        let file = it.next()?.trim_start_matches('*');
-        (file == name && hash.len() == 64 && hash.chars().all(|c| c.is_ascii_hexdigit())).then(|| hash.to_lowercase())
+        let line = line.trim();
+        let (hash, file) = line.split_once(char::is_whitespace)?;
+        (norm(file) == wanted && hash.len() == 64 && hash.chars().all(|c| c.is_ascii_hexdigit())).then(|| hash.to_lowercase())
     })
 }
 
@@ -295,6 +298,7 @@ mod tests {
         assert_eq!(checksum_for(&sums, "The Council_0.2.3_x64-setup.exe").as_deref(), Some(h.as_str()));
         assert_eq!(checksum_for(&sums, "x.msi").as_deref(), Some(h.as_str()));
         assert_eq!(checksum_for(&sums, "other.exe"), None);
+        assert_eq!(checksum_for(&sums, "The.Council_0.2.3_x64-setup.exe").as_deref(), Some(h.as_str()), "GitHub zet spaties om in punten");
         assert!(validate_token("github_pat_11ABCDEFG0123456789_abcdefghijklmnopqrstuvwxyz").is_ok());
         assert!(validate_token("sk-123").is_err());
         assert!(validate_token("github_pat_bad token with spaces 1234567890").is_err());
