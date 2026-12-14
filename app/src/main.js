@@ -17,7 +17,7 @@ let persistQueue=Promise.resolve();
 let persistenceEpoch=0;
 const save=()=>{
   const snapshot=JSON.stringify(data);
-  localStorage.setItem("council-v1",snapshot);
+  try{localStorage.setItem("council-v1",snapshot);}catch(error){console.warn("LocalStorage mirror unavailable; SQLite remains authoritative:",error);}
   const epoch=persistenceEpoch;
   persistQueue=persistQueue.then(async()=>{
     if(epoch!==persistenceEpoch)return;
