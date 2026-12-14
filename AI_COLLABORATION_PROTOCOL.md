@@ -165,3 +165,28 @@ The Council is one coordinated team, not isolated AI workers. Apply the full ope
 - Resolve disagreements through targeted evidence/tests; do not stall unrelated work. The coordinator integrates the best compatible contributions into one result rather than majority-voting.
 - Record contributions, owners, hand-offs, blockers, review findings, resolutions, tools, evidence, uncertainty and resource use. Show progress by work package.
 - Preserve the exact 20-seat 5/5/5/5 roster; specialist capabilities overlap across seats.
+
+## 8. Conflict-free parallel work and mandatory status reporting
+
+Before starting substantive work, claim a task in the shared tracker/issue with a unique task ID, accountable owner, branch/PR, intended files/resources, dependencies, deliverable and acceptance criteria. Check existing claims and open PRs first.
+
+- Agents must not simultaneously edit the same file/module/resource without an explicit hand-off and named integrator.
+- Use isolated branches. Never overwrite, force-push, amend or commit to another contributor's branch without explicit coordination.
+- If overlap or incompatible changes are discovered, pause only the conflicting edits, notify the owners, agree on ownership/interface, and continue independent work.
+- Do not delete, revert or invalidate another agent's work without evidence, a linked reason and coordination.
+- Record dependencies and hand-offs; do not assume upstream work is complete until verified.
+- Where supported, use expiring task/resource claims with heartbeats. Re-check repository state before reclaiming stale work; do not treat silence alone as proof that a task is abandoned.
+- Assign one integrator to reconcile changes and run combined regression checks.
+
+Every task must report these state transitions in the tracker/activity log:
+queued → claimed → in_progress → (blocked | review) → done, with paused, failed and cancelled available where appropriate.
+
+Required reports:
+1. **Start:** task ID, owner, objective, branch/PR, files/resources, plan and acceptance criteria.
+2. **Progress:** milestone, completed work, next action, blockers/dependencies and last-updated time. Report meaningful changes, not every keystroke.
+3. **Blocked / question:** exact question, why needed, who must answer and what can proceed meanwhile. User questions must also be surfaced in a persistent visible app notification.
+4. **Review:** commit/PR, changed files, exact tests run, CI state and known risks.
+5. **Done:** acceptance criteria met, commit/PR and test/review evidence; state limitations. Never mark done on intention alone.
+6. **Pause/failure/cancel:** reason, unfinished work, safe state and hand-off owner.
+
+The UI must clearly show who is doing what, current state, last update, next action and blockers. Mark stale status as stale; do not fake live progress or completion. Completion claims must be supported by commits, test results or other task-specific evidence.
