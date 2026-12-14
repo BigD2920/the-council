@@ -1,3 +1,11 @@
+## 2026-12-14 — v0.9.0 AI connections (step 1, Claude)
+- Fixed the Windows CI compile error (E0433 `the_council_lib`) by adding the Tauri 2 `[lib]` section to Cargo.toml.
+- Added `app/src-tauri/src/providers.rs`: OpenAI-compatible adapter for free cloud tiers (Groq, Google Gemini via AI Studio, OpenRouter `:free` models only) with fixed HTTPS base URLs, input validation and Dutch error messages for 401/404/429/5xx.
+- API keys are stored in Windows Credential Manager via the `keyring` crate; they never enter SQLite, WebView state, backups or logs.
+- Added a "programs on this PC" adapter for Claude Code (`claude -p`, uses the owner's Claude subscription) and Gemini CLI. The prompt is sent over stdin, never as a command-line argument; 240 s timeout.
+- Added the "AI-verbindingen" page: save/delete keys, load models, test each connection, and a per-region overview (5/5/5/5) of which models the connections can supply. Seat assignment itself is not changed (next step).
+- Tests: 9 new JS tests (connections), 8 new Rust unit tests (providers). Real provider calls and the CLI path still need validation on Windows with real keys.
+
 ## 2026-12-14 — AI collaboration protocol v1.0
 - Added root AGENTS.md as mandatory cross-agent instructions for Claude, ChatGPT, Copilot, Cursor and local agents.
 - Added AI_CONTEXT_PACK.md as a compact uploadable project briefing.

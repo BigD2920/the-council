@@ -32,6 +32,11 @@ Build: `npm run tauri -- build`. GitHub Actions generates the Windows icon and u
 - Install Ollama separately and download a genuinely local model. No model is bundled. Ollama can also proxy cloud models under custom aliases; a cloud-labelled-name filter is not a guarantee of offline inference.
 - Chat context includes up to 18 recent user/assistant turns and up to 20 manually saved memory notes. No tools or computer actions are exposed to the model.
 
+## AI connections (step 1)
+Page **AI-verbindingen**. Free cloud tiers via an OpenAI-compatible adapter (`src-tauri/src/providers.rs`): Groq, Google Gemini (AI Studio key; use a project without billing), OpenRouter (only model ids ending in `:free` are accepted). Keys live in Windows Credential Manager (service `the-council`, user `api-key:<provider>`), never in the database or backups.
+Programs on this PC: Claude Code (`claude -p`, signed in with the owner's subscription; counts toward Claude usage limits) and Gemini CLI. Prompts go over stdin.
+Nothing is sent to a provider unless the user clicks **Test** (later: a Council round). The region overview classifies model ids by developer name (`classifyModel` in `src/connections.js`).
+
 ## Implemented preview features
 - Tauri 2 desktop shell, dashboard, candidate observatory and 20 geographic seat placeholders.
 - Exact 5/5/5/5 bloc policy, pinned seats, same-bloc nomination proposals and approval queue.

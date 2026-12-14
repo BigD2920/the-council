@@ -1,7 +1,11 @@
+mod providers;
+
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
     tauri::Builder::default()
-        .invoke_handler(tauri::generate_handler![ollama_list_models, ollama_chat, open_project_window, load_app_state, save_app_state])
+        .invoke_handler(tauri::generate_handler![ollama_list_models, ollama_chat, open_project_window, load_app_state, save_app_state,
+            providers::provider_list, providers::provider_save_key, providers::provider_delete_key,
+            providers::cloud_list_models, providers::cloud_chat, providers::cli_status, providers::cli_chat])
         .run(tauri::generate_context!())
         .expect("error while running The Council");
 }
