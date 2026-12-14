@@ -1,3 +1,10 @@
+## 2026-12-14 — v0.10.0 Council round in Chat (step 2, Claude)
+- New `app/src/council-round.js`: one round = every council member answers independently (max 3 in parallel) → one free member critiques → a chair writes the final answer. Claude (via Claude Code) can be off, chair only (1 Claude call per round, default) or full member + chair (2 calls).
+- Fallbacks: rate-limited/failed members are skipped and noted; if the chair fails the next free member chairs; if all chairs fail the first answer is shown. Every prompt message stays under the Rust 12,000-character limit.
+- AI-verbindingen: "＋ Aan raad" per model (max 8 free members, duplicates and paid OpenRouter models refused), "Jouw raad" grouped 5/5/5/5 by region, Claude role selector.
+- Chat: mode selector (Council-ronde / Lokaal model), live progress, and "Bekijk het overleg" with every member's answer, the critique and notes. Profile and personal memories are NOT sent to cloud AIs; only project name, description and instructions.
+- Tests: 10 new unit tests (council-round); Playwright run of the real app with mocked Tauri: members added, duplicate refused, round with one rate-limited member, critique by a free member, Claude chairs once, no profile/memory text in any AI call, no page errors.
+
 ## 2026-12-14 — v0.9.0 AI connections (step 1, Claude)
 - Fixed the Windows CI compile error (E0433 `the_council_lib`) by adding the Tauri 2 `[lib]` section to Cargo.toml.
 - Added `app/src-tauri/src/providers.rs`: OpenAI-compatible adapter for free cloud tiers (Groq, Google Gemini via AI Studio, OpenRouter `:free` models only) with fixed HTTPS base URLs, input validation and Dutch error messages for 401/404/429/5xx.

@@ -37,6 +37,9 @@ Page **AI-verbindingen**. Free cloud tiers via an OpenAI-compatible adapter (`sr
 Programs on this PC: Claude Code (`claude -p`, signed in with the owner's subscription; counts toward Claude usage limits) and Gemini CLI. Prompts go over stdin.
 Nothing is sent to a provider unless the user clicks **Test** (later: a Council round). The region overview classifies model ids by developer name (`classifyModel` in `src/connections.js`).
 
+## Council round (step 2)
+Chat mode **Council-ronde** (`src/council-round.js`, `src/council-chat.js`): members from AI-verbindingen answer in parallel (max 3 at a time), one free member critiques, a chair (Claude if its role allows, otherwise a free member) writes the final answer. The full deliberation is stored with the chat message and shown under "Bekijk het overleg". Profile and memories are not sent to cloud AIs.
+
 ## Implemented preview features
 - Tauri 2 desktop shell, dashboard, candidate observatory and 20 geographic seat placeholders.
 - Exact 5/5/5/5 bloc policy, pinned seats, same-bloc nomination proposals and approval queue.

@@ -1,3 +1,4 @@
+import { ensureCouncilPrefs, addMember, removeMember, MAX_MEMBERS } from "./council-round.js";
 // AI-verbindingen (stap 1): gratis cloud-AI's met eigen sleutel en programma's op de pc.
 // Sleutels gaan rechtstreeks naar Windows Referentiebeheer via Rust en komen nooit in `data`.
 
@@ -108,7 +109,7 @@ export function connectionsView(data, runtime, esc) {
     return `<article class="conn-card"><div class="conn-head"><h3>${esc(p.label)}</h3>${statusPill(hasKey, "sleutel bewaard", "geen sleutel")}</div>
 <p>${esc(p.hint)}</p><small>Sleutel aanmaken: <code>${esc(p.keyUrl)}</code></small>
 <div class="conn-row"><input type="password" autocomplete="off" spellcheck="false" id="key-${p.id}" placeholder="${hasKey ? "Nieuwe sleutel plakken om te vervangen" : "Plak hier je API-sleutel"}"><button data-key-save="${p.id}" ${busy ? "disabled" : ""}>Bewaren</button>${hasKey ? `<button class="reject" data-key-delete="${p.id}" ${busy ? "disabled" : ""}>Verwijderen</button>` : ""}</div>
-${hasKey ? `<div class="conn-row"><button data-models="${p.id}" ${busy ? "disabled" : ""}>${models.length ? "Modellen vernieuwen" : "Modellen laden"}</button><select data-model-select="${p.id}" ${models.length ? "" : "disabled"}>${models.length ? models.map(m => `<option value="${esc(m)}" ${prefs[p.id].model === m ? "selected" : ""}>${esc(m)}</option>`).join("") : `<option>${prefs[p.id].model ? esc(prefs[p.id].model) : "Nog geen modellen geladen"}</option>`}</select><button class="primary" data-cloud-test="${p.id}" ${busy || !prefs[p.id].model ? "disabled" : ""}>${busy ? "Bezig…" : "Test"}</button></div>` : ""}
+${hasKey ? `<div class="conn-row"><button data-models="${p.id}" ${busy ? "disabled" : ""}>${models.length ? "Modellen vernieuwen" : "Modellen laden"}</button><select data-model-select="${p.id}" ${models.length ? "" : "disabled"}>${models.length ? models.map(m => `<option value="${esc(m)}" ${prefs[p.id].model === m ? "selected" : ""}>${esc(m)}</option>`).join("") : `<option>${prefs[p.id].model ? esc(prefs[p.id].model) : "Nog geen modellen geladen"}</option>`}</select><button class="primary" data-cloud-test="${p.id}" ${busy || !prefs[p.id].model ? "disabled" : ""}>${busy ? "Bezig…" : "Test"}</button><button data-add-member="${p.id}" ${busy || !prefs[p.id].model ? "disabled" : ""}>＋ Aan raad</button></div>` : ""}
 ${resultBlock(esc, runtime.results[p.id])}</article>`;
   }).join("");
   const cli = CLI_TOOLS.map(t => {
@@ -120,9 +121,30 @@ ${resultBlock(esc, runtime.results["cli-" + t.id])}</article>`;
   }).join("");
   return `<div class="intro"><div><h2>AI-verbindingen</h2><p>Koppel gratis AI's aan The Council. Er wordt alleen iets verstuurd als jij op Test klikt.</p></div><button id="conn-refresh">Opnieuw controleren</button></div>
 <div class="panel"><b>Privacy</b><p>Wat je naar een cloud-AI stuurt, gaat naar die aanbieder. Sleutels worden bewaard in Windows Referentiebeheer, niet in de app-database, back-ups of logboeken.</p></div>
+${membersView(data, runtime, esc)}
 ${coverageView(runtime, esc)}
 <h3 class="conn-section">Gratis cloud-AI's</h3><div class="conn-grid">${cloud}</div>
 <h3 class="conn-section">Programma's op deze pc</h3><div class="conn-grid">${cli}</div>`;
+}
+
+function membersView(data, runtime, esc) {
+  const prefs = ensureCouncilPrefs(data);
+  const keyOk = id => !!runtime.providers.find(s => s.id === id)?.has_key;
+  const claudeFound = !!runtime.cli.find(s => s.tool === "claude")?.available;
+  const blocs = SEAT_ORDER.map(bloc => {
+    const list = prefs.councilMembers.filter(m => classifyModel(m.model) === bloc);
+    if (bloc === "Amerika's" && claudeFound && prefs.claudeRole === "lid") list.push({ claude: true });
+    return `<article class="cov-card"><div class="conn-head"><b>${esc(bloc)}</b><span class="pill ${list.length ? "conn-ok" : "conn-off"}">${list.length} / 5</span></div>${list.length ? `<ul>${list.map(m => m.claude ? `<li>Claude (premium)</li>` : `<li>${esc(m.model)} <small>· ${esc(m.provider)}${keyOk(m.provider) ? "" : " · geen sleutel!"}</small> <button class="link-btn" data-remove-member="${esc(m.provider)}|${esc(m.model)}" title="Uit de raad halen">✕</button></li>`).join("")}</ul>` : `<p>Nog geen lid.</p>`}</article>`;
+  }).join("");
+  const unknown = prefs.councilMembers.filter(m => classifyModel(m.model) === "Onbekend");
+  return `<h3 class="conn-section">Jouw raad (${prefs.councilMembers.length} gratis ${prefs.councilMembers.length === 1 ? "lid" : "leden"}, max ${MAX_MEMBERS})</h3>
+<p class="cov-note">Deze leden beantwoorden je vragen in Chat (modus Council-ronde). Kies per aanbieder een model en klik op ＋ Aan raad.${unknown.length ? ` Onbekende herkomst: ${unknown.map(m => esc(m.model)).join(", ")}.` : ""}</p>
+<div class="cov-grid">${blocs}</div>
+<div class="conn-row claude-role"><label>Claude (premium) in de raad: <select id="claude-role" ${claudeFound ? "" : "disabled"}>
+<option value="uit" ${prefs.claudeRole === "uit" ? "selected" : ""}>Uit: alleen gratis AI's</option>
+<option value="eindantwoord" ${prefs.claudeRole === "eindantwoord" ? "selected" : ""}>Alleen eindantwoord (1 Claude-vraag per ronde, spaart je limiet)</option>
+<option value="lid" ${prefs.claudeRole === "lid" ? "selected" : ""}>Volwaardig lid + eindantwoord (2 Claude-vragen per ronde)</option>
+</select></label>${claudeFound ? "" : "<small>Claude Code niet gevonden op deze pc.</small>"}</div>`;
 }
 
 function coverageView(runtime, esc) {
@@ -132,7 +154,7 @@ function coverageView(runtime, esc) {
     return `<article class="cov-card"><div class="conn-head"><b>${esc(bloc)}</b><span class="pill ${n >= 5 ? "conn-ok" : "conn-off"}">${n} / 5 nodig</span></div>${n ? `<ul>${items.slice(0, 8).map(i => `<li>${esc(i.model)} <small>· ${esc(i.source)}</small></li>`).join("")}${n > 8 ? `<li><small>+ ${n - 8} meer</small></li>` : ""}</ul>` : `<p>Nog geen model beschikbaar.</p>`}</article>`;
   }).join("");
   const unknown = cov["Onbekend"].length;
-  return `<h3 class="conn-section">Wat je verbindingen per regio leveren (5 / 5 / 5 / 5)</h3><p class="cov-note">Telt alleen modellen uit geladen lijsten (klik per aanbieder op Modellen laden) en gevonden programma's. Zetels toewijzen gebeurt in een volgende stap; je huidige zetelverdeling verandert hier niet.${unknown ? ` ${unknown} model(len) met onbekende herkomst worden niet meegeteld.` : ""}</p><div class="cov-grid">${cards}</div>`;
+  return `<h3 class="conn-section">Beschikbaar via je verbindingen per regio</h3><p class="cov-note">Telt alleen modellen uit geladen lijsten (klik per aanbieder op Modellen laden) en gevonden programma's. Zetels toewijzen gebeurt in een volgende stap; je huidige zetelverdeling verandert hier niet.${unknown ? ` ${unknown} model(len) met onbekende herkomst worden niet meegeteld.` : ""}</p><div class="cov-grid">${cards}</div>`;
 }
 
 const errText = error => String(error?.message ?? error ?? "Onbekende fout");
@@ -218,6 +240,28 @@ export function bindConnections({ getData, runtime, invoke, save, addLog, rerend
       } catch (e) { runtime.results[id] = { ok: false, text: errText(e), ms: performance.now() - started }; }
     });
   });
+
+  all("[data-add-member]").forEach(b => b.onclick = () => {
+    const id = b.dataset.addMember, model = prefsNow()[id].model;
+    const problem = addMember(getData(), id, model);
+    runtime.results[id] = problem ? { ok: false, text: problem } : { ok: true, text: model + " zit nu in je raad." };
+    if (!problem) { addLog("Raadslid toegevoegd: " + model); save(); }
+    rerender();
+  });
+
+  all("[data-remove-member]").forEach(b => b.onclick = () => {
+    const [provider, ...rest] = b.dataset.removeMember.split("|");
+    removeMember(getData(), provider, rest.join("|"));
+    addLog("Raadslid verwijderd: " + rest.join("|"));
+    save(); rerender();
+  });
+
+  const role = $("#claude-role");
+  if (role) role.onchange = () => {
+    ensureCouncilPrefs(getData()).claudeRole = role.value;
+    addLog("Rol van Claude in de raad: " + role.value);
+    save(); rerender();
+  };
 
   all("[data-cli-test]").forEach(b => b.onclick = () => {
     const tool = b.dataset.cliTest, key = "cli-" + tool;
