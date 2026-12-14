@@ -20,16 +20,18 @@ You are joining an existing project. Do not treat it as a blank-slate idea. Read
 - Current review PR: https://github.com/BigD2920/the-council/pull/3 (draft; do not merge without review).
 - App directory: `app/`.
 - Stack: Tauri 2 + Vite + vanilla JavaScript/CSS at this first-preview stage. The target architecture still proposes React/TypeScript and Rust native services; do not perform a broad migration without a small, justified plan.
-- Existing preview features: dashboard, twenty fixed geographic seat placeholders, candidate list, same-bloc nomination proposal, pin toggle, approve/reject queue, local webview persistence and JSON backup. Added chat workspace (local notes only), user-managed local memory, voice/screen status pages (disconnected), learning center and self-improvement workflow explainer.
+- Existing preview features: dashboard, twenty fixed geographic seat placeholders, candidate list, same-bloc nomination proposal, pin toggle, approve/reject queue, local webview persistence and JSON backup. Added chat workspace with optional localhost-only Ollama chat, user-managed local memory, voice/screen status pages (disconnected), learning center and self-improvement workflow explainer.
 - CI workflow: `.github/workflows/windows-build.yml`. Check actual run status before claiming installer output.
-- No AI provider is connected in this preview. Chat does not generate model responses; voice/screen controls are disabled; memory is manual local CRUD only. No live screen capture, microphone, voice, computer control, cloud sync, model discovery, multi-agent runtime or signed background updater is implemented.
+- Optional local Ollama chat is implemented through fixed loopback Rust commands; it requires Ollama and a locally downloaded model. There is no Council cloud-provider adapter. Voice/screen controls remain disabled; memory is manual local CRUD only. No live screen capture, microphone, voice, computer control, cloud sync, model discovery, multi-agent runtime or signed background updater is implemented.
 - No benchmark-certified top-three model rankings exist.
 - Do not treat the starter candidate list as verified membership.
-- No paid service or API key is required by the current local preview.
+- No paid service or API key is required by the local Ollama chat path. Ollama can itself be configured for cloud models; use a genuinely local model for offline/private inference.
 
 ## Immediate review tasks
+- New local AI milestone: Ollama `/api/tags` model discovery and `/api/chat` through a fixed `127.0.0.1:11434` Rust adapter; UI lets the user select a local model. No model is bundled and Ollama must be installed separately.
+- Validate Rust build, npm/Vite build, model discovery, local chat, error handling and that no arbitrary host can be supplied. Cloud-labelled models are filtered in the UI; custom Ollama aliases may still point to cloud backends.
 - Latest hardening: unique seat IDs, unique active candidates, validated backup restore, protection against deleting active members and stale seat proposal expiry.
-- Windows packaging blocker identified from CI logs: missing `app/src-tauri/icons/icon.ico`; icon asset added in commit cbe29b2. Verify a fresh run before claiming success.
+- Windows packaging blocker identified from CI logs: missing `app/src-tauri/icons/icon.ico`; icon asset added in commit cbe29b2. Verify the newest run after the latest Rust dependency and local AI commits before claiming success.
 - Latest changes: hardened the 20-seat validator (unique IDs, valid bloc/pin state, no duplicate active candidates); added tests for corrupted roster state; added schema-checked JSON backup restore and safer state defaults.
 1. Check the newest Windows Actions run on the current PR head. An earlier build failed because `app/src-tauri/icons/icon.ico` was missing; an ICO asset has now been added. Confirm the new run gets past Tauri packaging and uploads the installer artifact.
 2. Verify the Vite dev server port matches Tauri `devUrl`.
