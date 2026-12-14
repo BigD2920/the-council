@@ -1,5 +1,6 @@
 ## 2026-12-14 — v0.11.3 Council may use profile and memories (Claude)
 - Owner decision: personal info may be shared with the council. The council round now sends "Mijn profiel" fields and up to 20 memories as context, following the existing "Standaard delen" setting: "Relevante profielvelden delen" = always, "Altijd eerst vragen" = confirm per question, "Nooit automatisch delen" = never. Max 3,000 characters.
+- Sidebar (werkruimte) and the live activity panel now stay visible while scrolling (sticky). Checked in the mocked app: after scrolling 766 px the sidebar stays at the top (before: it scrolled away).
 - Tests: 1 new JS test (45/45).
 
 ## 2026-12-14 — v0.11.2 Recommended models per task (small version, Claude)

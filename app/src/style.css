@@ -73,3 +73,6 @@ code{overflow-wrap:anywhere}
 .rec-grid{grid-template-columns:repeat(auto-fill,minmax(260px,1fr))}
 .rec-card p{margin:6px 0 0;color:#aab3c5;font-size:12px}.rec-card.later{opacity:.7}
 .link-btn.add{color:#b7aaff;font-weight:bold}
+/* Zijbalk (werkruimte) blijft zichtbaar bij scrollen (eigenaar 2026-12-14) */
+aside{position:sticky;top:0;height:100vh;overflow-y:auto;align-self:flex-start}
+@media (min-width:1151px){.act-panel{position:sticky;top:16px}}
