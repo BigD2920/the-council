@@ -67,3 +67,13 @@ The user wants The Council to become a genuinely useful Windows desktop AI works
 - 2026-12-14: An experimental free-first chat path was added using Ollama installed on the user's own PC. The app discovers installed models and calls a fixed loopback endpoint. This is an implementation experiment, not a requirement that The Council must permanently depend on Ollama.
 - The user has not yet supplied PC hardware details or confirmed which local model to use. Model recommendations should account for available RAM/VRAM and performance.
 - The app does not bundle or silently install Ollama or download models. Users must install the runtime and choose/download a model themselves.
+
+
+## 2026-12-14 — Shared workspace and project workflow
+- User wants Claude-like projects: independent project context, instructions, chats and progress, while avoiding duplicate data entry.
+- A single reusable personal profile should support relevant workflows such as vacancies, CVs and applications. Profile fields must be centrally maintained and reused with consent.
+- Conversation logs should preserve user prompts and AI responses, with project association and search/export/retention controls planned.
+- Long-running project work must continue while the user opens another project/window; show a professional, game-like progress bar with current phase, completed steps, blockers and results.
+- Multiple desktop windows should share the same project state.
+- Product goal: a unified AI workspace that brings together the useful capabilities the user relies on in Claude and other AI applications. This is a long-term parity goal, not a claim that every third-party capability can be reproduced or used without provider subscriptions/permissions.
+- Privacy constraint: personal data is reusable but not indiscriminately broadcast to every model. Ask-first is the default until explicit project/provider permissions exist.
