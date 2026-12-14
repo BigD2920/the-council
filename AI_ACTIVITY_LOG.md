@@ -128,3 +128,11 @@ Append-only, sanitized project activity log. It is not a transcript of private u
 - CI: Not required for this documentation-only PR; no CI result claimed.
 - Limitations: This PR records the product/engineering contract. It does not yet implement the collaboration scheduler, UI, orchestration, scorecards or specialist assignments in the app.
 - Next action: Claude / next implementation owner — inspect the current specialist-team orchestration and implement this contract incrementally without overwriting other active branches. Start with task decomposition, parallel complementary work, shared progress, review/synthesis and regression tests.
+
+
+## 2026-12-15 — ChatGPT — Prompt Studio requirement recorded
+- User proposed a prompt-improvement assistant on the right side of the chat composer, with a small number of multiple-choice clarifying questions. The purpose is to improve prompt quality before sending.
+- Recorded requirements in PROMPT_STUDIO_CHAT_REQUIREMENTS.md and linked them from AGENTS.md, AI_CONTEXT_PACK.md and USER_REQUIREMENTS_AND_DECISIONS.md.
+- Core safeguards: preserve the original draft; no silent rewrite or auto-send; questions optional and task-specific; show changes/assumptions; apply/edit/regenerate/discard/revert; maintain responsive layout, queue behavior, privacy and free-first constraints.
+- Tests: NOT RUN — documentation-only update; no app code changed.
+- Handoff: Claude and future contributors should inspect the current chat composer and message queue, then implement this as a scoped feature with regression tests.
