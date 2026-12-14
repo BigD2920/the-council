@@ -1,10 +1,137 @@
 mod providers;
 mod library;
 
+const COMPANION_LABEL: &str = "companion";
+
+fn focus_main_impl(app: &tauri::AppHandle) -> Result<(), String> {
+    if let Some(window) = app.get_webview_window("main") {
+        let _ = window.unminimize();
+        let _ = window.show();
+        window.set_focus().map_err(|e| format!("Hoofdvenster kon niet focussen: {e}"))?;
+    }
+    Ok(())
+}
+
+fn open_companion_impl(app: &tauri::AppHandle) -> Result<(), String> {
+    if let Some(window) = app.get_webview_window(COMPANION_LABEL) {
+        let _ = window.unminimize();
+        let _ = window.show();
+        window.set_focus().map_err(|e| format!("Companion kon niet focussen: {e}"))?;
+        return Ok(());
+    }
+    WebviewWindowBuilder::new(app, COMPANION_LABEL, WebviewUrl::App("index.html?mode=companion".into()))
+        .title("The Council — Companion")
+        .inner_size(430.0, 620.0)
+        .min_inner_size(340.0, 420.0)
+        .always_on_top(true)
+        .resizable(true)
+        .disable_drag_drop_handler()
+        .build()
+        .map(|_| ())
+        .map_err(|e| format!("Companion-venster kon niet worden geopend: {e}"))
+}
+
+fn toggle_companion_impl(app: &tauri::AppHandle) -> Result<bool, String> {
+    if let Some(window) = app.get_webview_window(COMPANION_LABEL) {
+        if window.is_visible().unwrap_or(false) {
+            window.hide().map_err(|e| format!("Companion kon niet worden verborgen: {e}"))?;
+            return Ok(false);
+        }
+        let _ = window.unminimize();
+        let _ = window.show();
+        let _ = window.set_focus();
+        return Ok(true);
+    }
+    open_companion_impl(app)?;
+    Ok(true)
+}
+
+#[tauri::command]
+fn open_companion_window(app: tauri::AppHandle) -> Result<(), String> {
+    open_companion_impl(&app)
+}
+
+#[tauri::command]
+fn toggle_companion_window(app: tauri::AppHandle) -> Result<bool, String> {
+    toggle_companion_impl(&app)
+}
+
+#[tauri::command]
+fn set_companion_always_on_top(app: tauri::AppHandle, enabled: bool) -> Result<bool, String> {
+    let window = app.get_webview_window(COMPANION_LABEL)
+        .ok_or_else(|| "Companion-venster is niet geopend.".to_string())?;
+    window.set_always_on_top(enabled)
+        .map_err(|e| format!("Altijd-bovenop kon niet worden gewijzigd: {e}"))?;
+    Ok(enabled)
+}
+
+#[tauri::command]
+fn focus_main_window(app: tauri::AppHandle) -> Result<(), String> {
+    focus_main_impl(&app)
+}
+
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
     tauri::Builder::default()
-        .invoke_handler(tauri::generate_handler![ollama_list_models, ollama_chat, open_project_window, load_app_state, save_app_state,
+        .setup(|app| {
+            #[cfg(desktop)]
+            {
+                use tauri::{
+                    menu::{Menu, MenuItem},
+                    tray::{MouseButton, MouseButtonState, TrayIconBuilder, TrayIconEvent},
+                };
+                if let (Ok(comp_i), Ok(dash_i), Ok(quit_i)) = (
+                    MenuItem::with_id(app, "companion", "Companion tonen / verbergen (Ctrl+Alt+C)", true, None::<&str>),
+                    MenuItem::with_id(app, "dashboard", "Open dashboard", true, None::<&str>),
+                    MenuItem::with_id(app, "quit", "Afsluiten", true, None::<&str>),
+                ) {
+                    if let Ok(menu) = Menu::with_items(app, &[&comp_i, &dash_i, &quit_i]) {
+                        let mut builder = TrayIconBuilder::new()
+                            .tooltip("The Council")
+                            .menu(&menu)
+                            .show_menu_on_left_click(false)
+                            .on_menu_event(|app, event| match event.id.as_ref() {
+                                "companion" => { let _ = toggle_companion_impl(app); }
+                                "dashboard" => { let _ = focus_main_impl(app); }
+                                "quit" => app.exit(0),
+                                _ => {}
+                            })
+                            .on_tray_icon_event(|tray, event| {
+                                if let TrayIconEvent::Click {
+                                    button: MouseButton::Left,
+                                    button_state: MouseButtonState::Up,
+                                    ..
+                                } = event
+                                {
+                                    let _ = toggle_companion_impl(tray.app_handle());
+                                }
+                            });
+                        if let Some(icon) = app.default_window_icon() {
+                            builder = builder.icon(icon.clone());
+                        }
+                        let _ = builder.build(app);
+                    }
+                }
+
+                use tauri_plugin_global_shortcut::{Code, GlobalShortcutExt, Modifiers, Shortcut, ShortcutState};
+                let companion_shortcut = Shortcut::new(Some(Modifiers::CONTROL | Modifiers::ALT), Code::KeyC);
+                if app.handle().plugin(
+                    tauri_plugin_global_shortcut::Builder::new()
+                        .with_handler(move |app, shortcut, event| {
+                            if shortcut == &companion_shortcut && event.state() == ShortcutState::Pressed {
+                                let _ = toggle_companion_impl(app);
+                            }
+                        })
+                        .build(),
+                ).is_ok() {
+                    let _ = app.global_shortcut().register(companion_shortcut);
+                }
+            }
+            Ok(())
+        })
+        .invoke_handler(tauri::generate_handler![ollama_list_models, ollama_chat, open_project_window,
+            open_companion_window, toggle_companion_window, set_companion_always_on_top, focus_main_window,
+            load_app_state, save_app_state,
             providers::provider_list, providers::provider_save_key, providers::provider_delete_key,
             providers::cloud_list_models, providers::cloud_chat, providers::cli_status, providers::cli_chat,
             library::library_root_path, library::library_list, library::library_import, library::library_read_text,

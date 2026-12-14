@@ -144,3 +144,22 @@ test("20 zetels: per vraag een deel, rotatie, bank valt in, zelfregeling", async
   assert.equal(benchMember(data, "groq", "llama-3.3-70b-versatile"), "");
   assert.ok(!data.preferences.councilMembers.some(x => x.model === "llama-3.3-70b-versatile"));
 });
+
+test("404 zelfregeling vervangt nooit over geografische blokken heen", async () => {
+  const { applyRoundHealth } = await import("../src/council-round.js");
+  const data = {
+    preferences: {
+      claudeRole: "uit",
+      councilMembers: [{ provider: "openrouter", model: "mistralai/mistral-small:free" }],
+      bench: [{ provider: "groq", model: "llama-3.3-70b-versatile" }],
+    },
+  };
+  const notes = applyRoundHealth(
+    data,
+    [{ member: { kind: "cloud", provider: "openrouter", model: "mistralai/mistral-small:free" }, ok: false, error: "404 model not found" }],
+    Date.now(),
+  );
+  assert.equal(data.preferences.councilMembers.length, 0, "geen Amerikaanse invaller op een Europese zetel");
+  assert.ok(data.preferences.bench.some(x => x.model === "llama-3.3-70b-versatile"));
+  assert.match(notes[0], /blijft leeg/);
+});

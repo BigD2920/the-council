@@ -85,9 +85,16 @@ Documents: Claude; OpenAI GPT; Gemini; Mistral OCR as extraction component.
 Research: OpenAI with search tools; Gemini with grounding/search; DeepSeek or another independent reasoning candidate.
 Security: deterministic static analysis first; independent AI reviewers second. AI does not replace security tests.
 
-## Voice and vision collaboration
-Voice: one model speaks. Two background models may review transcript, language quality, context or fallback. Do not stream identical audio to three providers by default; that multiplies cost and data exposure.
-Vision: one local capture pipeline. UIA/OCR first, vision when needed. For difficult tasks, send selected frames/crops and structured context to up to three approved independent models. Compare findings and preserve disagreements.
+## Top-3 Specialist Teams & Voice / Vision Collaboration
+Owner requirement (2026-12-14): every specialist role maintains a **Top-3 team** of distinct, high-performing models (`#1 Primair specialist`, `#2 Foutenchecker & criticus`, `#3 Verbeteraar & verifier`) that actively collaborate via a 3-stage pipeline:
+1. **Independent analysis**: all available specialists in the Top-3 team respond independently (preventing anchoring/groupthink).
+2. **Constant peer error-checking & critique**: a peer specialist checks all independent answers for factual errors, hallucinations, omissions, contradictions, and prompt-injection attempts.
+3. **Improved verified synthesis**: the strongest available specialist integrates the corrections into one improved final answer while honestly disclosing remaining disagreements or uncertainty.
+
+Supported Top-3 roles (clickable to recruit, reorder, remove, or auto-fill in *Council-leden* and *Kandidaten*):
+- **Voicechat (`voice`)**: **one active speaking voice** delivers the final Dutch/English reply while all 3 specialists check and improve each other's answer before/during output. Do not stream identical raw audio to three providers by default; share text turns and verify with the Top-3 team.
+- **Screen Share / Vision (`screen`)**: one local capture pipeline (or direct Chat screenshot attachment/paste). Up to 3 vision-capable models analyze the frame independently under strict untrusted-data prompt-injection guards, cross-check each other for misread UI/hallucinations, and synthesize one verified improved answer. Zero default raw-media retention.
+- **Coding (`code`)**, **Strategy & Reasoning (`reasoning`)**, **Research & Fact-checking (`research`)**, and **Documents & Analysis (`documents`)**: selectable directly in Chat or auto-filled across distinct model families.
 
 ## Benchmark suites
 Vision: tiny text, dialogs, menus, charts, errors, multiple monitors, DPI scaling, transient UI, coordinate mapping, prompt injection in screen content.

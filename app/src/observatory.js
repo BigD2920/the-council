@@ -7,6 +7,7 @@
 
 import { CLOUD_PROVIDERS, isUsefulModel, refreshConnections, classifyModel } from "./connections.js";
 import { ensureCouncilPrefs, addMember, benchMember, unbenchMember, memberKey, MAX_MEMBERS, MAX_BENCH, PER_ROUND_OPTIONS } from "./council-round.js";
+import { SPECIALIST_ROLES, ensureSpecialistTeams, assignToRole, autoFillSpecialistTeams, entryId } from "./specialist-teams.js";
 
 export const OBS_UPDATED = "2026-12-14";
 export const REGION_TARGET = 5;
@@ -17,8 +18,8 @@ export const SPECIALTIES = [
   { id: "denken", label: "Moeilijke vragen", icon: "🧠", built: true },
   { id: "snel", label: "Snel bulkwerk", icon: "⚡", built: true },
   { id: "code", label: "Programmeren", icon: "💻", built: true },
-  { id: "scherm", label: "Beelden / scherm", icon: "🖥️", built: false },
-  { id: "spraak", label: "Spraak", icon: "🎙️", built: false },
+  { id: "scherm", label: "Beelden / scherm", icon: "🖥️", built: true },
+  { id: "spraak", label: "Spraak", icon: "🎙️", built: true },
 ];
 
 const F = (id, name, maker, country, flag, region, match, tasks, plus, minus) => ({ id, name, maker, country, flag, region, match, tasks, plus, minus });
@@ -294,18 +295,26 @@ export function filterFamilies(o, avail) {
 
 const providerLabel = id => CLOUD_PROVIDERS.find(p => p.id === id)?.label.split(" (")[0] || id;
 
-function familyCard(f, list, prefs, esc) {
+function familyCard(f, list, prefs, teams, esc) {
   const inCouncil = prefs.councilMembers.filter(m => familyOf(m.model)?.id === f.id);
   const onBench = prefs.bench.filter(m => familyOf(m.model)?.id === f.id).length;
   const cloud = list.filter(a => a.provider);
+  const isClaude = f.id === "claude" && list.some(a => a.cli === "claude");
+  const familyRoles = SPECIALIST_ROLES.filter(r =>
+    (teams[r.id] || []).some(m => (m.kind === "cli" ? f.id === "claude" : familyOf(m.model)?.id === f.id))
+  );
+  const roleBadges = familyRoles.map(r => `<span class="pill obs-role">${r.icon} ${esc(r.label)}</span>`).join("");
+  const roleAssign = (cloud.length || isClaude)
+    ? `<div class="obs-role-assign"><select data-obs-role="${f.id}" aria-label="Rol voor ${esc(f.name)}">${SPECIALIST_ROLES.map(r => `<option value="${esc(r.id)}">${r.icon} Top-3 ${esc(r.label)} (${(teams[r.id] || []).length}/3)</option>`).join("")}</select><button data-obs-assign-role="${f.id}">＋ Geef rol</button></div>`
+    : "";
   const tasks = f.tasks.map(t => SPECIALTIES.find(s => s.id === t)).map(s => `<span class="obs-chip">${s.icon} ${esc(s.label)}</span>`).join("");
   const add = cloud.length
-    ? `<div class="obs-add"><select data-obs-model="${f.id}">${cloud.map(a => `<option value="${esc(a.provider + "|" + a.model)}">${esc(a.model)} · ${esc(providerLabel(a.provider))}</option>`).join("")}</select><button class="primary" data-obs-add="${f.id}">＋ Aan raad</button><button data-obs-bench="${f.id}">Op de bank</button></div>`
-    : list.length ? `<small class="obs-ok">✓ Beschikbaar via je Claude-abonnement</small>` : `<small class="obs-muted">Niet gevonden met je gratis sleutels.</small>`;
+    ? `<div class="obs-add"><select data-obs-model="${f.id}">${cloud.map(a => `<option value="${esc(a.provider + "|" + a.model)}">${esc(a.model)} · ${esc(providerLabel(a.provider))}</option>`).join("")}</select><button class="primary" data-obs-add="${f.id}">＋ Aan raad</button><button data-obs-bench="${f.id}">Op de bank</button></div>${roleAssign}`
+    : list.length ? `<small class="obs-ok">✓ Beschikbaar via je Claude-abonnement</small>${roleAssign}` : `<small class="obs-muted">Niet gevonden met je gratis sleutels.</small>`;
   const total = scoreOf(f.id);
   const tone = total >= 75 ? "hi" : total >= 55 ? "mid" : "lo";
   const bars = SCORE_KEYS.map(k => { const v = SCORES[f.id]?.scores[k.id] ?? 0; return `<div class="obs-bar" title="${esc(k.label)}: ${v}/10"><small>${esc(k.label)}</small><i><b style="width:${v * 10}%"></b></i><span>${v}</span></div>`; }).join("");
-  return `<article class="obs-card ${list.length ? "" : "off"}"><div class="obs-head">${flagHtml(f.country)}<div><b>${esc(f.name)}</b><small>${esc(f.maker)} · ${esc(f.country)} · ${esc(f.region)}</small></div><span class="obs-score ${tone}" title="Totaalscore (schatting)">${total}</span></div><div class="obs-tags">${list.length ? `<span class="pill conn-ok">${list.length} beschikbaar</span>` : `<span class="pill">niet gratis gevonden</span>`}${inCouncil.length ? `<span class="pill obs-in">In je raad: ${inCouncil.length}</span>` : ""}${onBench ? `<span class="pill">Op de bank: ${onBench}</span>` : ""}</div><div class="obs-bars">${bars}</div><details class="obs-more"><summary>Meer info</summary><div class="obs-tasks">${tasks}</div><p class="obs-feat"><b>Functies & integraties:</b> ${esc(SCORES[f.id]?.features || "")}</p><ul class="obs-pm">${f.plus.map(p => `<li class="plus">＋ ${esc(p)}</li>`).join("")}${f.minus.map(p => `<li class="minus">－ ${esc(p)}</li>`).join("")}</ul></details>${add}</article>`;
+  return `<article class="obs-card ${list.length ? "" : "off"}"><div class="obs-head">${flagHtml(f.country)}<div><b>${esc(f.name)}</b><small>${esc(f.maker)} · ${esc(f.country)} · ${esc(f.region)}</small></div><span class="obs-score ${tone}" title="Totaalscore (schatting)">${total}</span></div><div class="obs-tags">${list.length ? `<span class="pill conn-ok">${list.length} beschikbaar</span>` : `<span class="pill">niet gratis gevonden</span>`}${inCouncil.length ? `<span class="pill obs-in">In je raad: ${inCouncil.length}</span>` : ""}${onBench ? `<span class="pill">Op de bank: ${onBench}</span>` : ""}${roleBadges}</div><div class="obs-bars">${bars}</div><details class="obs-more"><summary>Meer info</summary><div class="obs-tasks">${tasks}</div><p class="obs-feat"><b>Functies & integraties:</b> ${esc(SCORES[f.id]?.features || "")}</p><ul class="obs-pm">${f.plus.map(p => `<li class="plus">＋ ${esc(p)}</li>`).join("")}${f.minus.map(p => `<li class="minus">－ ${esc(p)}</li>`).join("")}</ul></details>${add}</article>`;
 }
 
 function rosterLists(prefs, esc) {
@@ -322,6 +331,7 @@ function rosterLists(prefs, esc) {
 export function observatoryView(data, runtime, esc) {
   const o = ensureObservatory(data);
   const prefs = ensureCouncilPrefs(data);
+  const teams = ensureSpecialistTeams(data);
   const avail = availability(o);
   const needs = councilNeeds(data, o.claude ?? true);
   const families = filterFamilies(o, avail);
@@ -331,15 +341,15 @@ export function observatoryView(data, runtime, esc) {
   const regionRow = needs.regions.map(r => `<div class="obs-need ${r.need ? "todo" : "done"}"><b>${esc(r.region)}</b><span>${r.have}/${REGION_TARGET}</span><small>${r.need ? `nog ${r.need} nodig` : "✓ volledig"}</small></div>`).join("");
   const specRow = needs.specialists.map(s => `<div class="obs-need ${s.need ? "todo" : "done"}"><b>${s.icon} ${esc(s.label)}</b><span>${s.have}/${SPECIALIST_TARGET}</span><small>${s.need ? `nog ${s.need} specialist${s.need > 1 ? "en" : ""} nodig` : "✓ volledig"}${s.built ? "" : " · functie komt later"}</small></div>`).join("");
   return `<div class="obs">
-  <div class="intro"><div><h2>AI-observatorium</h2><p>Scan je gratis sleutels: The Council zoekt zelf welke AI's je kunt gebruiken, met land, sterktes en zwaktes.</p></div><button class="primary obs-scan" id="obs-scan" ${runtime.busy.obsScan ? "disabled" : ""}>${runtime.busy.obsScan ? "Scannen…" : "🔍 Scan naar AI's"}</button></div>
+  <div class="intro"><div><h2>AI-observatorium</h2><p>Scan je gratis sleutels: The Council zoekt zelf welke AI's je kunt gebruiken, met land, sterktes en zwaktes. Klik per AI op <b>＋ Aan raad</b> of wijs direct een <b>Top-3 specialistenrol</b> toe (zoals Voicechat of Scherm delen).</p></div><button class="primary obs-scan" id="obs-scan" ${runtime.busy.obsScan ? "disabled" : ""}>${runtime.busy.obsScan ? "Scannen…" : "🔍 Scan naar AI's"}</button></div>
   ${runtime.results.obsScan ? `<div class="conn-result ${runtime.results.obsScan.ok ? "ok" : "err"}"><p>${esc(runtime.results.obsScan.text)}</p></div>` : ""}
-  <div class="panel"><h3>Wat je raad nog nodig heeft</h3><p class="obs-sub">Per regio ${REGION_TARGET} leden en per taak minstens ${SPECIALIST_TARGET} specialisten. Claude telt mee als voorzitter.</p>
-  <div class="obs-auto"><button class="primary" id="obs-arrange" ${Object.keys(o.models).length ? "" : "disabled title=\"Scan eerst\""}>✨ Stel mijn raad automatisch samen</button><label class="obs-check"><input type="checkbox" id="obs-automanage" ${prefs.autoManage ? "checked" : ""}> Laat The Council de raad zelf regelen (dagelijks scannen en opnieuw samenstellen)</label><label class="obs-check">Per vraag antwoorden <select id="obs-perround">${PER_ROUND_OPTIONS.map(n => `<option ${prefs.perRound === n ? "selected" : ""}>${n}</option>`).join("")}</select> leden</label></div>
+  <div class="panel"><h3>Wat je raad nog nodig heeft</h3><p class="obs-sub">Per regio ${REGION_TARGET} leden en per taak minstens ${SPECIALIST_TARGET} samenwerkende specialisten die elkaar controleren op fouten. Claude telt mee als voorzitter.</p>
+  <div class="obs-auto"><button class="primary" id="obs-arrange" ${Object.keys(o.models).length ? "" : "disabled title=\"Scan eerst\""}>✨ Stel mijn raad automatisch samen</button><button id="obs-autofill-teams" ${Object.keys(o.models).length || prefs.councilMembers.length ? "" : "disabled title=\"Scan eerst\""}>🤝 Vul alle Top-3 teams automatisch</button><label class="obs-check"><input type="checkbox" id="obs-automanage" ${prefs.autoManage ? "checked" : ""}> Laat The Council de raad zelf regelen (dagelijks scannen en opnieuw samenstellen)</label><label class="obs-check">Per vraag antwoorden <select id="obs-perround">${PER_ROUND_OPTIONS.map(n => `<option ${prefs.perRound === n ? "selected" : ""}>${n}</option>`).join("")}</select> leden</label></div>
   <p class="obs-sub">Raad: <b>${prefs.councilMembers.length}/${MAX_MEMBERS}</b> · Bank: <b>${prefs.bench.length}</b> · Elke vraag kiest om de beurt ${prefs.perRound} leden uit de raad, verdeeld over de regio's. Een lid dat zijn limiet haalt rust even en iemand van de bank valt in. Een model dat niet meer werkt gaat vanzelf naar de bank.</p>
   ${rosterLists(prefs, esc)}<div class="obs-needs">${regionRow}</div><div class="obs-needs">${specRow}</div></div>
   <div class="obs-filters"><input id="obs-q" class="search" placeholder="Zoek model, maker of land…" value="${esc(o.filters.query)}"><select id="obs-region">${opt("", "Alle regio's", o.filters.region)}${REGIONS.map(r => opt(r, r, o.filters.region)).join("")}</select><select id="obs-country">${opt("", "Alle landen", o.filters.country)}${countries.map(c => opt(c, c, o.filters.country)).join("")}</select><select id="obs-task">${opt("", "Alle taken", o.filters.task)}${SPECIALTIES.map(s => opt(s.id, s.icon + " " + s.label, o.filters.task)).join("")}</select><select id="obs-sort">${opt("totaal", "Sorteer: totaalscore", o.filters.sort)}${SCORE_KEYS.map(k => opt(k.id, "Sorteer: " + k.label, o.filters.sort)).join("")}</select><select id="obs-min">${[0, 50, 60, 70, 80].map(v => opt(String(v), v ? "Min. score " + v : "Elke score", String(o.filters.minScore))).join("")}</select><label class="obs-check"><input type="checkbox" id="obs-avail" ${o.filters.onlyAvailable ? "checked" : ""}> Alleen beschikbaar</label></div>
   <small class="obs-muted">${esc(scanned)} · Scores en plus/minpunten: schatting van ${OBS_UPDATED} op basis van algemeen bekende eigenschappen, nog niet gemeten door The Council.</small>
-  <div class="obs-grid">${families.map(f => familyCard(f, avail.map[f.id], prefs, esc)).join("") || `<p class="obs-muted">Geen AI's met deze filters.</p>`}</div>
+  <div class="obs-grid">${families.map(f => familyCard(f, avail.map[f.id], prefs, teams, esc)).join("") || `<p class="obs-muted">Geen AI's met deze filters.</p>`}</div>
 </div>`;
 }
 
@@ -375,7 +385,16 @@ export function bindObservatory({ getData, runtime, invoke, save, addLog, rerend
     const prefs = ensureCouncilPrefs(getData());
     if (prefs.councilMembers.length && typeof globalThis.confirm === "function" && !globalThis.confirm("Je huidige raad en bank worden opnieuw samengesteld op basis van de scores. Doorgaan?")) return;
     const text = arrangeSummary(autoArrange(getData()));
-    runtime.results.obsScan = { ok: true, text }; addLog(text); save(); rerender();
+    autoFillSpecialistTeams(getData(), { runtime });
+    runtime.results.obsScan = { ok: true, text: text + " Alle Top-3 specialistenteams zijn ook bijgewerkt." };
+    addLog(text); save(); rerender();
+  };
+  const autoTeams = $("#obs-autofill-teams");
+  if (autoTeams) autoTeams.onclick = () => {
+    const summary = autoFillSpecialistTeams(getData(), { runtime });
+    const text = "Top-3 specialistenteams gevuld: " + SPECIALIST_ROLES.map(r => `${r.icon} ${r.label} ${summary[r.id]}/3`).join(" · ");
+    runtime.results.obsScan = { ok: true, text };
+    addLog(text); save(); rerender();
   };
   const am = $("#obs-automanage");
   if (am) am.onchange = async () => {
@@ -411,6 +430,28 @@ export function bindObservatory({ getData, runtime, invoke, save, addLog, rerend
     const err = addMember(getData(), provider, model);
     runtime.results.obsScan = err ? { ok: false, text: err } : { ok: true, text: `${model} zit nu in je raad.` };
     if (!err) addLog("Raadslid toegevoegd via observatorium: " + model);
+    save(); rerender();
+  });
+  document.querySelectorAll("[data-obs-assign-role]").forEach(b => b.onclick = () => {
+    const famId = b.dataset.obsAssignRole;
+    const roleSel = document.querySelector(`[data-obs-role="${famId}"]`);
+    const roleId = roleSel?.value;
+    if (!roleId) return;
+    const modelSel = document.querySelector(`[data-obs-model="${famId}"]`);
+    let item;
+    if (modelSel?.value) {
+      const [provider, ...rest] = modelSel.value.split("|");
+      item = { kind: "cloud", provider, model: rest.join("|") };
+    } else if (famId === "claude") {
+      item = { kind: "cli", tool: "claude" };
+    } else return;
+    const err = assignToRole(getData(), roleId, item);
+    const role = SPECIALIST_ROLES.find(r => r.id === roleId);
+    const label = item.kind === "cli" ? "Claude (premium)" : item.model;
+    runtime.results.obsScan = err
+      ? { ok: false, text: err }
+      : { ok: true, text: `${label} toegewezen aan ${role?.icon || ""} Top-3 ${role?.label || roleId} (${(ensureSpecialistTeams(getData())[roleId] || []).length}/3).` };
+    if (!err) addLog(`Specialist toegewezen: ${label} → ${role?.label || roleId}`);
     save(); rerender();
   });
 }
