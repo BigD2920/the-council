@@ -117,3 +117,12 @@ Append-only, sanitized project activity log. It is not a transcript of private u
 - Next action + owner: Antigravity — commit, push, watch Windows CI until green; Owner — download new `the-council-windows-preview` artifact from PR #10 and test on Windows.
 
 
+
+
+## 2026-12-14 — ChatGPT — collaboration, scorecards and safe self-update design
+- User request: make collaboration central; add three app-development roles so Council can improve itself; show AI country, strengths/weaknesses, roles and evidence-based global Top 3; safely load approved repository updates without data loss.
+- Changes: added COUNCIL_COLLABORATION_RANKINGS_AND_SAFE_UPDATES.md; extended AGENTS.md, AI_COLLABORATION_PROTOCOL.md and USER_REQUIREMENTS_AND_DECISIONS.md with mandatory shared-outcome collaboration, three development roles, honest role-based ranking and staged/verified update requirements.
+- Key safeguards: no fabricated worldwide ranks, no all-20 fan-out for routine tasks, no live branch-to-production installs, no overwriting user DB, separate code updates from personal knowledge sync, backup/migration/rollback required.
+- Status: documentation/design proposal only; implementation not claimed.
+- Tests: NOT RUN — documentation-only.
+- Next: architecture review by active contributors; then split into scorecard UI/data contract, collaboration orchestration and safe updater design/implementation issues.
