@@ -9,23 +9,27 @@ Exit: another AI can understand the project, claim a task and contribute safely;
 **In progress.** Tauri 2 shell, dashboard, roster/candidate/approval preview and local JSON backup are committed on `feature/001-windows-desktop-mvp`; draft PR #3 is open. Need verify actual Windows build, fix issues, test desktop window, add separate always-on-top companion, tray and shortcut.
 Exit: installable Windows app; companion works above ordinary windows, does not steal focus while idle and restores reliably.
 
-## Phase 2 — Provider foundation and chat
+## Phase 2 — Workspace shell, chat and learning
+**UI foundation committed; AI backend not started.** Added a chat workspace in local note mode, explicit local memory CRUD, voice/screen-share status views, a learning center and a self-improvement explainer. No model is connected and no generated AI answer is claimed.
+Exit: provider-backed chat with secure key handling, history, streaming, task context and permission-aware routing.
+
+## Phase 3 — Provider foundation and live chat
 Not started. Provider-neutral contracts, local-first runtime, secrets, one primary model, task fallback, usage/cost and history.
 Exit: provider replaceable without UI rewrite; no secrets in client/logs; paid spend defaults to €0.
 
-## Phase 3 — Voice
+## Phase 4 — Voice
 Not started. One realtime speaker, Dutch, interruption, mute, device selection and reconnect.
-## Phase 4 — Live screen sharing
+## Phase 5 — Live screen sharing
 Not started. Windows capture picker, clear indicator, pause/stop, UIA/OCR, vision adapter and redaction.
-## Phase 5 — Specialist panels
+## Phase 6 — Specialist panels
 Not started. Vision, coding, research, document and verifier adapters; benchmark harness and routing.
-## Phase 6 — 20-seat Council and roster governance
+## Phase 7 — 20-seat Council and roster governance
 Policy and prototype placeholders exist. Need verified model metadata, legal/privacy gates, same-bloc candidate replacement, pin/veto and benchmarks. Exactly 5/5/5/5 is a hard invariant.
-## Phase 7 — Council-wide continuous improvement
+## Phase 8 — Council-wide continuous improvement
 Architecture specified; runtime not started. All twenty may propose, critique and sandbox-test; user approval remains mandatory.
-## Phase 8 — Optimizer and model observatory
+## Phase 9 — Optimizer and model observatory
 Architecture specified; discovery and benchmark automation not started.
-## Phase 9 — Hardening and release
+## Phase 10 — Hardening and release
 Not started. Installer, signing, background updater, backup/recovery, privacy export/delete, performance and three QA cycles.
 
 ## Progress snapshot
@@ -40,7 +44,7 @@ Not started. Installer, signing, background updater, backup/recovery, privacy ex
 | Private GitHub repo | Verified | Canonical URL in README |
 | Desktop shell source | Committed | PR #3, feature branch |
 | Roster policy tests | Passed in GitHub Actions run #6 | Node tests passed on Windows runner |
-| Native companion | Not started | After build is stable |
+| Chat workspace UI | Committed; local notes only | No AI backend connected |\n| Local memory UI | Committed; user-managed CRUD | No automatic extraction or sync |\n| Voice/screen UI | Status views committed; controls disabled | Native capture/audio not implemented |\n| Learning center | Committed | Introductory workflow guides |\n| Native companion | Not started | After build is stable |
 | Live voice/screen sharing | Not started | Provider/native integration |
 | 20 active verified models | Not started | Candidates are not active members |
 | AI multi-agent collaboration | Designed, not implemented | Permission model and branch isolation |
