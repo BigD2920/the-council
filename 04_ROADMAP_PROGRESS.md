@@ -1,8 +1,8 @@
 # Roadmap and progress register
-Version 0.4.0 | Updated 2026-12-14
+Version 0.6.0 | Updated 2026-12-14
 
 ## Phase 0 — Foundation
-Private repository and project documentation are in place. A contributor handoff, user requirements/decision log, provider permission/failover policy and visual design directions have been added. CI workflow exists; Windows build is currently being checked.
+Private repository and project documentation are in place. A contributor handoff, user requirements/decision log, provider permission/failover policy and visual design directions have been added. CI workflow exists; Windows build is currently being checked; latest local AI Rust integration is in CI.
 Exit: another AI can understand the project, claim a task and contribute safely; CI passes.
 
 ## Phase 1 — Desktop and Companion
@@ -10,8 +10,8 @@ Exit: another AI can understand the project, claim a task and contribute safely;
 Exit: installable Windows app; companion works above ordinary windows, does not steal focus while idle and restores reliably.
 
 ## Phase 2 — Workspace shell, chat and learning
-**UI foundation committed; AI backend not started.** Added a chat workspace in local note mode, explicit local memory CRUD, voice/screen-share status views, a learning center and a self-improvement explainer. No model is connected and no generated AI answer is claimed.
-Exit: provider-backed chat with secure key handling, history, streaming, task context and permission-aware routing.
+**Workspace UI committed; first local AI adapter added.** Chat can discover local Ollama models and call Ollama's chat API through fixed loopback-only Rust commands. Requires separately installed Ollama and a local model. Memory remains manual/local; voice/screen pages are disconnected. The newest Rust+Vite+Windows build is awaiting CI.
+Exit: verified local Ollama chat with streaming, cancellation, model health, context controls and robust persistence; then add optional provider adapters behind explicit permissions.
 
 ## Phase 3 — Provider foundation and live chat
 Not started. Provider-neutral contracts, local-first runtime, secrets, one primary model, task fallback, usage/cost and history.
@@ -43,13 +43,14 @@ Not started. Installer verification, signing, background updater, backup/recover
 | Visual directions | Designed | `DESIGN_DIRECTIONS.md` |
 | Private GitHub repo | Verified | Canonical URL in README |
 | Desktop shell source | Committed | PR #3, feature branch |
-| Roster policy tests | Passed in GitHub Actions run #6; expanded suite added | Latest expanded suite awaits CI result |
-| Chat workspace UI | Committed; local notes only | No AI backend connected |
-| Local memory UI | Committed; user-managed CRUD | No automatic extraction or sync |
+| Roster policy tests | Earlier suite passed; expanded suite added | Latest expanded suite awaits CI result |
+| Chat workspace UI | Committed; local Ollama adapter added | Latest Rust/Vite/Windows CI pending |
+| Local memory UI | Committed; user-managed CRUD | Passed to selected local model as bounded context when chatting |
 | Voice/screen UI | Status views committed; controls disabled | Native capture/audio not implemented |
 | Learning center | Committed | Introductory workflow guides |
 | Backup restore | Committed; schema-checked JSON import | Manual import/export; latest changes await CI |
 | Windows app icon | Committed | Added after CI identified missing ICO; fresh packaging verification pending |
+| Local Ollama adapter | Committed, experimental | Fixed loopback endpoint; CI and runtime validation pending |
 | Native companion | Not started | After build is stable |
 | Live voice/screen sharing | Not started | Provider/native integration |
 | 20 active verified models | Not started | Candidates are not active members |
