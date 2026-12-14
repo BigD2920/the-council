@@ -83,7 +83,7 @@ export async function councilSubmit({ data, text, invoke, runtime, activeProject
   const question = clip(text, MAX_QUESTION_CHARS);
   if (text.length > MAX_QUESTION_CHARS) data.chat.push({ role: "system", projectId, text: `Je bericht was langer dan ${MAX_QUESTION_CHARS} tekens en is ingekort.`, at: at() });
   const history = data.chat
-    .filter(m => (m.role === "user" || m.role === "assistant") && (!m.projectId || m.projectId === projectId))
+    .filter(m => (m.role === "user" || m.role === "assistant") && m.projectId === projectId)
     .slice(-6).map(m => ({ role: m.role, content: m.text }));
   data.chat.push({ role: "user", text, projectId, at: at() });
   logMessage("user", text);
