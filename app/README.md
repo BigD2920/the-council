@@ -10,7 +10,7 @@ npm install
 npm test
 npm run tauri -- dev
 ```
-Build: `npm run tauri -- build`. Installers, if CI succeeds, are uploaded as GitHub Actions artifacts.
+Build: `npm run tauri -- build`. Installers, if CI succeeds, are uploaded as GitHub Actions artifacts. The Windows build requires `src-tauri/icons/icon.ico`; verify the latest CI run before using an installer.
 
 ## Working local preview features
 - Tauri desktop shell, dashboard, candidate observatory and 20 geographic seat placeholders.
