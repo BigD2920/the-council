@@ -2,9 +2,6 @@ name: Windows desktop build
 on:
   pull_request:
     paths: ["app/**", ".github/workflows/windows-build.yml"]
-  push:
-    branches: ["main"]
-    paths: ["app/**", ".github/workflows/windows-build.yml"]
   workflow_dispatch:
 permissions:
   contents: read

@@ -1,5 +1,7 @@
 mod providers;
 mod library;
+mod updater;
+mod sync;
 
 const COMPANION_LABEL: &str = "companion";
 
@@ -135,7 +137,9 @@ pub fn run() {
             providers::provider_list, providers::provider_save_key, providers::provider_delete_key,
             providers::cloud_list_models, providers::cloud_chat, providers::cli_status, providers::cli_chat,
             library::library_root_path, library::library_list, library::library_import, library::library_read_text,
-            library::library_trash, library::library_open_folder, library::claude_task])
+            library::library_trash, library::library_open_folder, library::claude_task,
+            updater::update_status, updater::update_save_token, updater::update_delete_token, updater::update_check, updater::update_install,
+            sync::sync_pull, sync::sync_push])
         .run(tauri::generate_context!())
         .expect("error while running The Council");
 }
@@ -333,6 +337,26 @@ fn open_state_database(app: &tauri::AppHandle) -> Result<Connection, String> {
          PRAGMA user_version=1;"
     ).map_err(|error| format!("Database-schema kon niet worden voorbereid: {error}"))?;
     Ok(connection)
+}
+
+/// Consistent copy of the SQLite state (WAL-safe via VACUUM INTO) before risky steps
+/// such as an update. Keeps the newest 10 backups. Returns the backup path.
+pub(crate) fn backup_state_database(app: &tauri::AppHandle, label: &str) -> Result<String, String> {
+    let db = state_database_path(app)?;
+    let dir = db.parent().ok_or("Geen gegevensmap.")?.join("backups");
+    fs::create_dir_all(&dir).map_err(|error| format!("Back-upmap kon niet worden aangemaakt: {error}"))?;
+    let safe: String = label.chars().map(|c| if c.is_ascii_alphanumeric() || c == '-' || c == '.' { c } else { '_' }).collect();
+    let stamp = std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).map(|d| d.as_secs()).unwrap_or(0);
+    let target = dir.join(format!("the-council-{stamp}-{safe}.sqlite3"));
+    let connection = open_state_database(app)?;
+    connection.execute("VACUUM INTO ?1", [target.to_string_lossy().to_string()])
+        .map_err(|error| format!("Back-up mislukt: {error}"))?;
+    let mut backups: Vec<_> = fs::read_dir(&dir).map_err(|e| e.to_string())?
+        .filter_map(|e| e.ok()).map(|e| e.path())
+        .filter(|p| p.extension().map(|x| x == "sqlite3").unwrap_or(false)).collect();
+    backups.sort();
+    while backups.len() > 10 { let _ = fs::remove_file(backups.remove(0)); }
+    Ok(target.to_string_lossy().to_string())
 }
 
 #[tauri::command]
