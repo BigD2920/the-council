@@ -232,15 +232,20 @@ fn http_client(timeout: Duration) -> Result<reqwest::Client, String> {
 }
 
 #[tauri::command]
-pub fn provider_list() -> Vec<ProviderStatus> {
-    CLOUD_PROVIDERS
-        .iter()
-        .map(|provider| ProviderStatus {
-            id: provider.id.to_string(),
-            label: provider.label.to_string(),
-            has_key: read_key(provider.id).is_ok(),
-        })
-        .collect()
+pub async fn provider_list() -> Vec<ProviderStatus> {
+    // Off the main thread: a slow Credential Manager must not freeze the window.
+    tauri::async_runtime::spawn_blocking(|| {
+        CLOUD_PROVIDERS
+            .iter()
+            .map(|provider| ProviderStatus {
+                id: provider.id.to_string(),
+                label: provider.label.to_string(),
+                has_key: read_key(provider.id).is_ok(),
+            })
+            .collect()
+    })
+    .await
+    .unwrap_or_default()
 }
 
 #[tauri::command]

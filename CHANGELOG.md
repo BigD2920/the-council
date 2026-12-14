@@ -1,3 +1,7 @@
+## 2026-12-14 — v0.17.2 AI-verbindingen no longer hangs; real version shown (Claude)
+- Owner saw "Verbindingen worden gecontroleerd…" forever. Each check (keys, CLI search) now has an 8 s time-out and the page shows what failed with a retry; `provider_list` runs off the main thread. Cause on the owner's PC not confirmed.
+- Sidebar and footer show the installed version (from the updater) instead of the hardcoded v0.1.0.
+
 ## 2026-12-14 — v0.17.1 Fix blank companion window (Claude)
 - Owner saw a blank "The Council — Companion" window on real Windows. Cause (likely, not verified on Windows): `WebviewUrl::App("index.html?mode=companion")` puts a query string in an asset path, which Tauri does not serve, so nothing loads. Companion and project windows now load `index.html` and get their mode via `initialization_script` (`window.__COUNCIL_MODE` / `window.__COUNCIL_PROJECT`).
 

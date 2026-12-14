@@ -90,6 +90,7 @@ export async function runSync({ getData, rt, invoke, save, addLog, rerender }) {
 /** Bij opstarten: eerst stil updaten (als er een sleutel is), daarna synchroniseren en elke 5 minuten herhalen. */
 export async function startupUpdatesAndSync({ getData, rt, invoke, save, addLog, rerender, setBanner }) {
   await refreshUpdateStatus(rt, invoke);
+  rerender();
   if (rt.status?.has_token) {
     try {
       const info = await invoke("update_check");

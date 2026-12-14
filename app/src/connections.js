@@ -127,7 +127,7 @@ ${resultBlock(esc, runtime.results[p.id])}</article>`;
 <div class="conn-row"><button class="primary" data-cli-test="${t.id}" ${busy || !found ? "disabled" : ""}>${busy ? "Bezig… (kan tot 4 min duren)" : "Test"}</button></div>
 ${resultBlock(esc, runtime.results["cli-" + t.id])}</article>`;
   }).join("");
-  return `<div class="intro"><div><h2>AI-verbindingen</h2><p>Koppel gratis AI's aan The Council. Er wordt alleen iets verstuurd als jij op Test klikt.</p></div><button id="conn-refresh">Opnieuw controleren</button></div>
+  return `<div class="intro"><div><h2>AI-verbindingen</h2><p>Koppel gratis AI's aan The Council. Er wordt alleen iets verstuurd als jij op Test klikt.</p></div><button id="conn-refresh">Opnieuw controleren</button></div>${runtime.loadError ? `<div class="conn-result err"><small>Controle onvolledig</small><p>${esc(runtime.loadError)}. Klik op Opnieuw controleren. Je bewaarde sleutels staan in Windows Referentiebeheer en blijven bewaard.</p></div>` : ""}
 <div class="panel"><b>Privacy</b><p>Wat je naar een cloud-AI stuurt, gaat naar die aanbieder. Sleutels worden bewaard in Windows Referentiebeheer, niet in de app-database, back-ups of logboeken.</p></div>
 ${recommendView(data, runtime, esc)}
 ${membersView(data, runtime, esc)}
@@ -183,10 +183,23 @@ function coverageView(runtime, esc) {
 
 const errText = error => String(error?.message ?? error ?? "Onbekende fout");
 
-export async function refreshConnections(runtime, invoke) {
-  const [providers, cli] = await Promise.allSettled([invoke("provider_list"), invoke("cli_status")]);
-  runtime.providers = providers.status === "fulfilled" ? providers.value : [];
-  runtime.cli = cli.status === "fulfilled" ? cli.value : [];
+/** Rejects when a check takes too long, so the page never stays on "worden gecontroleerd…" (owner bug 2026-12-14). */
+export function withTimeout(promise, ms, label) {
+  let timer;
+  return Promise.race([
+    promise,
+    new Promise((_, reject) => { timer = setTimeout(() => reject(new Error(`${label} duurde langer dan ${ms / 1000} s`)), ms); }),
+  ]).finally(() => clearTimeout(timer));
+}
+
+export async function refreshConnections(runtime, invoke, ms = 8000) {
+  const [providers, cli] = await Promise.allSettled([
+    withTimeout(Promise.resolve().then(() => invoke("provider_list")), ms, "Sleutels lezen"),
+    withTimeout(Promise.resolve().then(() => invoke("cli_status")), ms, "Claude/Gemini CLI zoeken"),
+  ]);
+  runtime.providers = providers.status === "fulfilled" && Array.isArray(providers.value) ? providers.value : (runtime.providers || []);
+  runtime.cli = cli.status === "fulfilled" && Array.isArray(cli.value) ? cli.value : (runtime.cli || []);
+  runtime.loadError = [providers, cli].filter(r => r.status === "rejected").map(r => String(r.reason?.message ?? r.reason)).join(" · ");
   runtime.loaded = true;
 }
 
