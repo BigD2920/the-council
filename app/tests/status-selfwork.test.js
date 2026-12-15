@@ -82,6 +82,9 @@ import { SELFWORK_TRACKS, enqueueTrack, approveAllPlannedTasks, selfWorkCard } f
 test("doorlopende ontwikkelsporen: Voicechat-track laden, duplicaten voorkomen, groepsgoedkeuring en pauzeren", async () => {
   const data = {};
   assert.ok(SELFWORK_TRACKS.some(t => t.id === "voicechat" && t.steps.length === 5));
+  assert.deepEqual(SELFWORK_TRACKS.slice(0, 4).map(t => t.id), ["mobile-sync", "agent-recruitment", "voicechat", "screen-sharing"]);
+  assert.equal(SELFWORK_TRACKS.find(t => t.id === "agent-recruitment").steps.length, 4);
+  assert.equal(SELFWORK_TRACKS.find(t => t.id === "screen-sharing").steps.length, 5);
   const first = enqueueTrack(data, "voicechat");
   assert.equal(first.added, 5);
   const dup = enqueueTrack(data, "voicechat");
