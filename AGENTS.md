@@ -24,7 +24,8 @@ Meerdere AI's (Claude, ChatGPT, Copilot, Antigravity, lokale agents) werken tege
 | `providers` | `app/src-tauri/src/providers.rs`, `app/src/connections.js` |
 | `council` | `app/src/council-round.js`, `council-chat.js`, `specialist-teams.js`, `observatory.js`, `recommendations.js` |
 | `library` | `app/src-tauri/src/library.rs`, `app/src/library.js` |
-| `rules` | `AGENTS.md`, `AI_COLLABORATION_PROTOCOL.md`, `.github/workflows/guard.yml`, `.github/workflows/windows-build.yml`, `scripts/guard-check.sh` |
+| `collaboration` | `app/src/collaboration.js`, `app/src-tauri/src/collaboration.rs`, `app/src-tauri/src/lib.rs`, `app/src/main.js`, `app/src/style.css`, `app/tests/coordination-policy.test.js`, `scripts/agent-coordination.mjs`, `scripts/coordination-policy.mjs`, `.github/workflows/agent-coordination.yml`, `docs/COORDINATION_PROTOCOL.md` |
+| `rules` | `AGENTS.md`, `AI_COLLABORATION_PROTOCOL.md`, `AGENT_HANDOFF.md`, `CHANGELOG.md`, `.github/workflows/guard.yml`, `.github/workflows/windows-build.yml`, `scripts/guard-check.sh` |
 
 De workflow `.github/workflows/guard.yml` (*Samenwerkingsbewaker*) controleert punten 3, 6 en "geen dubbele claims" automatisch bij elke PR. Andere bestanden zijn vrij, maar kijk wel naar open PR's die dezelfde bestanden wijzigen.
 

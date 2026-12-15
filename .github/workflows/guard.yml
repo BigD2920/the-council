@@ -1,6 +1,6 @@
 name: Samenwerkingsbewaker
 # Checks every pull request against the multi-AI rules in AGENTS.md:
-# 1. Every protected area the PR touches is claimed in the PR description ("claim: <area>").
+# 1. Every protected area in AGENTS.md, including live collaboration, is claimed in the PR description ("claim: <area>").
 # 2. No other open PR claims the same area (two AIs never work on the same module at once).
 # 3. Version numbers are only set by release.yml (one version line).
 on:
