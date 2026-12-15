@@ -124,3 +124,18 @@ The user wants The Council to become a genuinely useful Windows desktop AI works
 - 2026-12-14 23:09: owner wants ALL personal variables from every project stored in the separate private data repo (`the-council-data`) so the council knows them without re-entering (job help, work, study, …), and the council must keep track of everything. Example: "I want to earn money fast" should use location, realistic income, work situation, and household context stored privately. Built v0.17.0: knowledge files in `kennis/` of the private data repo + automatic remembering. Personal data never in this code repo.
 - 2026-12-15 (owner decision — **PUBLIC code repo / PRIVATE data repo**): The owner intentionally made `BigD2920/the-council` **PUBLIC** to unlock unlimited €0 GitHub Actions builds (Windows + Android), while keeping `BigD2920/the-council-data` strictly **PRIVATE** for all personal data, chats, memories, knowledge files, and multi-device sync. Every AI contributor (Claude, ChatGPT, Copilot, Antigravity, local agents) must treat `BigD2920/the-council` as publicly readable worldwide: never commit real personal details (names, emails, pets, addresses, employer/school specifics, private transcripts, screenshots, audio, API keys, or tokens), always use generic fictional placeholders in tests/examples, and never add unsafe `pull_request_target` workflow triggers or expose GitHub Secrets on untrusted PRs.
 
+
+## 2026-12-15 — Universeel gedeeld projectgeheugen voor alle AI's
+
+De eigenaar beslist dat **iedere AI waaraan hij projectinformatie of instructies geeft, deze informatie duurzaam in de repository moet vastleggen**, zodat hij niet telkens dezelfde context opnieuw hoeft te geven en geen kennis in afzonderlijke AI-chats verloren gaat.
+
+Dit geldt voor blijvende instructies, vereisten, prioriteiten, voorkeuren, ideeën, correcties, feedback, besluiten en relevante taakcontext van alle toegelaten AI-agenten.
+
+Verwerkingsregels:
+- Getrouwe, beknopte samenvatting; geen ruwe chattranscripten of verborgen redeneringen.
+- Blijvende eisen/besluiten in dit bestand; algemene agentregels in `AGENTS.md` / `AI_COLLABORATION_PROTOCOL.md`; ideeën en kruisreviews in `AI_TEAM_ROOM.md`; concrete taken in de task registry/issues/PR's; voortgang en overdracht in `AGENT_HANDOFF.md` / `AI_ACTIVITY_LOG.md`.
+- Nieuwe instructies die botsen met bestaande beslissingen worden als gedateerde correctie/vervanging vastgelegd; oude geschiedenis wordt niet stilzwijgend verwijderd.
+- De agent bevestigt welk bestand en welke gedeelde commit/PR de informatie bevat. Lokale of chat-only notities zijn geen gedeeld geheugen.
+- Als een agent niet kan schrijven/pushen, moet die beperking eerlijk worden gemeld; geen valse claim dat de repo is bijgewerkt.
+
+Privacy: `BigD2920/the-council` is publiek en mag nooit echte persoonsgegevens, privégesprekken, screenshots/audio, vertrouwelijke bestanden of geheimen bevatten. Persoonlijke of vertrouwelijke context hoort uitsluitend in de private `BigD2920/the-council-data`-repository of beveiligde lokale opslag, met passende toestemming en toegangscontrole. Als een AI geen veilige toegang heeft, moet die om een veilige route vragen en mag die data niet naar de publieke code-repo kopiëren.
