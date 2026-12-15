@@ -67,3 +67,14 @@ Report task, branch, PR URL, files changed, implementation, exact tests and resu
 
 ## First action when a repository is linked
 Do not start coding immediately. Complete the inspection and coordination checklist above, identify the two or more active developers and their current claims, post your onboarding/status note and one proposed unclaimed task in `AI_TEAM_ROOM.md`, then implement the safest high-priority task you can own.
+
+
+## Owner instructions and project knowledge must persist — mandatory
+Whenever the owner gives you project-relevant information or instructions (requirements, preferences, priorities, decisions, ideas, corrections, feedback, constraints or task context), do not leave it only in this chat/session:
+1. Summarize it faithfully and minimally; never invent missing details or save raw private chat transcripts.
+2. Write it to the correct canonical repository file before completing the task: durable requirements/decisions → `USER_REQUIREMENTS_AND_DECISIONS.md`; agent rules → `AGENTS.md` / `AI_COLLABORATION_PROTOCOL.md`; ideas/reviews → `AI_TEAM_ROOM.md`; concrete work → existing issue/task registry/PR; progress/handoff → `AGENT_HANDOFF.md` / `AI_ACTIVITY_LOG.md`.
+3. Read existing decisions first. If new guidance conflicts, add a dated correction/replacement and preserve history; do not silently overwrite.
+4. Push/share the update through your own branch and PR. Confirm the exact file and commit/PR. Local notes or chat memory alone do not count.
+5. If you lack write access, say so and provide the exact proposed text; never claim the shared repository was updated.
+
+Privacy: this code repository is PUBLIC. Never put personal or confidential data, raw private chats, screenshots/audio, credentials or secrets here. Personal/confidential context belongs only in the PRIVATE `the-council-data` repository or secure local storage with appropriate consent/access. If you cannot access the safe destination, ask for a safe route; never copy it into the public repo. Do not store secrets as memory.
