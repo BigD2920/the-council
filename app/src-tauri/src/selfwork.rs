@@ -27,7 +27,7 @@ const SETTINGS: &str = r#"{
     ],
     "deny": [
       "Bash(gh pr merge:*)", "Bash(gh pr create:*)", "Bash(git push:*)", "Bash(git reset --hard:*)",
-      "Bash(git branch -D:*)", "Bash(rm:*)", "Bash(del:*)", "Read(.env*)", "Read(app/.secrets/**)", "Read(**/.ssh/**)", "Read(**/.aws/**)", "Read(**/.git-credentials)"
+      "Bash(git branch -D:*)", "Bash(rm:*)", "Bash(del:*)", "Read(.env*)", "Read(.git/**)", "Edit(.git/**)", "Read(app/.secrets/**)", "Read(**/.ssh/**)", "Read(**/.aws/**)", "Read(**/.git-credentials)"
     ]
   }
 }
@@ -108,6 +108,28 @@ pub async fn self_prepare(app: tauri::AppHandle) -> Result<String, String> {
             std::fs::create_dir_all(parent).map_err(|e| format!("Map maken mislukt: {e}"))?;
             git(parent, &["clone", "--filter=blob:none", "--single-branch", "--branch", "main", REPO_URL, "the-council"])?;
         }
+        // Git hooks are executable code. Point Git to an empty hooks directory,
+        // then make .git/config read-only and deny Claude direct access to .git.
+        let git_dir = dir.join(".git");
+        let config_path = git_dir.join("config");
+        if std::fs::symlink_metadata(&config_path).map(|m| m.file_type().is_symlink()).unwrap_or(false) {
+            return Err("Veiligheidscontrole: .git/config is een symlink; zelfwerk is gestopt.".into());
+        }
+        let mut config_permissions = std::fs::metadata(&config_path)
+            .map_err(|e| format!("Git-configuratie lezen mislukt: {e}"))?.permissions();
+        config_permissions.set_readonly(false);
+        std::fs::set_permissions(&config_path, config_permissions)
+            .map_err(|e| format!("Git-configuratie ontgrendelen mislukt: {e}"))?;
+        let empty_hooks = git_dir.join("council-disabled-hooks");
+        std::fs::create_dir_all(&empty_hooks).map_err(|e| format!("Veilige Git-hooksmap mislukt: {e}"))?;
+        let hooks_path = empty_hooks.to_string_lossy().to_string();
+        git(&dir, &["config", "core.hooksPath", &hooks_path])?;
+        let mut config_permissions = std::fs::metadata(&config_path)
+            .map_err(|e| format!("Git-configuratie controleren mislukt: {e}"))?.permissions();
+        config_permissions.set_readonly(true);
+        std::fs::set_permissions(&config_path, config_permissions)
+            .map_err(|e| format!("Git-configuratie vergrendelen mislukt: {e}"))?;
+
         let claude_dir = dir.join(".claude");
         std::fs::create_dir_all(&claude_dir).map_err(|e| format!("Map maken mislukt: {e}"))?;
         let settings_path = claude_dir.join("settings.local.json");
@@ -158,7 +180,7 @@ fn prepare_task_branch(dir: &std::path::Path) -> Result<String, String> {
     let stamp = std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH)
         .map(|d| d.as_secs()).unwrap_or(0);
     let branch = format!("council/task-{stamp}");
-    git(dir, &["switch", "--create", &branch, "origin/main"])?;
+    git(dir, &["switch", "--no-track", "--create", &branch, "origin/main"])?;
     Ok(branch)
 }
 
@@ -179,7 +201,7 @@ fn publish_task_pr(dir: &std::path::Path, expected_branch: &str, task: &str, out
     if count.trim().parse::<u32>().unwrap_or(0) == 0 {
         return Err("Er is geen nieuwe commit ten opzichte van main. Er wordt geen lege PR geopend.".into());
     }
-    git(dir, &["push", "--set-upstream", "origin", expected_branch])?;
+    git(dir, &["push", "origin", expected_branch])?;
     let existing = run_gh(&["pr", "list", "--repo", "BigD2920/the-council", "--head", expected_branch, "--json", "url", "--jq", ".[0].url"]);
     let url = match existing {
         Ok(url) if !url.is_empty() => url,
@@ -233,6 +255,8 @@ mod tests {
         assert!(deny.iter().any(|a| a.as_str().unwrap() == "Bash(gh pr merge:*)"));
         assert!(deny.iter().any(|a| a.as_str().unwrap() == "Bash(git push:*)"));
         assert!(deny.iter().any(|a| a.as_str().unwrap() == "Bash(gh pr create:*)"));
+        assert!(deny.iter().any(|a| a.as_str().unwrap() == "Read(.git/**)"));
+        assert!(deny.iter().any(|a| a.as_str().unwrap() == "Edit(.git/**)"));
         assert!(!allow.iter().any(|a| a.as_str().unwrap().contains("git push")));
         assert!(!allow.iter().any(|a| a.as_str().unwrap().contains("gh pr create")));
     }
