@@ -22,8 +22,7 @@ const SETTINGS: &str = r#"{
     "allow": [
       "Bash(git status:*)", "Bash(git diff:*)", "Bash(git log:*)", "Bash(git fetch:*)",
       "Bash(git checkout:*)", "Bash(git switch:*)", "Bash(git add:*)", "Bash(git commit:*)",
-      "Bash(gh pr view:*)", "Bash(gh pr list:*)",
-      "Bash(npm ci:*)", "Bash(npm test:*)", "Bash(node --test:*)"
+      "Bash(gh pr view:*)", "Bash(gh pr list:*)"
     ],
     "deny": [
       "Bash(gh pr merge:*)", "Bash(gh pr create:*)", "Bash(git push:*)", "Bash(git reset --hard:*)",
@@ -162,6 +161,15 @@ fn run_gh(args: &[&str]) -> Result<String, String> {
     }
 }
 
+fn is_sensitive_repo_path(path: &str) -> bool {
+    let path = path.replace('\\\\', "/").to_ascii_lowercase();
+    path.starts_with(".env") || path.contains("/.env") || path.contains(".secrets/")
+        || path.contains("/.ssh/") || path.contains("/.aws/") || path.contains(".git-credentials")
+        || path.ends_with(".pem") || path.ends_with(".p12") || path.ends_with(".pfx")
+        || path.ends_with(".key") || path.ends_with("/id_rsa") || path.ends_with("/id_ed25519")
+        || path.ends_with("credentials.json") || path.ends_with("token.json")
+}
+
 fn prepare_task_branch(dir: &std::path::Path) -> Result<String, String> {
     let remote = git(dir, &["remote", "get-url", "origin"])?;
     if !matches!(remote.trim(), "https://github.com/BigD2920/the-council.git" | "git@github.com:BigD2920/the-council.git") {
@@ -208,6 +216,10 @@ fn publish_task_pr(dir: &std::path::Path, expected_branch: &str, task: &str, out
     let count = git(dir, &["rev-list", "--count", "origin/main..HEAD"])?;
     if count.trim().parse::<u32>().unwrap_or(0) == 0 {
         return Err("Er is geen nieuwe commit ten opzichte van main. Er wordt geen lege PR geopend.".into());
+    }
+    let changed_paths = git(dir, &["log", "--format=", "--name-only", "origin/main..HEAD"])?;
+    if changed_paths.lines().any(is_sensitive_repo_path) {
+        return Err("Zelfwerk gestopt: de commitgeschiedenis bevat een bestandspad voor secrets, credentials of private keys. Er wordt niets gepusht.".into());
     }
     git(dir, &["push", "origin", expected_branch])?;
     let existing = run_gh(&["pr", "list", "--repo", "BigD2920/the-council", "--head", expected_branch, "--json", "url", "--jq", ".[0].url"]);
@@ -267,5 +279,10 @@ mod tests {
         assert!(deny.iter().any(|a| a.as_str().unwrap() == "Edit(.git/**)"));
         assert!(!allow.iter().any(|a| a.as_str().unwrap().contains("git push")));
         assert!(!allow.iter().any(|a| a.as_str().unwrap().contains("gh pr create")));
+        assert!(!allow.iter().any(|a| a.as_str().unwrap().contains("npm test")));
+        assert!(is_sensitive_repo_path("app/.secrets/update-signing-private.pem"));
+        assert!(is_sensitive_repo_path(".env.production"));
+        assert!(is_sensitive_repo_path("C:/.ssh/id_ed25519"));
+        assert!(!is_sensitive_repo_path("app/src/main.js"));
     }
 }
