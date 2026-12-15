@@ -23,6 +23,15 @@ Build The Council, a genuinely usable Windows desktop AI workspace with projects
 - User wants comprehensive logs, memory, voice chat, live screen sharing, a small floating companion, safe background updates, and a future **mobile version** (tracked in GitHub Issue #9).
 - The user wants any capable AI to understand the repository quickly and contribute without re-discovering the project.
 
+## Mandatory interruption-resilience rules
+- Before coding, every AI writes a scoped plan, acceptance criteria, expected files, risks, dependencies, tests and rollback into its PR/issue.
+- Commit and push coherent checkpoints regularly: after meaningful milestones and no later than about 15 minutes of active work or 3–5 changed files, whichever comes first. Avoid meaningless micro-commits.
+- Keep PR/issue status and `AGENT_HANDOFF.md` current; append factual events to `AI_ACTIVITY_LOG.md`.
+- If free quota, context limit, timeout or session failure is approaching, stop new scope, commit/push safe work, and publish an exact handoff: branch, base, remote commit SHA, files, unfinished work, tests/CI, blockers and next action.
+- A replacement AI must verify the remote state and latest commit before continuing. Never assume an unpushed local change exists.
+- If GitHub is unavailable, state that the handoff is local-only and not yet shared. Never claim automatic failover or unlimited free usage.
+- Full requirements are in section 6A of `AI_COLLABORATION_PROTOCOL.md`.
+
 ## Current coordination decision
 - For Issue #20, PR #21's atomic registry in `BigD2920/the-council-data` is the sole shared task source of truth; the Samenwerking page must be a client of that registry, not a second GitHub-Issues workflow.
 - The registry and UI only coordinate work; they do not themselves dispatch Council/App Builder agents. The owner approves changes and merges.
