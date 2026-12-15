@@ -35,7 +35,7 @@ export function githubAuthCard(rt, esc) {
   </article>`;
 }
 
-export function bindGithubAuth({ rt, invoke, addLog, rerender }) {
+export function bindGithubAuth({ rt, invoke, addLog, rerender, onAuthChange }) {
   const $ = selector => document.querySelector(selector);
   const clearPoll = () => {
     if (rt.timer !== null) clearTimeout(rt.timer);
@@ -53,6 +53,7 @@ export function bindGithubAuth({ rt, invoke, addLog, rerender }) {
         rt.message = "GitHub-account veilig gekoppeld. Synchronisatie kan nu worden ingeschakeld.";
         rt.error = "";
         addLog("GitHub-account gekoppeld via beveiligde OAuth Device Flow");
+        if (onAuthChange) await onAuthChange();
         rerender();
         return;
       }
@@ -117,6 +118,7 @@ export function bindGithubAuth({ rt, invoke, addLog, rerender }) {
       await invoke("github_logout");
       rt.status = false; rt.pending = null; rt.message = "GitHub-account losgekoppeld."; rt.error = "";
       addLog("GitHub-account losgekoppeld");
+      if (onAuthChange) await onAuthChange();
     } catch (error) {
       rt.error = String(error?.message ?? error);
     }
