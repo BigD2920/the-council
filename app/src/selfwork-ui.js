@@ -31,12 +31,12 @@ export const SELFWORK_TRACKS = [
     id: "mobile-sync",
     icon: "📱",
     label: "GSM & Multi-Device Sync verbeteren",
-    description: "4 stappen om synchronisatie tussen PC, laptop en GSM nog betrouwbaarder en inzichtelijker te maken.",
+    description: "Vier stappen om The Council echt bruikbaar te maken op Android en dezelfde voorstellen, gesprekken en voortgang veilig te synchroniseren.",
     steps: [
-      "Sync stap 1/4: toon per gesynchroniseerd apparaat (PC, laptop, GSM) het laatste tijdstip en offline wachtrij-status in de sync-samenvatting met tests.",
-      "Sync stap 2/4: synchroniseer gedeelde modelvoorkeuren per taak (Issue #33) zonder lokale apparaat-inventaris of gewichten te overschrijven, met unit tests.",
-      "Sync stap 3/4: voeg snelle conflictherstel-tests toe voor 3+ apparaten (PC + laptop + GSM) die tegelijk offline berichten en herinneringen aanmaken.",
-      "Sync stap 4/4: voeg duidelijke foutuitleg en 1-klik opnieuw-proberen toe bij GitHub rate-limit of offline mobiele verbinding.",
+      "Mobiel stap 1/4: audit de Android-app op ontbrekende desktop-aannames, onboarding, navigatie en bruikbaarheid op kleine schermen; voeg gerichte mobiele regressietests toe.",
+      "Mobiel stap 2/4: vervang handmatige GitHub PAT-invoer door veilige account-aanmelding en automatische apparaatregistratie; gebruik native secret storage en activeer geen backend of betaalde dienst zonder eigenaar-goedkeuring.",
+      "Mobiel stap 3/4: synchroniseer projecten, gesprekken, geheugen, zelfverbeteringsvoorstellen, goedkeuringen en taakstatus tussen PC, laptop en GSM; houd API-sleutels, lokale modellen en hardwaregegevens apparaatgebonden.",
+      "Mobiel stap 4/4: maak offline wachtrij, conflictmeldingen, apparaatstatus en opnieuw proberen betrouwbaar; test Android naast Windows met gelijktijdige wijzigingen en herstel na app-herstart."
     ],
   },
   {
