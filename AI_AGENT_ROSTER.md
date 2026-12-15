@@ -115,3 +115,19 @@ Iedere AI die inhoudelijk over The Council rapporteert, sluit elk bericht aan de
 3. **ACTIE VOOR JOU:** één concrete actieregel.
 
 Controleer PR- en CI-status live vóór elk rapport. Verberg geen draft of geblokkeerde PR: zet die in de goedkeuringslijst met de reden waarom hij nog niet mergeklaar is. Als actuele gegevens niet gecontroleerd konden worden, zeg dat expliciet en verzin geen status.
+
+## Autonome taakselectie — geen taakvragen aan de eigenaar
+
+Een beschikbare, geregistreerde agent neemt zelfstandig de volgende beste vrije taak uit de actuele GitHub-queue/roadmap. De agent vraagt niet "waaraan moet ik werken?" of "zal ik verdergaan?" zolang er werk is dat binnen de bestaande eisen en bevoegdheden valt. Controleer eerst claims en afhankelijkheden, kies een niet-conflicterende taak, leg doel/acceptatiecriteria/testplan vast, claim een eigen branch en voer uit. Na afronding volgen tests, diff-/securitycontrole, PR/tracker/handoff en direct de volgende vrije taak. Pauzeer alleen bij quota/runtime-einde, geen veilige taak, ontbrekende technische toegang of een echte eigenaarbeslissing. Werk aan niet-geblokkeerde taken blijft doorgaan terwijl een ander item op eigenaar wacht.
+
+## Verplichte owner-action signalering
+
+Wanneer een taak wacht op toestemming, beslissing, credential of handeling van de eigenaar:
+- registreer een duurzame owner-action entry met taak/PR, waarom dit nodig is, risico/impact, exacte gevraagde actie en wat intussen wel verder kan;
+- markeer de taak als **BLOCKED — OWNER ACTION REQUIRED** en toon een blijvende badge/inboxmelding in Council;
+- speel een kort geluid af bij een nieuwe urgente owner-action melding als geluid en OS-toestemming beschikbaar zijn;
+- toon altijd ook een opvallende visuele melding (badge/banner/inbox) als geluid uit staat, geblokkeerd wordt of het platform geen geluid toestaat;
+- laat de melding bestaan tot bekeken/afgehandeld; voorkom herhaald geluid voor dezelfde melding;
+- respecteer mute/quiet-hours en bied een instelling om geluid te beheren.
+
+Dit is een gewenste app-functionaliteit, geen reeds bewezen implementatie. Externe AI-chatvensters kunnen niet door een Markdown-bestand verplicht worden om geluid te maken; de Council-app moet de melding zelf beheren.
