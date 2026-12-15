@@ -1,3 +1,7 @@
+## 2026-12-15 — self-work task state recovery
+- Recover interrupted `plannen`/`bezig` tasks once per loaded workspace object instead of on every render. Re-rendering the task panel can no longer silently reset a live task's status.
+- Added regression coverage for one-time recovery and stable in-flight states.
+
 ## 2026-12-15 — Response validation, smart chair ranking & provider hardening (Issue #29, Antigravity)
 - **Response Guard (`app/src/response-guard.js`)**: validates and sanitizes every model answer, critique, and final synthesis before display — strips `<think>...</think>` blocks cleanly and rejects empty output, raw control characters, `U+FFFD` replacement characters, leaked chat-template tokens (`<|im_start|>` etc.), raw API JSON envelopes, repetition loops, and garbled multilingual/mixed-script corruption (including the real-world `allam-2-7b` `"zoeken‒cijbijdrager"` bug from Issue #29).
 - **Smart Chair Ranking & Failover (`app/src/council-round.js`, `app/src/specialist-teams.js`, `app/src/council-chat.js`)**: ranks Dutch-capable strong models above tiny/niche 7B models for chair synthesis, automatically fails over to the next valid chair if synthesis is corrupted, and clearly displays contributors vs. synthesizer in `councilDetails`.
