@@ -1,6 +1,6 @@
 # AI work tracker — live coordination board
 
-**Last reconciled:** 2026-12-15 16:01 UTC  
+**Last reconciled:** 2026-12-15 16:11 UTC  
 **Main inspected:** `main` @ `74b6b8f52dbf745c76a7f1b1e6b85e7d7ccd126a`  
 **Source of truth:** GitHub Issues, PRs, branch refs and Actions. This table is a timestamped snapshot; check GitHub live before acting.
 
@@ -11,8 +11,8 @@
 | PR | Claimed agent / branch | Base | State | CI on inspected head | Ownership / next action |
 |---|---|---|---|---|---|
 | [#72](https://github.com/BigD2920/the-council/pull/72) | ChatGPT — `ai/chatgpt/coderabbit-review-config` | main | Open | No check runs registered yet; YAML syntax parsed locally | CodeRabbit configuration; waiting for owner to install GitHub App. Not merge-ready until config is parsed by CodeRabbit or schema CI is added. |
-| [#74](https://github.com/BigD2920/the-council/pull/74) | ChatGPT — `ai/chatgpt/github-account-auth-core` | main | Open | First Windows/Android attempt failed on JS syntax; corrected; latest build checks running. Guard fails on ownership clashes with #63/#70/#73 | GitHub App Device Flow + OAuth refresh + secure store + UI; not merge-ready until build checks green and protected-area claims are resolved. Owner must register app and set public `GITHUB_APP_CLIENT_ID`. |
-| [#73](https://github.com/BigD2920/the-council/pull/73) | Claude — `claude/project-thread-sbk5lf` | main | Open | Guard ✓ | Docs about self-work intent/boundaries; review contents before merge; currently claims `rules` and blocks #74 guard. |
+| [#74](https://github.com/BigD2920/the-council/pull/74) | ChatGPT — `ai/chatgpt/github-account-auth-core` | main | Open | First Windows/Android attempt failed on JS syntax; corrected; latest build checks running. Guard fails on ownership clashes with #63/#70 | GitHub App Device Flow + OAuth refresh + secure store + UI; not merge-ready until build checks green and protected-area claims are resolved. Owner must register app and set public `GITHUB_APP_CLIENT_ID`. |
+| [#73](https://github.com/BigD2920/the-council/pull/73) | Claude — `claude/project-thread-sbk5lf` | main | Open | Guard ✓ | Docs about self-work intent/boundaries; review contents before merge; claims `rules`; no longer overlaps #74 after its workflow-scope reduction. |
 | [#70](https://github.com/BigD2920/the-council/pull/70) | ChatGPT — `ai/chatgpt/fail-closed-selfwork-consent` | main | Open, ready for review | Guard ✓; Windows ✓; Android retry in progress (first attempt hit Maven Central HTTP 429) | Post-merge security correction for #28. Investigate Android failure; not merge-ready. |
 | [#69](https://github.com/BigD2920/the-council/pull/69) | ChatGPT — `ai/chatgpt/live-work-tracker-refresh` | main | Open | Guard ✓ (docs-only; two green guard runs) | This PR is being updated with current tracker + activity log. No app tests required. |
 | [#64](https://github.com/BigD2920/the-council/pull/64) | Antigravity — `ai/antigravity/voice-sentence-queue-prefs` | main | Open | Guard ✓ · Windows ✓ · Android ✓ | Reviewed; fix clipboard false-success and perform real Windows/Android audio validation. |
