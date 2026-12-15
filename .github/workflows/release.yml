@@ -42,6 +42,16 @@ jobs:
       - name: Rust tests
         working-directory: app
         run: cargo test --manifest-path src-tauri/Cargo.toml
+      - name: Verify updater signing configuration
+        shell: pwsh
+        env:
+          UPDATE_SIGNING_PUBLIC_KEY: ${{ vars.UPDATE_SIGNING_PUBLIC_KEY }}
+          UPDATE_SIGNING_PRIVATE_KEY: ${{ secrets.UPDATE_SIGNING_PRIVATE_KEY }}
+        run: |
+          if ([string]::IsNullOrWhiteSpace($env:UPDATE_SIGNING_PUBLIC_KEY)) { throw "Repository variable UPDATE_SIGNING_PUBLIC_KEY ontbreekt." }
+          if ([string]::IsNullOrWhiteSpace($env:UPDATE_SIGNING_PRIVATE_KEY)) { throw "Actions secret UPDATE_SIGNING_PRIVATE_KEY ontbreekt." }
+          try { $key = [Convert]::FromBase64String($env:UPDATE_SIGNING_PUBLIC_KEY) } catch { throw "UPDATE_SIGNING_PUBLIC_KEY is geen geldige base64." }
+          if ($key.Length -ne 32) { throw "UPDATE_SIGNING_PUBLIC_KEY moet exact 32 bytes bevatten." }
       - name: Build Windows installers
         working-directory: app
         env:
@@ -63,11 +73,21 @@ jobs:
         env:
           UPDATE_SIGNING_PRIVATE_KEY: ${{ secrets.UPDATE_SIGNING_PRIVATE_KEY }}
         run: node scripts/sign-update-manifest.mjs ../release-files/SHA256SUMS.txt
-      - name: Publish release
+      - name: Retire the old unsigned update
         shell: pwsh
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
+          gh release view v0.2.1 --repo "${{ github.repository }}" 2>$null | Out-Null
+          if ($LASTEXITCODE -eq 0) { gh release edit v0.2.1 --prerelease --repo "${{ github.repository }}" }
+      - name: Publish signed bootstrap or stable release
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+          UPDATE_BOOTSTRAP_APPROVED: ${{ vars.UPDATE_BOOTSTRAP_APPROVED }}
+        run: |
           $v = "${{ steps.version.outputs.version }}"
           $files = Get-ChildItem release-files | ForEach-Object { $_.FullName }
-          gh release create "v$v" @files --repo "${{ github.repository }}" --target "${{ github.sha }}" --title "The Council $v" --notes "Automatische build van main (${{ github.sha }}). Zie CHANGELOG.md."
+          $extra = @()
+          if ($env:UPDATE_BOOTSTRAP_APPROVED -ne "true") { $extra = @("--prerelease") }
+          gh release create "v$v" @files --repo "${{ github.repository }}" --target "${{ github.sha }}" --title "The Council $v" --notes "Automatische build van main (${{ github.sha }}). Zie CHANGELOG.md." @extra
