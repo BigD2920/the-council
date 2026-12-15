@@ -5,7 +5,7 @@
 //!   (Groq, Google Gemini via AI Studio, OpenRouter `:free` models).
 //!   API keys are stored in the operating system credential store:
 //!   Windows Credential Manager on Windows, Android Keystore on Android,
- //!   and iOS Keychain on iOS. They never enter SQLite, logs or device sync.
+//!   and iOS Keychain on iOS. They never enter SQLite, logs or device sync.
 //! * Programs on the user's PC that are already signed in with the user's own
 //!   account: Claude Code (`claude -p`) and Gemini CLI (`gemini`). The prompt
 //!   is sent over stdin, never as a command-line argument.
