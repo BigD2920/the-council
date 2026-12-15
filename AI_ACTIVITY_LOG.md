@@ -117,3 +117,27 @@ Append-only, sanitized project activity log. It is not a transcript of private u
 - Next action + owner: Antigravity — commit, push, watch Windows CI until green; Owner — download new `the-council-windows-preview` artifact from PR #10 and test on Windows.
 
 
+
+
+## 2026-12-15 16:00 UTC — ChatGPT — coordination recovery, PR reviews and post-merge audit
+- Task / issue / PR: Priority-1 coordination refresh (PR #69), Antigravity read-only PR reviews (Issue #71), Issue #66 auth ownership and PR #28 post-merge audit.
+- Status before → after: `AI_WORK_TRACKER.md` and `AI_ACTIVITY_LOG.md` stopped at early project PRs; no current ownership/CI dashboard or review action list → tracker reconciled against all 16 currently open PRs and active sync branch; review comments posted to Antigravity PRs #60–#64; consolidated action list created in Issue #71.
+- Summary:
+  - Re-read live main, all open PR metadata, branch refs, changed-file patches and Actions check-runs. Recorded claimed agent, branch, base, state and CI conclusions for every open PR. Explicitly distinguished shared authenticated GitHub actor (`BigD2920`) from claimed agent identity.
+  - Reviewed #60: batch `cloud_chat` can incur paid usage despite “€0” wording; empty model-list state also needs distinction from “not loaded”.
+  - Reviewed #61: cited-context helper appears unconnected to the actual context-loading path; add file-size limits.
+  - Reviewed #62: automatic Claude-chair fallback may consume paid/subscription usage without explicit owner consent.
+  - Reviewed #63: still requires manually pasted PAT on each device and requests broad Contents Read+Write on both code and data repos; conflicts with Issue #66 and least privilege.
+  - Reviewed #64: clipboard handler can report success when Clipboard API is absent; real Windows/Android audio validation still missing.
+  - Inspected branch `ai/antigravity/sync-apps-models-devices` at `a912a906742b65ea797d2209b0a1bd3debe2fe50`: union-only merges can resurrect intentionally removed roster/candidates; empty model selection cannot clear; pinned seats cannot reliably unpin. Posted review on Issue #66; did not modify branch.
+  - Reviewed #59 as a ChatGPT-owned draft: it creates a temporary debug APK artifact, not a stable signed Android update channel.
+  - Created Issue #71 “Review open PR's – actielijst voor Antigravity” with findings, CI snapshot and recommended order.
+  - Rechecked PR #28 after its merge: found a fail-open confirmation path when `globalThis.confirm` is unavailable. PR #70 contains a fail-closed fix. Its latest checked CI: guard success, Windows build success, Android APK build failure; Android failure cause not yet diagnosed. Not merge-ready.
+  - Verified mainline signed release v0.2.20 and verified repository metadata: `the-council` is public, so CodeRabbit's OSS PR-review offer is applicable after owner installs/enables the GitHub App.
+- Files changed: `AI_WORK_TRACKER.md`, `AI_ACTIVITY_LOG.md` on `ai/chatgpt/live-work-tracker-refresh` only. No Antigravity branch/file changed.
+- Commit: tracker update `8dfc58369d21abbc24f32966a7049ec834c6d971`; activity-log commit pending.
+- Tests: NOT RUN locally (documentation-only changes).
+- CI: PR #69 guard checks green on the prior head; new CI will run for the updated docs commit. PR #60–#64 each had guard, Windows and Android check-runs green on inspected heads. PR #70 guard ✓, Windows ✓, Android ✗ (run 49581286185); Android build step failed and artifact upload was skipped.
+- Real device/PC validation: NOT RUN. No Windows UI, Android phone, microphone, provider account or cross-device sync was exercised.
+- Blockers / risks: Issue #66 still needs owner-registered GitHub App client configuration and a secure login/refresh design. The no-manual-key goal cannot be completed by embedding a client secret or inventing OAuth credentials. CodeRabbit must be installed/enabled by the repository owner; a YAML file alone does not activate the GitHub App.
+- Next action + owner: ChatGPT — open/finish a separate `.coderabbit.yaml` PR and continue Issue #66 auth-core design without touching `updates-ui.js` or Antigravity sync files; investigate PR #70 Android failure. Owner — install/enable CodeRabbit GitHub App on public repo, then review PR #69 and PR #70 after CI/review are complete. Antigravity — when active again, address Issue #71 findings on its own branches.
