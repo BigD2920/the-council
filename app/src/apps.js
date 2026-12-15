@@ -351,6 +351,32 @@ export function addApp(data, name, description) {
   return id;
 }
 
+export const APP_STUDIO_TEMPLATES = [
+  { id: "pomodoro", label: "⏱️ Studie & Focus Timer", prompt: "Bouw een donkere, mobielvriendelijke Pomodoro-studietimer met takenlijst, aanpasbare blokken (25/5 min), dagteller, geluidssignaal (Web Audio) en automatische opslag in localStorage." },
+  { id: "budget", label: "💰 Budget & Sparen", prompt: "Bouw een overzichtelijke persoonlijke budget- en spaartracker in het Nederlands met inkomsten, vaste kosten, spaarpercentage, een duidelijke canvas-grafiek, zoekfilter en CSV-export." },
+  { id: "flashcards", label: "🧠 Flashcards & Overhoren", prompt: "Bouw een interactieve flashcards- en overhoorapp met eigen vakken/decks, kaartjes omdraaien, 'Wist ik / Nog oefenen'-knoppen, scorevoortgang en localStorage-opslag." },
+  { id: "kanban", label: "✅ Project & Habit Board", prompt: "Bouw een strak Kanban-takenbord (Te doen / Bezig / Klaar) met prioriteitslabels, zoekbalk, dagelijkse gewoontetracker en lokale opslag." },
+];
+
+/** Herstelt een oudere buildversie als nieuwe topversie zonder de versiegeschiedenis te verliezen. */
+export function restoreBuildVersion(data, appId, version) {
+  const apps = ensureApps(data);
+  const app = apps.find(a => a.id === appId);
+  if (!app || !Array.isArray(app.builds) || !app.builds.length) return null;
+  const target = app.builds.find(b => b.version === Number(version));
+  if (!target) return null;
+  const latestVersion = Math.max(...app.builds.map(b => Number(b.version) || 0));
+  const restored = sanitizeBuild({
+    ...target,
+    version: latestVersion + 1,
+    at: new Date().toLocaleString("nl-BE"),
+    prompt: `Hersteld vanaf v${target.version}${target.prompt ? ` (${target.prompt})` : ""}`,
+  }, latestVersion + 1);
+  app.builds.unshift(restored);
+  if (app.builds.length > MAX_BUILDS_PER_APP) app.builds.length = MAX_BUILDS_PER_APP;
+  return restored;
+}
+
 export function appsView(data, esc) {
   const apps = ensureApps(data);
   const teamFilled = DEV_ROLES.reduce((n, r) => n + data.devTeam[r.id].length, 0);
@@ -359,7 +385,9 @@ export function appsView(data, esc) {
     studioState.selectedVersion = 0;
   }
   const activeApp = apps.find(a => a.id === studioState.activeAppId) || null;
-  const activeBuild = activeApp?.builds?.find(b => b.version === studioState.selectedVersion) || activeApp?.builds?.[0] || null;
+  const latestBuild = activeApp?.builds?.[0] || null;
+  const activeBuild = activeApp?.builds?.find(b => b.version === studioState.selectedVersion) || latestBuild;
+  const viewingOlder = Boolean(activeBuild && latestBuild && activeBuild.version !== latestBuild.version);
   const buildTeam = selectAppBuildTeam(data);
   const roleCards = DEV_ROLES.map(r => `<div class="dev-role"><b>${r.icon} ${esc(r.label)} <span>${data.devTeam[r.id].length}/3</span></b><small>${esc(r.description)}</small>${data.devTeam[r.id].map(m => `<span class="pill">${esc(entryLabel(m))}</span>`).join("") || `<span class="obs-muted">nog leeg</span>`}</div>`).join("");
   const cards = apps.map(a => {
@@ -383,13 +411,17 @@ export function appsView(data, esc) {
     ? `<label class="obs-check">Versie: <select id="studio-version">${activeApp.builds.map(b => `<option value="${b.version}" ${activeBuild?.version === b.version ? "selected" : ""}>v${b.version} (${esc(b.at || "")})</option>`).join("")}</select></label>`
     : "";
 
+  const templateChips = `<div class="conn-row" style="margin:6px 0;flex-wrap:wrap"><small class="obs-muted">Startsjablonen:</small>${APP_STUDIO_TEMPLATES.map(t => `<button type="button" class="link-btn" data-studio-template="${esc(t.id)}" ${studioState.busy ? "disabled" : ""}>${esc(t.label)}</button>`).join("")}</div>`;
+
   const previewHtml = activeBuild
     ? `<div style="margin-top:12px">
         <div class="paneltitle" style="margin-bottom:8px">
           <b>Live werkende app · ${esc(activeApp.name)} v${activeBuild.version}</b>
           <div class="backup-actions">
             ${versionSelect}
+            ${viewingOlder ? `<button id="studio-restore-version" title="Maak deze eerdere versie weer de nieuwste">↩️ Herstel v${activeBuild.version} als nieuwste</button>` : ""}
             <button id="studio-download">⬇ Download .html app</button>
+            <button id="studio-copy-html">📋 Kopieer HTML</button>
             <button id="studio-toggle-code">${studioState.showCode ? "👁️ Verberg code" : "</> Bekijk code"}</button>
             <button id="studio-to-selfwork" title="Zet dit als echte repo-taak (plan → PR) in Zelf verbeteren">🛠️ Naar Zelfwerk (repo-PR)</button>
           </div>
@@ -399,12 +431,13 @@ export function appsView(data, esc) {
         ${studioState.showCode ? `<details open style="margin-top:8px"><summary>HTML/CSS/JS broncode (v${activeBuild.version})</summary><pre class="sw-pre" style="max-height:360px;overflow:auto">${esc(activeBuild.html)}</pre></details>` : ""}
         ${activeBuild.qaNotes ? `<details style="margin-top:8px"><summary>🔍 QA-foutencontrole & Architectuurplan van het AI-team</summary>${activeBuild.architecture ? `<p class="obs-muted"><b>Architectuur:</b></p><pre class="sw-pre">${esc(activeBuild.architecture)}</pre>` : ""}<p class="obs-muted"><b>QA & Beveiligingscontrole:</b></p><pre class="sw-pre">${esc(activeBuild.qaNotes)}</pre></details>` : ""}
       </div>`
-    : `<p class="obs-muted" style="margin-top:10px">Nog geen gebouwde versie voor <b>${esc(activeApp?.name || "deze app")}</b>. Typ hierboven wat de app moet kunnen en klik op <b>⚡ Bouw app met AI-team</b> — je 3 AI's ontwerpen, schrijven en controleren samen een direct werkende app!</p>`;
+    : `<p class="obs-muted" style="margin-top:10px">Nog geen gebouwde versie voor <b>${esc(activeApp?.name || "deze app")}</b>. Kies hierboven een startsjabloon of typ wat de app moet kunnen en klik op <b>⚡ Bouw app met AI-team</b> — je 3 AI's ontwerpen, schrijven en controleren samen een direct werkende app!</p>`;
 
   return `<div class="intro"><div><h2>Mijn apps &amp; Multi-AI App Studio</h2><p>Laat je 3 samenwerkende AI-specialisten (<b>Architect/UX → Bouwer → Tester/Beveiliger</b>) hier direct complete, werkende apps voor je ontwikkelen, testen en verbeteren — én laat The Council via <b>Zelf verbeteren</b> aan zichzelf werken.</p></div><button class="primary" data-page="Zelf verbeteren">🛠️ The Council werkt aan zichzelf →</button></div>
   <section class="panel" id="ai-app-studio">
     <div class="paneltitle"><h3>⚡ Multi-AI App Studio (samen apps bouwen · €0)</h3><label class="obs-check">Actieve app: <select id="studio-app-select">${apps.map(a => `<option value="${esc(a.id)}" ${activeApp?.id === a.id ? "selected" : ""}>${esc(a.name)}${a.builds?.length ? ` (v${a.builds[0].version})` : ""}</option>`).join("")}</select></label></div>
     ${teamPills}
+    ${templateChips}
     <textarea id="studio-prompt" rows="3" style="width:100%;margin-top:6px" placeholder="${activeBuild ? `Beschrijf hoe het AI-team ${activeApp?.name} v${activeBuild.version} moet verbeteren (bv. 'voeg statistieken, donkere modus en mobiele knoppen toe')…` : `Beschrijf wat het 3-AI team voor ${activeApp?.name || "je nieuwe app"} moet bouwen (bv. 'een overzichtelijke tracker met taken, timer, grafiek en lokale opslag')…`}">${esc(studioState.prompt)}</textarea>
     <div class="backup-actions" style="margin-top:8px">
       <button class="primary" id="studio-build" ${studioState.busy || !activeApp || !buildTeam.builder ? "disabled" : ""}>${studioState.busy ? "⏳ AI-team bouwt samen…" : activeBuild ? `🔄 Verbeter ${esc(activeApp.name)} (naar v${activeBuild.version + 1})` : `⚡ Bouw ${esc(activeApp?.name || "app")} met 3 AI's`}</button>
@@ -460,6 +493,14 @@ export function bindApps({ getData, runtime, invoke, save, addLog, rerender, goT
   };
   const promptEl = $("#studio-prompt");
   if (promptEl) promptEl.oninput = () => { studioState.prompt = promptEl.value; };
+  document.querySelectorAll("[data-studio-template]").forEach(b => b.onclick = () => {
+    const tpl = APP_STUDIO_TEMPLATES.find(t => t.id === b.dataset.studioTemplate);
+    if (!tpl) return;
+    studioState.prompt = tpl.prompt;
+    studioState.notice = `Sjabloon "${tpl.label}" ingevuld — klik op ⚡ Bouw om het 3-AI team te starten.`;
+    rerender();
+    $("#studio-prompt")?.focus();
+  });
 
   const buildBtn = $("#studio-build");
   if (buildBtn) buildBtn.onclick = async () => {
@@ -495,6 +536,30 @@ export function bindApps({ getData, runtime, invoke, save, addLog, rerender, goT
 
   const toggleCode = $("#studio-toggle-code");
   if (toggleCode) toggleCode.onclick = () => { studioState.showCode = !studioState.showCode; rerender(); };
+
+  const restoreBtn = $("#studio-restore-version");
+  if (restoreBtn) restoreBtn.onclick = () => {
+    const restored = restoreBuildVersion(getData(), studioState.activeAppId, studioState.selectedVersion);
+    if (!restored) return;
+    studioState.selectedVersion = restored.version;
+    studioState.notice = `↩️ Versie hersteld als nieuwe topversie v${restored.version}.`;
+    addLog(`AI App Studio: eerdere versie hersteld als v${restored.version}`);
+    save(); rerender();
+  };
+
+  const copyBtn = $("#studio-copy-html");
+  if (copyBtn) copyBtn.onclick = async () => {
+    const app = ensureApps(getData()).find(a => a.id === studioState.activeAppId);
+    const build = app?.builds?.find(b => b.version === studioState.selectedVersion) || app?.builds?.[0];
+    if (!build?.html) return;
+    try {
+      await navigator.clipboard?.writeText(build.html);
+      studioState.notice = `📋 HTML-code van ${app.name} v${build.version} gekopieerd naar klembord.`;
+    } catch {
+      studioState.error = "Kopiëren naar klembord mislukt.";
+    }
+    rerender();
+  };
 
   const dlBtn = $("#studio-download");
   if (dlBtn) dlBtn.onclick = () => {
