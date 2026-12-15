@@ -62,6 +62,20 @@ De workflow `.github/workflows/guard.yml` (*Samenwerkingsbewaker*) controleert p
 A task is done only when code/docs are updated, relevant tests are run, limitations are recorded, and a concise handoff is posted in the PR using AI_COLLABORATION_PROTOCOL.md. A green build is not proof of actual Windows runtime correctness.
 
 
+
+## Verplicht continuïteitsprotocol bij quota- of sessie-uitval
+
+Iedere AI-agent moet werk overdraagbaar houden, omdat gratis gebruikslimieten, contextlimieten, time-outs en sessies onverwacht kunnen eindigen:
+1. **Vooraf plannen:** vóór codewijzigingen staan doel, acceptatiecriteria, verwachte bestanden, uitgesloten scope, afhankelijkheden/claims, risico's, testplan en rollback in de eigen PR/issue.
+2. **Regelmatig veiligstellen:** maak coherente commits na betekenisvolle checkpoints en uiterlijk na circa 15 minuten actief werk of 3–5 gewijzigde bestanden (wat het eerst komt). Push regelmatig naar de eigen remote branch. Geen betekenisloze micro-commits.
+3. **Status actueel houden:** werk na elk checkpoint de PR/issue bij met commit-SHA, bestanden, voortgang, exacte testresultaten en volgende stap. Houd `AGENT_HANDOFF.md` actueel en voeg feitelijke gebeurtenissen toe aan `AI_ACTIVITY_LOG.md`.
+4. **Bij dreigende uitval:** stop met nieuwe scope; commit en push veilige wijzigingen; publiceer branch/base/laatste remote SHA, gewijzigde en onafgewerkte bestanden, tests/CI, blockers en één concrete hervatstap. Markeer de taak `blocked` of `handoff`.
+5. **Bij GitHub-uitval:** noteer lokaal, maar vermeld nadrukkelijk dat de handoff nog niet gedeeld/gepusht is. Doe nooit alsof lokale wijzigingen al beschikbaar zijn voor een opvolger.
+6. **Opvolgende AI:** verifieert eerst branch, remote SHA, diff, PR-base, claims en checks; hervat pas daarna. Nooit blind verdergaan op basis van een oude chat of een niet-geverifieerde status.
+7. Dit proces voorkomt geen quota-uitval en biedt geen automatische providerfailover. Het maakt gedeeld werk herstelbaar zodra commits en handoff op de remote staan.
+
+De volledige checklist en het verplichte handoff-sjabloon staan in sectie 6A van `AI_COLLABORATION_PROTOCOL.md`. Zie ook `AI_CONTEXT_PACK.md` en de bovenste actuele sectie van `AGENT_HANDOFF.md`.
+
 ## Verplicht eindoverzicht voor de eigenaar — mergeklare PR's
 
 **Elk inhoudelijk voortgangsantwoord aan de eigenaar over dit project eindigt met een compacte tabel met uitsluitend de PR's die op dat moment daadwerkelijk klaar zijn om door de eigenaar te mergen.** Dit geldt voor ChatGPT en voor alle andere AI-agenten die deze repository-instructies volgen. Zet de tabel helemaal onderaan, na de uitleg en na `ACTIE VOOR JOU:` (of combineer die actieregel met de laatste regel direct boven de tabel).
