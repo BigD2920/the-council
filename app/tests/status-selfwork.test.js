@@ -328,4 +328,25 @@ test("auto-resume watchdog (Issues #27 & #37): hervat checkpoint na afkoelperiod
   assert.equal(pickDueAutoResumeTask(data, 20_000), null);
 });
 
-
+test("zelfwerk: gratis Ollama-model kan werken zonder Claude/Gemini CLI", () => {
+  const card = selfWorkCard({
+    status: {
+      git: true,
+      gh: true,
+      gh_authenticated: true,
+      repo_write_access: true,
+      cloned: true,
+      claude: false,
+      gemini: false,
+      blockers: ["Geen lokale AI-CLI gevonden → installeer Claude Code of Gemini CLI"],
+    },
+    cloudOptions: [{ value: "ollama|qwen2.5-coder:7b", label: "Ollama lokaal · qwen2.5-coder:7b" }],
+    preferredCloud: "ollama|qwen2.5-coder:7b",
+    plan: "Plan: verbeter de repo",
+  }, s => String(s));
+  assert.match(card, /id="sw-cloud-model"/);
+  assert.match(card, /Ollama lokaal/);
+  assert.match(card, /klaar voor gratis zelfwerk/);
+  assert.doesNotMatch(card, /Geen lokale AI-CLI gevonden/);
+  assert.match(card, /id="sw-run"[^>]*>2\. Goedkeuren/s);
+});
