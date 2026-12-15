@@ -1,3 +1,10 @@
+
+## Unreleased — interruption-resilient AI collaboration
+- Every AI contributor must record a scoped plan and acceptance criteria before coding, then commit and push coherent checkpoints regularly.
+- Adds an explicit quota/context/timeout interruption procedure and a minimum remote handoff record with exact branch, base, commit SHA, files, unfinished work, tests/CI, blockers and next action.
+- Requires successor agents to verify remote state before resuming and forbids claims of automatic failover or unlimited free access.
+- Documentation/process change only; does not itself implement provider quota detection or automatic cross-provider task transfer.
+
 ## 2026-12-15 — The Council werkt aan zichzelf (docs)
 - Nieuw `docs/COUNCIL_SELF_WORK.md` + `docs/council-selfwork-policy.json`: bedoelingen, vaste PR-werkwijze, verboden paden (updater, secret_store, selfwork, workflows, regels) en zelfwerk-roadmap R1–R4. Branchconventie `ai/council/<taak>`; runtime-ondersteuning nog niet geïmplementeerd (R1).
 - AGENTS.md: The Council als bijdrager + nieuw claimgebied `council-self`; `scripts/guard-check.sh` kent dat gebied.
