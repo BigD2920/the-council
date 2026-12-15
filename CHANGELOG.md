@@ -1,5 +1,5 @@
 ## 2026-12-15 — The Council werkt aan zichzelf (docs)
-- Nieuw `docs/COUNCIL_SELF_WORK.md` + `docs/council-selfwork-policy.json`: bedoelingen, vaste PR-werkwijze, verboden paden (updater, secret_store, selfwork, workflows, regels) en zelfwerk-roadmap R1–R4.
+- Nieuw `docs/COUNCIL_SELF_WORK.md` + `docs/council-selfwork-policy.json`: bedoelingen, vaste PR-werkwijze, verboden paden (updater, secret_store, selfwork, workflows, regels) en zelfwerk-roadmap R1–R4. Branchconventie `ai/council/<taak>`; runtime-ondersteuning nog niet geïmplementeerd (R1).
 - AGENTS.md: The Council als bijdrager + nieuw claimgebied `council-self`; `scripts/guard-check.sh` kent dat gebied.
 - Geen codewijziging; de app dwingt de policy nog niet af (roadmap R1/R2).
 

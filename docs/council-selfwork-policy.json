@@ -1,7 +1,9 @@
 {
   "_doc": "Machineleesbare grenzen voor The Council die aan haar eigen code werkt. Zie docs/COUNCIL_SELF_WORK.md. Wordt nog niet door de app afgedwongen (roadmap R1/R2).",
   "agent": "council",
-  "branch_prefixes": ["council/", "ai/council/"],
+  "branch_prefix": "ai/council/",
+  "legacy_branch_prefix_runtime_only": "council/",
+  "_branch_note": "Runtime (selfwork.rs) maakt nog alleen council/*; ai/council/* is de verplichte conventie maar nog niet geïmplementeerd (roadmap R1).",
   "base_branch": "main",
   "may_merge": false,
   "may_approve_own_work": false,

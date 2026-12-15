@@ -6,7 +6,8 @@ Dit bestand beschrijft de **bedoelingen en grenzen**. De machineleesbare versie 
 
 ## 1. Wie is "The Council" als bijdrager
 - Naam in AGENTS.md-zin: `council`.
-- Branch: de app maakt nu `council/<korte-taak>` (zie `is_valid_council_branch` in `selfwork.rs`). Dat is de eigen namespace van The Council, net als `ai/chatgpt/...` voor ChatGPT. Gewenst op termijn: `ai/council/<korte-taak>` (zie roadmap, stap R1).
+- Branch (verplichte conventie, zoals elke AI in AGENTS.md): `ai/council/<korte-taak>`.
+- **Nog niet geïmplementeerd:** de huidige runtime (`is_valid_council_branch` in `selfwork.rs`) maakt en accepteert alleen `council/<korte-taak>`. Tot R1 gemerged is, zijn zulke branches een bekende afwijking, geen toegestane conventie. R1 is een aparte code-PR onder `claim: selfwork`.
 - Elke PR van The Council zegt bovenaan wie het werk deed (welk model/welke CLI) en eindigt met `ACTIE VOOR JOU:`.
 
 ## 2. De vaste werkwijze (zelfde als andere AI's)
@@ -40,8 +41,8 @@ Status: `idee` → `klaar-voor-council` (eigenaar keurde goed, The Council mag h
 
 | ID | Stap | Status | Wie |
 |---|---|---|---|
-| R1 | Branchnaam van zelfwerk gelijktrekken naar `ai/council/<taak>` en de verboden paden uit §3 in code afdwingen (`selfwork.rs`) | idee | mens/andere AI (gebied `selfwork`, The Council mag dit niet zelf) |
-| R2 | Bewaker laat een PR van een `council/`- of `ai/council/`-branch falen als die een verboden pad uit §3 raakt | idee | mens/andere AI (gebied `rules`) |
+| R1 | Runtime laten werken met de verplichte branchnaam `ai/council/<taak>` (oude `council/*` alleen tijdelijk hervatten) en de verboden paden uit §3 in code afdwingen (`selfwork.rs`) | idee | mens/andere AI (gebied `selfwork`, The Council mag dit niet zelf) |
+| R2 | Bewaker laat een PR van een `ai/council/`-branch (en tijdelijk `council/`) falen als die een verboden pad uit §3 raakt | idee | mens/andere AI (gebied `rules`) |
 | R3 | The Council leest deze roadmap in de app en toont items met status `klaar-voor-council` als voorstel in *Zelf verbeteren* | idee | The Council mag dit (gebieden `collaboration`/`council`) zodra R1 klaar is |
 | R4 | Na elke gemergede zelfwerk-PR: korte terugblik in `AI_ACTIVITY_LOG.md` (wat, welk model, tests) | klaar-voor-council | The Council |
 
