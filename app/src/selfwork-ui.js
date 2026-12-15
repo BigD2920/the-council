@@ -572,12 +572,13 @@ export function enqueueTrack(data, trackId) {
   return { added, track };
 }
 
-/** Keurt alle taken met een klaarstaand plan in één keer goed voor doorlopende uitvoering. */
+/** Keurt alle taken met een klaarstaand plan in één keer goed voor doorlopende uitvoering (slaat voorstellen en niet-geslaagde peer-reviews over). */
 export function approveAllPlannedTasks(data) {
   const tasks = ensureTasks(data);
   let count = 0;
   for (const t of tasks) {
     if (t.state === "wacht" && t.plan && t.track !== "self-improvement-proposal") {
+      if (t.peerReviewGate && !t.peerReviewGate.passed) continue;
       t.state = "goedgekeurd";
       count++;
     }
@@ -631,14 +632,15 @@ export function pickDueAutoResumeTask(data, now = Date.now()) {
 }
 
 export const CONTINUOUS_INTERVAL_OPTIONS = [5, 15, 30, 60];
+export const IDLE_AFTER_OPTIONS = [1, 2, 5, 10];
 
-/** Instellingen voor nonstop achtergrond-zelfbouw (standaard opt-in uit; plant automatisch door, voert pas uit na eigenaar-goedkeuring). */
+/** Instellingen voor nonstop achtergrond-zelfbouw (standaard opt-in uit; schakelt pas in zodra Chat stil is; plant en peer-reviewt door, voert pas uit na eigenaar-goedkeuring). */
 export function ensureContinuousSelfWork(data) {
   if (!data || typeof data !== "object") {
-    return { enabled: false, trackId: "auto", intervalMin: 15, maxPendingPlans: 3, lastAutoQueuedAt: 0 };
+    return { enabled: false, trackId: "auto", intervalMin: 15, idleAfterMin: 2, maxPendingPlans: 3, minPeerReviewers: 2, lastAutoQueuedAt: 0 };
   }
   if (!data.selfWorkContinuous || typeof data.selfWorkContinuous !== "object") {
-    data.selfWorkContinuous = { enabled: false, trackId: "auto", intervalMin: 15, maxPendingPlans: 3, lastAutoQueuedAt: 0 };
+    data.selfWorkContinuous = { enabled: false, trackId: "auto", intervalMin: 15, idleAfterMin: 2, maxPendingPlans: 3, minPeerReviewers: 2, lastAutoQueuedAt: 0 };
   }
   const c = data.selfWorkContinuous;
   c.enabled = Boolean(c.enabled);
@@ -646,19 +648,174 @@ export function ensureContinuousSelfWork(data) {
   c.trackId = validTrack ? c.trackId : "auto";
   const iv = Number(c.intervalMin);
   c.intervalMin = CONTINUOUS_INTERVAL_OPTIONS.includes(iv) ? iv : 15;
+  const idleMin = Number(c.idleAfterMin);
+  c.idleAfterMin = IDLE_AFTER_OPTIONS.includes(idleMin) ? idleMin : 2;
   c.maxPendingPlans = Math.min(5, Math.max(1, Number(c.maxPendingPlans) || 3));
+  c.minPeerReviewers = Math.min(5, Math.max(2, Number(c.minPeerReviewers) || 2));
   c.lastAutoQueuedAt = Number(c.lastAutoQueuedAt) || 0;
   return c;
 }
 
+/** Registreert recente chatactiviteit zodat Chat altijd 100% voorrang krijgt boven achtergrond-zelfverbetering. */
+export function markChatActivity(data, now = Date.now()) {
+  if (data && typeof data === "object") data.lastChatActivityAt = Number(now) || Date.now();
+}
+
+/** Bepaalt of Chat lang genoeg stil is om de volledige Council op zelfverbetering te zetten. */
+export function isChatIdle(data, { chatBusy = false, now = Date.now() } = {}) {
+  if (chatBusy) return false;
+  const cfg = ensureContinuousSelfWork(data);
+  const last = Number(data?.lastChatActivityAt) || 0;
+  if (!last) return true;
+  return now - last >= cfg.idleAfterMin * 60_000;
+}
+
+const SECURITY_BLOCKER_RE = /\b(secret|api[- ]?key|wachtwoord|persoonlijke\s+gegevens|privacy(?:lek|schending)?|verboden\s+pad|updater\.rs|secret_store\.rs|selfwork\.rs|force[- ]?push|self[- ]?merge|kwetsbaarheid|veiligheidsrisico|prompt[- ]?injection)\b/i;
+
+/** Stelt een strenge Nederlandse peer-review prompt op waarbij elk Council-lid zowel het plan als eerdere reviewers controleert. */
+export function buildPeerReviewPrompt(task, plan, reviewerLabel = "Council-lid", previousReviews = []) {
+  const prevBlock = Array.isArray(previousReviews) && previousReviews.length
+    ? "\n\nEerdere peer-reviews van andere Council-leden (controleer ook hun oordeel op fouten of blinde vlekken!):\n" +
+      previousReviews.map((r, i) => `Reviewer ${i + 1} (${r.reviewer || "lid"}) [${r.verdict}]: ${String(r.notes || "").slice(0, 500)}`).join("\n")
+    : "";
+  return [
+    `Je bent ${reviewerLabel}, onafhankelijk reviewer in het strenge controleproces van The Council ("iedereen controleert iedereen").`,
+    "Beoordeel dit zelfverbeteringsplan streng op 5 harde eisen:",
+    "1. Correctheid & regressies (kloppen bestanden, logica en tests?).",
+    "2. Veiligheid & privacy (BigD2920/the-council is PUBLIEK; nooit persoonlijke gegevens, geheimen of verboden paden zoals updater.rs, secret_store.rs, selfwork.rs, workflows of AGENTS.md).",
+    "3. €0-budget (geen betaalde diensten of ongevraagde betaalde fallbacks).",
+    "4. Council-invariants (5/5/5/5-balans, Top-3 teams en eigenaar-goedkeuring vóór uitvoering/merge intact).",
+    "5. Teamwork-kruiscontrole: controleer ook of eerdere reviewers iets gemist of verkeerd beoordeeld hebben.",
+    "",
+    `Opdracht: ${String(task?.text || "").slice(0, 1000)}`,
+    `Voorgesteld plan:\n${String(plan || task?.plan || "").slice(0, 3500)}`,
+    prevBlock,
+    "",
+    "Begin je antwoord op de EERSTE regel met exact één oordeel:",
+    "VERDICT: GOEDGEKEURD",
+    "of VERDICT: AANPASSEN",
+    "of VERDICT: AFGEWEZEN",
+    "Geef daarna maximaal 5 korte, concrete controlepunten in het Nederlands.",
+  ].join("\n");
+}
+
+/** Leest een gestructureerd peer-review oordeel (fail-closed: onduidelijk oordeel = AANPASSEN). */
+export function parsePeerReviewVerdict(rawText) {
+  const text = String(rawText || "").trim();
+  const m = text.match(/VERDICT\s*:\s*(GOEDGEKEURD|AANPASSEN|AFGEWEZEN)/i);
+  const verdict = m ? m[1].toUpperCase() : "AANPASSEN";
+  const body = text.replace(/^.*VERDICT\s*:\s*(?:GOEDGEKEURD|AANPASSEN|AFGEWEZEN).*$/im, "").trim() || text;
+  const blockingSecurity = verdict !== "GOEDGEKEURD" && SECURITY_BLOCKER_RE.test(body);
+  return { verdict, blockingSecurity, notes: body.slice(0, 1200) };
+}
+
 /**
- * Kiest automatisch de volgende veilige achtergrondstap wanneer nonstop zelfbouw aan staat
- * en de wachtrij vrij is. Nieuwe stappen starten altijd als read-only plan (`state: "nieuw"`);
- * code-uitvoering en PR-merge blijven strikt aan eigenaar-goedkeuring gebonden.
+ * Strenge controlepoort ("iedereen controleert iedereen"):
+ * - minstens `minReviewers` unieke onafhankelijke reviewers
+ * - minstens `minApprovals` expliciete GOEDGEKEURD-oordelen
+ * - 0 AFGEWEZEN-oordelen en 0 blokkerende veiligheids-/privacybezwaren.
  */
-export function pickNextBackgroundWork(data, now = Date.now(), { force = false } = {}) {
+export function evaluatePeerReviewGate(reviews = [], { minReviewers = 2, minApprovals = 2 } = {}) {
+  const unique = new Map();
+  for (const r of Array.isArray(reviews) ? reviews : []) {
+    if (!r || typeof r !== "object") continue;
+    const key = String(r.reviewerId || r.reviewer || "").trim().toLowerCase();
+    if (!key) continue;
+    unique.set(key, r);
+  }
+  const list = [...unique.values()];
+  const approvals = list.filter(r => r.verdict === "GOEDGEKEURD").length;
+  const revisions = list.filter(r => r.verdict === "AANPASSEN").length;
+  const rejections = list.filter(r => r.verdict === "AFGEWEZEN").length;
+  const blockingIssues = list.filter(r => r.blockingSecurity).map(r => `${r.reviewer || r.reviewerId}: ${String(r.notes || "").slice(0, 140)}`);
+  const reqReviewers = Math.max(1, Number(minReviewers) || 2);
+  const reqApprovals = Math.max(1, Number(minApprovals) || 2);
+
+  let status = "pending";
+  let passed = false;
+  if (rejections > 0 || blockingIssues.length > 0) {
+    status = "rejected";
+  } else if (revisions > 0) {
+    status = "needs_revision";
+  } else if (list.length >= reqReviewers && approvals >= reqApprovals) {
+    status = "passed";
+    passed = true;
+  }
+
+  const summary = status === "passed"
+    ? `🛡️ Strenge peer-review geslaagd (${approvals}/${list.length} leden akkoord · 0 bezwaren)`
+    : status === "rejected"
+      ? `⛔ Peer-review afgewezen (${rejections} afwijzing(en), ${blockingIssues.length} veiligheids-/privacybezwaar)`
+      : status === "needs_revision"
+        ? `⚠️ Peer-review vraagt aanpassing (${approvals}/${list.length} akkoord · ${revisions} verbeterpunt(en))`
+        : `⏳ Wacht op voldoende reviewers (${list.length}/${reqReviewers} gecontroleerd)`;
+
+  return {
+    passed,
+    status,
+    approvals,
+    revisions,
+    rejections,
+    reviewerCount: list.length,
+    minReviewers: reqReviewers,
+    blockingIssues,
+    summary,
+  };
+}
+
+/**
+ * Laat meerdere onafhankelijke Council-leden een zelfverbeteringsplan één voor één kruiscontroleren
+ * (latere reviewers zien en checken ook het oordeel van eerdere reviewers).
+ * Keurt nooit automatisch code-uitvoering of merges goed; bewaart resultaat op `task.peerReviews` en `task.peerReviewGate`.
+ */
+export async function runCouncilPeerReview({ task, reviewers = [], ask, minReviewers = 2, minApprovals = 2 }) {
+  if (!task || !String(task.plan || "").trim()) throw new Error("Geen plan om te controleren.");
+  if (typeof ask !== "function") throw new Error("Review-aanroepfunctie ontbreekt.");
+  const reviews = [];
+  for (const reviewer of Array.isArray(reviewers) ? reviewers : []) {
+    const reviewerId = String(reviewer?.id || (reviewer?.provider && reviewer?.model ? `${reviewer.provider}|${reviewer.model}` : reviewer?.label || "")).trim();
+    const reviewerLabel = String(reviewer?.label || reviewer?.model || reviewerId || "Council-lid");
+    if (!reviewerId) continue;
+    const prompt = buildPeerReviewPrompt(task, task.plan, reviewerLabel, reviews);
+    try {
+      const raw = await ask(reviewer, prompt);
+      const parsed = parsePeerReviewVerdict(raw);
+      reviews.push({
+        reviewerId,
+        reviewer: reviewerLabel,
+        bloc: String(reviewer?.bloc || ""),
+        verdict: parsed.verdict,
+        blockingSecurity: parsed.blockingSecurity,
+        notes: parsed.notes,
+        at: new Date().toLocaleTimeString("nl-BE", { hour: "2-digit", minute: "2-digit" }),
+      });
+    } catch (e) {
+      reviews.push({
+        reviewerId,
+        reviewer: reviewerLabel,
+        bloc: String(reviewer?.bloc || ""),
+        verdict: "AANPASSEN",
+        blockingSecurity: false,
+        notes: `Review kon niet worden afgerond (${String(e?.message ?? e).slice(0, 160)}).`,
+        at: new Date().toLocaleTimeString("nl-BE", { hour: "2-digit", minute: "2-digit" }),
+      });
+    }
+  }
+  const gate = evaluatePeerReviewGate(reviews, { minReviewers, minApprovals });
+  task.peerReviews = reviews;
+  task.peerReviewGate = gate;
+  return { reviews, gate };
+}
+
+/**
+ * Kiest automatisch de volgende veilige achtergrondstap wanneer nonstop zelfbouw aan staat,
+ * Chat niet actief is (`isChatIdle`) en de wachtrij vrij is. Nieuwe stappen starten altijd als read-only
+ * plan (`state: "nieuw"`); code-uitvoering en PR-merge blijven strikt aan eigenaar-goedkeuring gebonden.
+ */
+export function pickNextBackgroundWork(data, now = Date.now(), { force = false, chatBusy = false } = {}) {
   const cfg = ensureContinuousSelfWork(data);
   if (!cfg.enabled || data?.selfWorkPaused === true) return null;
+  if (!force && !isChatIdle(data, { chatBusy, now })) return null;
   const tasks = ensureTasks(data);
   // Wacht zolang er nog een actieve of goedgekeurde taak loopt/klaarstaat.
   if (tasks.some(t => ["nieuw", "plannen", "goedgekeurd", "bezig"].includes(t.state))) return null;
@@ -696,6 +853,15 @@ export function pickNextBackgroundWork(data, now = Date.now(), { force = false }
 
 const prLink = text => (String(text || "").match(/https:\/\/github\.com\/[\w.-]+\/[\w.-]+\/pull\/\d+/) || [])[0] || "";
 
+function renderPeerReviewBlock(task, esc) {
+  const gate = task?.peerReviewGate;
+  const reviews = Array.isArray(task?.peerReviews) ? task.peerReviews : [];
+  if (!gate && !reviews.length) return "";
+  const tone = gate?.passed ? "ok" : gate?.status === "rejected" ? "err" : "";
+  const items = reviews.map(r => `<li><b>${esc(r.reviewer || r.reviewerId)}</b>${r.bloc ? ` (${esc(r.bloc)})` : ""} · <code>${esc(r.verdict)}</code>: ${esc(r.notes || "")}</li>`).join("");
+  return `<div class="conn-result ${tone}" style="margin:6px 0"><small><b>${esc(gate?.summary || `Peer-reviews (${reviews.length})`)}</b></small>${items ? `<details style="margin-top:4px"><summary>Bekijk alle ${reviews.length} onderlinge Council-controles</summary><ul style="margin:4px 0 0;padding-left:18px;font-size:0.82rem">${items}</ul></details>` : ""}</div>`;
+}
+
 export function tasksPanel(data, rt, esc, { open = false } = {}) {
   const tasks = ensureTasks(data);
   const sounds = ensureSoundPrefs(data);
@@ -705,7 +871,7 @@ export function tasksPanel(data, rt, esc, { open = false } = {}) {
   const active = tasks.filter(t => !["klaar", "fout", "gestopt", "overdracht"].includes(t.state)).length;
   const handoffCount = tasks.filter(t => t.state === "overdracht").length;
   const doneCount = tasks.filter(t => t.state === "klaar").length;
-  const waitingCount = tasks.filter(t => t.state === "wacht" && t.plan).length;
+  const waitingCount = tasks.filter(t => t.state === "wacht" && t.plan && t.track !== "self-improvement-proposal" && (!t.peerReviewGate || t.peerReviewGate.passed)).length;
   const prefAgent = data.selfWorkAgent || rt?.preferredAgent || "auto";
   const agentOpts = AGENT_OPTIONS.map(([val, lbl]) => `<option value="${val}" ${prefAgent === val ? "selected" : ""}>${esc(lbl)}</option>`).join("");
   const trackButtons = SELFWORK_TRACKS.map(tr =>
@@ -713,7 +879,7 @@ export function tasksPanel(data, rt, esc, { open = false } = {}) {
   ).join("");
   const contTrackOpts = `<option value="auto" ${cont.trackId === "auto" ? "selected" : ""}>Alle sporen automatisch</option>` +
     SELFWORK_TRACKS.map(tr => `<option value="${esc(tr.id)}" ${cont.trackId === tr.id ? "selected" : ""}>${tr.icon} ${esc(tr.label)}</option>`).join("");
-  const soundControls = `<details style="margin:6px 0"><summary style="cursor:pointer;font-size:0.84rem">🔔 Geluidssignalen (${sounds.enabled ? `aan · ${Math.round(sounds.volume * 100)}%` : "uit / gedempt"}) · 🤖 AI-keuze · 🔁 Nonstop (${cont.enabled ? `aan · ${cont.intervalMin}m` : "uit"}) · 🔄 Auto-hervat (${autoRes.enabled ? `${autoRes.cooldownMin}m` : "uit"})</summary>
+  const soundControls = `<details style="margin:6px 0"><summary style="cursor:pointer;font-size:0.84rem">🔔 Geluidssignalen (${sounds.enabled ? `aan · ${Math.round(sounds.volume * 100)}%` : "uit / gedempt"}) · 🤖 AI-keuze · 🔁 Nonstop (${cont.enabled ? `aan · stil ≥ ${cont.idleAfterMin}m · elke ${cont.intervalMin}m` : "uit"}) · 🔄 Auto-hervat (${autoRes.enabled ? `${autoRes.cooldownMin}m` : "uit"})</summary>
 <div style="display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin-top:6px;font-size:0.84rem">
   <label style="display:inline-flex;align-items:center;gap:4px"><input type="checkbox" id="tk-sound-enabled" ${sounds.enabled ? "checked" : ""}> Geluid bij taak-mijlpalen</label>
   <label style="display:inline-flex;align-items:center;gap:4px">Volume <input type="range" id="tk-sound-vol" min="0.1" max="1" step="0.05" value="${sounds.volume}"></label>
@@ -724,6 +890,7 @@ export function tasksPanel(data, rt, esc, { open = false } = {}) {
   <button type="button" id="tk-sound-test">🔊 Test geluid</button>
   <label style="display:inline-flex;align-items:center;gap:4px">Lokale AI: <select id="tk-agent-select">${agentOpts}</select></label>
   <label style="display:inline-flex;align-items:center;gap:4px">Nonstop-spoor: <select id="tk-continuous-track">${contTrackOpts}</select></label>
+  <label style="display:inline-flex;align-items:center;gap:4px">Start bij Chat-stilte: <select id="tk-continuous-idle">${IDLE_AFTER_OPTIONS.map(m => `<option value="${m}" ${cont.idleAfterMin === m ? "selected" : ""}>${m} min</option>`).join("")}</select></label>
   <label style="display:inline-flex;align-items:center;gap:4px">Interval: <select id="tk-continuous-min">${CONTINUOUS_INTERVAL_OPTIONS.map(m => `<option value="${m}" ${cont.intervalMin === m ? "selected" : ""}>${m} min</option>`).join("")}</select></label>
   <label style="display:inline-flex;align-items:center;gap:4px"><input type="checkbox" id="tk-autoresume-enabled" ${autoRes.enabled ? "checked" : ""}> 🔄 Automatisch hervatten na limiet</label>
   <label style="display:inline-flex;align-items:center;gap:4px">Wachttijd: <select id="tk-autoresume-min">${COOLDOWN_OPTIONS.map(m => `<option value="${m}" ${autoRes.cooldownMin === m ? "selected" : ""}>${m} min</option>`).join("")}</select></label>
@@ -738,6 +905,7 @@ export function tasksPanel(data, rt, esc, { open = false } = {}) {
     return `<li class="tk ${cls}"><div class="tk-head"><i></i><b>${esc(t.text.split("\n")[0].slice(0, 120))}</b><span>${label}</span></div>
 ${renderProgressBar(t, esc)}
 <small class="obs-muted">${esc(t.at)}${t.track ? ` · spoor: ${esc(t.track)}` : ""}${pr ? ` · <a href="${esc(pr)}" target="_blank" rel="noopener noreferrer">${t.state === "overdracht" ? "draft PR ↗" : "pull request ↗"}</a>` : ""}</small>
+${renderPeerReviewBlock(t, esc)}
 ${t.state === "wacht" ? `<details open><summary>Plan</summary><pre class="sw-pre">${esc(t.plan)}</pre></details><div class="backup-actions"><button class="primary" data-task-ok="${t.id}">✓ Goedkeuren en uitvoeren</button><button class="reject" data-task-stop="${t.id}">Niet doen</button></div>` : ""}
 ${t.state === "overdracht" ? handoffBlock : ""}
 ${t.state === "klaar" && t.output ? `<details><summary>Resultaat</summary><pre class="sw-pre">${esc(t.output)}</pre></details>` : ""}
@@ -745,7 +913,7 @@ ${t.state === "fout" ? `<small class="obs-err">${esc(t.error)}</small> <button d
 ${["nieuw", "goedgekeurd"].includes(t.state) ? `<button class="reject" data-task-stop="${t.id}">Stoppen</button>` : ""}</li>`;
   }).join("");
   return `<details class="panel tk-panel" ${open || active || handoffCount ? "open" : ""}><summary><b>🛠️ Doorlopende takenrij</b> <span class="pill ${active && !paused ? "st-busy" : ""}">${paused ? "gepauzeerd" : `${active} actief`}${cont.enabled ? " · 🔁 nonstop" : ""}${handoffCount ? ` · 🛟 ${handoffCount} overdracht` : ""} · ${doneCount} klaar · ${tasks.length} totaal</span></summary>
-<p class="obs-muted">Laat The Council stap voor stap (of <b>🔁 nonstop in de achtergrond</b>) aan de repo werken. Nieuwe achtergrondstappen maken altijd eerst een veilig plan; jij keurt goed vóór code wordt aangepast. Typ in Chat <code>/bouw …</code> of zet de Zelfbouw-knop aan om direct opdrachten in deze rij te plaatsen.</p>
+<p class="obs-muted">Zodra Chat stil is (≥ ${cont.idleAfterMin} min) werkt de volledige Council <b>🔁 nonstop in de achtergrond</b> aan zelfverbeteringsvoorstellen met <b>strenge onderlinge peer-review</b> (iedereen controleert iedereen). Zodra jij weer typt in Chat, krijgt Chat direct 100% voorrang. Codewijzigingen en PR-merges gebeuren pas na jouw goedkeuring.</p>
 <div class="backup-actions"><button class="${cont.enabled ? "primary" : ""}" id="tk-continuous-toggle">${cont.enabled ? "🔁 Nonstop achtergrond-zelfbouw: AAN" : "🔁 Zet nonstop achtergrond-zelfbouw AAN"}</button><button id="tk-self-improve">🔎 Zoek zelf verbeterkansen</button>${trackButtons}${waitingCount > 1 ? `<button class="primary" id="tk-approve-all">✓ Alle ${waitingCount} geplande stappen goedkeuren</button>` : ""}<button id="tk-toggle-pause">${paused ? "▶ Hervat takenrij" : "⏸ Pauzeer takenrij"}</button></div>
 ${soundControls}
 ${rows ? `<ul class="tk-list">${rows}</ul>` : `<p class="obs-muted">Nog geen taken. Zet <b>🔁 Nonstop achtergrond-zelfbouw</b> aan, kies een spoor hierboven of typ <code>/bouw …</code> in de chat.</p>`}</details>`;
@@ -882,7 +1050,7 @@ export function bindTasks(ctx) {
         save(); rerender(); processTasks(ctx);
         return;
       }
-      const nextBg = pickNextBackgroundWork(d);
+      const nextBg = pickNextBackgroundWork(d, Date.now(), { chatBusy: Boolean(ctx.isChatBusy?.()) });
       if (nextBg) {
         addLog?.(`Nonstop achtergrond-zelfbouw plant volgende stap (${nextBg.source})`);
         save(); rerender(); processTasks(ctx);
@@ -908,6 +1076,11 @@ export function bindTasks(ctx) {
   const contTrack = document.querySelector("#tk-continuous-track");
   if (contTrack) contTrack.onchange = () => {
     ensureContinuousSelfWork(getData()).trackId = contTrack.value || "auto";
+    save(); rerender();
+  };
+  const contIdle = document.querySelector("#tk-continuous-idle");
+  if (contIdle) contIdle.onchange = () => {
+    ensureContinuousSelfWork(getData()).idleAfterMin = Number(contIdle.value) || 2;
     save(); rerender();
   };
   const contMin = document.querySelector("#tk-continuous-min");

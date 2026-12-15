@@ -535,7 +535,100 @@ test("nonstop achtergrond-zelfbouw: opt-in, plant veilig zonder auto-goedkeuring
   const html = tasksPanel(data, {}, s => String(s));
   assert.match(html, /id="tk-continuous-toggle"/);
   assert.match(html, /id="tk-continuous-track"/);
+  assert.match(html, /id="tk-continuous-idle"/);
   assert.match(html, /id="tk-continuous-min"/);
   assert.match(html, /🔁 nonstop/);
 });
+
+import {
+  markChatActivity,
+  isChatIdle,
+  parsePeerReviewVerdict,
+  evaluatePeerReviewGate,
+  runCouncilPeerReview,
+} from "../src/selfwork-ui.js";
+
+test("Chat-voorrang (idle-detectie) en strenge peer-review poort ('iedereen controleert iedereen')", async () => {
+  const data = {};
+  const cfg = ensureContinuousSelfWork(data);
+  cfg.enabled = true;
+  cfg.idleAfterMin = 2;
+
+  // Actieve chat of recente chat binnen 2 min -> Chat krijgt 100% voorrang, geen nieuwe achtergrondtaak.
+  markChatActivity(data, 1_000_000);
+  assert.equal(isChatIdle(data, { chatBusy: true, now: 1_500_000 }), false);
+  assert.equal(isChatIdle(data, { chatBusy: false, now: 1_060_000 }), false);
+  assert.equal(pickNextBackgroundWork(data, 1_060_000, { chatBusy: false }), null);
+
+  // Zodra Chat >= 2 min stil is, start de Council direct zelfverbetering.
+  assert.equal(isChatIdle(data, { chatBusy: false, now: 1_120_000 }), true);
+  const picked = pickNextBackgroundWork(data, 1_120_000, { chatBusy: false });
+  assert.ok(picked);
+  assert.equal(picked.task.state, "nieuw");
+
+  // Fail-closed verdict parser: onduidelijke tekst -> AANPASSEN (nooit stilzwijgend goedgekeurd).
+  assert.equal(parsePeerReviewVerdict("Ziet er prima uit denk ik").verdict, "AANPASSEN");
+  const secFail = parsePeerReviewVerdict("VERDICT: AANPASSEN\nDit raakt updater.rs en persoonlijke gegevens!");
+  assert.equal(secFail.blockingSecurity, true);
+
+  // 1 reviewer die 2 keer stemt haalt de 2-reviewer poort niet.
+  const dupGate = evaluatePeerReviewGate([
+    { reviewerId: "groq|a", verdict: "GOEDGEKEURD", notes: "ok" },
+    { reviewerId: "groq|a", verdict: "GOEDGEKEURD", notes: "ok" },
+  ], { minReviewers: 2, minApprovals: 2 });
+  assert.equal(dupGate.passed, false);
+  assert.equal(dupGate.status, "pending");
+
+  // Volledige sequentiële kruiscontrole: reviewer 2 ziet en controleert ook reviewer 1!
+  const task = picked.task;
+  task.plan = "Plan: verbeter `app/src/voice.js` met unit tests in `app/tests/screen-voice.test.js`.";
+  task.state = "wacht";
+  const seenPrompts = [];
+  const res = await runCouncilPeerReview({
+    task,
+    reviewers: [
+      { id: "mistral|mistral-small", label: "Mistral Small", bloc: "Europa" },
+      { id: "groq|qwen3-32b", label: "Qwen3 32B", bloc: "Azië" },
+      { id: "gemini|gemini-2.5-flash", label: "Gemini Flash", bloc: "Amerika's" },
+    ],
+    ask: async (rev, prompt) => {
+      seenPrompts.push({ id: rev.id, prompt });
+      return `VERDICT: GOEDGEKEURD\n- Bestanden en tests kloppen (${rev.label}).`;
+    },
+    minReviewers: 2,
+    minApprovals: 2,
+  });
+  assert.equal(res.gate.passed, true);
+  assert.equal(res.gate.approvals, 3);
+  assert.match(seenPrompts[1].prompt, /Mistral Small/, "tweede reviewer controleert ook eerste reviewer");
+  assert.match(seenPrompts[2].prompt, /Qwen3 32B/, "derde reviewer controleert ook eerdere reviewers");
+
+  // UI toont peer-review badge en reviewer-details.
+  const html = tasksPanel(data, {}, s => String(s));
+  assert.match(html, /Strenge peer-review geslaagd/);
+  assert.match(html, /Mistral Small/);
+
+  // Bij afwijzing door zelfs 1 reviewer blokkeert de controlepoort én slaat bulkgoedkeuring de taak over!
+  const riskyTask = addTask(data, "Risicovolle wijziging");
+  riskyTask.plan = "Plan: pas `app/src-tauri/src/updater.rs` aan.";
+  riskyTask.state = "wacht";
+  await runCouncilPeerReview({
+    task: riskyTask,
+    reviewers: [
+      { id: "mistral|a", label: "Mistral", bloc: "Europa" },
+      { id: "groq|b", label: "Qwen", bloc: "Azië" },
+    ],
+    ask: async (rev) => rev.id === "mistral|a"
+      ? "VERDICT: GOEDGEKEURD\n- Lijkt goed."
+      : "VERDICT: AFGEWEZEN\n- Verboden pad updater.rs mag nooit door zelfwerk worden aangepast!",
+  });
+  assert.equal(riskyTask.peerReviewGate.passed, false);
+  assert.equal(riskyTask.peerReviewGate.status, "rejected");
+
+  const approvedCount = approveAllPlannedTasks(data);
+  assert.equal(approvedCount, 1, "alleen de peer-review-geslaagde taak mag mee met bulkgoedkeuring");
+  assert.equal(task.state, "goedgekeurd");
+  assert.equal(riskyTask.state, "wacht", "afgewezen taak blijft geblokkeerd");
+});
+
 
