@@ -169,3 +169,21 @@ Append-only, sanitized project activity log. It is not a transcript of private u
 - CI: First Android attempt failed at Gradle dependency resolution (Maven Central HTTP 429); retry attempt 2 in progress. Windows build ✓; guard ✓.
 - Blockers / risks: If retry fails again, add a Gradle retry/cache mitigation rather than changing app code blindly.
 - Next action + owner: ChatGPT — monitor retry and record final result. Owner — do not merge PR #70 until Android check passes and review is complete.
+
+
+## 2026-12-15 16:09 UTC — ChatGPT — GitHub App authentication implementation (PR #74)
+- Task / issue / PR: Issue #66; PR #74, branch `ai/chatgpt/github-account-auth-core`.
+- Status before → after: sync and updater still depended on a manually pasted PAT → GitHub App Device Flow, expiring OAuth session, OS-backed storage, token refresh, repository access validation and Settings UI implemented in an isolated PR.
+- Summary:
+  - Confirmed official GitHub App Device Flow supports the `offline_access` scope, `repository_id` restriction on the token exchange, 8-hour access tokens and 6-month refresh tokens. Implemented the repository restriction on the correct token endpoint (not the initial device-code endpoint).
+  - Added server-side poll-interval enforcement, strict code/token validation, explicit repo write-access validation, secret-redacted Debug output, refresh-token rotation and logout cleanup.
+  - Added UI to initiate GitHub login, open GitHub's verification page, copy the one-time code, poll automatically, show session state and disconnect. Removed manual PAT entry from the sync settings.
+  - Added owner setup guide: register a GitHub App, enable Device Flow, grant Contents read/write only, install only on private `the-council-data`, and set the public Client ID as Actions variable `GITHUB_APP_CLIENT_ID`. Existing build workflows pass this variable.
+  - Confirmed private data repo ID `1497792127` via GitHub API.
+  - Opened PR #74; no Antigravity branch was changed.
+- Files changed in PR #74: `app/src-tauri/src/github_auth.rs`, `app/src-tauri/src/lib.rs`, `app/src-tauri/src/sync.rs`, `app/src-tauri/src/updater.rs`, `app/src/main.js`, `app/src/updates-ui.js`, `app/src/github-auth-ui.js`, `app/tests/github-auth-ui.test.js`, `docs/GITHUB_APP_SETUP.md`, and build workflow environment wiring.
+- Tests: Node test suite first attempt: 142 passed / 1 failed due to a nested template-literal syntax error in the new UI module; corrected in commit `089dcdf1a95abdd24c2e0e5a33455748994fc2a7`. Latest rerun is in progress. Rust tests have not yet been reached in the first Windows run because the JS test step failed. No local test run.
+- CI: Initial Windows and Android runs failed at frontend unit tests due to the syntax error. Re-run checks on the corrected head are queued/in progress. Guard fails because the PR claims areas already held by open PR #63 (updater), #70 (collaboration) and #73 (rules); this is a coordination blocker, not a source test result.
+- Real device/PC validation: NOT RUN. No live GitHub App authorization or Windows/Android secure-store test.
+- Blockers / risks: GitHub Device Flow requires entering a short one-time user code on GitHub; removing even that step would require an approved hosted OAuth broker. Owner must create the GitHub App and set the public Client ID variable. PR #74 is NOT ready to merge while CI or the ownership guard is red.
+- Next action + owner: ChatGPT — resolve any CI failures and keep Issue #66 scope separated from sync merge semantics. Owner — register the GitHub App and decide how to resolve active ownership conflicts: PR #63 (manual PAT updater), #70 (self-work collaboration) and #73 (rules/docs). Do not merge PR #74 until checks and independent review are complete.
