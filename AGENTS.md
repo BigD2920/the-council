@@ -34,6 +34,14 @@ De workflow `.github/workflows/guard.yml` (*Samenwerkingsbewaker*) controleert p
 
 **Wat dit niet kan afdwingen:** de bewaker ziet alleen PR's. Een AI die rechtstreeks naar `main` pusht of zonder PR werkt, wordt niet tegengehouden, tenzij `main` beschermd is (zie `docs/BRANCH_PROTECTION.md`). Twee AI's die tegelijk een gedeeld bestand zoals `main.js` wijzigen, kunnen nog een mergeconflict krijgen: los dat op door de nieuwste `main` in je eigen branch te mergen, nooit door andermans werk weg te gooien. Of de app echt werkt op Windows, bewijst geen enkele check.
 
+## Verplichte AI-registratie en rapportage
+
+- Registreer jezelf vóór je eerste taak volgens AI_AGENT_ROSTER.md. Vermeld exact model/product, runtime, publieke GitHub-identiteit, repo-capaciteiten, quota/capaciteit, UTC-controle en bewijs. Zonder registratie: geen taak claimen of code wijzigen.
+- Alle aantoonbare historische bijdragers blijven in de roster staan, ook als ze nu RESERVED, EXHAUSTED, OFFLINE of UNKNOWN zijn. Alleen bewijs of expliciete actuele bevestiging rechtvaardigt ACTIVE.
+- Bij elke start, statuswijziging, checkpoint en afronding: werk roster/teamruimte en relevante issue/PR bij.
+- Elk inhoudelijk antwoord aan de eigenaar bevat onderaan een actuele teamledenlijst met status én een lijst van alle open PR's die nog op eigenaarsbeslissing wachten. Toon draft, lopende CI, review, blokkades en afhankelijkheden; onderscheid goedkeuring nodig van klaar om te mergen. Controleer live.
+- Gebruik het format uit AI_AGENT_ROSTER.md; als live controle niet lukte, vermeld UNKNOWN / niet geverifieerd.
+
 ## Before doing anything
 1. Read AI_CONTEXT_PACK.md first.
 2. Read AI_COLLABORATION_PROTOCOL.md and follow its branch, task, safety and reporting rules.
@@ -94,3 +102,13 @@ Regels voor opname:
 6. De tabel is een advies/statusoverzicht, geen merge-opdracht. Alleen de eigenaar mergeert; voer nooit zelf een merge uit.
 
 Dit overzicht vervangt niet de bestaande verplichte regel `ACTIE VOOR JOU:`; beide moeten aanwezig blijven.
+
+## Vast antwoordformaat voor AI-agenten
+
+Elk inhoudelijk projectantwoord aan de eigenaar sluit af met twee compacte tabellen:
+
+**Teamleden** — Agent | Registratie | Status | Laatste bewijs/controle | Beschikbaarheid/volgende stap.
+
+**PR's waarvoor eigenaar nog moet beslissen** — PR | Onderwerp | Draft | CI actuele head | Review | Blokkade/afhankelijkheid | Klaar om te mergen | Eigenaaractie. Neem alle relevante open PR's op, niet alleen mergeklare. Sluit af met ACTIE VOOR JOU: en zet de tabellen daaronder.
+
+Dit is een rapportageverplichting, geen bewijs dat statussen automatisch live uit alle AI-providers gelezen kunnen worden.
