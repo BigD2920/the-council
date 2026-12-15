@@ -1,3 +1,9 @@
+## Unreleased — personal memory Unicode and context-budget fixes
+- Preserve letters and numbers from all Unicode scripts during memory normalization, preventing non-Latin memories from being discarded as empty keys.
+- Enforce the configured character budget strictly, including when the highest-ranked or pinned item is larger than the entire budget.
+- Add regression tests for Japanese, Chinese, Arabic and Cyrillic memories, plus oversized-first-item budget behavior.
+- Automated tests are pending CI; no real-device validation is claimed.
+
 
 ## Unreleased — interruption-resilient AI collaboration
 - Every AI contributor must record a scoped plan and acceptance criteria before coding, then commit and push coherent checkpoints regularly.
