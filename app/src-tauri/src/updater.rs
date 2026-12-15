@@ -1,9 +1,10 @@
 //! Automatic updates with authenticated release manifests.
 //!
-//! * Public GitHub releases are read without a PAT. The release workflow signs
-//!   SHA256SUMS.txt with Ed25519; the public key is embedded at build time.
-//! * The separate fine-grained GitHub token is used only for the private
-//!   the-council-data sync repository and stays in Windows Credential Manager.
+//! * The private BigD2920/the-council releases and assets are read using the
+//!   owner's fine-grained, read-only GitHub token stored in Windows Credential Manager.
+//! * The separate private data repository uses its explicitly scoped sync permissions;
+//!   the token is never copied into SQLite, the frontend, Git or release artifacts.
+//! * The release workflow signs SHA256SUMS.txt with Ed25519; the public key is embedded at build time.
 //! * The updater verifies the signature and installer hash, backs up SQLite,
 //!   waits for the installer exit code, and restarts only after success.
 
