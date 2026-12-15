@@ -1,5 +1,9 @@
 # AI work tracker — live coordination board
 
+## Agent capacity board
+
+See [AI_AGENT_ROSTER.md](AI_AGENT_ROSTER.md) for the shared collaborator list, owner-reported quota/cooldown states, verified repository capabilities, candidate intake criteria and the bounded continuous-work rule. Update it whenever an agent starts, exhausts quota, becomes reserved/offline, or completes a repository task. Unknown capacity must remain **UNKNOWN**; never guess remaining credits or reset dates.
+
 This file is the human-readable index of work. GitHub Issues/PRs are the authoritative task state; this file is a compact dashboard and must be updated whenever an agent starts, blocks, finishes or hands off a task.
 
 ## Current known work (verify live before acting)
