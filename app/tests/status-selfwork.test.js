@@ -1,7 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { memberState, statusPanel } from "../src/status-ui.js";
-import { planPrompt, runPrompt } from "../src/selfwork-ui.js";
+import { planPrompt, runPrompt, SELF_IMPROVEMENT_TASK, enqueueSelfImprovementProposal } from "../src/selfwork-ui.js";
 
 test("memberState: groen, rood, oranje en grijs", () => {
   const m = { provider: "groq", model: "llama-3.3-70b-versatile" };
@@ -15,15 +15,38 @@ test("memberState: groen, rood, oranje en grijs", () => {
   assert.match(statusPanel({ metrics: [] }, esc), /Status van je raad/);
 });
 
+test("zelfverbetering: ontdekking maakt eerst een voorstel in de wachtrij", () => {
+  const data = {};
+  const proposal = enqueueSelfImprovementProposal(data);
+  assert.equal(proposal.state, "nieuw");
+  assert.equal(proposal.track, "self-improvement-proposal");
+  assert.match(proposal.text, /kritische zelfanalyse/i);
+  assert.equal(proposal.plan, "");
+  assert.equal(proposal.output, "");
+  // A proposal cannot execute until its plan is reviewed and explicitly approved.
+  assert.equal(data.selfTasks[0].state, "nieuw");
+});
+
+test("zelfverbetering: één klik start een kritische, begrensde zelfanalyse", () => {
+  assert.match(SELF_IMPROVEMENT_TASK, /kritische zelfanalyse/i);
+  assert.match(SELF_IMPROVEMENT_TASK, /precies één kleine/i);
+  assert.match(SELF_IMPROVEMENT_TASK, /Wijzig niets/i);
+  assert.match(SELF_IMPROVEMENT_TASK, /eigenaar-goedkeuring/i);
+  const queue = tasksPanel({}, {}, s => String(s));
+  assert.match(queue, /id="tk-self-improve"/);
+  assert.match(queue, /Zoek zelf verbeterkansen/);
+});
+
 test("zelfwerk-opdrachten: plan wijzigt niets, uitvoeren merget nooit", () => {
   assert.match(planPrompt("x"), /wijzig niets/);
+  assert.match(planPrompt("x"), /backticks/);
   assert.match(runPrompt("x", "p"), /council/);
   assert.match(runPrompt("x", "p"), /Push NOOIT/i);
   assert.match(runPrompt("x", "p"), /merge NOOIT/i);
   assert.doesNotMatch(runPrompt("x", "p"), /gh pr create/i);
 });
 
-import { addTask, ensureTasks, processTasks, tasksPanel } from "../src/selfwork-ui.js";
+import { addTask, ensureTasks, processTasks, tasksPanel, approveAllPlannedTasks } from "../src/selfwork-ui.js";
 test("taken: plan, wachten op goedkeuring, uitvoeren met PR-link", async () => {
   const data = {};
   addTask(data, "Toon links een lijst met gesprekken");
@@ -51,11 +74,16 @@ test("taken: plan, wachten op goedkeuring, uitvoeren met PR-link", async () => {
   assert.equal(data.selfTasks[0].state, "plannen");
 });
 
-import { SELFWORK_TRACKS, enqueueTrack, approveAllPlannedTasks, selfWorkCard } from "../src/selfwork-ui.js";
+import { SELFWORK_TRACKS, enqueueTrack, selfWorkCard } from "../src/selfwork-ui.js";
 
 test("doorlopende ontwikkelsporen: Voicechat-track laden, duplicaten voorkomen, groepsgoedkeuring en pauzeren", async () => {
   const data = {};
   assert.ok(SELFWORK_TRACKS.some(t => t.id === "voicechat" && t.steps.length === 5));
+  assert.deepEqual(SELFWORK_TRACKS.slice(0, 4).map(t => t.id), ["mobile-sync", "agent-recruitment", "voicechat", "screen-sharing"]);
+  assert.equal(SELFWORK_TRACKS.find(t => t.id === "agent-recruitment").steps.length, 4);
+  assert.match(SELFWORK_TRACKS.find(t => t.id === "agent-recruitment").steps[0], /bron-URL/i);
+  assert.match(SELFWORK_TRACKS.find(t => t.id === "agent-recruitment").steps[1], /synthetische testdata/i);
+  assert.equal(SELFWORK_TRACKS.find(t => t.id === "screen-sharing").steps.length, 5);
   const first = enqueueTrack(data, "voicechat");
   assert.equal(first.added, 5);
   const dup = enqueueTrack(data, "voicechat");
@@ -328,4 +356,93 @@ test("auto-resume watchdog (Issues #27 & #37): hervat checkpoint na afkoelperiod
   assert.equal(pickDueAutoResumeTask(data, 20_000), null);
 });
 
+test("zelfverbeteringsvoorstel: bulkgoedkeuring slaat voorstellen over", () => {
+  const data = {};
+  const proposal = enqueueSelfImprovementProposal(data);
+  proposal.state = "wacht";
+  proposal.plan = "Plan dat eerst afzonderlijk moet worden nagekeken";
+  const ordinary = addTask(data, "Gewone onderhoudstaak");
+  ordinary.state = "wacht";
+  ordinary.plan = "Klein onderhoudsplan";
+  assert.equal(approveAllPlannedTasks(data), 1);
+  assert.equal(ordinary.state, "goedgekeurd");
+  assert.equal(proposal.state, "wacht");
+});
 
+test("zelfverbeteringsvoorstel: cloudmodel plant eerst en voert pas na goedkeuring uit", async () => {
+  const data = {};
+  const task = enqueueSelfImprovementProposal(data);
+  const seen = [];
+  const invoke = async (cmd, payload) => {
+    if (cmd === "self_status") return { git: true, gh: true, gh_authenticated: true, repo_write_access: true, claude: false, gemini: false };
+    if (cmd === "self_prepare") return "ok";
+    if (cmd === "self_work") {
+      seen.push(payload);
+      return payload.mode === "plan"
+        ? "Plan: pas `app/src/example.js` aan en voeg een regressietest toe."
+        : "Uitgevoerd door: Ollama / qwen2.5-coder\nPull request: https://github.com/BigD2920/the-council/pull/130";
+    }
+    return "ok";
+  };
+  const ctx = { getData: () => data, rt: { preferredCloud: "ollama|qwen2.5-coder" }, invoke, save() {}, addLog() {}, rerender() {} };
+  await processTasks(ctx);
+  assert.equal(task.state, "wacht");
+  assert.equal(task.cloudProvider, "ollama");
+  assert.equal(task.cloudModel, "qwen2.5-coder");
+  assert.equal(seen[0].cloudProvider, "ollama");
+  assert.equal(seen[0].mode, "plan");
+
+  task.state = "goedgekeurd";
+  await processTasks(ctx);
+  assert.equal(task.state, "klaar");
+  assert.equal(seen[1].cloudProvider, "ollama");
+  assert.equal(seen[1].cloudModel, "qwen2.5-coder");
+  assert.equal(seen[1].mode, "uitvoeren");
+});
+
+test("zelfwerk: cloudmodel wordt geblokkeerd als expliciete bevestiging ontbreekt", async () => {
+  const data = {};
+  const task = enqueueSelfImprovementProposal(data);
+  const oldConfirm = globalThis.confirm;
+  try {
+    globalThis.confirm = undefined;
+    const invoke = async cmd => {
+      if (cmd === "self_status") return { git: true, gh: true, gh_authenticated: true, repo_write_access: true, claude: false, gemini: false };
+      if (cmd === "self_prepare") return "ok";
+      throw new Error("Cloud call should not happen without consent");
+    };
+    await processTasks({
+      getData: () => data,
+      rt: { preferredCloud: "groq|llama-3.3-70b-versatile" },
+      invoke, save() {}, addLog() {}, rerender() {},
+    });
+    assert.equal(task.state, "fout");
+    assert.match(task.error, /expliciete bevestiging/i);
+  } finally {
+    if (oldConfirm === undefined) delete globalThis.confirm;
+    else globalThis.confirm = oldConfirm;
+  }
+});
+
+test("zelfwerk: gratis Ollama-model kan werken zonder Claude/Gemini CLI", () => {
+  const card = selfWorkCard({
+    status: {
+      git: true,
+      gh: true,
+      gh_authenticated: true,
+      repo_write_access: true,
+      cloned: true,
+      claude: false,
+      gemini: false,
+      blockers: ["Geen lokale AI-CLI gevonden → installeer Claude Code of Gemini CLI"],
+    },
+    cloudOptions: [{ value: "ollama|qwen2.5-coder:7b", label: "Ollama lokaal · qwen2.5-coder:7b" }],
+    preferredCloud: "ollama|qwen2.5-coder:7b",
+    plan: "Plan: verbeter de repo",
+  }, s => String(s));
+  assert.match(card, /id="sw-cloud-model"/);
+  assert.match(card, /Ollama lokaal/);
+  assert.match(card, /klaar voor gratis zelfwerk/);
+  assert.doesNotMatch(card, /Geen lokale AI-CLI gevonden/);
+  assert.match(card, /id="sw-run"[^>]*>2\. Goedkeuren/s);
+});
