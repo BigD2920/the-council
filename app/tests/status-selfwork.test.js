@@ -1,7 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { memberState, statusPanel } from "../src/status-ui.js";
-import { planPrompt, runPrompt, SELF_IMPROVEMENT_TASK, enqueueSelfImprovementProposal } from "../src/selfwork-ui.js";
+import { planPrompt, runPrompt, SELF_IMPROVEMENT_TASK, enqueueSelfImprovementProposal, requireOwnerConfirmation } from "../src/selfwork-ui.js";
 
 test("memberState: groen, rood, oranje en grijs", () => {
   const m = { provider: "groq", model: "llama-3.3-70b-versatile" };
@@ -445,4 +445,17 @@ test("zelfwerk: gratis Ollama-model kan werken zonder Claude/Gemini CLI", () => 
   assert.match(card, /klaar voor gratis zelfwerk/);
   assert.doesNotMatch(card, /Geen lokale AI-CLI gevonden/);
   assert.match(card, /id="sw-run"[^>]*>2\. Goedkeuren/s);
+});
+
+
+test("zelfwerk: eigenaarstoestemming faalt gesloten als confirm ontbreekt", () => {
+  assert.throws(
+    () => requireOwnerConfirmation("cloud delen?", undefined),
+    /Veiligheidsbevestiging is niet beschikbaar/
+  );
+});
+
+test("zelfwerk: eigenaarstoestemming respecteert weigeren en goedkeuren", () => {
+  assert.equal(requireOwnerConfirmation("cloud delen?", () => false), false);
+  assert.equal(requireOwnerConfirmation("cloud delen?", () => true), true);
 });
