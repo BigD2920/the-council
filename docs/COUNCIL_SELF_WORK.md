@@ -44,6 +44,6 @@ Status: `idee` → `klaar-voor-council` (eigenaar keurde goed, The Council mag h
 | R1 | Runtime laten werken met de verplichte branchnaam `ai/council/<taak>` (oude `council/*` alleen tijdelijk hervatten) en de verboden paden uit §3 in code afdwingen (`selfwork.rs`) | idee | mens/andere AI (gebied `selfwork`, The Council mag dit niet zelf) |
 | R2 | Bewaker laat een PR van een `ai/council/`-branch (en tijdelijk `council/`) falen als die een verboden pad uit §3 raakt | idee | mens/andere AI (gebied `rules`) |
 | R3 | The Council leest deze roadmap in de app en toont items met status `klaar-voor-council` als voorstel in *Zelf verbeteren* | idee | The Council mag dit (gebieden `collaboration`/`council`) zodra R1 klaar is |
-| R4 | Na elke gemergede zelfwerk-PR: korte terugblik in `AI_ACTIVITY_LOG.md` (wat, welk model, tests) | klaar-voor-council | The Council |
+| R4 | Na elke gemergede zelfwerk-PR: korte terugblik in `docs/COUNCIL_ACTIVITY_LOG.md` (wat, welk model, tests; valt binnen de `docs/`-allowlist; het root-`AI_ACTIVITY_LOG.md` blijft voor mensen en andere AI's) | klaar-voor-council | The Council |
 
 De eigenaar zet een item op `klaar-voor-council`. The Council kiest nooit zelf een item dat nog `idee` is.
