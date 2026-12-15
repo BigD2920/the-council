@@ -1289,7 +1289,7 @@ pub async fn self_work(
     match (cloud_provider, cloud_model) {
         (Some(provider), Some(model)) if mode == "plan" => {
             if !is_supported_cloud_plan_provider(&provider) {
-                return Err("Kies een ondersteunde gratis cloudprovider (Groq, Gemini, OpenRouter, Cerebras of Mistral).".into());
+                return Err("Kies een ondersteund gratis cloudmodel (Groq, Gemini, OpenRouter, Cerebras of Mistral) of een lokaal Ollama-model.".into());
             }
             if model.trim().is_empty() { return Err("Kies eerst een model.".into()); }
             if prompt.chars().count() > 2_500 {
@@ -1323,7 +1323,7 @@ pub async fn self_work(
         }
         (Some(provider), Some(model)) if mode == "uitvoeren" => {
             if !is_supported_cloud_plan_provider(&provider) {
-                return Err("Kies een ondersteunde gratis cloudprovider (Groq, Gemini, OpenRouter, Cerebras of Mistral).".into());
+                return Err("Kies een ondersteund gratis cloudmodel (Groq, Gemini, OpenRouter, Cerebras of Mistral) of een lokaal Ollama-model.".into());
             }
             if model.trim().is_empty() { return Err("Kies eerst een model.".into()); }
             let allowed_paths = extract_cloud_edit_paths(&prompt);
@@ -1373,7 +1373,7 @@ pub async fn self_work(
                 publish_task_pr(&apply_dir, &apply_branch, &apply_title, &agent)
             }).await.map_err(|e| format!("Cloud-codeworker mislukt: {e}"))?;
             return match result {
-                Ok(url) => Ok(format!("Cloudmodel heeft de gecontroleerde patch toegepast. Uitgevoerd door: {provider} / {model}\nPull request: {url}\n\nDe app heeft de patch lokaal toegepast en gepubliceerd. GitHub Actions moet de wijzigingen nog testen.")),
+                Ok(url) => Ok(format!("AI-model heeft de gecontroleerde patch toegepast. Uitgevoerd door: {provider} / {model}\nPull request: {url}\n\nDe app heeft de patch lokaal toegepast en gepubliceerd. GitHub Actions moet de wijzigingen nog testen.")),
                 Err(error) => {
                     let checkpoint_dir = dir.clone();
                     let checkpoint_branch = task_branch.clone();
