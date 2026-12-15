@@ -162,9 +162,10 @@ fn run_gh(args: &[&str]) -> Result<String, String> {
 }
 
 fn is_sensitive_repo_path(path: &str) -> bool {
-    let path = path.replace('\\\\', "/").to_ascii_lowercase();
+    let path = path.replace('\\', "/").to_ascii_lowercase();
     path.starts_with(".env") || path.contains("/.env") || path.contains(".secrets/")
-        || path.contains("/.ssh/") || path.contains("/.aws/") || path.contains(".git-credentials")
+        || path.starts_with(".ssh/") || path.contains("/.ssh/") || path.starts_with(".aws/") || path.contains("/.aws/")
+        || path.contains(".git-credentials")
         || path.ends_with(".pem") || path.ends_with(".p12") || path.ends_with(".pfx")
         || path.ends_with(".key") || path.ends_with("/id_rsa") || path.ends_with("/id_ed25519")
         || path.ends_with("credentials.json") || path.ends_with("token.json")
@@ -200,7 +201,7 @@ fn prepare_task_branch(dir: &std::path::Path) -> Result<String, String> {
     Ok(branch)
 }
 
-fn publish_task_pr(dir: &std::path::Path, expected_branch: &str, task: &str, output: &str) -> Result<String, String> {
+fn publish_task_pr(dir: &std::path::Path, expected_branch: &str) -> Result<String, String> {
     let remote = git(dir, &["remote", "get-url", "origin"])?;
     if !matches!(remote.trim(), "https://github.com/BigD2920/the-council.git" | "git@github.com:BigD2920/the-council.git") {
         return Err("Zelfwerk gestopt: de repository-origin is tijdens de taak gewijzigd.".into());
@@ -226,9 +227,7 @@ fn publish_task_pr(dir: &std::path::Path, expected_branch: &str, task: &str, out
     let url = match existing {
         Ok(url) if !url.is_empty() => url,
         _ => {
-            let task_excerpt: String = task.chars().take(1800).collect();
-            let output_excerpt: String = output.chars().take(1800).collect();
-            let body = format!("Automatisch voorbereid door The Council.\n\n## Opdracht\n{task_excerpt}\n\n## Resultaat van de agent\n{output_excerpt}\n\n## Veiligheidsafspraken\n- Geïsoleerde council/*-branch.\n- De app heeft branch, origin, commit en schone werkboom gecontroleerd.\n- Deze PR is niet automatisch samengevoegd. Eigenaar moet CI en diff beoordelen.");
+            let body = "Automatisch voorbereid door The Council na expliciete eigenaar-goedkeuring.\n\nControleer de volledige diff, commits en alle GitHub Actions-checks voordat je deze PR samenvoegt. Deze PR wordt nooit automatisch gemerged.".to_string();
             run_gh(&["pr", "create", "--repo", "BigD2920/the-council", "--base", "main", "--head", expected_branch, "--title", "The Council: gecontroleerde zelfverbetering", "--body", &body])?
         }
     };
@@ -256,7 +255,7 @@ pub async fn self_work(app: tauri::AppHandle, prompt: String, mode: String) -> R
         let branch = if mode == "uitvoeren" { Some(prepare_task_branch(&dir)?) } else { None };
         let output = crate::providers::run_process("claude", &args, &prompt, &dir, timeout)?;
         if let Some(branch) = branch {
-            let pr = publish_task_pr(&dir, &branch, &prompt, &output)?;
+            let pr = publish_task_pr(&dir, &branch)?;
             Ok(format!("{output}\n\nPull request: {pr}"))
         } else {
             Ok(output)
