@@ -1,3 +1,7 @@
+## 2026-12-15 — self-work task state recovery
+- Recover interrupted `plannen`/`bezig` tasks once per loaded workspace object instead of on every render. Re-rendering the task panel can no longer silently reset a live task's status.
+- Added regression coverage for one-time recovery and stable in-flight states.
+
 ## Security hardening (pending PR; not yet released)
 - The updater verifies an Ed25519 signature over SHA256SUMS.txt before trusting installer hashes; missing keys/signatures fail closed. Release artifacts are staged as a prerelease for manual bootstrap before stable auto-updates are enabled.
 - Because BigD2920/the-council is private, release metadata and assets are fetched with the owner's fine-grained read-only GitHub token from Windows Credential Manager. The same token is never exposed to the frontend or written to Git/SQLite; data-sync access remains separately scoped.
