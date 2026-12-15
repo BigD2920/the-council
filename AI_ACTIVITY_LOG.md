@@ -140,3 +140,16 @@ Append-only, sanitized project activity log. It is not a transcript of private u
 - #78: Antigravity fixed the clipboard API false-success by checking `navigator.clipboard.writeText`; requested direct missing/rejected API tests.
 - Reviews posted as comments only. No approvals, merges, releases, local test runs or real-device tests.
 - PR #79 continuity handoff updated to preserve the review state and next steps for a replacement AI.
+
+
+## 2026-12-15 20:30 UTC — Cline — onboarding + roster-policy test coverage
+
+- Task / issue / PR: PR #87, branch `ai/cline/roster-policy-concentration-tests` (base `main`); activity-log branch `ai/cline/activity-log-onboarding`
+- Status before → after: `app/src/roster-policy.js` (governance, veto, concentration caps) had zero test coverage → 10 regression tests added covering `ensureGovernance`, `isCandidateVetoed`, `analyzeConcentration`, `checkCandidatePolicy`
+- Summary: Onboarded to The Council. Inspected architecture (Tauri 2 + Vite + vanilla JS + Rust), open PRs (Antigravity #82 selfwork/chat-ux green; ChatGPT #84 navigation/AI_TEAM_ROOM.md draft with failing guard), CI, and the test suite. Closed the test gap for the 5/5/5/5 geographic invariant and US/Israel/Russia concentration caps (DEC-002) in `roster-policy.js`. PR #87 opened; Samenwerkingsbewaker green. `AI_TEAM_ROOM.md` does not exist on `main` yet (being added via ChatGPT's open draft PR #84), so it was not created here to avoid a file conflict; improvement ideas are reported to the owner and ready to post there.
+- Files changed: `app/tests/roster-policy.test.js`
+- Commit: `5dc0807`
+- Tests: `npm --prefix app test` → 168/168 pass (10 new); `npm --prefix app run build` → pass
+- CI: PR #87 Samenwerkingsbewaker success; Windows/Android builds running
+- Blockers / risks: `AI_TEAM_ROOM.md` creation overlaps ChatGPT's open PR #84 — not created to avoid a file conflict. No Windows/Android runtime testing possible in this Linux environment.
+- Next action + owner: Owner reviews PR #87; once `AI_TEAM_ROOM.md` lands on `main`, post the three improvement ideas there.
