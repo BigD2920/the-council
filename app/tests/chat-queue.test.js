@@ -31,15 +31,27 @@ test("enqueueMessage, FIFO dequeueNext, and project scoping work without losing 
   assert.equal(queueForProject(q, "p1").length, 2);
   assert.equal(queueForProject(q, "p2").length, 1);
 
-  // Dequeue prefers active project p1 first
+  // Dequeue haalt alleen berichten uit het actieve project, in FIFO-volgorde.
   const first = dequeueNext(q, "p1");
   assert.equal(first.text, "Eerste vervolgvraag");
   const second = dequeueNext(q, "p1");
   assert.equal(second.attachment.name, "screen.jpg");
-  // Then drains remaining queued project
-  const third = dequeueNext(q, "p1");
-  assert.equal(third.projectId, "p2");
+
+  // Een lege wachtrij voor p1 mag nooit het bericht van p2 teruggeven.
   assert.equal(dequeueNext(q, "p1"), null);
+  assert.equal(q.items.length, 1);
+  assert.equal(q.items[0].projectId, "p2");
+  assert.equal(dequeueNext(q, "p2").text, "Andere projectvraag");
+  assert.equal(dequeueNext(q, "p2"), null);
+});
+
+test("dequeueNext without a project keeps global FIFO behavior", () => {
+  const q = createChatQueue();
+  enqueueMessage(q, { projectId: "p1", text: "Eerste" });
+  enqueueMessage(q, { projectId: "p2", text: "Tweede" });
+  assert.equal(dequeueNext(q).text, "Eerste");
+  assert.equal(dequeueNext(q).text, "Tweede");
+  assert.equal(dequeueNext(q), null);
 });
 
 test("moveQueuedToFront, popForEdit, removeQueued, and MAX_QUEUE_ITEMS cap work reliably", () => {
