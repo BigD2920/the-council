@@ -249,3 +249,15 @@ Append-only, sanitized project activity log. It is not a transcript of private u
 - Updated PR #72 and tracker: guard is green; YAML syntax parsed; PR is ready for owner merge. CodeRabbit app is not installed/active yet.
 - Owner action: install CodeRabbit from GitHub Marketplace on only `BigD2920/the-council`, choose free OSS access (no paid trial), then after PR #72 merges trigger first review with `@coderabbitai review` if no automatic review starts.
 - Source: CodeRabbit OSS FAQ and current OSS setup article. No paid plan or app installation performed by ChatGPT.
+
+
+## 2026-12-15 16:35 UTC — ChatGPT — live CI and tracker reconciliation
+- Task / PRs: refresh the coordination board after the owner asked to continue The Council work.
+- Status before → after: tracker had stale merge/readiness wording for #70/#73 and stale #72 CI wording → rechecked 18 currently open PRs and exact heads for #69, #70, #72 and #73; updated readiness and ownership notes.
+- Evidence: workflow runs on #69 head `24bbf6fd97f240c131c0d85aa779ca1331f3b50e` — Samenwerkingsbewaker success; #70 head `6aacf836d51a520b98c0be41eed6bf4950d90758` — Samenwerkingsbewaker, Windows desktop build and Android APK build all success; #72 head `992c2f51753ca3502b0e292145e925adefad702f` — Samenwerkingsbewaker success; #73 head `1ff7121c4e54a42211182c146584136d3a36f66a` — Samenwerkingsbewaker success.
+- #73 author committed correction `1ff7121`: `ai/council/<task>` is now the required documented branch prefix; runtime support remains explicitly unimplemented (R1).
+- #70 patch inspected: native Tauri confirm plugin is registered, JS confirmation fails closed on missing/error and requires literal `true`; explicit deny stops. CI green does not prove packaged Windows dialog visibility. No independent GitHub review submission exists.
+- #72 remains config-only; YAML parsed previously; GitHub App installation/activation and independent review remain owner-side blockers.
+- Files changed: `AI_WORK_TRACKER.md`, `AI_ACTIVITY_LOG.md` on this PR #69 branch only. No app code or another agent's branch changed.
+- Tests: no local app tests run in this step. GitHub Actions evidence only; no physical Windows/Android runtime test performed.
+- Next action: owner/independent reviewer — review #70 and #73; owner — perform Windows packaged-app consent-dialog smoke test; then decide merge. Do not merge automatically.
