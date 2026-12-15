@@ -31,7 +31,7 @@ export function githubAuthCard(rt, esc) {
     </div>` : rt.status ? `<div class="conn-row"><button id="github-logout">GitHub loskoppelen</button></div>` : `<div class="conn-row"><button class="primary" id="github-login" ${rt.busy || rt.status === null ? "disabled" : ""}>${rt.busy ? "Aanmelden starten…" : "Aanmelden met GitHub"}</button></div>`}
     ${rt.message ? `<small class="obs-ok">${esc(rt.message)}</small>` : ""}
     ${rt.error ? `<div class="conn-result err"><p>${esc(rt.error)}</p></div>` : ""}
-    <small>GitHub geeft een korte verificatiecode. Dat is geen API-sleutel of apparaatkoppelcode; het is de beveiligde GitHub Device Flow die zonder client secret werkt. De toegang wordt beperkt tot de privédatarepo `the-council-data`.</small>
+    <small>GitHub geeft een korte verificatiecode. Dat is geen API-sleutel of apparaatkoppelcode; het is de beveiligde GitHub Device Flow die zonder client secret werkt. De toegang wordt beperkt tot de privédatarepo <code>the-council-data</code>.</small>
   </article>`;
 }
 
