@@ -6,11 +6,13 @@
 
 > **Attribution:** the connected GitHub integration authenticates as `BigD2920`, so commits and PR authors display that account. The “claimed agent” column is inferred from branch prefixes/PR claims and is not separate verified GitHub authorship.
 
-## All open pull requests (17 at inspection)
+## All open pull requests (19 at inspection)
 
 | PR | Claimed agent / branch | Base | State | CI on inspected head | Ownership / next action |
 |---|---|---|---|---|---|
 | [#72](https://github.com/BigD2920/the-council/pull/72) | ChatGPT — `ai/chatgpt/coderabbit-review-config` | main | Open | No check runs registered yet; YAML syntax parsed locally | CodeRabbit configuration; waiting for owner to install GitHub App. Not merge-ready until config is parsed by CodeRabbit or schema CI is added. |
+| [#74](https://github.com/BigD2920/the-council/pull/74) | ChatGPT — `ai/chatgpt/github-account-auth-core` | main | Open | First Windows/Android attempt failed on JS syntax; corrected; latest build checks running. Guard fails on ownership clashes with #63/#70/#73 | GitHub App Device Flow + OAuth refresh + secure store + UI; not merge-ready until build checks green and protected-area claims are resolved. Owner must register app and set public `GITHUB_APP_CLIENT_ID`. |
+| [#73](https://github.com/BigD2920/the-council/pull/73) | Claude — `claude/project-thread-sbk5lf` | main | Open | Guard ✓ | Docs about self-work intent/boundaries; review contents before merge; currently claims `rules` and blocks #74 guard. |
 | [#70](https://github.com/BigD2920/the-council/pull/70) | ChatGPT — `ai/chatgpt/fail-closed-selfwork-consent` | main | Open, ready for review | Guard ✓; Windows ✓; Android retry in progress (first attempt hit Maven Central HTTP 429) | Post-merge security correction for #28. Investigate Android failure; not merge-ready. |
 | [#69](https://github.com/BigD2920/the-council/pull/69) | ChatGPT — `ai/chatgpt/live-work-tracker-refresh` | main | Open | Guard ✓ (docs-only; two green guard runs) | This PR is being updated with current tracker + activity log. No app tests required. |
 | [#64](https://github.com/BigD2920/the-council/pull/64) | Antigravity — `ai/antigravity/voice-sentence-queue-prefs` | main | Open | Guard ✓ · Windows ✓ · Android ✓ | Reviewed; fix clipboard false-success and perform real Windows/Android audio validation. |
@@ -47,7 +49,7 @@ CI symbols are only the check-run conclusions observed for the listed head SHA; 
 
 | Work | Owner | Location | State / boundary |
 |---|---|---|---|
-| GitHub account sign-in, no manually pasted PAT, secure device registration | ChatGPT | [Issue #66](https://github.com/BigD2920/the-council/issues/66), branch `ai/chatgpt/github-account-auth-core` | Claimed; architecture audit done. Existing updater/sync still consume manual PAT. No GitHub App client ID/config exists. Do not touch `updates-ui.js` (#63) or `sync.js`/sync tests (Antigravity branch). Need an owner-registered GitHub App and a no-secret client flow; truly seamless callback may require an approved broker. |
+| GitHub account sign-in, no manually pasted PAT, secure device registration | ChatGPT | [Issue #66](https://github.com/BigD2920/the-council/issues/66), [PR #74](https://github.com/BigD2920/the-council/pull/74) | Implementation PR open. GitHub App Device Flow, expiring OAuth tokens, OS storage, repo access check and UI added. CI re-run in progress after JS syntax correction; guard blocked by active claims #63/#70/#73. User still must create app and set public `GITHUB_APP_CLIENT_ID`. Device registration and sync conflict semantics remain separate work. |
 | One approved release/version and feature parity Windows + Android | Owner/platform workstream | [Issue #68](https://github.com/BigD2920/the-council/issues/68) | Open. Debug APK is not a stable release channel. |
 | One-time Android install + verified in-app APK updates | Owner/platform workstream | [Issue #67](https://github.com/BigD2920/the-council/issues/67) | Open. Needs persistent owner-controlled signing key and real-device upgrade test. |
 | Review open PRs for Antigravity | ChatGPT read-only | [Issue #71](https://github.com/BigD2920/the-council/issues/71) | Reviews posted to #60–#64; sync branch reviewed on #66. No Antigravity branch modified. |
