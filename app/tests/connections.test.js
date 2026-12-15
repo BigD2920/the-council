@@ -144,6 +144,11 @@ test("summarizeConnectionHealth & pruneUnavailableCouncilMembers verplaatsen onb
   assert.equal(res.kept, 1);
   assert.deepEqual(data.preferences.councilMembers, [{ provider: "groq", model: "llama-3.3-70b-versatile" }]);
   assert.equal(data.preferences.bench.length, 2, "verplaatste leden blijven bewaard op de reservebank");
+
+  // Succesvol geladen maar lege lijst moet een overgebleven oud model ook als onbereikbaar detecteren.
+  rt.models.groq = [];
+  rt.loadedProviders.groq = true;
+  assert.equal(summarizeConnectionHealth(data, rt).unavailableMembers.length, 1);
 });
 
 test("testAllConnectedProviders test alleen aanbieders met sleutel en rapporteert samenvatting", async () => {

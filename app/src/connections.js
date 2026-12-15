@@ -110,7 +110,7 @@ export function looksLikeKey(key) {
 }
 
 export function createRuntime() {
-  return { loaded: false, providers: [], cli: [], models: {}, results: {}, busy: {}, batchSummary: null };
+  return { loaded: false, providers: [], cli: [], models: {}, loadedProviders: {}, results: {}, busy: {}, batchSummary: null };
 }
 
 /** Bepaalt welke actieve Council-leden op dit apparaat momenteel geen sleutel hebben of verdwenen zijn uit een geladen lijst. */
@@ -118,6 +118,7 @@ export function summarizeConnectionHealth(data, runtime) {
   const prefs = ensureCouncilPrefs(data);
   const providers = Array.isArray(runtime?.providers) ? runtime.providers : [];
   const modelsMap = runtime?.models && typeof runtime.models === "object" ? runtime.models : {};
+  const loadedProviders = runtime?.loadedProviders && typeof runtime.loadedProviders === "object" ? runtime.loadedProviders : {};
   const cliList = Array.isArray(runtime?.cli) ? runtime.cli : [];
   const keySet = new Set(providers.filter(p => p?.has_key).map(p => p.id));
   const connectedProviders = CLOUD_PROVIDERS.filter(p => !p.local && keySet.has(p.id)).length + (keySet.has("ollama") ? 1 : 0);
@@ -126,7 +127,8 @@ export function summarizeConnectionHealth(data, runtime) {
   const unavailableMembers = prefs.councilMembers.filter(m => {
     if (!keySet.has(m.provider)) return true;
     const loaded = modelsMap[m.provider];
-    return Array.isArray(loaded) && loaded.length > 0 && !loaded.includes(m.model);
+    const wasLoaded = Boolean(loadedProviders[m.provider]) || (Array.isArray(loaded) && loaded.length > 0);
+    return wasLoaded && (!Array.isArray(loaded) || !loaded.includes(m.model));
   });
   return { connectedProviders, totalModels, cliReady, unavailableMembers };
 }
@@ -280,7 +282,7 @@ export async function refreshConnections(runtime, invoke, ms = 8000) {
   runtime.loaded = true;
 }
 
-/** Laadt modellen en voert de gezondheidstest uit voor elke gratis cloud-aanbieder met een bewaarde sleutel (€0). */
+/** Laadt modellen en voert de gezondheidstest uit voor elke geselecteerde cloud-aanbieder met een bewaarde sleutel. */
 export async function testAllConnectedProviders({ getData, runtime, invoke, save, addLog, rerender }) {
   const targets = CLOUD_PROVIDERS.filter(p => !p.local && runtime.providers.find(s => s.id === p.id)?.has_key);
   if (!targets.length) {
@@ -288,6 +290,7 @@ export async function testAllConnectedProviders({ getData, runtime, invoke, save
     rerender?.();
     return { total: 0, ok: 0, failed: 0 };
   }
+  runtime.loadedProviders ??= {};
   let ok = 0, failed = 0, totalMs = 0;
   const startedAll = performance.now();
   for (const p of targets) {
@@ -297,11 +300,12 @@ export async function testAllConnectedProviders({ getData, runtime, invoke, save
       const listed = await invoke("cloud_list_models", { provider: id });
       const models = (Array.isArray(listed) ? listed : []).filter(isUsefulModel);
       runtime.models[id] = models;
+      runtime.loadedProviders[id] = true;
       const entry = ensureConnectionPrefs(getData())[id];
       entry.model = pickDefaultModel(id, models, entry.model);
       if (!entry.model) {
         failed++;
-        runtime.results[id] = { ok: false, text: "Geen bruikbare (gratis) modellen gevonden.", ms: performance.now() - started };
+        runtime.results[id] = { ok: false, text: "Geen bruikbare modellen gevonden.", ms: performance.now() - started };
       } else {
         const text = await invoke("cloud_chat", { provider: id, model: entry.model, messages: [{ role: "user", content: TEST_PROMPT }] });
         const ms = performance.now() - started;
@@ -344,7 +348,13 @@ export function bindConnections({ getData, runtime, invoke, save, addLog, rerend
   if (refresh) refresh.onclick = () => { runtime.loaded = false; rerender(); };
 
   const testAllBtn = $("#conn-test-all");
-  if (testAllBtn) testAllBtn.onclick = () => run("batchAll", () => testAllConnectedProviders({ getData, runtime, invoke, save, addLog, rerender }));
+  if (testAllBtn) testAllBtn.onclick = () => {
+    const targets = CLOUD_PROVIDERS.filter(p => !p.local && runtime.providers.find(s => s.id === p.id)?.has_key);
+    if (!targets.length) return;
+    const names = targets.map(p => p.label).join(", ");
+    if (typeof confirm !== "function" || !confirm(`Modellen laden en 1 korte testvraag sturen naar: ${names}?\n\nControleer zelf dat je gekoppelde accounts op een gratis plan staan (OpenRouter gebruikt alleen ':free').`)) return;
+    run("batchAll", () => testAllConnectedProviders({ getData, runtime, invoke, save, addLog, rerender }));
+  };
 
   const pruneBtn = $("#conn-prune-dead");
   if (pruneBtn) pruneBtn.onclick = () => {
@@ -383,6 +393,7 @@ export function bindConnections({ getData, runtime, invoke, save, addLog, rerend
         await invoke("provider_delete_key", { provider: id });
         addLog("Sleutel verwijderd voor " + id);
         delete runtime.models[id]; delete runtime.results[id];
+        if (runtime.loadedProviders) delete runtime.loadedProviders[id];
         await refreshConnections(runtime, invoke);
       } catch (e) { runtime.results[id] = { ok: false, text: errText(e) }; }
     });
@@ -395,12 +406,14 @@ export function bindConnections({ getData, runtime, invoke, save, addLog, rerend
         const all = await invoke("cloud_list_models", { provider: id });
         const models = all.filter(isUsefulModel);
         runtime.models[id] = models;
+        runtime.loadedProviders ??= {};
+        runtime.loadedProviders[id] = true;
         const entry = prefsNow()[id];
         entry.model = pickDefaultModel(id, models, entry.model);
         save();
         runtime.results[id] = models.length
           ? { ok: true, text: `${models.length} bruikbare modellen gevonden${all.length > models.length ? ` (${all.length - models.length} test-, lichte of speciale versies verborgen)` : ""}. ★ = aanbevolen.` }
-          : { ok: false, text: "Geen bruikbare (gratis) modellen gevonden." };
+          : { ok: false, text: "Geen bruikbare modellen gevonden." };
       } catch (e) { runtime.results[id] = { ok: false, text: errText(e) }; }
     });
   });
