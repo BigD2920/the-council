@@ -18,6 +18,10 @@ Use these sources in this order:
 
 If documents disagree, do not silently choose. Prefer the latest explicit user decision; then current code and tests for implementation facts; then record and resolve the documentation conflict in a small PR.
 
+## 1A. Shared AI Team Room (verplicht)
+
+Gebruik `AI_TEAM_ROOM.md` als gedeelde asynchrone ruimte voor ideeën, peer reviews, verbeteringen, tegenargumenten, experimenten en besluiten. Lees recente bijdragen vóór je een voorstel doet of code aanpast. Voeg na betekenisvolle ideeën/reviews een bijdrage toe volgens het vaste format. Reageer inhoudelijk op voorstellen van andere agents; de eigenaar mag niet de boodschapper tussen AI-chats worden. De team room vervangt issues, de shared task registry, PR's of `AI_ACTIVITY_LOG.md` niet en bevat nooit privétranscripten, chain-of-thought of secrets. Dit document veroorzaakt op zichzelf geen realtime notificaties of agent-dispatch.
+
 ## 2. Onboarding protocol
 Every new AI must:
 1. Identify itself and the tools/runtime it can actually use.
