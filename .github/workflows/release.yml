@@ -44,6 +44,8 @@ jobs:
         run: cargo test --manifest-path src-tauri/Cargo.toml
       - name: Build Windows installers
         working-directory: app
+        env:
+          UPDATE_SIGNING_PUBLIC_KEY: ${{ vars.UPDATE_SIGNING_PUBLIC_KEY }}
         run: npm run tauri -- build
       - name: Collect installers and checksums
         shell: pwsh
@@ -56,6 +58,11 @@ jobs:
           $lines = Get-ChildItem release-files | ForEach-Object { "{0}  {1}" -f (Get-FileHash $_.FullName -Algorithm SHA256).Hash.ToLower(), $_.Name }
           [IO.File]::WriteAllLines("$PWD/release-files/SHA256SUMS.txt", $lines)
           Get-Content release-files/SHA256SUMS.txt
+      - name: Sign release manifest (Ed25519)
+        working-directory: app
+        env:
+          UPDATE_SIGNING_PRIVATE_KEY: ${{ secrets.UPDATE_SIGNING_PRIVATE_KEY }}
+        run: node scripts/sign-update-manifest.mjs ../release-files/SHA256SUMS.txt
       - name: Publish release
         shell: pwsh
         env:
