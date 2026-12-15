@@ -120,7 +120,7 @@ export function selfWorkCard(rt, esc) {
   const row = id => {
     const ok = st?.[id];
     const [label, url] = LINKS[id];
-    const optionalMissing = !ok && (id === "gemini" || id === "claude") && anyAi;
+    const optionalMissing = !ok && (id === "gemini" || id === "claude") && hasLocalAi;
     const statusText = ok
       ? "gevonden"
       : optionalMissing
@@ -140,8 +140,8 @@ export function selfWorkCard(rt, esc) {
       : cloudReady
         ? "Een gekozen gratis cloudmodel kan het plan maken én een beperkte patch voorstellen. De app past alleen gecontroleerde wijzigingen op goedgekeurde bestanden toe; tests lopen daarna via GitHub Actions."
         : "";
-  return `<section class="panel sw-card"><div class="paneltitle"><h3>🛠️ The Council werkt aan zichzelf</h3><span class="pill ${ready && st.cloned ? "conn-ok" : ""}">${!st ? "controleren…" : ready ? (st.cloned ? (hasLocalAi ? "klaar voor zelfwerk" : "klaar voor gratis AI-analyse") : "repo nog ophalen") : "installatie/login vereist"}</span></div>
-<p>Laat The Council stap voor stap aan zijn eigen code werken (bijv. Voicechat of open roadmap-stappen). Per stap maakt Claude Code of Gemini CLI eerst een plan; na jouw goedkeuring past de AI de code aan op een eigen <code>council/*</code>-branch en opent de app automatisch een <b>Samenwerkingsbewaker-conforme PR</b> met de juiste <code>claim:</code>-regels. Valt de eerste AI uit door usage-limiet, dan wordt het werk bewaard én automatisch overgedragen. Jij merget; daarna ontvangen al je apparaten de update.</p>
+  return `<section class="panel sw-card"><div class="paneltitle"><h3>🛠️ The Council werkt aan zichzelf</h3><span class="pill ${ready && st.cloned ? "conn-ok" : ""}">${!st ? "controleren…" : ready ? (st.cloned ? (hasLocalAi ? "klaar voor zelfwerk" : "klaar voor gratis zelfwerk") : "repo nog ophalen") : "installatie/login vereist"}</span></div>
+<p>Laat The Council stap voor stap aan zijn eigen code werken (bijv. Voicechat of open roadmap-stappen). Een gekozen gratis cloudmodel of lokale coding-CLI maakt eerst een plan; na jouw goedkeuring werkt de gekozen agent op een eigen <code>council/*</code>-branch. De app controleert wijzigingen en opent automatisch een <b>Samenwerkingsbewaker-conforme PR</b> met de juiste <code>claim:</code>-regels. Valt de eerste AI uit door usage-limiet, dan wordt het werk bewaard én automatisch overgedragen. Jij merget; daarna ontvangen al je apparaten de update.</p>
 <ul class="sw-tools">${st ? row("git") + row("gh") + row("claude") + row("gemini") : ""}</ul>
 ${failoverHint ? `<small class="obs-muted">${esc(failoverHint)}</small>` : ""}
 ${st?.gh_authenticated && st?.gh_user ? `<small class="obs-muted">✓ Aangemeld op GitHub als <b>${esc(st.gh_user)}</b>${st.repo_write_access ? " (schrijfrechten ok)" : " (geen schrijfrechten op BigD2920/the-council)"}.</small>` : ""}
@@ -154,7 +154,7 @@ ${rt.cloudError ? `<small class="obs-muted">Gratis modellen niet geladen: ${esc(
 <div class="backup-actions"><button id="sw-recheck">🔄 Opnieuw controleren</button><button class="primary" id="sw-prepare" ${ready && !rt.busy ? "" : "disabled"}>${st?.cloned ? "Repo bijwerken" : "Repo ophalen"}</button></div>
 ${st?.folder ? `<small class="obs-muted">Lokale werkmap: ${esc(st.folder)}</small>` : ""}
 <label>Losse verbeteropdracht (of gebruik de doorlopende stappenplannen hierboven)<textarea id="sw-task" rows="4" placeholder="Bijvoorbeeld: verbeter ruisonderdrukking en stiltedetectie in Voicechat">${esc(rt.task)}</textarea></label>
-<div class="backup-actions"><button id="sw-plan" ${st?.cloned && !rt.busy ? "" : "disabled"}>${rt.busy === "plan" ? "⏳ Plan maken…" : "1. Plan maken"}</button><button class="primary" id="sw-run" ${rt.plan && (hasLocalAi || rt.preferredCloud) && !rt.busy ? "" : "disabled"}>${rt.busy === "run" ? "⏳ Bezig (kan 10-45 min duren)…" : "2. Goedkeuren: uitvoeren en pull request openen"}</button></div>
+<div class="backup-actions"><button id="sw-plan" ${st?.cloned && (hasLocalAi || rt.preferredCloud) && !rt.busy ? "" : "disabled"}>${rt.busy === "plan" ? "⏳ Plan maken…" : "1. Plan maken"}</button><button class="primary" id="sw-run" ${rt.plan && (hasLocalAi || rt.preferredCloud) && !rt.busy ? "" : "disabled"}>${rt.busy === "run" ? "⏳ Bezig (kan 10-45 min duren)…" : "2. Goedkeuren: uitvoeren en pull request openen"}</button></div>
 ${rt.message ? `<div class="conn-result ${/mislukt|fout|niet|conflict/i.test(rt.message) ? "err" : "ok"}"><p>${esc(rt.message)}</p></div>` : ""}
 ${rt.plan ? `<details open><summary>Plan van AI-agent</summary><pre class="sw-pre">${esc(rt.plan)}</pre></details>` : ""}
 ${rt.output ? `<details open><summary>Resultaat</summary><pre class="sw-pre">${esc(rt.output)}</pre></details>` : ""}
