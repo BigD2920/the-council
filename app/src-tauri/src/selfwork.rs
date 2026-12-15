@@ -724,12 +724,15 @@ fn apply_cloud_patch(dir: &Path, patch: &str, allowed_paths: &[String]) -> Resul
             .map_err(|e| format!("Patchcontrole geweigerd; er is niets toegepast: {e}"))?;
         git(dir, &["apply", &path_arg])
             .map_err(|e| format!("Patch toepassen mislukt: {e}"))?;
-        let changed = git(dir, &["diff", "--name-only"])?;
-        let paths: Vec<String> = changed.lines().map(str::trim).filter(|p| !p.is_empty()).map(str::to_string).collect();
+        let unstaged = git(dir, &["diff", "--name-only"])?;
+        let staged = git(dir, &["diff", "--cached", "--name-only"])?;
+        let untracked = git(dir, &["ls-files", "--others", "--exclude-standard"])?;
+        let paths: BTreeSet<String> = unstaged.lines().chain(staged.lines()).chain(untracked.lines())
+            .map(str::trim).filter(|p| !p.is_empty()).map(str::to_string).collect();
         if paths.is_empty() || paths.iter().any(|p| !allowed_paths.iter().any(|allowed| allowed == p) || is_sensitive_repo_path(p)) {
-            return Err("Na patchtoepassing bevat de werkboom onverwachte of gevoelige bestandspaden. Controleer de lokale werkmap; er wordt niets gepubliceerd.".into());
+            return Err("Na patchtoepassing bevat de volledige werkboom onverwachte of gevoelige bestandspaden. Er wordt niets gepubliceerd.".into());
         }
-        Ok(paths)
+        Ok(paths.into_iter().collect())
     })();
     let _ = std::fs::remove_file(&patch_path);
     result
