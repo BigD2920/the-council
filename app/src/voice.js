@@ -717,8 +717,14 @@ export function bindVoice({ getData, rt, connectionRuntime, invoke, askAssistant
   if (copyBtn) copyBtn.onclick = async () => {
     const md = formatTranscriptMarkdown(rt.transcript);
     if (!md) return;
+    if (typeof navigator?.clipboard?.writeText !== "function") {
+      rt.error = "Klembord is niet beschikbaar in deze omgeving.";
+      rerender();
+      return;
+    }
     try {
-      await navigator.clipboard?.writeText(md);
+      await navigator.clipboard.writeText(md);
+      rt.error = "";
       rt.status = "Spraakgesprek gekopieerd naar klembord.";
     } catch {
       rt.error = "Kopiëren naar klembord mislukt.";

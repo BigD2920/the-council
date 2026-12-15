@@ -176,6 +176,10 @@ test("voice zin-voor-zin voorleesrij, barge-in annuleren, persistente voorkeuren
   assert.equal(rtB.lang, "nl-NL");
   assert.equal(rtB.voiceName, "Dutch NL");
 
+  // Cross-device fallback: als een gesyncte desktopstem niet op Android bestaat, valt pickDutchVoice terug op de lokale nl-BE/nl stem
+  const androidVoices = [{ name: "Android EN", lang: "en-US" }, { name: "Android BE", lang: "nl-BE" }];
+  assert.equal(pickDutchVoice(androidVoices, rtB.voiceName).name, "Android BE");
+
   // Transcript export + UI knoppen
   const md = formatTranscriptMarkdown([
     { at: "14:02", who: "The Council", text: "Antwoord", meta: "Top-3 Voice" },
