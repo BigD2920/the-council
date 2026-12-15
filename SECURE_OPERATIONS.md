@@ -53,7 +53,7 @@ De synchronisatiesleutel staat hier los van: die is alleen nodig voor de private
 
 ## Zelfontwikkeling
 
-De app controleert GitHub CLI-aanmelding én schrijfrechten op exact `BigD2920/the-council`. Voor uitvoeren moet `gh auth login` voltooid zijn. De app maakt zelf een verse `council/*`-branch vanaf `origin/main`, controleert de remote, branch en werkboom en voert daarna pas de push en PR-aanmaak uit. Claude Code krijgt geen toestemming om zelf te pushen of PR's te openen. De app weigert publicatie als Claude de gecontroleerde branch verlaat of niet-gecommitte wijzigingen achterlaat. Er wordt nooit automatisch gemerged.
+De app controleert GitHub CLI-aanmelding én schrijfrechten op exact `BigD2920/the-council`. Voor uitvoeren moet `gh auth login` voltooid zijn. De app maakt zelf een verse `council/*`-branch vanaf `origin/main`, controleert de remote, branch en werkboom en voert daarna pas de push en PR-aanmaak uit. Claude Code krijgt geen toestemming om zelf te pushen, PR's te maken of lokale build/test-scripts uit te voeren. Tests draaien op de geïsoleerde GitHub Actions-runner. De app weigert publicatie als Claude de gecontroleerde branch verlaat of niet-gecommitte wijzigingen achterlaat. Er wordt nooit automatisch gemerged.
 
 De lokale Claude-permissies blokkeren ook toegang tot .git, lokale signing keys, SSH/AWS-configuratie en Git-credentials. Git-hooks worden uitgeschakeld en .git/config wordt tijdens zelfwerk alleen-lezen gemaakt. Een PR blijft altijd ter beoordeling van de eigenaar.
 
