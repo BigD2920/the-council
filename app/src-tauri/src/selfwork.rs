@@ -21,11 +21,11 @@ const SETTINGS: &str = r#"{
   "permissions": {
     "allow": [
       "Bash(git status:*)", "Bash(git diff:*)", "Bash(git log:*)", "Bash(git fetch:*)",
-      "Bash(git checkout:*)", "Bash(git switch:*)", "Bash(git add:*)", "Bash(git commit:*)",
+      "Bash(git checkout:*)", "Bash(git switch:*)",
       "Bash(gh pr view:*)", "Bash(gh pr list:*)"
     ],
     "deny": [
-      "Bash(gh pr merge:*)", "Bash(gh pr create:*)", "Bash(git push:*)", "Bash(git reset --hard:*)",
+      "Bash(gh pr merge:*)", "Bash(gh pr create:*)", "Bash(git push:*)", "Bash(git add:*)", "Bash(git commit:*)", "Bash(git reset --hard:*)",
       "Bash(git branch -D:*)", "Bash(rm:*)", "Bash(del:*)", "Read(.env*)", "Read(.git/**)", "Edit(.git/**)", "Read(app/.secrets/**)", "Read(**/.ssh/**)", "Read(**/.aws/**)", "Read(**/.git-credentials)"
     ]
   }
@@ -57,6 +57,20 @@ fn repo_write_access() -> bool {
     let output = Command::new("gh").args(["api", "repos/BigD2920/the-council", "--jq", ".permissions.push"])
         .stdout(Stdio::piped()).stderr(Stdio::null()).output();
     output.map(|o| o.status.success() && String::from_utf8_lossy(&o.stdout).trim() == "true").unwrap_or(false)
+}
+
+fn git_safe(dir: &std::path::Path, args: &[&str]) -> Result<String, String> {
+    let mut cmd = Command::new("git");
+    #[cfg(windows)]
+    { use std::os::windows::process::CommandExt; cmd.creation_flags(0x0800_0000); }
+    let empty_global = dir.join(".git").join("council-empty-global-config");
+    if !empty_global.exists() {
+        std::fs::write(&empty_global, "").map_err(|e| format!("Veilige Git-config maken mislukt: {e}"))?;
+    }
+    cmd.env("GIT_CONFIG_NOSYSTEM", "1").env("GIT_CONFIG_GLOBAL", &empty_global);
+    let out = cmd.args(args).current_dir(dir).output().map_err(|_| "Git is niet gevonden.".to_string())?;
+    if out.status.success() { Ok(String::from_utf8_lossy(&out.stdout).to_string()) }
+    else { Err(format!("Veilige git {} mislukt: {}", args.first().unwrap_or(&""), String::from_utf8_lossy(&out.stderr).chars().take(500).collect::<String>())) }
 }
 
 fn found(tool: &str) -> bool {
@@ -119,6 +133,17 @@ pub async fn self_prepare(app: tauri::AppHandle) -> Result<String, String> {
         config_permissions.set_readonly(false);
         std::fs::set_permissions(&config_path, config_permissions)
             .map_err(|e| format!("Git-configuratie ontgrendelen mislukt: {e}"))?;
+        let user_name = git(&dir, &["config", "user.name"]).unwrap_or_else(|_| "The Council".to_string());
+        let user_email = git(&dir, &["config", "user.email"]).unwrap_or_else(|_| "the-council@users.noreply.github.com".to_string());
+        git(&dir, &["config", "user.name", &user_name])?;
+        git(&dir, &["config", "user.email", &user_email])?;
+        git(&dir, &["config", "commit.gpgsign", "false"])?;
+        git(&dir, &["config", "core.fsmonitor", "false"])?;
+        let empty_global = git_dir.join("council-empty-global-config");
+        if !empty_global.exists() { std::fs::write(&empty_global, "").map_err(|e| format!("Veilige Git-config maken mislukt: {e}"))?; }
+        let mut global_permissions = std::fs::metadata(&empty_global).map_err(|e| format!("Veilige Git-config controleren mislukt: {e}"))?.permissions();
+        global_permissions.set_readonly(true);
+        std::fs::set_permissions(&empty_global, global_permissions).map_err(|e| format!("Veilige Git-config vergrendelen mislukt: {e}"))?;
         let empty_hooks = git_dir.join("council-disabled-hooks");
         std::fs::create_dir_all(&empty_hooks).map_err(|e| format!("Veilige Git-hooksmap mislukt: {e}"))?;
         let hooks_path = empty_hooks.to_string_lossy().to_string();
@@ -211,8 +236,24 @@ fn publish_task_pr(dir: &std::path::Path, expected_branch: &str) -> Result<Strin
         return Err("Zelfwerk heeft de gecontroleerde taakbranch verlaten. Er wordt niets gepusht.".into());
     }
     let status = git(dir, &["status", "--porcelain"])?;
-    if !status.trim().is_empty() {
-        return Err("Claude liet niet-gecommitte wijzigingen achter. Er wordt niets gepusht; controleer de werkmap.".into());
+    if status.trim().is_empty() {
+        return Err("Claude heeft geen codewijzigingen achtergelaten; er wordt geen lege PR geopend.".into());
+    }
+    let tracked = git(dir, &["diff", "--name-only"])?;
+    let staged = git(dir, &["diff", "--cached", "--name-only"])?;
+    let untracked = git(dir, &["ls-files", "--others", "--exclude-standard"])?;
+    if tracked.lines().chain(staged.lines()).chain(untracked.lines()).any(is_sensitive_repo_path) {
+        return Err("Zelfwerk gestopt: er zijn wijzigingen aan bestanden met secrets, credentials of private keys. Er wordt niets gepusht.".into());
+    }
+    git_safe(dir, &["add", "-A"])?;
+    let staged_paths = git(dir, &["diff", "--cached", "--name-only"])?;
+    if staged_paths.lines().any(is_sensitive_repo_path) {
+        return Err("Zelfwerk gestopt: een gevoelig bestand is gestaged. Er wordt niets gepusht.".into());
+    }
+    git_safe(dir, &["commit", "-m", "The Council: automated self-improvement"])?;
+    let status_after_commit = git(dir, &["status", "--porcelain"])?;
+    if !status_after_commit.trim().is_empty() {
+        return Err("De app kon de werkboom niet volledig vastleggen. Er wordt niets gepusht.".into());
     }
     let count = git(dir, &["rev-list", "--count", "origin/main..HEAD"])?;
     if count.trim().parse::<u32>().unwrap_or(0) == 0 {
@@ -277,7 +318,11 @@ mod tests {
         assert!(deny.iter().any(|a| a.as_str().unwrap() == "Read(.git/**)"));
         assert!(deny.iter().any(|a| a.as_str().unwrap() == "Edit(.git/**)"));
         assert!(!allow.iter().any(|a| a.as_str().unwrap().contains("git push")));
+        assert!(!allow.iter().any(|a| a.as_str().unwrap().contains("git add")));
+        assert!(!allow.iter().any(|a| a.as_str().unwrap().contains("git commit")));
         assert!(!allow.iter().any(|a| a.as_str().unwrap().contains("gh pr create")));
+        assert!(deny.iter().any(|a| a.as_str().unwrap() == "Bash(git add:*)"));
+        assert!(deny.iter().any(|a| a.as_str().unwrap() == "Bash(git commit:*)"));
         assert!(!allow.iter().any(|a| a.as_str().unwrap().contains("npm test")));
         assert!(is_sensitive_repo_path("app/.secrets/update-signing-private.pem"));
         assert!(is_sensitive_repo_path(".env.production"));
