@@ -1,3 +1,29 @@
+# Latest handoff — continuity protocol work — 2026-12-15
+
+## Current task
+- PR: #79 — https://github.com/BigD2920/the-council/pull/79
+- Branch: `ai/chatgpt/standard-merge-ready-pr-summary`
+- Base: `claude/project-thread-sbk5lf` (stacked on PR #73 because PR #73 owns `claim: rules`).
+- Scope: documentation-only interruption-resilience protocol for AI contributors.
+- Latest commit before this update: `6b8dd359b212489d88cae412ef35f4f2322da071`.
+- CI at last check: PR #79 Samenwerkingsbewaker was in progress; re-check current SHA before making any status claim.
+- No application tests run; no real-device validation. No merges or releases.
+
+## Continuity requirements being added
+- Before coding: plan, acceptance criteria, files, risks, dependencies, tests and rollback recorded in PR/issue.
+- During coding: coherent commits and remote pushes at meaningful checkpoints, no later than ~15 active minutes or 3–5 changed files; avoid trivial micro-commits.
+- On quota/context/timeout risk: stop scope, save and push safe state, update PR/issue + this file + activity log.
+- Handoff must identify exact remote commit SHA, branch/base, changed files, unfinished work, tests/CI, blockers and one next action.
+- Next AI verifies the remote state before resuming; local-only handoffs must be labelled unshared.
+- This improves recoverability but does not bypass free-tier limits or guarantee automatic AI failover.
+
+## Immediate next action
+1. Review the continuity protocol changes on PR #79 and verify CI on its exact latest head SHA.
+2. Confirm PR #73 is integrated before merging dependent PR #79.
+3. Only the repository owner merges.
+
+---
+
 # Latest verified handoff — 2026-12-15
 
 The sections below this heading contain older historical handoff notes and may be stale. Use current GitHub PRs and workflow runs as the source of truth.
