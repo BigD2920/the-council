@@ -1,3 +1,9 @@
+## Security hardening (pending PR; not yet released)
+- The updater verifies an Ed25519 signature over SHA256SUMS.txt before trusting installer hashes; missing keys/signatures fail closed. Release artifacts are staged as a prerelease for manual bootstrap before stable auto-updates are enabled.
+- Public code releases no longer reuse the private data-sync PAT. The PAT is scoped to the-council-data only.
+- Update installation uses a PowerShell helper that waits for the app to exit, checks installer exit status and restarts only after success.
+- Self-work checks GitHub CLI authentication and repository write access, works on isolated council/* branches, and lets the app—not Claude—push and open PRs after validating the branch and clean worktree.
+
 ## 2026-12-15 — v0.21.0 Background tasks next to the chat (Claude)
 - Owner: "maak het dat de council aan iets kan werken maar dat ik toch nog vragen kan stellen, zoals threads". New "🛠️ Als taak" button under the chat box: the text becomes a task; Claude Code works on the repo in the background (plan → owner approves in the Taken panel → edits, tests, PR; never merges) while the chat stays free. Taken panel (coloured states) on Chat and Zelf verbeteren; one task at a time in the repo; resumes after restart.
 - Council members are told the app can work on its own repo via "Als taak" instead of answering that they have no access.
