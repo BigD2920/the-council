@@ -1499,6 +1499,10 @@ mod tests {
         let allowed = vec!["app/src/voice.js".to_string()];
         let valid = "--- a/app/src/voice.js\n+++ b/app/src/voice.js\n@@ -1 +1 @@\n-old\n+new\n";
         assert!(validate_cloud_patch(valid, &allowed).is_ok());
+        let js_template = "--- a/app/src/voice.js\n+++ b/app/src/voice.js\n@@ -1 +1 @@\n-old\n+const value = `template`;\n";
+        assert!(validate_cloud_patch(js_template, &allowed).is_ok(), "single JS template backticks must remain valid");
+        let mismatched_header = "diff --git a/app/src/main.js b/app/src/main.js\n--- a/app/src/voice.js\n+++ b/app/src/voice.js\n@@ -1 +1 @@\n-old\n+new\n";
+        assert!(validate_cloud_patch(mismatched_header, &allowed).is_err());
         let forbidden = "--- a/app/src/main.js\n+++ b/app/src/main.js\n@@ -1 +1 @@\n-old\n+new\n";
         assert!(validate_cloud_patch(forbidden, &allowed).is_err());
         let deletion = "--- a/app/src/voice.js\n+++ /dev/null\n@@ -1 +0,0 @@\n-old\n";
