@@ -670,7 +670,7 @@ export function isChatIdle(data, { chatBusy = false, now = Date.now() } = {}) {
   return now - last >= cfg.idleAfterMin * 60_000;
 }
 
-const SECURITY_BLOCKER_RE = /\b(secret|api[- ]?key|wachtwoord|persoonlijke\s+gegevens|privacy(?:lek|schending)?|verboden\s+pad|updater\.rs|secret_store\.rs|selfwork\.rs|force[- ]?push|self[- ]?merge|kwetsbaarheid|veiligheidsrisico|prompt[- ]?injection)\b/i;
+const SECURITY_BLOCKER_RE = /\b(secret|api[- ]?key|credential(?:s)?|wachtwoord|persoonlijke\s+gegevens|personal\s+data|privacy(?:lek|schending)?|data\s+leak|information\s+disclosure|security\s+(?:risk|issue|concern|problem|vulnerability)|insecure|auth(?:entication|orization)?\s+bypass|privilege\s+escalation|remote\s+code\s+execution|verboden\s+pad|updater\.rs|secret_store\.rs|selfwork\.rs|force[- ]?push|self[- ]?merge|kwetsbaarheid|vulnerabilit(?:y|ies)|veiligheidsrisico|prompt[- ]?injection)\b/i;
 
 /** Stelt een strenge Nederlandse peer-review prompt op waarbij elk Council-lid zowel het plan als eerdere reviewers controleert. */
 export function buildPeerReviewPrompt(task, plan, reviewerLabel = "Council-lid", previousReviews = []) {
