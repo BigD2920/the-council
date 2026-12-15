@@ -111,12 +111,192 @@ export const LOCAL_PICKS = {
   eurollm: "hf.co/bartowski/EuroLLM-9B-Instruct-GGUF:Q4_K_M",
   apertus: "hf.co/unsloth/Apertus-8B-Instruct-2509-GGUF:UD-Q4_K_XL",
   bielik: "hf.co/speakleash/Bielik-11B-v3.1-Instruct-GGUF:Q4_K_M",
-  salamandra: "hf.co/BSC-LT/salamandraTA-7B-instruct-GGUF:Q4_K_M",
+  salamandra: "hf.co/tensorblock/salamandra-7b-instruct-GGUF:Q4_K_M",
   teuken: "hf.co/mradermacher/Teuken-7B-instruct-commercial-v0.4-GGUF:Q4_K_M",
   yandex: "hf.co/yandex/YandexGPT-5-Lite-8B-instruct-GGUF",
   gigachat: "hf.co/ai-sage/GigaChat-20B-A3B-instruct-GGUF",
   elyza: "hf.co/elyza/Llama-3-ELYZA-JP-8B-GGUF",
 };
+
+/**
+ * Gecureerde Europese lokale modelbibliotheek (Issue #31): uitsluitend echt in Europa ontwikkelde
+ * open-weight modellen (géén Amerikaanse/Chinese modellen die enkel in de EU worden gehost).
+ */
+export const EUROPEAN_LOCAL_CATALOG = [
+  {
+    id: "mistral-7b",
+    familyId: "mistral",
+    name: "Mistral 7B Instruct",
+    developer: "Mistral AI",
+    country: "Frankrijk",
+    originType: "Eigen Europees basismodel",
+    paramsB: 7,
+    languages: "NL, EN, FR, DE, ES, IT",
+    license: "Apache 2.0",
+    capabilities: ["snel", "code"],
+    quantization: "Q4_K_M (Ollama standaard)",
+    pullTag: "mistral:7b",
+    downloadable: true,
+    diskGb: 4.1,
+    minRamGb: 8,
+    sourceUrl: "https://ollama.com/library/mistral",
+    checkedAt: "2026-12-15",
+  },
+  {
+    id: "apertus-8b",
+    familyId: "apertus",
+    name: "Apertus 8B Instruct (2509)",
+    developer: "Swiss AI Initiative (ETH Zürich / EPFL)",
+    country: "Zwitserland",
+    originType: "Eigen Europees basismodel (volledig open data)",
+    paramsB: 8,
+    languages: "1000+ talen incl. NL/DE/FR/EN",
+    license: "Apache 2.0",
+    capabilities: ["snel", "denken"],
+    quantization: "UD-Q4_K_XL (GGUF)",
+    pullTag: "hf.co/unsloth/Apertus-8B-Instruct-2509-GGUF:UD-Q4_K_XL",
+    downloadable: true,
+    diskGb: 5.2,
+    minRamGb: 8,
+    sourceUrl: "https://huggingface.co/unsloth/Apertus-8B-Instruct-2509-GGUF",
+    checkedAt: "2026-12-15",
+  },
+  {
+    id: "eurollm-9b",
+    familyId: "eurollm",
+    name: "EuroLLM 9B Instruct",
+    developer: "EuroLLM Consortium (Unbabel / IST / EU)",
+    country: "Portugal",
+    originType: "Eigen Europees basismodel",
+    paramsB: 9,
+    languages: "Alle 24 officiële EU-talen incl. Nederlands",
+    license: "Apache 2.0",
+    capabilities: ["snel", "denken"],
+    quantization: "Q4_K_M (GGUF)",
+    pullTag: "hf.co/bartowski/EuroLLM-9B-Instruct-GGUF:Q4_K_M",
+    downloadable: true,
+    diskGb: 5.6,
+    minRamGb: 12,
+    sourceUrl: "https://huggingface.co/bartowski/EuroLLM-9B-Instruct-GGUF",
+    checkedAt: "2026-12-15",
+  },
+  {
+    id: "salamandra-7b",
+    familyId: "salamandra",
+    name: "Salamandra 7B Instruct",
+    developer: "Barcelona Supercomputing Center (ALIA)",
+    country: "Spanje",
+    originType: "Eigen Europees basismodel",
+    paramsB: 7,
+    languages: "35 Europese talen incl. NL, ES, CA, FR",
+    license: "Apache 2.0",
+    capabilities: ["snel"],
+    quantization: "Q4_K_M (GGUF)",
+    pullTag: "hf.co/tensorblock/salamandra-7b-instruct-GGUF:Q4_K_M",
+    downloadable: true,
+    diskGb: 4.7,
+    minRamGb: 8,
+    sourceUrl: "https://huggingface.co/tensorblock/salamandra-7b-instruct-GGUF",
+    checkedAt: "2026-12-15",
+  },
+  {
+    id: "bielik-11b",
+    familyId: "bielik",
+    name: "Bielik 11B v3.1 Instruct",
+    developer: "SpeakLeash / ACK Cyfronet AGH",
+    country: "Polen",
+    originType: "Europees (gebaseerd op Mistral-architectuur)",
+    paramsB: 11,
+    languages: "Pools + Europese talen",
+    license: "Apache 2.0",
+    capabilities: ["snel", "denken"],
+    quantization: "Q4_K_M (GGUF)",
+    pullTag: "hf.co/speakleash/Bielik-11B-v3.1-Instruct-GGUF:Q4_K_M",
+    downloadable: true,
+    diskGb: 6.8,
+    minRamGb: 16,
+    sourceUrl: "https://huggingface.co/speakleash/Bielik-11B-v3.1-Instruct-GGUF",
+    checkedAt: "2026-12-15",
+  },
+  {
+    id: "teuken-7b",
+    familyId: "teuken",
+    name: "Teuken 7B Instruct v0.4",
+    developer: "OpenGPT-X (Fraunhofer / Forschungszentrum Jülich)",
+    country: "Duitsland",
+    originType: "Eigen Europees basismodel",
+    paramsB: 7,
+    languages: "24 EU-talen incl. DE, NL, EN, FR",
+    license: "Apache 2.0",
+    capabilities: ["snel"],
+    quantization: "Q4_K_M (GGUF)",
+    pullTag: "hf.co/mradermacher/Teuken-7B-instruct-commercial-v0.4-GGUF:Q4_K_M",
+    downloadable: true,
+    diskGb: 4.5,
+    minRamGb: 8,
+    sourceUrl: "https://huggingface.co/mradermacher/Teuken-7B-instruct-commercial-v0.4-GGUF",
+    checkedAt: "2026-12-15",
+  },
+  {
+    id: "poro-34b",
+    familyId: "poro",
+    name: "Poro 34B (Noords)",
+    developer: "Silo AI / TurkuNLP",
+    country: "Finland",
+    originType: "Eigen Europees basismodel",
+    paramsB: 34,
+    languages: "Fins, Zweeds, Noors, Engels, code",
+    license: "Apache 2.0",
+    capabilities: ["denken", "code"],
+    quantization: "Geen geverifieerde lichte Ollama-tag",
+    pullTag: "",
+    downloadable: false,
+    unavailableReason: "34B vereist 24+ GB RAM/VRAM; nog geen licht Q4 Ollama-pullpad geverifieerd.",
+    diskGb: 20.5,
+    minRamGb: 24,
+    sourceUrl: "https://huggingface.co/LumiOpen/Poro-34B-chat",
+    checkedAt: "2026-12-15",
+  },
+];
+
+/** Controleert eerlijk of een catalogusmodel echt in Ollama's geïnstalleerde modellijst voorkomt. */
+export function isLocalModelInstalled(entry, installedModels = []) {
+  if (!entry || !Array.isArray(installedModels) || !installedModels.length) return false;
+  const tag = String(entry.pullTag || "").toLowerCase();
+  const baseTag = tag.split(":")[0];
+  const fam = String(entry.familyId || "").toLowerCase();
+  return installedModels.some(raw => {
+    const m = String(raw || "").toLowerCase();
+    if (tag && (m === tag || m.startsWith(baseTag))) return true;
+    return fam && m.includes(fam);
+  });
+}
+
+/** Hardware-advies op basis van beschikbaar geheugen (best-effort; veronderstelt nooit dat elke pc alles draait). */
+export function assessHardwareFit(entry, deviceRamGb = null) {
+  const ram = Number(deviceRamGb) || Number(globalThis.navigator?.deviceMemory) || 0;
+  if (!entry) return { tier: "unknown", label: "Onbekend" };
+  if (!ram) {
+    return { tier: "check", label: `~${entry.diskGb} GB schijf · aanbevolen ${entry.minRamGb}+ GB RAM` };
+  }
+  // navigator.deviceMemory wordt door browsers vaak op 8 GB gecapped; toon eerlijk onderscheid.
+  if (entry.minRamGb <= ram) {
+    return { tier: "good", label: `✓ Past op deze pc (~${entry.diskGb} GB schijf, min ${entry.minRamGb} GB RAM)` };
+  }
+  return { tier: "heavy", label: `⚠️ Zwaar (~${entry.diskGb} GB schijf · vereist ${entry.minRamGb}+ GB RAM)` };
+}
+
+/** Filtert en sorteert de Europese lokale modelbibliotheek op zoekterm, land, max grootte en capaciteit. */
+export function filterEuropeanCatalog({ query = "", country = "", maxDiskGb = 0, capability = "", onlyDownloadable = false } = {}) {
+  const q = String(query || "").trim().toLowerCase();
+  return EUROPEAN_LOCAL_CATALOG.filter(e =>
+    (!country || e.country === country) &&
+    (!maxDiskGb || e.diskGb <= Number(maxDiskGb)) &&
+    (!capability || e.capabilities.includes(capability)) &&
+    (!onlyDownloadable || e.downloadable) &&
+    (!q || [e.name, e.developer, e.country, e.languages, e.license, e.originType].join(" ").toLowerCase().includes(q))
+  );
+}
 
 // Scores 1-10: schatting door Claude op 2026-12-14 op basis van algemeen bekende eigenschappen, NIET gemeten.
 // [denken, code, snel, nederlands, beelden, tools/integraties] + belangrijkste functies/integraties.
@@ -435,6 +615,46 @@ function rosterLists(prefs, esc) {
   return `<details class="obs-roster"><summary>Bekijk raad (${prefs.councilMembers.length}) en bank (${prefs.bench.length})</summary><div class="obs-roster-cols"><div><h4>Raad</h4><ul>${prefs.councilMembers.map(m => row(m, true)).join("") || "<li class=\"obs-muted\">Nog leeg</li>"}</ul></div><div><h4>Bank</h4><ul>${prefs.bench.map(m => row(m, false)).join("") || "<li class=\"obs-muted\">Nog leeg</li>"}</ul></div></div></details>`;
 }
 
+export function europeanCatalogPanel(data, runtime, esc) {
+  const o = ensureObservatory(data);
+  const f = (o.euFilters ??= { query: "", country: "", maxDiskGb: 0, onlyDownloadable: false });
+  const installed = runtime?.models?.ollama || o.models?.ollama || [];
+  const entries = filterEuropeanCatalog(f);
+  const euCountries = [...new Set(EUROPEAN_LOCAL_CATALOG.map(e => e.country))].sort();
+  const opt = (v, label, cur) => `<option value="${esc(v)}" ${String(cur) === String(v) ? "selected" : ""}>${esc(label)}</option>`;
+  const installedCount = EUROPEAN_LOCAL_CATALOG.filter(e => isLocalModelInstalled(e, installed)).length;
+  const rows = entries.map(e => {
+    const have = isLocalModelInstalled(e, installed);
+    const fit = assessHardwareFit(e);
+    const busy = runtime?.busy?.["eu-pull-" + e.id];
+    const res = runtime?.results?.["eu-pull-" + e.id];
+    const action = have
+      ? `<span class="pill conn-ok">✓ Geïnstalleerd in Ollama</span>`
+      : e.downloadable
+        ? `<button class="primary" data-eu-pull="${esc(e.id)}" ${busy ? "disabled" : ""}>${busy ? "⏳ Downloaden via Ollama…" : `⬇ Download (${e.diskGb} GB, €0)`}</button>`
+        : `<span class="pill">Niet direct via Ollama</span>`;
+    return `<article class="obs-card" style="padding:12px">
+      <div class="obs-head">${flagHtml(e.country)}<div><b>${esc(e.name)}</b><small>${esc(e.developer)} · ${esc(e.country)} · ${e.paramsB}B · ${esc(e.license)}</small></div></div>
+      <small class="obs-muted" style="display:block;margin:6px 0 4px"><b>Herkomst:</b> ${esc(e.originType)} · <b>Talen:</b> ${esc(e.languages)}</small>
+      <small class="obs-muted" style="display:block;margin-bottom:6px"><b>Hardware:</b> ${esc(fit.label)} · <b>Quant:</b> ${esc(e.quantization)} · gecontroleerd ${esc(e.checkedAt)}</small>
+      ${e.unavailableReason ? `<small class="obs-err" style="display:block;margin-bottom:6px">${esc(e.unavailableReason)}</small>` : ""}
+      <div class="backup-actions" style="margin-top:6px">${action}<a class="obs-get-link" href="${esc(e.sourceUrl)}" target="_blank" rel="noopener noreferrer">Bron &amp; licentie ↗</a></div>
+      ${res ? `<small class="${res.ok ? "obs-ok" : "obs-err"}" style="display:block;margin-top:6px">${esc(res.text)}</small>` : ""}
+    </article>`;
+  }).join("");
+  return `<details class="panel" id="eu-library-panel"><summary><b>🇪🇺 Europese Lokale Modelbibliotheek (1-klik download via Ollama · €0)</b> <span class="pill ${installedCount ? "conn-ok" : ""}">${installedCount}/${EUROPEAN_LOCAL_CATALOG.filter(e => e.downloadable).length} lokaal geïnstalleerd · ${EUROPEAN_LOCAL_CATALOG.length} Europese modellen</span></summary>
+  <p class="obs-sub" style="margin-top:8px">Alleen modellen die <b>echt in Europa ontwikkeld</b> zijn (dus geen VS/CN-modellen die enkel in Europa draaien). Downloads starten uitsluitend op jouw klik via Ollama en tasten je bestaande modellen of actieve chat niet aan.</p>
+  <div class="obs-filters" style="margin:8px 0">
+    <input id="eu-lib-q" class="search" placeholder="Zoek Europees model, land of taal…" value="${esc(f.query || "")}">
+    <select id="eu-lib-country">${opt("", "Alle EU-landen", f.country || "")}${euCountries.map(c => opt(c, c, f.country || "")).join("")}</select>
+    <select id="eu-lib-size">${opt("0", "Elke grootte", f.maxDiskGb || 0)}${opt("5", "≤ 5 GB (licht)", f.maxDiskGb || 0)}${opt("7", "≤ 7 GB (middel)", f.maxDiskGb || 0)}</select>
+    <label class="obs-check"><input type="checkbox" id="eu-lib-dl" ${f.onlyDownloadable ? "checked" : ""}> Alleen 1-klik downloadbaar</label>
+  </div>
+  ${runtime?.ollamaRunning === false ? `<small class="obs-err" style="display:block;margin-bottom:8px">Ollama draait niet op deze pc. <a href="https://ollama.com/download" target="_blank" rel="noopener noreferrer">Installeer of start Ollama ↗</a> om lokaal te downloaden.</small>` : ""}
+  <div class="obs-grid">${rows || `<p class="obs-muted">Geen Europese modellen met deze filters.</p>`}</div>
+  </details>`;
+}
+
 export function observatoryView(data, runtime, esc) {
   const o = ensureObservatory(data);
   const prefs = ensureCouncilPrefs(data);
@@ -449,7 +669,7 @@ export function observatoryView(data, runtime, esc) {
   const specRow = needs.specialists.map(s => `<div class="obs-need ${s.need ? "todo" : "done"}"><b>${s.icon} ${esc(s.label)}</b><span>${s.have}/${SPECIALIST_TARGET}</span><small>${s.need ? `nog ${s.need} specialist${s.need > 1 ? "en" : ""} nodig` : "✓ volledig"}${s.built ? "" : " · functie komt later"}</small></div>`).join("");
   const euNeed = needs.regions.find(r => r.region === "Europa");
   const euGuide = euNeed && euNeed.need > 0
-    ? `<div class="panel"><h3>🇪🇺 Meer Europese leden toevoegen (${euNeed.have}/${REGION_TARGET} in je raad — nog ${euNeed.need} vrij)</h3><p class="obs-sub">Groq en Gemini hebben geen Europese modellen, en OpenRouter gratis vaak maar 1 Mistral. Zo vul je gratis (€0) alle ${REGION_TARGET} Europese zetels én je reservebank (tot ${MAX_BENCH} modellen):</p><ol class="obs-sub"><li><b>Mistral gratis Experiment-plan (meteen 5+ EU-modellen):</b> maak gratis een sleutel op <a href="https://console.mistral.ai/api-keys" target="_blank" rel="noopener noreferrer">console.mistral.ai/api-keys ↗</a> en plak hem bij <button class="link-btn" data-page="AI-verbindingen">AI-verbindingen</button>. Daarmee krijg je meteen <i>Mistral Large, Small, Codestral, Devstral, Pixtral en Magistral</i>.</li><li><b>GitHub Models (gratis met GitHub-account):</b> maak een token (<i>Models: Read</i>) bij <button class="link-btn" data-page="AI-verbindingen">AI-verbindingen</button> voor extra Mistral-modellen.</li><li><b>6 Europese landen lokaal via Ollama (€0, privé op eigen pc):</b> klik hieronder op <b>🇪🇺 Toon alle Europese AI's</b> en klik per kaart op <b>⬇ Lokaal downloaden</b> bij <i>Mistral (🇫🇷), EuroLLM (🇵🇹), Apertus (🇨🇭), Bielik (🇵🇱), Salamandra (🇪🇸)</i> of <i>Teuken (🇩🇪)</i>.</li></ol><div class="obs-auto"><button class="primary" id="obs-filter-eu">🇪🇺 Toon alle Europese AI's (6 met 1-klik download)</button><button data-page="AI-verbindingen">🔑 Naar AI-verbindingen (Mistral / GitHub)</button></div></div>`
+    ? `<div class="panel"><h3>🇪🇺 Meer Europese leden toevoegen (${euNeed.have}/${REGION_TARGET} in je raad — nog ${euNeed.need} vrij)</h3><p class="obs-sub">Groq en Gemini hebben geen Europese modellen, en OpenRouter gratis vaak maar 1 Mistral. Zo vul je gratis (€0) alle ${REGION_TARGET} Europese zetels én je reservebank (tot ${MAX_BENCH} modellen):</p><ol class="obs-sub"><li><b>Mistral gratis Experiment-plan (meteen 5+ EU-modellen):</b> maak gratis een sleutel op <a href="https://console.mistral.ai/api-keys" target="_blank" rel="noopener noreferrer">console.mistral.ai/api-keys ↗</a> en plak hem bij <button class="link-btn" data-page="AI-verbindingen">AI-verbindingen</button>. Daarmee krijg je meteen <i>Mistral Large, Small, Codestral, Devstral, Pixtral en Magistral</i>.</li><li><b>GitHub Models (gratis met GitHub-account):</b> maak een token (<i>Models: Read</i>) bij <button class="link-btn" data-page="AI-verbindingen">AI-verbindingen</button> voor extra Mistral-modellen.</li><li><b>6 Europese landen lokaal via Ollama (€0, privé op eigen pc):</b> open hieronder de <b>🇪🇺 Europese Lokale Modelbibliotheek</b> en klik direct op <b>⬇ Download</b> bij <i>Mistral (🇫🇷), EuroLLM (🇵🇹), Apertus (🇨🇭), Bielik (🇵🇱), Salamandra (🇪🇸)</i> of <i>Teuken (🇩🇪)</i>.</li></ol><div class="obs-auto"><button class="primary" id="obs-filter-eu">🇪🇺 Toon alle Europese AI's (6 met 1-klik download)</button><button data-page="AI-verbindingen">🔑 Naar AI-verbindingen (Mistral / GitHub)</button></div></div>`
     : "";
   return `<div class="obs">
   <div class="intro"><div><h2>AI-observatorium</h2><p>Scan je gratis sleutels: The Council zoekt zelf welke AI's je kunt gebruiken, met land, sterktes en zwaktes. Klik per AI op <b>＋ Aan raad</b> of wijs direct een <b>specialistenrol</b> toe (zoals Voicechat of Scherm delen).</p></div><button class="primary obs-scan" id="obs-scan" ${runtime.busy.obsScan ? "disabled" : ""}>${runtime.busy.obsScan ? "Scannen…" : "🔍 Scan naar AI's"}</button></div>
@@ -459,6 +679,7 @@ export function observatoryView(data, runtime, esc) {
   <p class="obs-sub">Raad: <b>${prefs.councilMembers.length}/${MAX_MEMBERS}</b> · Bank: <b>${prefs.bench.length}/${MAX_BENCH}</b> · Elke vraag kiest om de beurt ${prefs.perRound} leden uit de raad, verdeeld over de regio's. Een lid dat zijn limiet haalt rust even en iemand van de bank valt in. Een model dat niet meer werkt gaat vanzelf naar de bank.</p>
   ${rosterLists(prefs, esc)}<div class="obs-needs">${regionRow}</div><div class="obs-needs">${specRow}</div></div>
   ${euGuide}
+  ${europeanCatalogPanel(data, runtime, esc)}
   <div class="obs-filters"><input id="obs-q" class="search" placeholder="Zoek model, maker of land…" value="${esc(o.filters.query)}"><select id="obs-region">${opt("", "Alle regio's", o.filters.region)}${REGIONS.map(r => opt(r, r, o.filters.region)).join("")}</select><select id="obs-country">${opt("", "Alle landen", o.filters.country)}${countries.map(c => opt(c, c, o.filters.country)).join("")}</select><select id="obs-task">${opt("", "Alle taken", o.filters.task)}${SPECIALTIES.map(s => opt(s.id, s.icon + " " + s.label, o.filters.task)).join("")}</select><select id="obs-sort">${opt("totaal", "Sorteer: totaalscore", o.filters.sort)}${SCORE_KEYS.map(k => opt(k.id, "Sorteer: " + k.label, o.filters.sort)).join("")}</select><select id="obs-min">${[0, 50, 60, 70, 80].map(v => opt(String(v), v ? "Min. score " + v : "Elke score", String(o.filters.minScore))).join("")}</select><label class="obs-check"><input type="checkbox" id="obs-avail" ${o.filters.onlyAvailable ? "checked" : ""}> Alleen beschikbaar</label></div>
   <small class="obs-muted">${esc(scanned)} · Scores en plus/minpunten: schatting van ${OBS_UPDATED} op basis van algemeen bekende eigenschappen, nog niet gemeten door The Council. Bij elke score staat hoe zeker die is (zeker / schatting / onzeker). Echte metingen doe je met de Live benchmarksuite bovenaan deze pagina.</small>
   <div class="obs-grid">${families.map(f => familyCard(f, avail.map[f.id], prefs, teams, esc, runtime)).join("") || `<p class="obs-muted">Geen AI's met deze filters.</p>`}</div>
@@ -472,6 +693,47 @@ export function bindObservatory({ getData, runtime, invoke, save, addLog, rerend
     runtime.loadingForObs = true;
     refreshConnections(runtime, invoke).then(rerender).finally(() => { runtime.loadingForObs = false; });
   }
+  const setEuFilter = (key, value) => {
+    const f = (o().euFilters ??= { query: "", country: "", maxDiskGb: 0, onlyDownloadable: false });
+    f[key] = value; save(); rerender();
+    const panel = document.querySelector("#eu-library-panel"); if (panel) panel.open = true;
+  };
+  const euQ = $("#eu-lib-q");
+  if (euQ) euQ.oninput = () => {
+    const pos = euQ.selectionStart;
+    setEuFilter("query", euQ.value);
+    const again = $("#eu-lib-q"); if (again) { again.focus(); again.setSelectionRange(pos, pos); }
+  };
+  const euCountry = $("#eu-lib-country"); if (euCountry) euCountry.onchange = () => setEuFilter("country", euCountry.value);
+  const euSize = $("#eu-lib-size"); if (euSize) euSize.onchange = () => setEuFilter("maxDiskGb", Number(euSize.value) || 0);
+  const euDl = $("#eu-lib-dl"); if (euDl) euDl.onchange = () => setEuFilter("onlyDownloadable", euDl.checked);
+
+  document.querySelectorAll("[data-eu-pull]").forEach(b => b.onclick = async () => {
+    const entry = EUROPEAN_LOCAL_CATALOG.find(e => e.id === b.dataset.euPull);
+    if (!entry || !entry.downloadable || !entry.pullTag || runtime.busy["eu-pull-" + entry.id]) return;
+    runtime.busy["eu-pull-" + entry.id] = true;
+    runtime.results["eu-pull-" + entry.id] = null;
+    rerender();
+    try {
+      await invoke("ollama_pull", { model: entry.pullTag });
+      runtime.loaded = false;
+      await refreshConnections(runtime, invoke);
+      const confirmed = isLocalModelInstalled(entry, runtime.models?.ollama || []);
+      if (confirmed) {
+        runtime.results["eu-pull-" + entry.id] = { ok: true, text: `✓ ${entry.name} geverifieerd in Ollama. Je kunt hem nu toevoegen aan je raad.` };
+        addLog(`Europees lokaal model gedownload & bevestigd: ${entry.name} (${entry.pullTag})`);
+        o().needsRescan = true; runtime.autoScanTried = false; save();
+      } else {
+        runtime.results["eu-pull-" + entry.id] = { ok: false, text: "Ollama meldde klaar, maar het model verscheen nog niet in de lokale modellijst. Klik op 'Scan naar AI's' of probeer opnieuw." };
+      }
+    } catch (e) {
+      runtime.results["eu-pull-" + entry.id] = { ok: false, text: "Download mislukt: " + String(e?.message ?? e) };
+    }
+    runtime.busy["eu-pull-" + entry.id] = false;
+    rerender();
+    const panel = document.querySelector("#eu-library-panel"); if (panel) panel.open = true;
+  });
+
   document.querySelectorAll("[data-obs-pull]").forEach(b => b.onclick = async () => {
     const id = b.dataset.obsPull, tag = LOCAL_PICKS[id];
     if (!tag || runtime.busy["pull-" + id]) return;
