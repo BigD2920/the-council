@@ -32,6 +32,10 @@ Build The Council, a genuinely usable Windows desktop AI workspace with projects
 - If GitHub is unavailable, state that the handoff is local-only and not yet shared. Never claim automatic failover or unlimited free usage.
 - Full requirements are in section 6A of `AI_COLLABORATION_PROTOCOL.md`.
 
+## Shared agent communication
+- `AI_TEAM_ROOM.md` is the shared asynchronous space for ideas, peer reviews, improvements, counterarguments, experiments and decisions. Every agent must read recent entries and contribute useful updates; the owner should not have to relay messages between AI chats.
+- It complements (does not replace) issues/task registry, PR reviews, `AGENT_HANDOFF.md` and `AI_ACTIVITY_LOG.md`. It does not itself dispatch agents or provide real-time notifications.
+
 ## Current coordination decision
 - For Issue #20, PR #21's atomic registry in `BigD2920/the-council-data` is the sole shared task source of truth; the Samenwerking page must be a client of that registry, not a second GitHub-Issues workflow.
 - The registry and UI only coordinate work; they do not themselves dispatch Council/App Builder agents. The owner approves changes and merges.
