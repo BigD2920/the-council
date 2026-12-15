@@ -21,8 +21,8 @@ Quota is provider-specific and often private. Record only owner-reported state, 
 | Antigravity | AVAILABLE / unconfirmed this session | Previously contributed code on its own GitHub branch; current live capacity not confirmed | Assign non-overlapping tasks only after it confirms availability | Owner previously reported it may hit quota |
 | GitHub Copilot | EXHAUSTED / cooldown (owner-reported) | GitHub repository/IDE agent; previous work on task dashboard | Preserve quota; do not dispatch until owner says reset/available | Owner reports roughly monthly cooldown; exact reset unknown |
 | Claude | RESERVED | Strong coding/review capability; previously contributed to repository | **Never dispatch automatically**, including fallback, benchmark, review or brainstorming | Owner explicitly reserves it for work, school and private use |
-| Cline Cloud | ACTIVE contributor evidence; current capacity unconfirmed | Open PR #87 from `cline-cloud[bot]` demonstrates actual repo-linked PR contribution | Good candidate for independent tests/review; check its current task quota before assigning | PR #87, 2026-12-15 |
-| OpenHands | AVAILABLE / unconfirmed | Repository-connected coding agent; exact current workspace and push permission must be verified | Candidate only after it proves branch push + PR access on a small task | No verified current PR in this snapshot |
+| Cline Cloud | ACTIVE contributor evidence; current capacity unconfirmed | Official cloud agent connects GitHub, runs in its own cloud sandbox, pushes `cline/` branches and returns PRs; free models are advertised. Open PR #87 from `cline-cloud[bot]` proves this repo already received a contribution. | **Top candidate to recruit now**; check free-model availability and current session limits before assigning | [Official cloud page](https://cline.bot/cloud); PR #87, 2026-12-15 |
+| OpenHands | AVAILABLE / unconfirmed | Open-source agent; its standard Agent Canvas is self-hosted/local or uses a configured backend. OpenHands Cloud is a separate hosted offering; free allowance for this repo workflow is not confirmed here. | Not a first choice under the no-VM/no-server requirement; test hosted GitHub connection and price/limits before inviting | [OpenHands architecture](https://github.com/OpenHands/OpenHands); [Cloud repo](https://github.com/OpenHands/OpenHands-cloud) |
 | Other installed agents | UNKNOWN until registered | Do not infer repo access from an installed desktop app or chat subscription | Add exact product, model, repo permissions, quota status and last successful PR when verified | Owner to identify installed products |
 
 ## Required status update from every agent
@@ -74,3 +74,16 @@ A candidate is suitable only if it can:
 - Respect AGENTS.md, owner-only merge/release, no secrets, and isolated claims.
 
 A product that needs a local CLI/VM/server is not a first-choice candidate for this owner. A free editor extension that still requires a paid model/API key is not a free autonomous collaborator.
+
+
+## Candidate shortlist — verified fit against the owner's constraints
+
+| Candidate | Direct GitHub repo | Push branch / PR | Free route | Requires user-run VM/server? | Verdict |
+|---|---|---|---|---|---|
+| **Cline Cloud** | Yes | Yes, own `cline/` branches and PRs | Free models advertised; exact limits need checking | No; hosted browser cloud sessions | **Best next candidate** |
+| **Google Jules** | Yes | Yes, branches and PRs | Free tier; current official limits page lists 15 daily tasks and 3 concurrent | No local VM, but Jules runs tasks in its own cloud VM | Technically suitable, but owner explicitly prefers not to rely on VM-based tools; optional only |
+| **OpenHands Cloud** | GitHub integration available in hosted product | Depends on current cloud plan/configuration | No confirmed free ongoing allowance in this review | No local VM if hosted service is available | Hold; verify price and free quota first |
+| OpenHands self-hosted | Yes, via configured backend | Yes with GitHub tools/configuration | Software open source; model inference may cost | Yes, local/server/VM backend | Not suitable as an easy zero-setup collaborator |
+| AlphaCode / OpenCode / Aider | Local repo access | Git operations depend on local setup | Tools may be free; model capacity is separate | Requires install/CLI or local model runtime | Not first choice for this owner |
+
+Research checked 2026-12-15. Vendor free allowances can change. Do not equate free agent software with free model inference. Do not start a paid trial or enable billing without owner approval.
