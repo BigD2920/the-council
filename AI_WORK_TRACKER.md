@@ -1,6 +1,6 @@
 # AI work tracker — live coordination board
 
-**Last reconciled:** 2026-12-15 16:13 UTC  
+**Last reconciled:** 2026-12-15 16:18 UTC  
 **Main inspected:** `main` @ `74b6b8f52dbf745c76a7f1b1e6b85e7d7ccd126a`  
 **Source of truth:** GitHub Issues, PRs, branch refs and Actions. This table is a timestamped snapshot; check GitHub live before acting.
 
@@ -11,8 +11,8 @@
 | PR | Claimed agent / branch | Base | State | CI on inspected head | Ownership / next action |
 |---|---|---|---|---|---|
 | [#72](https://github.com/BigD2920/the-council/pull/72) | ChatGPT — `ai/chatgpt/coderabbit-review-config` | main | Open | No check runs registered yet; YAML syntax parsed locally | CodeRabbit configuration; waiting for owner to install GitHub App. Not merge-ready until config is parsed by CodeRabbit or schema CI is added. |
-| [#73](https://github.com/BigD2920/the-council/pull/73) | Claude — `claude/project-thread-sbk5lf` | main | Open | Guard ✓ | Independent review complete; docs-only policy foundation. **Ready to merge** if owner accepts; R1/R2 remain follow-up work. Claims `rules`, `council-self`. |
-| [#70](https://github.com/BigD2920/the-council/pull/70) | ChatGPT — `ai/chatgpt/fail-closed-selfwork-consent` | main | Open | Guard rerun queued after parking #74; Windows + Android builds in progress on native dialog plugin head | Replaces `window.confirm()` with Tauri native dialog plugin; claims `selfwork`, `collaboration`. Not merge-ready until all current checks pass and review is complete. |
+| [#73](https://github.com/BigD2920/the-council/pull/73) | Claude — `claude/project-thread-sbk5lf` | main | Open | Guard ✓ | Review comment posted: correct branch namespace and distinguish docs intent from runtime implementation. **Not merge-ready until author updates docs**; R1/R2 remain follow-up work. Claims `rules`, `council-self`. |
+| [#70](https://github.com/BigD2920/the-council/pull/70) | ChatGPT — `ai/chatgpt/fail-closed-selfwork-consent` | main | Open | Guard ✓ · Windows ✓ · Android ✓ on head `6aacf836d51a520b98c0be41eed6bf4950d90758`; no independent review or real Windows runtime test | Replaces `window.confirm()` with Tauri native dialog plugin; claims `selfwork`, `collaboration`. Not merge-ready until all current checks pass and review is complete. |
 | [#69](https://github.com/BigD2920/the-council/pull/69) | ChatGPT — `ai/chatgpt/live-work-tracker-refresh` | main | Open | Guard ✓ (docs-only; two green guard runs) | This PR is being updated with current tracker + activity log. No app tests required. |
 | [#64](https://github.com/BigD2920/the-council/pull/64) | Antigravity — `ai/antigravity/voice-sentence-queue-prefs` | main | Open | Guard ✓ · Windows ✓ · Android ✓ | Reviewed; fix clipboard false-success and perform real Windows/Android audio validation. |
 | [#63](https://github.com/BigD2920/the-council/pull/63) | Antigravity — `ai/antigravity/fix-updates-ui-instructions` | main | Open | Guard ✓ · Windows ✓ · Android ✓ | Reviewed; manual PAT onboarding and broad Contents RW permissions conflict with Issue #66. Do not treat as final auth design. |
@@ -44,8 +44,8 @@ CI symbols are only the check-run conclusions observed for the listed head SHA; 
 |---|---|---|
 | `selfwork` | #70 | #75 parked until #70 merges. |
 | `collaboration` | #70 | Native dialog plugin registration in `lib.rs`. |
-| `rules` | #73 | Docs/governance; reviewed, ready to merge. |
-| `council-self` | #73 | Self-work policy docs. |
+| `rules` | #73 | Docs/governance; branch-namespace correction requested; not merge-ready. |
+| `council-self` | #73 | Self-work policy docs; branch-namespace/runtime wording correction requested. |
 | `updater` | #63 | Manual PAT UI; candidate to close when #74 keyless auth replacement is ready. |
 | `council` | #62 | Paid Claude fallback must be opt-in. |
 | `providers` | #60 | Cost safeguards required. |
@@ -96,4 +96,4 @@ CI symbols are only the check-run conclusions observed for the listed head SHA; 
 
 ## PRs ready to merge
 
-**None of Antigravity's PRs #60–#64 are ready to merge** based on the current review findings, even though their recorded CI checks are green.
+**None currently confirmed ready to merge.** PR #70 has green guard/Windows/Android CI, but the author cannot provide independent peer review and no real Windows runtime dialog test has been performed. PR #73 has a requested documentation correction and is not ready.
