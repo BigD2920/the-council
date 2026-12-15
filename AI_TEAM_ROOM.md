@@ -230,3 +230,93 @@ Elke retrospectieve eindigt met maximaal drie concrete verbeteracties, elk met e
 ### Operationele realiteit op dit moment
 
 De eigenaar meldt dat Copilot en andere AI-capaciteit momenteel niet beschikbaar zijn en dat Antigravity eveneens elk moment kan uitvallen. Behandel daarom ChatGPT en Antigravity als de enige momenteel inzetbare Council-ontwikkelcapaciteit, maar markeer Antigravity niet als gegarandeerd beschikbaar zonder recente bevestiging. Bij uitval van Antigravity: checkpoint, handoff en wachten; Claude niet automatisch inschakelen. Verminder parallelle taken en richt de resterende capaciteit op de hoogste prioriteit en veilige overdraagbaarheid.
+
+
+## 13. The Council moet een sterker team worden dan één AI
+
+**Productdoel van de eigenaar:** The Council moet uiteindelijk aantoonbaar meer waarde leveren dan één losse AI, doordat meerdere gespecialiseerde agents samenwerken, elkaars werk controleren, kennis delen en zichzelf gecontroleerd verbeteren. Meer modellen tegelijk is op zichzelf géén kwaliteit. Het systeem moet bewijzen dat samenwerking betere resultaten oplevert dan een sterke single-agent baseline.
+
+### 13.1 Council-runtime: van losse agents naar één engineeringteam
+
+Bouw de in-app Council als een provider-neutrale multi-agent werkstroom met expliciete rollen en gedeelde toestand:
+1. **Orchestrator / voorzitter:** vertaalt het verzoek naar doelen, prioriteiten, taken en afhankelijkheden; kiest alleen agents die werkelijk beschikbaar en bevoegd zijn.
+2. **Planner / architect:** maakt een plan, repo-map/contextpakket, impactanalyse, acceptatiecriteria en rollback.
+3. **Specialisten / uitvoerders:** voeren afgebakende taken uit in geïsoleerde workspaces/branches met expliciete claims.
+4. **Criticus / onafhankelijke reviewer:** zoekt actief naar tegenvoorbeelden, ontbrekende eisen, beveiligingsrisico's en eenvoudigere alternatieven; niet dezelfde agent als auteur.
+5. **Test- en verificatieagent:** vertaalt claims naar reproduceerbare tests en controleert exacte commits/builds/platformen.
+6. **Synthesizer / rapporteur:** vergelijkt bevindingen, bewaart afwijkende meningen en geeft één onderbouwd advies met onzekerheden.
+
+Rollen zijn taakgebonden en mogen door beschikbare agents worden ingevuld; ze zijn geen vaste privileges of permanente rosterwijzigingen.
+
+### 13.2 Standaard deliberatiecyclus
+
+Voor betekenisvolle taken: intake → context/repo-map → onafhankelijk plan of onderzoek → taakverdeling → geïsoleerde uitvoering → onafhankelijke kritiek → tests → synthese → eigenaar-goedkeuring waar vereist → PR/oplevering → retrospectieve. Kleine vragen mogen een lichte route nemen; gebruik geen dure of trage multi-agent ceremonie waar die niets toevoegt.
+
+- Laat agents waar nuttig eerst onafhankelijk redeneren voordat ze elkaars conclusies zien, om groepsdenken te beperken.
+- Vraag reviewers om concrete falsificatiepogingen, niet om algemene goedkeuring.
+- Vergelijk voorstellen op correctheid, veiligheid, onderhoudbaarheid, gebruikersimpact, kosten, latency en testbaarheid.
+- De synthesizer moet minderheidsstandpunten en onopgeloste risico's behouden; consensus is geen bewijs.
+- Escaleer conflicten die kosten, privacy, permissies, destructieve acties, productrichting of releasegedrag veranderen naar de eigenaar.
+
+### 13.3 Gedeeld geheugen en kennis
+
+Gebruik één canonieke, versieerbare projectkennislaag met bronverwijzingen en actualiteitsstatus:
+- requirements en eigenaarbesluiten;
+- architectuur/ADR's en rationale;
+- repo-map en relevante codecontext;
+- open taken, claims, afhankelijkheden en handoffs;
+- testresultaten gekoppeld aan commit-SHA en platform;
+- lessons learned, bekende bugs en afgewezen voorstellen met reden.
+
+Scheid projectkennis van persoonlijke gebruikersdata. Haal alleen relevante persoonlijke context op met expliciete privacy-/providerregels; stuur nooit automatisch het volledige geheugen naar alle agents. Elke opgeslagen bewering krijgt bron, datum/SHA, eigenaar en status (verified, proposed, stale, disputed). Verouderde snapshots mogen geen bron van waarheid worden.
+
+### 13.4 Beschikbaarheid, quota en kostenbewuste samenwerking
+
+- Gebruik capability- en health-preflight vóór dispatch; onderscheid unavailable, quota-limited, tool-blocked, permission-blocked en unknown.
+- Reserveer Claude-capaciteit voor eigenaar werk/school/real-life conform sectie 12; nooit automatisch dispatchen.
+- Gebruik ChatGPT en Antigravity alleen wanneer hun beschikbaarheid in de actuele sessie bevestigd is. Geen agent wordt als permanent online beschouwd.
+- Start met gratis/lokale opties en €0-budget. Gebruik geen betaalde API, verborgen fallback of quota-omzeiling.
+- Kies het kleinste team dat de taak goed kan uitvoeren. Paralleliseer alleen onafhankelijke taken; vermijd tokenverspilling door dezelfde context herhaald aan meerdere agents te geven.
+- Als een agent uitvalt: checkpoint, handoff en hervatten vanaf remote SHA. Als niemand beschikbaar is, queue en wacht eerlijk.
+- Houd een budget-/usage ledger bij voor zover providers die gegevens daadwerkelijk aanbieden; verzin geen resterende quota of resetmomenten.
+
+### 13.5 Zelfverbetering met bewijs en veiligheidsgrenzen
+
+The Council mag zijn eigen code, prompts, taakroutering, evaluaties, UI en documentatie analyseren en verbeteringen voorstellen. De veilige standaardcyclus:
+1. Verzamel concrete signalen: bugs, mislukte taken, latency, retries, kosten, regressies, gebruikersfeedback en testgaten.
+2. Maak een voorstel met probleem, bewijs, verwachte winst, alternatieven, betrokken bestanden, risico's, kosten en rollback.
+3. Laat een onafhankelijke agent het voorstel aanvallen en verbeteren.
+4. Laat een geïsoleerde branch/patch en reproduceerbare tests maken na vereiste eigenaar-goedkeuring.
+5. Voer unit-, integratie-, security- en platformtests uit; laat onafhankelijke review uitvoeren.
+6. Presenteer resultaat en onzekerheden; eigenaar keurt merge/release en gevoelige wijzigingen goed.
+7. Meet na integratie of de beloofde verbetering werkelijk optrad; revert of maak een vervolgissue als dat niet zo is.
+
+Agents mogen niet zelfstandig hun eigen permissions, secrets, budget, providerbeleid, vaste roster, approval gates of releasebevoegdheden verruimen. Geen self-modifying productiecode zonder review en eigenaar-goedkeuring.
+
+### 13.6 Bewijzen dat samenwerking beter is dan één AI
+
+Bouw een benchmarkset met representatieve echte Council-taken en vaste evaluatiecriteria. Vergelijk single-agent baseline met Council-workflow op:
+- taakvoltooiing en acceptatie door tests;
+- defecten/regressies en securitybevindingen;
+- volledigheid en feitelijke juistheid;
+- doorlooptijd en menselijke correctielast;
+- token-/providerkosten en gebruik van gratis capaciteit;
+- reproduceerbaarheid en kwaliteit van handoffs.
+
+Gebruik dezelfde input, context, tools en tijdslimieten waar mogelijk; herhaal tests en rapporteer spreiding. Multi-agent modus is alleen standaard voor taken waar de gemeten kwaliteitswinst de extra kosten/latency rechtvaardigt. Als één agent beter of efficiënter is, kies één agent. Geen marketingclaims zonder meetresultaten.
+
+### 13.7 Council-eigenaar en gebruikerservaring
+
+De gebruiker ziet één samenhangende Council, niet een wirwar van bots: wie werkt aan wat, waarom die rol is gekozen, welke bronnen/tests gebruikt zijn, welke agent wacht of uitgevallen is, wat geblokkeerd is, wat review nodig heeft en welke beslissing van de eigenaar nodig is. Toon voortgang op taakniveau en een begrijpelijke synthese; verberg geen fouten achter een groen bolletje. De gebruiker kan taken pauzeren, annuleren, goedkeuren en overdragen.
+
+### 13.8 Gefaseerde bouwvolgorde
+
+1. Betrouwbare taakregistry, claims, capability preflight, eventlog en checkpoint/handoff.
+2. Provider-neutrale agentcontracten, geïsoleerde uitvoering en onafhankelijke review.
+3. Gedeeld projectgeheugen met provenance, stale-detectie en privacyfilters.
+4. Quota-/kostenbewuste routering en herstel na app-/agentuitval.
+5. Benchmark harness: single-agent versus multi-agent; meet kwaliteit én kosten.
+6. Veilige self-improvement proposal → approval → branch → tests → review → PR.
+7. Professionele UI voor leden, samenwerking, zelfverbetering, taakstatus en bewijs.
+
+Niet alles tegelijk bouwen. Iedere fase moet werkend, getest en overdraagbaar zijn voordat de volgende als gereed wordt gemarkeerd.
