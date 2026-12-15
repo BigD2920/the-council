@@ -114,25 +114,27 @@ test("a throwing activity callback never breaks the round", async () => {
   assert.equal(r.final, "ok");
 });
 
-test("20 zetels: per vraag een deel, rotatie, bank valt in, zelfregeling", async () => {
+test("20 zetels: rotatie, bank valt in, zelfregeling en altijd volledige Council (20 leden)", async () => {
   const { applyRoundHealth, benchMember } = await import("../src/council-round.js");
   const m = (provider, model) => ({ provider, model });
-  const data = { preferences: { claudeRole: "uit", perRound: 3, councilMembers: [
+  const data = { preferences: { claudeRole: "uit", perRound: 10, councilMembers: [
     m("openrouter", "mistralai/a:free"), m("openrouter", "mistralai/b:free"), m("groq", "qwen/qwen3-32b"), m("groq", "moonshotai/kimi-k2-instruct"), m("groq", "llama-3.3-70b-versatile")],
     bench: [m("openrouter", "deepseek/deepseek-r1:free")] } };
   const keys = { groq: true, openrouter: true };
-  let r = roundMembers(data, { keys });
+  // Oude beperking (bv. 10) wordt automatisch naar alle 20 leden opgewaardeerd.
+  assert.equal(ensureCouncilPrefs(data).perRound, 20);
+  // Met optionele interne limit kunnen we rotatie over regio's blijven testen.
+  let r = roundMembers(data, { keys, limit: 3 });
   assert.equal(r.members.length, 3);
   assert.deepEqual(r.members.map(x => x.bloc).sort(), ["Amerika's", "Azië", "Europa"]);
   const first = r.members.map(x => x.model);
   applyRoundHealth(data, r.members.map(member => ({ member, ok: true, text: "ok" })));
-  r = roundMembers(data, { keys });
+  r = roundMembers(data, { keys, limit: 3 });
   assert.notDeepEqual(r.members.map(x => x.model), first, "rotatie wisselt leden");
   // limiet: rust 15 min
   const now = Date.now();
   const notes = applyRoundHealth(data, [{ member: { kind: "cloud", provider: "groq", model: "qwen/qwen3-32b" }, ok: false, error: "Gratis limiet bereikt (429)" }], now);
   assert.match(notes[0], /rust 15 minuten/);
-  data.preferences.perRound = 5;
   r = roundMembers(data, { keys, now: now + 1000 });
   assert.ok(!r.members.some(x => x.model === "qwen/qwen3-32b"));
   assert.equal(r.substitutes, 1);
@@ -229,4 +231,40 @@ test("multi-wave reservebank-invallers, voorzitter-vangnet en foutdiagnose", asy
   assert.match(diag.summary, /API-sleutel/);
   assert.match(diag.summary, /404/);
 });
+
+test("volledige Council (20 leden per vraag) + strenge 2-critici kruiscontrole bij 4+ leden", async () => {
+  const { PER_ROUND_OPTIONS } = await import("../src/council-round.js");
+  assert.ok(PER_ROUND_OPTIONS.includes(20), "alle 20 leden moeten kiesbaar zijn");
+
+  // Alle 20 leden kunnen in één ronde worden ingezet.
+  const twenty = Array.from({ length: 20 }, (_, i) => ({ provider: i % 2 ? "groq" : "openrouter", model: i % 2 ? `llama-${i}` : `x/m${i}:free` }));
+  const data = { preferences: { perRound: 20, claudeRole: "uit", councilMembers: twenty } };
+  assert.equal(ensureCouncilPrefs(data).perRound, 20);
+  const picked = roundMembers(data, { keys: { groq: true, openrouter: true } });
+  assert.equal(picked.members.length, 20);
+
+  // Zelfs met 20 enorme antwoorden blijft elke prompt onder de Rust 12.000-tekenlimiet.
+  const huge = "a".repeat(30000);
+  const twentyAnswers = Array.from({ length: 20 }, () => ({ text: huge }));
+  for (const msgs of [critiqueMessages(huge, twentyAnswers), synthesisMessages(huge, twentyAnswers, huge, huge)]) {
+    for (const msg of msgs) assert.ok(msg.content.length <= 12000, msg.role + " " + msg.content.length);
+  }
+
+  // Bij 4+ antwoorden voeren 2 onafhankelijke critici (bij voorkeur andere aanbieders) kruiscontrole uit.
+  const r = await runCouncilRound({
+    question: "Controleer dit ontwerp op fouten",
+    members: [m("a", "groq"), m("b", "groq"), m("c", "mistral"), m("d", "gemini")],
+    ask: async (member, msgs) => {
+      if (msgs[0].content.includes("criticus")) return `Kritiek van ${member.provider}/${member.model}`;
+      if (msgs[0].content.includes("voorzitter")) return `Eindantwoord door ${member.provider}/${member.model}`;
+      return `Antwoord van ${member.provider}/${member.model}`;
+    },
+  });
+  assert.equal(r.critics.length, 2, "twee onafhankelijke critici bij 4+ antwoorden");
+  assert.notEqual(r.critics[0].provider, r.critics[1].provider, "tweede criticus bij voorkeur van andere aanbieder");
+  assert.match(r.critique, /Peer-review 1/);
+  assert.match(r.critique, /Peer-review 2/);
+  assert.ok(r.notes.some(n => n.includes("Strenge teamwork-controle")));
+});
+
 

@@ -5,8 +5,8 @@ import { sanitizeAndValidateResponse, chairPriority } from "./response-guard.js"
 
 export const MAX_MEMBERS = 20;      // 20 zetels (5/5/5/5) — vaste geografische balans
 export const MAX_BENCH = 100;       // ruime reservebank (tot 100 modellen naast de 20 actieve zetels)
-export const PER_ROUND_OPTIONS = [3, 4, 5, 6, 8, 10];
-export const DEFAULT_PER_ROUND = 6; // per vraag antwoorden zoveel leden (gratis limieten sparen)
+export const PER_ROUND_OPTIONS = [MAX_MEMBERS];
+export const DEFAULT_PER_ROUND = MAX_MEMBERS; // volledige Council (alle 20 leden) werkt altijd samen
 export const MAX_QUESTION_CHARS = 6000;
 export const CLAUDE_ROLES = ["uit", "eindantwoord", "lid"];
 const PER_MESSAGE_LIMIT = 11000; // Rust weigert berichten > 12.000 tekens
@@ -36,7 +36,8 @@ export function ensureCouncilPrefs(data) {
   prefs.bench = cleanList(prefs.bench, MAX_BENCH, new Set(prefs.councilMembers.map(memberKey)));
   if (!CLAUDE_ROLES.includes(prefs.claudeRole)) prefs.claudeRole = "eindantwoord";
   if (!["council", "local"].includes(prefs.chatMode)) prefs.chatMode = "council";
-  if (!PER_ROUND_OPTIONS.includes(prefs.perRound)) prefs.perRound = DEFAULT_PER_ROUND;
+  // Eigenaar-beslissing 2026-12-15: geen 6/10-beperking meer — de volledige Council (alle 20 leden) werkt altijd samen.
+  prefs.perRound = MAX_MEMBERS;
   if (!Number.isInteger(prefs.rotation) || prefs.rotation < 0) prefs.rotation = 0;
   if (!prefs.health || typeof prefs.health !== "object" || Array.isArray(prefs.health)) prefs.health = {};
   prefs.autoManage = prefs.autoManage === true;
@@ -87,18 +88,19 @@ export function removeMember(data, provider, model) {
 export const memberLabel = m => m.kind === "cli" ? m.label : `${m.model} · ${CLOUD_PROVIDERS.find(p => p.id === m.provider)?.label.split(" (")[0] || m.provider}`;
 
 /**
- * Leden voor één vraag: maximaal `perRound` uit de raad, verdeeld over de regio's en om de beurt (rotatie).
- * Leden die rusten (limiet bereikt) worden overgeslagen; lege plekken worden aangevuld vanaf de bank.
+ * Leden voor één vraag: standaard de volledige Council (alle 20 leden, verdeeld over de regio's).
+ * Leden die rusten (limiet bereikt) worden overgeslagen; lege plekken worden direct aangevuld vanaf de bank.
  * Claude doet alleen mee als lid bij rol "lid" en als Claude Code gevonden is.
  */
-export function roundMembers(data, { keys = {}, claudeAvailable = false, now = Date.now() } = {}) {
+export function roundMembers(data, { keys = {}, claudeAvailable = false, now = Date.now(), limit = null } = {}) {
   const prefs = ensureCouncilPrefs(data);
+  const target = Number.isInteger(limit) && limit > 0 ? Math.min(limit, MAX_MEMBERS) : prefs.perRound;
   const usable = m => keys[m.provider] && !isResting(prefs, m, now);
   const toMember = (m, substitute = false) => ({ kind: "cloud", provider: m.provider, model: m.model, bloc: classifyModel(m.model), ...(substitute ? { substitute: true } : {}) });
   const usableCouncil = rotateByRegion(prefs.councilMembers.filter(usable), prefs.rotation);
   const usableBench = rotateByRegion(prefs.bench.filter(usable), prefs.rotation);
-  const picked = usableCouncil.slice(0, prefs.perRound).map(m => toMember(m));
-  const subs = picked.length < prefs.perRound ? usableBench.slice(0, prefs.perRound - picked.length).map(m => toMember(m, true)) : [];
+  const picked = usableCouncil.slice(0, target).map(m => toMember(m));
+  const subs = picked.length < target ? usableBench.slice(0, target - picked.length).map(m => toMember(m, true)) : [];
   const members = [...picked, ...subs];
   const chosenKeys = new Set(members.map(memberKey));
   const benchPool = [...usableCouncil, ...usableBench]
@@ -177,8 +179,8 @@ export function memberMessages(question, { context = "", history = [] } = {}) {
 }
 
 function answersBlock(answers, budget) {
-  const per = Math.max(400, Math.min(4000, Math.floor(budget / Math.max(1, answers.length))));
-  return answers.map((a, i) => `Antwoord ${String.fromCharCode(65 + i)}:\n${clip(a.text, per)}`).join("\n\n");
+  const per = Math.max(260, Math.min(4000, Math.floor(budget / Math.max(1, answers.length))));
+  return answers.map((a, i) => `Antwoord ${String.fromCharCode(65 + (i % 26))}${i >= 26 ? i + 1 : ""}:\n${clip(a.text, per)}`).join("\n\n");
 }
 
 export function critiqueMessages(question, answers) {
@@ -301,35 +303,56 @@ export async function runCouncilRound({ question, context = "", history = [], me
     .sort((a, b) => chairPriority(b.member) - chairPriority(a.member));
 
   let critique = "", critic = null;
+  const critics = [];
   if (good.length >= 2 && freeGoodRanked.length) {
-    onProgress("Antwoorden worden gecontroleerd…");
-    for (const candidate of freeGoodRanked) {
-      act(candidate.member, "kritiek", "Controleert alle antwoorden op fouten…");
+    const targetCritics = good.length >= 4 && freeGoodRanked.length >= 2 ? 2 : 1;
+    onProgress(targetCritics > 1 ? `Teamwork peer-review: ${targetCritics} onafhankelijke leden controleren alle antwoorden…` : "Antwoorden worden gecontroleerd…");
+    // Kies bij 2 critici bij voorkeur een tweede criticus van een andere aanbieder (echte kruiscontrole).
+    const orderedCritics = [...freeGoodRanked];
+    if (targetCritics > 1 && orderedCritics.length >= 2) {
+      const firstProv = orderedCritics[0].member.provider;
+      const diffIdx = orderedCritics.findIndex((c, i) => i > 0 && c.member.provider !== firstProv);
+      if (diffIdx > 1) {
+        const [picked] = orderedCritics.splice(diffIdx, 1);
+        orderedCritics.splice(1, 0, picked);
+      }
+    }
+    const critiqueParts = [];
+    for (const candidate of orderedCritics) {
+      if (critics.length >= targetCritics) break;
+      act(candidate.member, "kritiek", critics.length ? "Tweede peer-review: controleert op gemiste fouten…" : "Controleert alle antwoorden op fouten…");
       const r = await timedValidated(() => ask(candidate.member, critiqueMessages(question, good)), question);
       act(candidate.member, r.ok && r.text ? "klaar" : "fout", r.ok && r.text ? `Kritiek gegeven (${secs(r.ms)})` : "Kritiek mislukt: " + clip(r.error || "leeg", 120));
-      if (r.ok && r.text) { critique = r.text; critic = candidate.member; break; }
+      if (r.ok && r.text) {
+        critics.push(candidate.member);
+        critiqueParts.push(targetCritics > 1 ? `Peer-review ${critics.length} (${memberLabel(candidate.member)}):\n${r.text}` : r.text);
+      }
     }
+    critic = critics[0] || null;
+    critique = critiqueParts.join("\n\n");
+    if (critics.length >= 2) notes.push(`🛡️ Strenge teamwork-controle: ${critics.length} onafhankelijke raadsleden controleerden alle antwoorden op fouten.`);
     if (!critique) notes.push("Kritiekronde mislukt; eindantwoord zonder kritiek.");
   }
 
   if (good.length === 1 && !(claudeChair && good[0].member !== claudeChair)) {
-    return { final: good[0].text, chair: good[0].member, answers, critique, critic, notes };
+    return { final: good[0].text, chair: good[0].member, answers, critique, critic, critics, notes };
   }
   onProgress(claudeChair ? "Claude schrijft het eindantwoord…" : "Voorzitter schrijft het eindantwoord…");
   // Als Claude geen voorzitter is, voorkom dat een laag-gerankt model boven het hoogst-gerankte model voorzitter wordt
+  const criticSet = new Set(critics);
   const chairs = [
     ...(claudeChair ? [claudeChair] : []),
-    ...freeGoodRanked.map(a => a.member).filter(m => m !== critic),
-    ...(critic ? [critic] : []),
+    ...freeGoodRanked.map(a => a.member).filter(m => !criticSet.has(m)),
+    ...critics,
   ];
   for (const chair of chairs) {
     act(chair, "voorzitter", "Schrijft het eindantwoord…");
     const r = await timedValidated(() => ask(chair, synthesisMessages(question, good, critique, context)), question);
     act(chair, r.ok && r.text ? "klaar" : "fout", r.ok && r.text ? `Eindantwoord geschreven (${secs(r.ms)})` : "Eindantwoord mislukt: " + clip(r.error || "leeg", 120));
-    if (r.ok && r.text) return { final: r.text, chair, answers, critique, critic, notes };
+    if (r.ok && r.text) return { final: r.text, chair, answers, critique, critic, critics, notes };
     notes.push(`${memberLabel(chair)} kon geen geldig eindantwoord geven: ${r.error || "leeg"}`);
   }
   const bestFallback = freeGoodRanked[0] || good[0];
   notes.push("Geen voorzitter gaf een geldige synthese; het sterkste individuele antwoord wordt getoond.");
-  return { final: bestFallback.text, chair: bestFallback.member, answers, critique, critic, notes };
+  return { final: bestFallback.text, chair: bestFallback.member, answers, critique, critic, critics, notes };
 }
