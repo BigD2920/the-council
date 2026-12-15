@@ -8,10 +8,12 @@
 
 ## Live open pull requests
 
-The live API reported **14 open PRs** at reconciliation. Owners below are inferred from branch naming; verify the PR author and activity before assigning work.
+The live API reported **16 open PRs** after the two ChatGPT PRs in this work session were opened. Owners below are inferred from branch naming; verify the PR author and activity before assigning work.
 
 | PR | Claimed agent / branch | Target | Topic | State / coordination |
 |---|---|---|---|---|
+| [#70](https://github.com/BigD2920/the-council/pull/70) | ChatGPT — `ai/chatgpt/fail-closed-selfwork-consent` | `main` | Fail-closed owner consent for self-work | Open, non-draft. Post-merge security correction for #28; CI/review required. |
+| [#69](https://github.com/BigD2920/the-council/pull/69) | ChatGPT — `ai/chatgpt/live-work-tracker-refresh` | `main` | Live tracker and agent ownership refresh | Open, non-draft. Documentation-only; no app tests claimed. |
 | [#64](https://github.com/BigD2920/the-council/pull/64) | Antigravity — `ai/antigravity/voice-sentence-queue-prefs` | `main` | Voice sentence queue, saved preferences, transcript export | Open, non-draft. Owns voice implementation; avoid `voice.js` and voice tests. |
 | [#63](https://github.com/BigD2920/the-council/pull/63) | Antigravity — `ai/antigravity/fix-updates-ui-instructions` | `main` | Updater/sync onboarding UI | Open, non-draft. Conflicts with zero-manual-key requirement in Issue #66; do not merge as final auth design without reconciling. Owns `updates-ui.js`. |
 | [#62](https://github.com/BigD2920/the-council/pull/62) | Antigravity — `ai/antigravity/council-resilient-bench-failover` | `main` | Council reserve-bank failover | Open, non-draft. Keep clear of Council orchestration/reserve-bank files. |
@@ -31,7 +33,7 @@ The live API reported **14 open PRs** at reconciliation. Owners below are inferr
 
 | Work | Owner | Location | Current truth | Coordination rule |
 |---|---|---|---|---|
-| Remove manual GitHub PAT onboarding; secure account login and automatic device sync | ChatGPT | [Issue #66](https://github.com/BigD2920/the-council/issues/66) | Open; no implementation PR yet. Existing updater and sync still depend on manually stored GitHub token. | Claim a dedicated branch and list exact files before editing. Do not touch `updates-ui.js` while PR #63 is open; coordinate before touching `updater.rs` or `sync.rs`. |
+| Remove manual GitHub PAT onboarding; secure account login and automatic device sync | ChatGPT | [Issue #66](https://github.com/BigD2920/the-council/issues/66), branch `ai/chatgpt/github-account-auth-core` | Claimed; audit confirms updater and sync still depend on manually stored GitHub token. No GitHub App client ID/config exists yet. | Core credential-provider work only until owner supplies/approves GitHub App configuration and token-refresh architecture. Do not touch `updates-ui.js` while PR #63 is open; coordinate before touching `updater.rs` or `sync.rs`. |
 | Same approved release and feature parity on Windows + Android | Unassigned / platform workstream | [Issue #68](https://github.com/BigD2920/the-council/issues/68) | Open; Android preview workflow currently builds debug APK only. | Keep one source commit/version/release identity; do not call debug artifact a production auto-update release. |
 | One-time Android install and verified in-app APK updates | Unassigned / Android workstream | [Issue #67](https://github.com/BigD2920/the-council/issues/67) | Open; desktop updater does not implement Android PackageInstaller updates. | Requires stable owner-controlled signing key and real-device upgrade validation. Never expose signing key to agents. |
 | Shared model preferences and secure cross-device local AI | Unassigned | Open issue | Open at last issue search. | Coordinate with #66; hardware inventories and secrets stay device-local. |
@@ -47,14 +49,15 @@ The live API reported **14 open PRs** at reconciliation. Owners below are inferr
 
 ## Current CI / release checkpoint
 
-- Mainline release workflow [run #20](https://github.com/BigD2920/the-council/actions/runs/49579443148) for merge commit `74b6b8f52dbf745c76a7f1b1e6b85e7d7ccd126a` was **in progress** at reconciliation.
-- JavaScript tests had passed; Rust tests were running. Windows installer and signed publish steps were pending.
+- Mainline release workflow [run #20](https://github.com/BigD2920/the-council/actions/runs/49579443148) for merge commit `74b6b8f52dbf745c76a7f1b1e6b85e7d7ccd126a` was **in progress** at last check.
+- JavaScript tests, Rust tests and updater public-key verification had passed; Windows installer build was running. Artifact collection and signed publish were pending.
 - Do not call the release ready until the complete run and publish job succeed and expected artifacts are present.
 - Previous successful run #19 is based on the earlier PR #58 merge, not this newer mainline commit.
 
 ## Branch collision and parallel-work rules
 
 - A check for `refs/heads/sync-apps-models-devices` returned 404 on this repository at reconciliation. It is not currently a visible branch ref; if another agent mentions it, request its current PR/branch URL rather than assuming it is active.
+- ChatGPT has claimed Issue #66 on branch `ai/chatgpt/github-account-auth-core`; scope is credential-provider audit/core only while PR #63 owns the onboarding UI.
 - Issue #66 has no PR #66; it is an issue. Do not confuse issue numbers with PR numbers.
 - Never edit another agent's active branch. Before claiming work, inspect live PRs, branch refs, issue comments and changed-file lists.
 - Each task gets one accountable owner, one dedicated branch and one PR. Record exact owned files and avoid overlap.
