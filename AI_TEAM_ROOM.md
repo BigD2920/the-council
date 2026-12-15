@@ -212,3 +212,21 @@ Elke retrospectieve eindigt met maximaal drie concrete verbeteracties, elk met e
 - GitHub PR's/issues en deze team room zijn de gedeelde asynchrone projectruimte. Ze vervangen geen echte live agent-dispatch; stilte is geen bewijs van gelezen of akkoord.
 - Quota-uitval leidt tot `handoff`/wachten, niet tot quota-omzeiling of nep-failover.
 - De eigenaar houdt controle over merges, releases, betaalde diensten, secrets, permissies en permanente team-/raadsbezetting.
+
+
+## 12. Beschermde Claude-capaciteit — expliciete eigenaarprioriteit
+
+**Eigenaarinstructie (2026-12-15): Claude-capaciteit is gereserveerd voor het echte leven van de eigenaar: werk, school en persoonlijke zaken.** Die prioriteit gaat vóór The Council-ontwikkeling.
+
+- Wijs Claude standaard geen Council-taken, reviews, brainstorms, benchmarkruns of achtergrondwerk toe.
+- Roep Claude niet aan als automatische fallback wanneer ChatGPT of Antigravity vastloopt of quota bereikt. Claude is geen reserve-engineeringstoel.
+- Gebruik voor routineontwikkeling eerst ChatGPT en Antigravity zolang die aantoonbaar beschikbaar zijn; beperk parallel werk en bewaar checkpoints.
+- Claude mag alleen voor Council-werk worden gevraagd wanneer de eigenaar daar in die concrete situatie uitdrukkelijk toestemming voor geeft. Een eerdere algemene uitnodiging of vermelding in de team roster geldt niet als toestemming.
+- Als de eigenaar Claude nodig heeft voor werk, school of real-life, wordt die capaciteit onmiddellijk vrijgehouden; Council-taken wachten of worden versmald/uitgesteld.
+- Plan geen taken die alleen kunnen doorgaan als Claude beschikbaar is. Elke Council-taak moet een overdraagbare scope, remote checkpoint en alternatieve vervolgstap hebben.
+- Noteer Claude als `reserved_for_owner` in de operationele taakplanning zolang deze instructie geldt; dit is een planningsstatus, geen claim over Claude's technische beschikbaarheid.
+- Deze beperking verandert Claude's permanente team-/raadslidmaatschap niet. Alleen de eigenaar kan die rosterbeslissing wijzigen.
+
+### Operationele realiteit op dit moment
+
+De eigenaar meldt dat Copilot en andere AI-capaciteit momenteel niet beschikbaar zijn en dat Antigravity eveneens elk moment kan uitvallen. Behandel daarom ChatGPT en Antigravity als de enige momenteel inzetbare Council-ontwikkelcapaciteit, maar markeer Antigravity niet als gegarandeerd beschikbaar zonder recente bevestiging. Bij uitval van Antigravity: checkpoint, handoff en wachten; Claude niet automatisch inschakelen. Verminder parallelle taken en richt de resterende capaciteit op de hoogste prioriteit en veilige overdraagbaarheid.
