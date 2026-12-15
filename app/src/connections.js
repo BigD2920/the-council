@@ -84,8 +84,8 @@ export function ensureConnectionPrefs(data) {
   return prefs;
 }
 
-// Modellen die niet geschikt zijn als raadslid (testversies, lichte versies, beeld/spraak/robotica, oude builds).
-const NOT_USEFUL = /preview|exp|computer-use|lite|tts|image|embed|guard|whisper|robotics|transcribe|nano-banana|omni|native-audio|live|aqa|-\d{3}$|-\d{2}-\d{4}/i;
+// Modellen die niet geschikt zijn als raadslid (testversies, lichte versies, beeld/spraak/robotica, oude builds, niet-NL nichemodellen).
+const NOT_USEFUL = /preview|exp|computer-use|lite|tts|image|embed|guard|safeguard|whisper|robotics|transcribe|nano-banana|omni|native-audio|live|aqa|allam|playai|orpheus|compound|moderation|rerank|-\d{3}$|-\d{2}-\d{4}/i;
 export function isUsefulModel(id) {
   return typeof id === "string" && !NOT_USEFUL.test(id);
 }

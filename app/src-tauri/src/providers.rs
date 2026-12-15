@@ -166,17 +166,40 @@ pub fn serialize_messages_for_api(messages: &[ProviderMessage]) -> serde_json::V
     )
 }
 
-/// Reads `choices[0].message.content` from an OpenAI-compatible response body.
+/// Reads `choices[0].message.content` (plain string or OpenAI/Gemini array of text parts)
+/// and rejects provider error envelopes, content_filter stops, raw control bytes, or U+FFFD corruption.
 pub fn parse_chat_response(body: &str) -> Result<String, String> {
     let value: serde_json::Value = serde_json::from_str(body)
         .map_err(|_| "Het antwoord van de AI-aanbieder kon niet worden gelezen.".to_string())?;
-    let answer = value["choices"][0]["message"]["content"]
-        .as_str()
-        .unwrap_or_default()
-        .trim()
-        .to_string();
+    if let Some(err_msg) = value["error"]["message"].as_str() {
+        let short: String = err_msg.trim().chars().take(200).collect();
+        return Err(format!("De AI-aanbieder meldde een fout: {short}"));
+    }
+    let choice = &value["choices"][0];
+    if choice["finish_reason"].as_str() == Some("content_filter") {
+        return Err("De AI-aanbieder blokkeerde dit antwoord (content_filter).".to_string());
+    }
+    let raw_answer = match &choice["message"]["content"] {
+        serde_json::Value::String(s) => s.clone(),
+        serde_json::Value::Array(parts) => parts
+            .iter()
+            .filter_map(|p| {
+                if p["type"].as_str() == Some("text") || p["type"].is_null() {
+                    p["text"].as_str()
+                } else {
+                    None
+                }
+            })
+            .collect::<Vec<_>>()
+            .join("\n"),
+        _ => String::new(),
+    };
+    let answer = raw_answer.trim().to_string();
     if answer.is_empty() {
         return Err("De AI-aanbieder gaf een leeg antwoord.".to_string());
+    }
+    if answer.contains('\u{FFFD}') || answer.chars().any(|c| matches!(c, '\x00'..='\x08' | '\x0B' | '\x0C' | '\x0E'..='\x1F' | '\x7F')) {
+        return Err("Het antwoord van de AI-aanbieder bevat beschadigde tekens en is afgewezen.".to_string());
     }
     Ok(answer)
 }
@@ -203,9 +226,13 @@ pub fn parse_model_list(provider: &CloudProvider, body: &str) -> Result<Vec<Stri
     Ok(models)
 }
 
-/// Drops models that cannot chat (speech, images, embeddings, moderation).
+/// Drops models that cannot chat or are unsuitable niche/utility endpoints (speech, images, embeddings, moderation, non-NL 7B).
 pub fn is_chat_model(id: &str) -> bool {
-    const NON_CHAT: &[&str] = &["embed", "whisper", "tts", "guard", "imagen", "veo", "image", "audio", "live", "aqa", "moderation", "rerank"];
+    const NON_CHAT: &[&str] = &[
+        "embed", "whisper", "tts", "guard", "safeguard", "imagen", "veo", "image",
+        "audio", "live", "aqa", "moderation", "rerank", "allam", "playai", "orpheus",
+        "compound", "bge-", "nomic-",
+    ];
     let id = id.to_ascii_lowercase();
     !NON_CHAT.iter().any(|word| id.contains(word))
 }
@@ -373,8 +400,8 @@ pub fn run_process(tool: &str, args: &[&str], prompt: &str, workdir: &std::path:
     }
     let mut stdout = child.stdout.take().ok_or("Uitvoer niet beschikbaar.")?;
     let mut stderr = child.stderr.take().ok_or("Foutuitvoer niet beschikbaar.")?;
-    let out_reader = std::thread::spawn(move || { let mut s = String::new(); let _ = stdout.read_to_string(&mut s); s });
-    let err_reader = std::thread::spawn(move || { let mut s = String::new(); let _ = stderr.read_to_string(&mut s); s });
+    let out_reader = std::thread::spawn(move || { let mut b = Vec::new(); let _ = stdout.read_to_end(&mut b); String::from_utf8_lossy(&b).into_owned() });
+    let err_reader = std::thread::spawn(move || { let mut b = Vec::new(); let _ = stderr.read_to_end(&mut b); String::from_utf8_lossy(&b).into_owned() });
 
     let started = Instant::now();
     let status = loop {
@@ -507,7 +534,7 @@ mod tests {
         let body = r#"{"data":[{"id":"models/gemini-2.5-flash"},{"id":"models/text-embedding-004"},{"id":"models/gemini-2.5-flash-preview-tts"},{"id":"models/imagen-3.0"}]}"#;
         assert_eq!(parse_model_list(gemini, body).unwrap(), vec!["gemini-2.5-flash"]);
         let groq = find_provider("groq").unwrap();
-        let body = r#"{"data":[{"id":"whisper-large-v3"},{"id":"llama-3.3-70b-versatile"},{"id":"meta-llama/llama-guard-4-12b"}]}"#;
+        let body = r#"{"data":[{"id":"allam-2-7b"},{"id":"playai-tts"},{"id":"compound-beta"},{"id":"whisper-large-v3"},{"id":"llama-3.3-70b-versatile"},{"id":"meta-llama/llama-guard-4-12b"}]}"#;
         assert_eq!(parse_model_list(groq, body).unwrap(), vec!["llama-3.3-70b-versatile"]);
     }
 
@@ -523,6 +550,11 @@ mod tests {
     fn chat_response_is_parsed() {
         let body = r#"{"choices":[{"message":{"role":"assistant","content":"  Hallo!  "}}]}"#;
         assert_eq!(parse_chat_response(body).unwrap(), "Hallo!");
+        let array_parts = r#"{"choices":[{"message":{"role":"assistant","content":[{"type":"text","text":"Deel 1"},{"type":"text","text":"Deel 2"}]}}]}"#;
+        assert_eq!(parse_chat_response(array_parts).unwrap(), "Deel 1\nDeel 2");
+        assert!(parse_chat_response(r#"{"error":{"message":"Quota exceeded"}}"#).unwrap_err().contains("Quota exceeded"));
+        assert!(parse_chat_response(r#"{"choices":[{"finish_reason":"content_filter","message":{"content":"x"}}]}"#).is_err());
+        assert!(parse_chat_response("{\"choices\":[{\"message\":{\"content\":\"kapot \\uFFFD\"}}]}").is_err());
         assert!(parse_chat_response(r#"{"choices":[]}"#).is_err());
         assert!(parse_chat_response("not json").is_err());
     }

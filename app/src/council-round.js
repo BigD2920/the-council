@@ -1,6 +1,7 @@
 // Council-ronde (stap 2): meerdere AI's antwoorden, één AI bekritiseert, één voorzitter schrijft het eindantwoord.
 // Puur JavaScript zonder DOM, zodat het met node:test getest kan worden. `ask` wordt van buitenaf meegegeven.
 import { CLOUD_PROVIDERS, isValidModelName, classifyModel, SEAT_ORDER } from "./connections.js";
+import { sanitizeAndValidateResponse, chairPriority } from "./response-guard.js";
 
 export const MAX_MEMBERS = 20;      // 20 zetels (5/5/5/5)
 export const MAX_BENCH = 40;        // reservebank
@@ -179,16 +180,24 @@ async function mapLimited(items, limit, fn) {
   return results;
 }
 
-const timed = async (fn) => {
+const timedValidated = async (fn, question = "") => {
   const t = Date.now();
-  try { return { ok: true, text: String(await fn()).trim(), ms: Date.now() - t }; }
-  catch (e) { return { ok: false, error: String(e?.message ?? e), ms: Date.now() - t }; }
+  try {
+    const raw = await fn();
+    const check = sanitizeAndValidateResponse(raw, { question });
+    if (!check.ok) {
+      return { ok: false, text: "", error: `Onbruikbaar antwoord afgewezen (${check.code}): ${check.reason}`, code: check.code, ms: Date.now() - t };
+    }
+    return { ok: true, text: check.text, warnings: check.warnings, ms: Date.now() - t };
+  } catch (e) {
+    return { ok: false, text: "", error: String(e?.message ?? e), ms: Date.now() - t };
+  }
 };
 
 /**
  * Voert één raadsronde uit.
  * ask(member, messages) => Promise<string>
- * Geeft { final, chair, answers, critique, critic, notes } terug; gooit alleen als niemand kon antwoorden.
+ * Geeft { final, chair, answers, critique, critic, notes } terug; gooit alleen als niemand geldig kon antwoorden.
  */
 export async function runCouncilRound({ question, context = "", history = [], members, claudeChair = null, ask, onProgress = () => {}, onActivity = () => {}, parallel = 3 }) {
   const act = (m, state, text) => { try { onActivity(memberLabel(m), state, text, m.bloc || ""); } catch { /* weergave mag de ronde nooit breken */ } };
@@ -202,26 +211,35 @@ export async function runCouncilRound({ question, context = "", history = [], me
   answerers.forEach(m => act(m, "wacht", "Wacht op zijn beurt"));
   const answers = await mapLimited(answerers, parallel, async m => {
     act(m, "bezig", "Schrijft een eigen antwoord…");
-    const r = await timed(() => ask(m, msgs));
+    const r = await timedValidated(() => ask(m, msgs), question);
     act(m, r.ok && r.text ? "klaar" : "fout", r.ok && r.text ? `Antwoord klaar (${secs(r.ms)})` : clip(r.error || "Leeg antwoord", 140));
     return { member: m, ...r };
   });
   const good = answers.filter(a => a.ok && a.text);
+  const rejected = answers.filter(a => !a.ok && a.code);
+  if (rejected.length) {
+    notes.push(`${rejected.length} beschadigd of onleesbaar antwoord automatisch tegengehouden.`);
+  }
   if (!good.length) {
     const reasons = answers.map(a => `${memberLabel(a.member)}: ${a.error || "leeg antwoord"}`).join("\n");
-    const err = new Error("Geen enkel raadslid kon antwoorden.\n" + reasons);
+    const err = new Error("Geen enkel raadslid gaf een geldig, leesbaar antwoord. Probeer opnieuw of schakel over naar een andere gratis provider bij AI-verbindingen.\n" + reasons);
     err.answers = answers;
     throw err;
   }
-  if (good.length < answers.length) notes.push(`${answers.length - good.length} lid/leden gaven geen antwoord (limiet of fout).`);
+  if (good.length < answers.length) notes.push(`${answers.length - good.length} lid/leden gaven geen antwoord (limiet, fout of kwaliteitsfilter).`);
+
+  // Sorteer vrije modellen op voorzitter-kwaliteit (zodat zwakke/niet-Nederlandse modellen nooit voorzitter worden boven sterkere modellen)
+  const freeGoodRanked = good
+    .filter(a => a.member.kind === "cloud")
+    .slice()
+    .sort((a, b) => chairPriority(b.member) - chairPriority(a.member));
 
   let critique = "", critic = null;
-  const freeGood = good.filter(a => a.member.kind === "cloud");
-  if (good.length >= 2 && freeGood.length) {
+  if (good.length >= 2 && freeGoodRanked.length) {
     onProgress("Antwoorden worden gecontroleerd…");
-    for (const candidate of freeGood) {
+    for (const candidate of freeGoodRanked) {
       act(candidate.member, "kritiek", "Controleert alle antwoorden op fouten…");
-      const r = await timed(() => ask(candidate.member, critiqueMessages(question, good)));
+      const r = await timedValidated(() => ask(candidate.member, critiqueMessages(question, good)), question);
       act(candidate.member, r.ok && r.text ? "klaar" : "fout", r.ok && r.text ? `Kritiek gegeven (${secs(r.ms)})` : "Kritiek mislukt: " + clip(r.error || "leeg", 120));
       if (r.ok && r.text) { critique = r.text; critic = candidate.member; break; }
     }
@@ -232,14 +250,20 @@ export async function runCouncilRound({ question, context = "", history = [], me
     return { final: good[0].text, chair: good[0].member, answers, critique, critic, notes };
   }
   onProgress(claudeChair ? "Claude schrijft het eindantwoord…" : "Voorzitter schrijft het eindantwoord…");
-  const chairs = [...(claudeChair ? [claudeChair] : []), ...freeGood.map(a => a.member).filter(m => m !== critic), ...(critic ? [critic] : [])];
+  // Als Claude geen voorzitter is, voorkom dat een laag-gerankt model boven het hoogst-gerankte model voorzitter wordt
+  const chairs = [
+    ...(claudeChair ? [claudeChair] : []),
+    ...freeGoodRanked.map(a => a.member).filter(m => m !== critic),
+    ...(critic ? [critic] : []),
+  ];
   for (const chair of chairs) {
     act(chair, "voorzitter", "Schrijft het eindantwoord…");
-    const r = await timed(() => ask(chair, synthesisMessages(question, good, critique, context)));
+    const r = await timedValidated(() => ask(chair, synthesisMessages(question, good, critique, context)), question);
     act(chair, r.ok && r.text ? "klaar" : "fout", r.ok && r.text ? `Eindantwoord geschreven (${secs(r.ms)})` : "Eindantwoord mislukt: " + clip(r.error || "leeg", 120));
     if (r.ok && r.text) return { final: r.text, chair, answers, critique, critic, notes };
-    notes.push(`${memberLabel(chair)} kon geen eindantwoord geven: ${r.error || "leeg"}`);
+    notes.push(`${memberLabel(chair)} kon geen geldig eindantwoord geven: ${r.error || "leeg"}`);
   }
-  notes.push("Geen voorzitter beschikbaar; het eerste antwoord wordt getoond.");
-  return { final: good[0].text, chair: good[0].member, answers, critique, critic, notes };
+  const bestFallback = freeGoodRanked[0] || good[0];
+  notes.push("Geen voorzitter gaf een geldige synthese; het sterkste individuele antwoord wordt getoond.");
+  return { final: bestFallback.text, chair: bestFallback.member, answers, critique, critic, notes };
 }
