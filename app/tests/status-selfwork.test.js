@@ -74,7 +74,7 @@ test("taken: plan, wachten op goedkeuring, uitvoeren met PR-link", async () => {
   assert.equal(data.selfTasks[0].state, "plannen");
 });
 
-import { SELFWORK_TRACKS, enqueueTrack, approveAllPlannedTasks, selfWorkCard } from "../src/selfwork-ui.js";
+import { SELFWORK_TRACKS, enqueueTrack, selfWorkCard } from "../src/selfwork-ui.js";
 
 test("doorlopende ontwikkelsporen: Voicechat-track laden, duplicaten voorkomen, groepsgoedkeuring en pauzeren", async () => {
   const data = {};
