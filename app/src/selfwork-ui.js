@@ -138,7 +138,7 @@ export function selfWorkCard(rt, esc) {
     : hasLocalAi
       ? "Tip: installeer ook de tweede AI-CLI (Claude Code of Gemini CLI) zodat bij usage-limiet de andere AI direct overneemt zonder werkverlies."
       : cloudReady
-        ? "Gratis cloudmodellen kunnen alvast repo-analyses en verbeterplannen maken. Voor code-uitvoering is momenteel nog een lokale coding-CLI nodig."
+        ? "Een gekozen gratis cloudmodel kan het plan maken én een beperkte patch voorstellen. De app past alleen gecontroleerde wijzigingen op goedgekeurde bestanden toe; tests lopen daarna via GitHub Actions."
         : "";
   return `<section class="panel sw-card"><div class="paneltitle"><h3>🛠️ The Council werkt aan zichzelf</h3><span class="pill ${ready && st.cloned ? "conn-ok" : ""}">${!st ? "controleren…" : ready ? (st.cloned ? (hasLocalAi ? "klaar voor zelfwerk" : "klaar voor gratis AI-analyse") : "repo nog ophalen") : "installatie/login vereist"}</span></div>
 <p>Laat The Council stap voor stap aan zijn eigen code werken (bijv. Voicechat of open roadmap-stappen). Per stap maakt Claude Code of Gemini CLI eerst een plan; na jouw goedkeuring past de AI de code aan op een eigen <code>council/*</code>-branch en opent de app automatisch een <b>Samenwerkingsbewaker-conforme PR</b> met de juiste <code>claim:</code>-regels. Valt de eerste AI uit door usage-limiet, dan wordt het werk bewaard én automatisch overgedragen. Jij merget; daarna ontvangen al je apparaten de update.</p>
@@ -147,14 +147,14 @@ ${failoverHint ? `<small class="obs-muted">${esc(failoverHint)}</small>` : ""}
 ${st?.gh_authenticated && st?.gh_user ? `<small class="obs-muted">✓ Aangemeld op GitHub als <b>${esc(st.gh_user)}</b>${st.repo_write_access ? " (schrijfrechten ok)" : " (geen schrijfrechten op BigD2920/the-council)"}.</small>` : ""}
 ${blockers.length ? `<div class="conn-result err"><small>Wat nog nodig is op deze pc om zelfwerk te starten:</small><ul>${blockers.map(b => `<li><code>${esc(b)}</code></li>`).join("")}</ul></div>` : ""}
 ${openClaims.length ? `<small class="obs-muted">Actieve open PR-claims (worden automatisch ontweken): ${esc(openClaims.join(" · "))}</small>` : ""}
-<label>Gratis cloudmodel voor repo-analyse (optioneel; repo-code wordt naar deze provider gestuurd)
+<label>Gratis cloudmodel voor repo-analyse én code-uitvoering (optioneel; repo-code wordt naar deze provider gestuurd)
 <select id="sw-cloud-model"><option value="">Gebruik lokale AI-CLI voor het plan</option>${(rt.cloudOptions || []).map(o => `<option value="${esc(o.value)}" ${rt.preferredCloud === o.value ? "selected" : ""}>${esc(o.label)}</option>`).join("")}</select></label>
 ${rt.cloudError ? `<small class="obs-muted">Gratis modellen niet geladen: ${esc(rt.cloudError)}</small>` : ""}
 <label>Voorkeur lokale AI-agent voor code-uitvoering<select id="sw-agent">${agentOpts}</select></label>
 <div class="backup-actions"><button id="sw-recheck">🔄 Opnieuw controleren</button><button class="primary" id="sw-prepare" ${ready && !rt.busy ? "" : "disabled"}>${st?.cloned ? "Repo bijwerken" : "Repo ophalen"}</button></div>
 ${st?.folder ? `<small class="obs-muted">Lokale werkmap: ${esc(st.folder)}</small>` : ""}
 <label>Losse verbeteropdracht (of gebruik de doorlopende stappenplannen hierboven)<textarea id="sw-task" rows="4" placeholder="Bijvoorbeeld: verbeter ruisonderdrukking en stiltedetectie in Voicechat">${esc(rt.task)}</textarea></label>
-<div class="backup-actions"><button id="sw-plan" ${st?.cloned && !rt.busy ? "" : "disabled"}>${rt.busy === "plan" ? "⏳ Plan maken…" : "1. Plan maken"}</button><button class="primary" id="sw-run" ${rt.plan && hasLocalAi && !rt.busy ? "" : "disabled"}>${rt.busy === "run" ? "⏳ Bezig (kan 10-45 min duren)…" : "2. Goedkeuren: uitvoeren en pull request openen"}</button></div>
+<div class="backup-actions"><button id="sw-plan" ${st?.cloned && !rt.busy ? "" : "disabled"}>${rt.busy === "plan" ? "⏳ Plan maken…" : "1. Plan maken"}</button><button class="primary" id="sw-run" ${rt.plan && (hasLocalAi || rt.preferredCloud) && !rt.busy ? "" : "disabled"}>${rt.busy === "run" ? "⏳ Bezig (kan 10-45 min duren)…" : "2. Goedkeuren: uitvoeren en pull request openen"}</button></div>
 ${rt.message ? `<div class="conn-result ${/mislukt|fout|niet|conflict/i.test(rt.message) ? "err" : "ok"}"><p>${esc(rt.message)}</p></div>` : ""}
 ${rt.plan ? `<details open><summary>Plan van AI-agent</summary><pre class="sw-pre">${esc(rt.plan)}</pre></details>` : ""}
 ${rt.output ? `<details open><summary>Resultaat</summary><pre class="sw-pre">${esc(rt.output)}</pre></details>` : ""}
@@ -211,13 +211,19 @@ export function bindSelfWork({ rt, invoke, addLog, rerender }) {
     addLog("Zelfwerk: plan gemaakt");
   });
   const go = $("#sw-run"); if (go) go.onclick = () => run("run", async () => {
-    if (!hasAnyAgent(rt.status)) throw new Error("Code-uitvoering vereist momenteel Claude Code of Gemini CLI. Een gratis cloudmodel kan in deze versie wel het repo-plan maken, maar nog geen bestanden wijzigen.");
-    if (typeof globalThis.confirm === "function" && !globalThis.confirm("De lokale AI-agent past nu de code aan op een nieuwe branch en opent een pull request. Er wordt niets gemerged. Doorgaan?")) return;
+    if (!hasAnyAgent(rt.status) && !rt.preferredCloud) throw new Error("Kies een lokale coding-CLI of een reeds verbonden gratis cloudmodel.");
+    const cloudSelected = Boolean(rt.preferredCloud);
+    const approvalText = cloudSelected
+      ? "Het gekozen cloudmodel ontvangt de opdracht, het goedgekeurde plan en maximaal 4 geselecteerde repo-bestanden. Controleer zelf dat het account van deze provider op een gratis (€0) plan staat; The Council kan facturering niet controleren. De app controleert de patch, past alleen toegestane bestanden toe en opent een PR. Er wordt niets gemerged. Doorgaan?"
+      : "De lokale AI-agent past nu de code aan op een nieuwe branch en opent een pull request. Er wordt niets gemerged. Doorgaan?";
+    if (typeof globalThis.confirm === "function" && !globalThis.confirm(approvalText)) return;
     rt.output = await invoke("self_work", {
       prompt: runPrompt(rt.task.trim(), rt.plan),
       mode: "uitvoeren",
       taskTitle: rt.task.trim().slice(0, 120),
       preferredAgent: rt.preferredAgent || "auto",
+      cloudProvider: rt.preferredCloud ? rt.preferredCloud.split("|")[0] : null,
+      cloudModel: rt.preferredCloud ? rt.preferredCloud.split("|").slice(1).join("|") : null,
     });
     rt.message = "Klaar. Bekijk de pull request op GitHub en merge als je tevreden bent."; addLog("Zelfwerk: uitgevoerd, pull request geopend");
   });
