@@ -142,8 +142,9 @@ export function rankLibrarySnippets(items, query, { maxSnippets = 6, maxCharsPer
   return hits.sort((a, b) => b.score - a.score).slice(0, maxSnippets);
 }
 
-/** Bouwt de contexttekst uit gelezen bestanden; eerlijk verdeeld en begrensd. */
-export function buildFileContext(items) {
+/** Bouwt de contexttekst uit gelezen bestanden; gebruikt geciteerde snippets als er een query is, anders eerlijk verdeeld en begrensd. */
+export function buildFileContext(items, query = "") {
+  if (String(query ?? "").trim()) return buildCitedFileContext(items, query);
   const ok = items.filter(i => i.text);
   if (!ok.length) return "";
   const per = Math.floor(MAX_CONTEXT_CHARS / ok.length);
@@ -154,7 +155,7 @@ export function buildFileContext(items) {
 }
 
 /**
- * Bouwt geciteerde context met regelnummers op basis van een zoekvraag (valt terug op buildFileContext als er geen query/treffers zijn).
+ * Bouwt geciteerde context met regelnummers op basis van een zoekvraag (valt terug op buildFileContext zonder query als er geen treffers zijn).
  */
 export function buildCitedFileContext(items, query = "") {
   if (String(query ?? "").trim()) {
@@ -169,7 +170,7 @@ export function buildCitedFileContext(items, query = "") {
       return out.trimEnd();
     }
   }
-  return buildFileContext(items);
+  return buildFileContext(items, "");
 }
 
 export async function readContextFiles(data, invoke) {
@@ -255,18 +256,23 @@ export async function uploadFiles(fileList, rt, invoke) {
   return { done, failed };
 }
 
-/** Leest tot 25 tekstbestanden uit de huidige map lokaal uit en rangschikt treffers met regelnummers (€0). */
+export const MAX_SEARCH_FILE_BYTES = 512 * 1024;
+export const MAX_SEARCH_TEXT_CHARS = 120_000;
+
+/** Leest tot 25 tekstbestanden (max 512 kB per bestand) uit de huidige map lokaal uit en rangschikt treffers met regelnummers (€0). */
 export async function searchLibraryContent(rt, invoke, query) {
   const q = String(query ?? "").trim();
   rt.contentQuery = q;
   if (!q) { rt.contentHits = null; return []; }
   rt.contentBusy = true;
-  const textFiles = (Array.isArray(rt.files) ? rt.files : []).filter(f => f?.text).slice(0, 25);
+  const textFiles = (Array.isArray(rt.files) ? rt.files : [])
+    .filter(f => f?.text && (!Number.isFinite(Number(f.size)) || Number(f.size) <= MAX_SEARCH_FILE_BYTES))
+    .slice(0, 25);
   const docs = [];
   for (const f of textFiles) {
     try {
       const text = await invoke("library_read_text", { scope: rt.scope, path: f.path });
-      if (typeof text === "string" && text.trim()) docs.push({ path: f.path, text });
+      if (typeof text === "string" && text.trim()) docs.push({ path: f.path, text: text.slice(0, MAX_SEARCH_TEXT_CHARS) });
     } catch { /* enkel onleesbaar bestand overslaan */ }
   }
   rt.contentHits = rankLibrarySnippets(docs, q);

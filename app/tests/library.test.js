@@ -83,10 +83,11 @@ test("lokale BM25 snippet-ranking en bronvermelding met regelnummers (Hybride RA
   assert.match(cited, /Whisper AI/);
   assert.equal(buildCitedFileContext(docs, ""), buildFileContext(docs));
 
-  // searchLibraryContent leest alleen tekstbestanden en slaat fouten over
+  // searchLibraryContent leest alleen tekstbestanden <= 512 kB en slaat fouten over
   const rt = createLibraryRuntime();
   rt.files = [
     { path: "foto.png", size: 100, text: false },
+    { path: "reusachtig.log", size: 2 * 1024 * 1024, text: true },
     { path: "kapot.md", size: 50, text: true },
     { path: "audio/voice.md", size: 120, text: true },
   ];
@@ -97,7 +98,8 @@ test("lokale BM25 snippet-ranking en bronvermelding met regelnummers (Hybride RA
     return "Eerste regel\n<img src=x onerror=alert(1)> Whisper AI citaten\nDerde regel";
   };
   const found = await searchLibraryContent(rt, invoke, "Whisper AI");
-  assert.deepEqual(readPaths, ["kapot.md", "audio/voice.md"]);
+  assert.deepEqual(readPaths, ["kapot.md", "audio/voice.md"], "bestanden > 512 kB worden niet ingelezen");
+  assert.equal(buildFileContext(docs, "Whisper AI"), cited);
   assert.equal(found.length, 1);
   const d = { preferences: {}, libraryMeta: {} };
   const html = libraryView(d, rt, esc, []);
