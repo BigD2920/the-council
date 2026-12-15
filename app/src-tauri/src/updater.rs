@@ -1,13 +1,11 @@
-//! Automatic updates (owner decision 2026-12-14: private repo + one read-only key).
+//! Automatic updates with authenticated release manifests.
 //!
-//! * The release workflow builds every merge into `main` and publishes a GitHub
-//!   release `v0.2.<run>` with the NSIS setup, the MSI and `SHA256SUMS.txt`.
-//! * The app keeps one fine-grained GitHub token (Contents: read on the-council,
-//!   read/write on the-council-data for sync) in Windows Credential Manager,
-//!   never in SQLite, the WebView or Git.
-//! * At start the frontend calls `update_check`; when a newer release exists it
-//!   calls `update_install`: download, verify SHA-256, start the matching
-//!   installer silently after the app has closed, then start the app again.
+//! * Public GitHub releases are read without a PAT. The release workflow signs
+//!   SHA256SUMS.txt with Ed25519; the public key is embedded at build time.
+//! * The separate fine-grained GitHub token is used only for the private
+//!   the-council-data sync repository and stays in Windows Credential Manager.
+//! * The updater verifies the signature and installer hash, backs up SQLite,
+//!   waits for the installer exit code, and restarts only after success.
 
 use base64::Engine;
 use ed25519_dalek::{Signature, VerifyingKey};
@@ -80,6 +78,13 @@ pub fn is_newer(latest: &str, current: &str) -> bool {
         (Some(l), Some(c)) => l > c,
         _ => false,
     }
+}
+
+fn valid_release_tag(tag: &str) -> bool {
+    let Some(version) = tag.strip_prefix('v') else { return false };
+    !version.is_empty()
+        && version.chars().all(|c| c.is_ascii_digit() || c == '.')
+        && parse_version(tag).is_some()
 }
 
 /// MSI installs live under Program Files; NSIS installs per user (AppData).
@@ -185,7 +190,7 @@ async fn latest_release() -> Result<Release, String> {
         return Err(status_message(response.status().as_u16()));
     }
     let release = response.json::<Release>().await.map_err(|error| format!("Onverwacht antwoord van GitHub: {error}"))?;
-    if !release.tag_name.starts_with('v') || parse_version(&release.tag_name).is_none() {
+    if !valid_release_tag(&release.tag_name) {
         return Err("GitHub-release heeft een ongeldig versienummer; update geweigerd.".into());
     }
     Ok(release)
@@ -298,7 +303,7 @@ pub async fn update_install(app: tauri::AppHandle) -> Result<String, String> {
         " $p = Start-Process -FilePath $installer -ArgumentList '/S' -Wait -PassThru "
     };
     let script = format!(
-        "$ErrorActionPreference = 'Stop'\n$processId = {}\n$installer = {}\n$exe = {}\n$log = {}\ntry {{\n  Wait-Process -Id $processId -ErrorAction SilentlyContinue\n  {}\n  if ($p.ExitCode -ne 0) {{ throw ('Installer exitcode: ' + $p.ExitCode) }}\n  Start-Process -FilePath $exe\n}} catch {{ Add-Content -LiteralPath $log -Value $_; exit 1 }}\n",
+        "$ErrorActionPreference = 'Stop'\n$processId = {}\n$installer = {}\n$exe = {}\n$log = {}\ntry {{\n  Wait-Process -Id $processId -ErrorAction SilentlyContinue\n  {}\n  if ($p.ExitCode -notin @(0, 3010)) {{ throw ('Installer exitcode: ' + $p.ExitCode) }}\n  Start-Process -FilePath $exe\n}} catch {{ Add-Content -LiteralPath $log -Value $_; exit 1 }}\n",
         std::process::id(), ps_quote(&installer_path.to_string_lossy()), ps_quote(&exe.to_string_lossy()),
         ps_quote(&log_path.to_string_lossy()), install_command
     );
@@ -335,6 +340,9 @@ mod tests {
         assert!(is_newer("v0.2.1", "0.1.0"));
         assert!(!is_newer("v0.2.1", "0.2.1"));
         assert!(!is_newer("nonsense", "0.1.0"));
+        assert!(valid_release_tag("v0.2.2"));
+        assert!(!valid_release_tag("v0.2.2-../../evil"));
+        assert!(!valid_release_tag("0.2.2"));
     }
 
     #[test]
