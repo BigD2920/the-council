@@ -46,7 +46,7 @@ test("zelfwerk-opdrachten: plan wijzigt niets, uitvoeren merget nooit", () => {
   assert.doesNotMatch(runPrompt("x", "p"), /gh pr create/i);
 });
 
-import { addTask, ensureTasks, processTasks, tasksPanel } from "../src/selfwork-ui.js";
+import { addTask, ensureTasks, processTasks, tasksPanel, approveAllPlannedTasks } from "../src/selfwork-ui.js";
 test("taken: plan, wachten op goedkeuring, uitvoeren met PR-link", async () => {
   const data = {};
   addTask(data, "Toon links een lijst met gesprekken");
@@ -354,6 +354,19 @@ test("auto-resume watchdog (Issues #27 & #37): hervat checkpoint na afkoelperiod
   t.retryAfter = 10_000;
   t.autoRetryCount = ar.maxRetries;
   assert.equal(pickDueAutoResumeTask(data, 20_000), null);
+});
+
+test("zelfverbeteringsvoorstel: bulkgoedkeuring slaat voorstellen over", () => {
+  const data = {};
+  const proposal = enqueueSelfImprovementProposal(data);
+  proposal.state = "wacht";
+  proposal.plan = "Plan dat eerst afzonderlijk moet worden nagekeken";
+  const ordinary = addTask(data, "Gewone onderhoudstaak");
+  ordinary.state = "wacht";
+  ordinary.plan = "Klein onderhoudsplan";
+  assert.equal(approveAllPlannedTasks(data), 1);
+  assert.equal(ordinary.state, "goedgekeurd");
+  assert.equal(proposal.state, "wacht");
 });
 
 test("zelfverbeteringsvoorstel: cloudmodel plant eerst en voert pas na goedkeuring uit", async () => {
