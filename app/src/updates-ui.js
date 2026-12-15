@@ -27,7 +27,7 @@ export function updatesCard(data, rt, esc) {
   <div class="conn-row"><input id="upd-token" type="password" autocomplete="off" placeholder="github_pat_…" class="search"><button class="primary" id="upd-save">Bewaren</button><button id="upd-delete" ${st?.has_token ? "" : "disabled"}>Verwijderen</button></div>
   <div class="conn-row"><button id="upd-check" ${!rt.checking ? "" : "disabled"}>${rt.checking ? "Controleren…" : "Nu op updates controleren"}</button><small>${esc(rt.message || "")}</small></div>
   ${rt.error ? `<div class="conn-result err"><p>${esc(rt.error)}</p></div>` : ""}
-  <label class="obs-check"><input type="checkbox" id="sync-enabled" ${s.enabled ? "checked" : ""}> Synchroniseer chats, herinneringen, projecten en raad tussen mijn pc's (via mijn privé-repo the-council-data)</label>
+  <label class="obs-check"><input type="checkbox" id="sync-enabled" ${s.enabled ? "checked" : ""}> Synchroniseer chats, herinneringen, projecten en de Council tussen mijn pc, laptop en gsm (via mijn privé-repo the-council-data)</label>
   <div class="conn-row"><button id="sync-now" ${s.enabled && st?.has_token && !rt.syncing ? "" : "disabled"}>${rt.syncing ? "Synchroniseren…" : "Nu synchroniseren"}</button><small>Deze pc: ${esc(deviceId())} · laatste synchronisatie: ${esc(when(s.lastSync))}${rt.syncMessage ? " · " + esc(rt.syncMessage) : ""}</small></div>
   ${s.lastError ? `<div class="conn-result err"><p>Synchronisatie: ${esc(s.lastError)}</p></div>` : ""}
   <small>Bestanden uit de Bibliotheek en API-sleutels worden niet gesynchroniseerd; die blijven per pc. Wat je op één pc verwijdert, kan via de andere pc terugkomen (samenvoegen verliest nooit iets).</small>
@@ -82,12 +82,12 @@ export async function runSync({ getData, rt, invoke, save, addLog, rerender }) {
   rt.syncing = true; rerender();
   const r = await syncNow({ data: getData(), invoke, save, addLog });
   rt.syncing = false;
-  rt.syncMessage = r.ok ? (r.changed ? `samengevoegd met ${r.devices} andere pc('s)` : "alles gelijk") : "";
+  rt.syncMessage = r.ok ? (r.changed ? `samengevoegd met ${r.devices} andere apparaten` : "alles gelijk") : "";
   rerender();
   return r;
 }
 
-/** Bij opstarten: eerst stil updaten (als er een sleutel is), daarna synchroniseren en elke 5 minuten herhalen. */
+/** Bij opstarten: eerst stil updaten (als er een sleutel is), daarna synchroniseren en elke minuut herhalen. */
 export async function startupUpdatesAndSync({ getData, rt, invoke, save, addLog, rerender, setBanner }) {
   await refreshUpdateStatus(rt, invoke);
   rerender();
