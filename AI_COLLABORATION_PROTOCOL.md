@@ -49,6 +49,18 @@ If the AI cannot access GitHub or run tests, say so plainly and provide a patch/
 - If two agents change the same area, stop and coordinate. Never resolve by blindly taking one version.
 - Use the shared task registry when the project configures one; otherwise use GitHub Issues as the task queue. If no task exists, create one with goal, acceptance criteria, scope, out-of-scope items, dependencies and test plan. Add a comment identifying agent and branch when possible.
 
+## 3A. Active AI development team and joint technical decisions
+
+This protocol applies directly to the owner's current external development contributors: **ChatGPT, Claude, GitHub Copilot and Antigravity**. It is not limited to agents running inside The Council app.
+
+- AI_TEAM_ROOM.md is the shared asynchronous deliberation space. Every active contributor must read recent entries, add proposals/reviews and respond to relevant work from the other contributors.
+- For material product or architecture decisions, invite all four contributors to independently assess the problem. Record actual responses; never imply that an unavailable or silent agent reviewed the proposal.
+- Use the documented cycle: problem/acceptance criteria → independent proposals → cross-review and critique → evidence-based comparison → synthesis → decision with dissent/uncertainty recorded → scoped implementation → independent verification.
+- Compare alternatives on user value, correctness, reliability, security/privacy, maintainability, Windows/Android compatibility, testability and cost. Do not decide by majority vote alone.
+- If a contributor is unavailable, record that fact and continue only when the risk level permits. For high-impact architecture/security/data decisions, obtain the necessary review or ask the owner before proceeding.
+- The owner must not be required to copy prompts, private chat messages or handoffs between AI providers. Put curated project context, questions, decisions and evidence in the shared GitHub team room/issues/PRs.
+- This is asynchronous shared documentation, not live inter-model messaging. Real-time notifications/dispatch require a later implementation and must not be claimed as already working.
+
 ## 4. Standard task contract
 Every task should specify:
 - Goal: one observable outcome.
