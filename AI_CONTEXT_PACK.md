@@ -31,11 +31,11 @@ Build The Council, a genuinely usable Windows desktop AI workspace with projects
 ## User control and privacy
 - Ask before paid services, broad external data sharing, sensitive permissions, irreversible actions, production changes and releases.
 - Personal data may be centrally reusable but must not be sent to every provider automatically. Default to ask-first, least privilege and per-project/provider scope.
-- Do not commit the user's personal profile, job history, private chat content, private screenshots, secrets or local database into Git.
+- **Public code repo / private data repo**: `BigD2920/the-council` is **PUBLIC** (for unlimited €0 GitHub Actions builds). Never commit the user's personal profile, real names/PII, job/school details, private chat content, private screenshots, secrets, API keys, or local database into `BigD2920/the-council` — all personal data and device sync live exclusively in the separate **PRIVATE** repo `BigD2920/the-council-data` or local device storage. Never introduce `pull_request_target` or expose secrets on untrusted PRs.
 - The user is the final approver. AI suggestions are not approvals.
 
 ## Repository snapshot — verify before acting
-- Repository: https://github.com/BigD2920/the-council (private).
+- Repository: https://github.com/BigD2920/the-council (**PUBLIC** since 2026-12-15; personal data & sync live in the separate **PRIVATE** repo `BigD2920/the-council-data`).
 - Active development branches/PRs: PR #3 (`feature/001-windows-desktop-mvp` → `main`), PR #8 (`ai/antigravity/consolidate-baseline` → `feature/001-windows-desktop-mvp`), PR #10 (`feature/complete-council-mvp` → `feature/001-windows-desktop-mvp`).
 - App: `app/`. Current preview stack is Tauri 2 + Vite + vanilla JavaScript/CSS + Rust. Do not perform a broad React/TypeScript rewrite without a scoped, justified proposal.
 - On `feature/complete-council-mvp` (PR #10, v0.14.1): SQLite snapshot persistence with WAL/revision checks, free cloud providers (Groq, Gemini, OpenRouter `:free`) + Claude CLI + local Ollama, Top-3 collaborating specialist teams (`specialist-teams.js`), clickable role assignment & seat recruitment, Chat screenshot upload/paste & `Enter`-to-send, Council Companion (`Ctrl+Alt+C` + tray + always-on-top mini-window), Council Vision (live screen sharing + multimodal `providers.rs`), Council Voice, Exact-Action Approval Gate (`action-policy.js`), 20-seat governance (veto + concentration caps), live synthetic benchmark suite (`benchmarks.js`), and All-20 anonymized Improvement Board (`improvement.js`).
