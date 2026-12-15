@@ -512,11 +512,11 @@ const MAX_CLOUD_PLAN_CONTEXT_CHARS: usize = 28_000;
 /// No Git metadata, credentials, private data, or arbitrary paths are ever included.
 fn collect_cloud_plan_context(dir: &Path, task: &str) -> Result<String, String> {
     let lower = task.to_ascii_lowercase();
-    let mut files: Vec<(&str, usize)> = vec![
+    let mut files: Vec<(&'static str, usize)> = vec![
         ("AGENTS.md", 1_800),
         ("04_ROADMAP_PROGRESS.md", 1_200),
     ];
-    let add = |files: &mut Vec<(&str, usize)>, entries: &[(&str, usize)]| {
+    let add = |files: &mut Vec<(&'static str, usize)>, entries: &[(&'static str, usize)]| {
         for entry in entries {
             if !files.iter().any(|(path, _)| *path == entry.0) {
                 files.push(*entry);
