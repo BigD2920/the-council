@@ -75,5 +75,48 @@ test("voice upgrades: spraakpauze-buffer, Nederlandse microfoonfouten en Push-to
   assert.match(html, /voice-pause/);
   assert.match(html, /voice-autospeak/);
   assert.match(html, /voice-replay/);
+  assert.match(html, /role="meter"/);
+  assert.match(html, /voice-meter-fill/);
+  assert.match(html, /Spatie/i);
+});
+
+import { computeMicLevel, shouldTriggerSpacePtt, stopMicMeter } from "../src/voice.js";
+
+test("voice microfoon-niveaumeter & Spatiebalk Push-to-Talk sneltoets", () => {
+  // Stilte (alle samples op middenlijn 128) => 0.
+  assert.equal(computeMicLevel(new Uint8Array(64).fill(128)), 0);
+  assert.equal(computeMicLevel(null), 0);
+  // Spraaksignaal rond 128 => duidelijke uitslag tussen 1 en 100.
+  const speech = new Uint8Array(64);
+  for (let i = 0; i < speech.length; i++) speech[i] = i % 2 === 0 ? 158 : 98;
+  const lvl = computeMicLevel(speech);
+  assert.ok(lvl > 20 && lvl <= 100, `verwachte spraakniveau 20..100, kreeg ${lvl}`);
+  // Volle uitslag blijft begrensd op 100.
+  assert.equal(computeMicLevel(new Uint8Array(32).fill(255)), 100);
+
+  // Spatiebalk PTT: alleen actief in ptt-modus en buiten tekstvelden.
+  const rt = createVoiceRuntime();
+  rt.mode = "ptt";
+  assert.equal(shouldTriggerSpacePtt({ code: "Space", key: " ", target: { tagName: "BODY" } }, rt), true);
+  assert.equal(shouldTriggerSpacePtt({ code: "Space", key: " ", repeat: true, target: { tagName: "BODY" } }, rt), false);
+  assert.equal(shouldTriggerSpacePtt({ code: "Space", key: " ", target: { tagName: "TEXTAREA" } }, rt), false);
+  assert.equal(shouldTriggerSpacePtt({ code: "Space", key: " ", target: { tagName: "INPUT" } }, rt), false);
+  assert.equal(shouldTriggerSpacePtt({ code: "Space", key: " ", target: { tagName: "DIV", isContentEditable: true } }, rt), false);
+  rt.mode = "handsfree";
+  assert.equal(shouldTriggerSpacePtt({ code: "Space", key: " ", target: { tagName: "BODY" } }, rt), false);
+
+  // stopVoiceSession / stopMicMeter stopt MediaStream tracks, sluit AudioContext en reset niveau.
+  let trackStopped = false;
+  let ctxClosed = false;
+  rt.active = true;
+  rt.micLevel = 68;
+  rt.meterStream = { getTracks: () => [{ stop: () => { trackStopped = true; } }] };
+  rt.meterCtx = { close: () => { ctxClosed = true; } };
+  stopMicMeter(rt);
+  assert.equal(trackStopped, true);
+  assert.equal(ctxClosed, true);
+  assert.equal(rt.micLevel, 0);
+  assert.equal(rt.meterStream, null);
+  assert.equal(rt.meterCtx, null);
 });
 
