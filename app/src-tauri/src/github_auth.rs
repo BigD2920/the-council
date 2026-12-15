@@ -358,7 +358,12 @@ pub fn github_login_cancel() -> Result<(), String> {
 
 #[tauri::command]
 pub fn github_auth_status() -> bool {
-    has_token()
+    read_session().ok().flatten().is_some()
+}
+
+#[tauri::command]
+pub fn github_logout() -> Result<(), String> {
+    logout()
 }
 
 #[cfg(test)]
