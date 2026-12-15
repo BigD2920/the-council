@@ -120,3 +120,71 @@ test("voice microfoon-niveaumeter & Spatiebalk Push-to-Talk sneltoets", () => {
   assert.equal(rt.meterCtx, null);
 });
 
+import { splitSpeechSentences, ensureVoicePrefs, saveVoicePrefs, syncVoicePrefsToRuntime, formatTranscriptMarkdown, speakText, cancelSpeech } from "../src/voice.js";
+
+test("voice zin-voor-zin voorleesrij, barge-in annuleren, persistente voorkeuren & transcript-export", () => {
+  const chunks = splitSpeechSentences("Eerste zin over Whisper AI. Tweede zin die heel lang is en daarom netjes op woordgrenzen gesplitst moet worden zodat Windows WebView2 en Android Chrome nooit halverwege afbreken!", 70);
+  assert.ok(chunks.length >= 3);
+  assert.equal(chunks[0], "Eerste zin over Whisper AI.");
+  assert.ok(chunks.every(c => c.length <= 70));
+
+  // Simuleer SpeechSynthesis + SpeechSynthesisUtterance voor zin-voor-zin wachtrij en barge-in
+  const spoken = [];
+  const origSynth = globalThis.speechSynthesis;
+  const origUtter = globalThis.SpeechSynthesisUtterance;
+  try {
+    globalThis.SpeechSynthesisUtterance = class FakeUtter {
+      constructor(t) { this.text = t; }
+    };
+    globalThis.speechSynthesis = {
+      getVoices: () => [{ name: "Belgian", lang: "nl-BE" }],
+      cancel() {},
+      speak(u) { spoken.push(u); },
+    };
+    const rt = createVoiceRuntime();
+    speakText(rt, "Zin een. Zin twee. Zin drie.");
+    assert.equal(spoken.length, 1);
+    assert.equal(spoken[0].text, "Zin een.");
+    spoken[0].onend();
+    assert.equal(spoken.length, 2);
+    assert.equal(spoken[1].text, "Zin twee.");
+    // Barge-in: annuleert wachtrij zodat zin drie NIET meer wordt gestart
+    cancelSpeech(rt);
+    spoken[1].onend();
+    assert.equal(spoken.length, 2);
+    assert.equal(rt.speaking, false);
+  } finally {
+    globalThis.speechSynthesis = origSynth;
+    globalThis.SpeechSynthesisUtterance = origUtter;
+  }
+
+  // Persistente voorkeuren (synchroniseren mee over PC/laptop/gsm)
+  const data = {};
+  const rtA = createVoiceRuntime();
+  rtA.mode = "ptt";
+  rtA.rate = 1.15;
+  rtA.pauseMs = 1200;
+  rtA.lang = "nl-NL";
+  rtA.voiceName = "Dutch NL";
+  saveVoicePrefs(data, rtA);
+  assert.equal(ensureVoicePrefs(data).mode, "ptt");
+  const rtB = createVoiceRuntime();
+  syncVoicePrefsToRuntime(data, rtB);
+  assert.equal(rtB.mode, "ptt");
+  assert.equal(rtB.rate, 1.15);
+  assert.equal(rtB.pauseMs, 1200);
+  assert.equal(rtB.lang, "nl-NL");
+  assert.equal(rtB.voiceName, "Dutch NL");
+
+  // Transcript export + UI knoppen
+  const md = formatTranscriptMarkdown([
+    { at: "14:02", who: "The Council", text: "Antwoord", meta: "Top-3 Voice" },
+    { at: "14:01", who: "Jij", text: "Vraag" },
+  ]);
+  assert.match(md, /^\*\*Jij\*\* \(14:01\):\nVraag\n\n\*\*The Council\*\*/);
+  const html = voiceView({ data, rt: rtB, esc });
+  assert.match(html, /voice-copy-transcript/);
+  assert.match(html, /voice-clear-transcript/);
+});
+
+
