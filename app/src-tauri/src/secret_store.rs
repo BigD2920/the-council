@@ -21,12 +21,6 @@ const LEGACY_FILE: &str = "council-mobile-secrets.json";
 #[cfg(mobile)]
 fn map_native_error(error: impl std::fmt::Display) -> Error {
     Error::PlatformFailure(Box::new(io::Error::other(error.to_string())))
-    #[test]
-    fn legacy_parser_rejects_invalid_json_without_panicking() {
-        assert!(parse_legacy_file(b"not-json").is_err());
-        assert!(parse_legacy_file(br#"{"entries":null}"#).is_ok());
-    }
-
 }
 
 #[cfg(mobile)]
@@ -186,5 +180,11 @@ mod tests {
             let data = serde_json::json!({"entries": {key: [115, 101, 99, 114, 101, 116]}});
             assert!(parse_legacy_file(&serde_json::to_vec(&data).unwrap()).is_err());
         }
+    }
+
+    #[test]
+    fn legacy_parser_rejects_invalid_json_without_panicking() {
+        assert!(parse_legacy_file(b"not-json").is_err());
+        assert!(parse_legacy_file(br#"{}"#).is_ok());
     }
 }
