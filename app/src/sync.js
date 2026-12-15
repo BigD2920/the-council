@@ -37,7 +37,7 @@ export function deviceId(storage = globalThis.localStorage, nav = globalThis.nav
   return id;
 }
 
-const TASK_RANK = { nieuw: 1, plannen: 2, wacht: 3, goedgekeurd: 4, bezig: 5, fout: 5, klaar: 6, gestopt: 7 };
+const TASK_RANK = { nieuw: 1, plannen: 2, wacht: 3, goedgekeurd: 4, bezig: 5, overdracht: 5, fout: 5, klaar: 6, gestopt: 7 };
 
 function mergeSelfTasks(all) {
   const byId = new Map();
@@ -48,13 +48,17 @@ function mergeSelfTasks(all) {
       if (!prev) { byId.set(t.id, { ...t }); continue; }
       const rPrev = TASK_RANK[prev.state] || 0;
       const rCur = TASK_RANK[t.state] || 0;
-      // Bewaar de verst gevorderde taakstatus (zodat gsm → pc → pr-link op gsm netjes doorstroomt).
+      // Bewaar de verst gevorderde taakstatus én eventuele WIP-checkpoint velden (zodat gsm/laptop/pc altijd kunnen overnemen).
       const winner = rCur >= rPrev ? t : prev;
       byId.set(t.id, {
         ...prev,
         ...winner,
         plan: winner.plan || prev.plan || "",
         output: winner.output || prev.output || "",
+        checkpointBranch: winner.checkpointBranch || prev.checkpointBranch || "",
+        checkpointCommit: winner.checkpointCommit || prev.checkpointCommit || "",
+        draftPr: winner.draftPr || prev.draftPr || "",
+        changedFiles: (Array.isArray(winner.changedFiles) && winner.changedFiles.length) ? winner.changedFiles : (prev.changedFiles || []),
       });
     }
   }

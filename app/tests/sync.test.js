@@ -77,5 +77,14 @@ test("drie apparaten (pc, laptop, gsm): mob-id, berichten en zelfwerk-taken netj
   assert.equal(phone.selfTasks.length, 1);
   assert.equal(phone.selfTasks[0].state, "klaar");
   assert.match(phone.selfTasks[0].output, /pull\/88/);
+
+  // Ook een overdracht-checkpoint (wanneer een AI uitvalt door usage-limiet op pc) synct naar laptop & gsm.
+  const laptopFresh = { selfTasks: [{ id: "t-wip", text: "Audio VAD", state: "goedgekeurd", plan: "Plan VAD" }], syncSavedAt: "2026-12-15T09:00:00Z" };
+  const pcPaused = { selfTasks: [{ id: "t-wip", text: "Audio VAD", state: "overdracht", checkpointBranch: "council/audio-vad-1", checkpointCommit: "beef123", draftPr: "https://github.com/BigD2920/the-council/pull/91", changedFiles: ["app/src/voice.js"] }], syncSavedAt: "2026-12-15T09:05:00Z" };
+  mergeSnapshots(laptopFresh, [buildSnapshot(pcPaused, "pc-desktop01")], "pc-laptop001");
+  assert.equal(laptopFresh.selfTasks[0].state, "overdracht");
+  assert.equal(laptopFresh.selfTasks[0].checkpointBranch, "council/audio-vad-1");
+  assert.equal(laptopFresh.selfTasks[0].draftPr, "https://github.com/BigD2920/the-council/pull/91");
+  assert.equal(laptopFresh.selfTasks[0].plan, "Plan VAD");
 });
 
