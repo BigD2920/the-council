@@ -64,6 +64,18 @@ export const SELFWORK_TRACKS = [
       "Roadmap stap 4/4: breid de offline testdekking uit voor foutafhandeling, timeouts en herstel na app-herstart.",
     ],
   },
+  {
+    id: "app-studio",
+    icon: "🎨",
+    label: "App Studio & UX doorlopend verbeteren",
+    description: "4 stappen om de Multi-AI App Studio, mobiele interface en herbruikbare templates doorlopend uit te breiden.",
+    steps: [
+      "App Studio stap 1/4: voeg 4 vooraf ingevulde app-sjablonen (Studietracker, Budgetplanner, Habit-tracker, Notitie-app) toe aan app/src/apps.js met unit tests.",
+      "App Studio stap 2/4: voeg een 1-klik 'Kopieer volledige HTML-code' knop en mobiele/desktop preview-breedteschakelaar toe aan de live preview in app/src/apps.js.",
+      "App Studio stap 3/4: voeg een beknopte fout- en kwaliteitsscore per gebouwde app-versie toe op basis van de QA-beoordeling van het 3-AI team.",
+      "App Studio stap 4/4: breid de exportfunctie in app/src/apps.js uit met een downloadbaar manifest + README voor zelfstandig hosten (gratis, €0).",
+    ],
+  },
 ];
 
 export function createSelfRuntime() {
@@ -482,11 +494,57 @@ export function approveAllPlannedTasks(data) {
   return count;
 }
 
+export const COOLDOWN_OPTIONS = [15, 30, 60];
+
+/** Instellingen voor automatisch hervatten na usage-limiet afkoelperiode (standaard opt-in uit). */
+export function ensureAutoResumePrefs(data) {
+  if (!data || typeof data !== "object") return { enabled: false, cooldownMin: 30, maxRetries: 3 };
+  if (!data.selfWorkAutoResume || typeof data.selfWorkAutoResume !== "object") {
+    data.selfWorkAutoResume = { enabled: false, cooldownMin: 30, maxRetries: 3 };
+  }
+  const ar = data.selfWorkAutoResume;
+  ar.enabled = Boolean(ar.enabled);
+  const mins = Number(ar.cooldownMin);
+  ar.cooldownMin = COOLDOWN_OPTIONS.includes(mins) ? mins : 30;
+  ar.maxRetries = Math.min(5, Math.max(1, Number(ar.maxRetries) || 3));
+  return ar;
+}
+
+export function formatCooldownRemaining(retryAfter, now = Date.now()) {
+  if (!retryAfter || retryAfter <= now) return "";
+  const remMin = Math.max(1, Math.ceil((retryAfter - now) / 60_000));
+  return `hervat automatisch over ~${remMin} min`;
+}
+
+/**
+ * Zoekt de eerstvolgende `overdracht`-taak waarvan de afkoelperiode verstreken is en
+ * zet die (tot maxRetries) automatisch terug klaar vanaf zijn bewaarde checkpoint-branch.
+ */
+export function pickDueAutoResumeTask(data, now = Date.now()) {
+  const ar = ensureAutoResumePrefs(data);
+  if (!ar.enabled) return null;
+  const tasks = ensureTasks(data);
+  const due = tasks.slice().reverse().find(t =>
+    t.state === "overdracht" &&
+    Number(t.retryAfter) > 0 &&
+    now >= Number(t.retryAfter) &&
+    (Number(t.autoRetryCount) || 0) < ar.maxRetries
+  );
+  if (!due) return null;
+  due.autoRetryCount = (Number(due.autoRetryCount) || 0) + 1;
+  due.retryAfter = 0;
+  due.error = "";
+  due.state = due.plan ? "goedgekeurd" : "nieuw";
+  data.selfWorkPaused = false;
+  return due;
+}
+
 const prLink = text => (String(text || "").match(/https:\/\/github\.com\/[\w.-]+\/[\w.-]+\/pull\/\d+/) || [])[0] || "";
 
 export function tasksPanel(data, rt, esc, { open = false } = {}) {
   const tasks = ensureTasks(data);
   const sounds = ensureSoundPrefs(data);
+  const autoRes = ensureAutoResumePrefs(data);
   const paused = data.selfWorkPaused === true;
   const active = tasks.filter(t => !["klaar", "fout", "gestopt", "overdracht"].includes(t.state)).length;
   const handoffCount = tasks.filter(t => t.state === "overdracht").length;
@@ -497,7 +555,7 @@ export function tasksPanel(data, rt, esc, { open = false } = {}) {
   const trackButtons = SELFWORK_TRACKS.map(tr =>
     `<button data-task-track="${esc(tr.id)}" title="${esc(tr.description)}">${tr.icon} ${esc(tr.label)} (${tr.steps.length})</button>`
   ).join("");
-  const soundControls = `<details style="margin:6px 0"><summary style="cursor:pointer;font-size:0.84rem">🔔 Geluidssignalen (${sounds.enabled ? `aan · ${Math.round(sounds.volume * 100)}%` : "uit / gedempt"}) &amp; AI-keuze</summary>
+  const soundControls = `<details style="margin:6px 0"><summary style="cursor:pointer;font-size:0.84rem">🔔 Geluidssignalen (${sounds.enabled ? `aan · ${Math.round(sounds.volume * 100)}%` : "uit / gedempt"}) · 🤖 AI-keuze · 🔄 Auto-hervat (${autoRes.enabled ? `${autoRes.cooldownMin}m` : "uit"})</summary>
 <div style="display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin-top:6px;font-size:0.84rem">
   <label style="display:inline-flex;align-items:center;gap:4px"><input type="checkbox" id="tk-sound-enabled" ${sounds.enabled ? "checked" : ""}> Geluid bij taak-mijlpalen</label>
   <label style="display:inline-flex;align-items:center;gap:4px">Volume <input type="range" id="tk-sound-vol" min="0.1" max="1" step="0.05" value="${sounds.volume}"></label>
@@ -507,12 +565,15 @@ export function tasksPanel(data, rt, esc, { open = false } = {}) {
   <label style="display:inline-flex;align-items:center;gap:4px"><input type="checkbox" id="tk-sound-failed" ${sounds.onFailed ? "checked" : ""}> Fout</label>
   <button type="button" id="tk-sound-test">🔊 Test geluid</button>
   <label style="display:inline-flex;align-items:center;gap:4px">Lokale AI: <select id="tk-agent-select">${agentOpts}</select></label>
+  <label style="display:inline-flex;align-items:center;gap:4px"><input type="checkbox" id="tk-autoresume-enabled" ${autoRes.enabled ? "checked" : ""}> 🔄 Automatisch hervatten na limiet</label>
+  <label style="display:inline-flex;align-items:center;gap:4px">Wachttijd: <select id="tk-autoresume-min">${COOLDOWN_OPTIONS.map(m => `<option value="${m}" ${autoRes.cooldownMin === m ? "selected" : ""}>${m} min</option>`).join("")}</select></label>
 </div></details>`;
   const rows = tasks.slice(0, 15).map(t => {
     const [label, cls] = TASK_STATES[t.state] || TASK_STATES.nieuw;
     const pr = prLink(t.output) || t.draftPr || "";
+    const cooldownNote = t.state === "overdracht" && autoRes.enabled ? formatCooldownRemaining(t.retryAfter) : "";
     const handoffBlock = (t.state === "overdracht" || t.checkpointBranch)
-      ? `<div class="conn-result ok"><small>🛟 Werk niet verloren — bewaard voor overdracht${t.checkpointBranch ? ` op branch <code>${esc(t.checkpointBranch)}</code>` : ""}${t.checkpointCommit ? ` (commit <code>${esc(t.checkpointCommit)}</code>)` : ""}${t.changedFiles?.length ? ` · ${t.changedFiles.length} bestand(en)` : ""}</small>${t.error ? `<p>${esc(t.error)}</p>` : ""}<div class="backup-actions"><button class="primary" data-task-resume="${t.id}">▶ Verderwerken vanaf checkpoint</button><button data-task-copy-handoff="${t.id}">📋 Kopieer overdrachtsprompt voor andere AI</button>${t.draftPr ? `<a class="obs-get-link" href="${esc(t.draftPr)}" target="_blank" rel="noopener noreferrer">Draft PR bekijken ↗</a>` : ""}</div><details><summary>Overdrachtsprompt bekijken (voor Antigravity / ChatGPT / Copilot / Gemini / andere pc)</summary><pre class="sw-pre">${esc(buildHandoffPrompt(t))}</pre></details></div>`
+      ? `<div class="conn-result ok"><small>🛟 Werk niet verloren — bewaard voor overdracht${t.checkpointBranch ? ` op branch <code>${esc(t.checkpointBranch)}</code>` : ""}${t.checkpointCommit ? ` (commit <code>${esc(t.checkpointCommit)}</code>)` : ""}${t.changedFiles?.length ? ` · ${t.changedFiles.length} bestand(en)` : ""}${cooldownNote ? ` · 🔄 ${esc(cooldownNote)}` : ""}</small>${t.error ? `<p>${esc(t.error)}</p>` : ""}<div class="backup-actions"><button class="primary" data-task-resume="${t.id}">▶ Verderwerken vanaf checkpoint</button><button data-task-copy-handoff="${t.id}">📋 Kopieer overdrachtsprompt voor andere AI</button>${t.draftPr ? `<a class="obs-get-link" href="${esc(t.draftPr)}" target="_blank" rel="noopener noreferrer">Draft PR bekijken ↗</a>` : ""}</div><details><summary>Overdrachtsprompt bekijken (voor Antigravity / ChatGPT / Copilot / Gemini / andere pc)</summary><pre class="sw-pre">${esc(buildHandoffPrompt(t))}</pre></details></div>`
       : "";
     return `<li class="tk ${cls}"><div class="tk-head"><i></i><b>${esc(t.text.split("\n")[0].slice(0, 120))}</b><span>${label}</span></div>
 ${renderProgressBar(t, esc)}
@@ -578,6 +639,7 @@ export async function processTasks({ getData, rt, invoke, save, addLog, rerender
           if (detected) t.agent = detected;
           t.state = "klaar";
           t.finishedAt = Date.now();
+          t.retryAfter = 0;
           t.transitionSeq = (t.transitionSeq || 0) + 1;
           t.updatedAt = new Date().toLocaleTimeString("nl-BE", { hour: "2-digit", minute: "2-digit" });
           t.error = "";
@@ -597,7 +659,13 @@ export async function processTasks({ getData, rt, invoke, save, addLog, rerender
         const limitHit = isUsageLimitError(parsed.reason) || isUsageLimitError(parsed.cleanMessage);
         if (parsed.hasCheckpoint || limitHit) {
           t.state = "overdracht";
-          if (limitHit) dataRef.selfWorkPaused = true;
+          const ar = ensureAutoResumePrefs(dataRef);
+          if (limitHit) {
+            dataRef.selfWorkPaused = true;
+            if (ar.enabled && (Number(t.autoRetryCount) || 0) < ar.maxRetries) {
+              t.retryAfter = Date.now() + ar.cooldownMin * 60_000;
+            }
+          }
           notifyTaskTransition(dataRef, t, "overdracht", playSound);
           addLog(
             parsed.hasCheckpoint
@@ -622,6 +690,18 @@ export function bindTasks(ctx) {
   const d0 = getData();
   if (d0?.selfWorkAgent && rt) rt.preferredAgent = d0.selfWorkAgent;
 
+  // Watchdog-timer voor automatisch hervatten na afkoelperiode (max 1 timer per runtime).
+  if (rt && !rt.watchdogTimer && typeof setInterval === "function") {
+    rt.watchdogTimer = setInterval(() => {
+      if (rt.running) return;
+      const due = pickDueAutoResumeTask(getData());
+      if (due) {
+        addLog?.(`Watchdog hervat taak automatisch vanaf checkpoint na afkoelperiode (poging ${due.autoRetryCount})`);
+        save(); rerender(); processTasks(ctx);
+      }
+    }, 30_000);
+  }
+
   const soundOn = document.querySelector("#tk-sound-enabled");
   if (soundOn) soundOn.onchange = () => { ensureSoundPrefs(getData()).enabled = soundOn.checked; save(); rerender(); };
   const soundVol = document.querySelector("#tk-sound-vol");
@@ -643,6 +723,10 @@ export function bindTasks(ctx) {
     if (rt) rt.preferredAgent = val;
     save(); rerender();
   };
+  const arOn = document.querySelector("#tk-autoresume-enabled");
+  if (arOn) arOn.onchange = () => { ensureAutoResumePrefs(getData()).enabled = arOn.checked; save(); rerender(); };
+  const arMin = document.querySelector("#tk-autoresume-min");
+  if (arMin) arMin.onchange = () => { ensureAutoResumePrefs(getData()).cooldownMin = Number(arMin.value) || 30; save(); rerender(); };
 
   document.querySelectorAll("[data-task-track]").forEach(b => b.onclick = () => {
     const { added, track } = enqueueTrack(getData(), b.dataset.taskTrack);
@@ -671,6 +755,7 @@ export function bindTasks(ctx) {
     if (!t) return;
     t.state = t.plan ? "goedgekeurd" : "nieuw";
     t.error = "";
+    t.retryAfter = 0;
     getData().selfWorkPaused = false;
     addLog?.(`Taak hervat vanaf checkpoint${t.checkpointBranch ? " (" + t.checkpointBranch + ")" : ""}`);
     save(); rerender(); processTasks(ctx);
@@ -687,7 +772,7 @@ export function bindTasks(ctx) {
       b.textContent = "Open het vak hieronder om te kopiëren";
     }
   });
-  document.querySelectorAll("[data-task-stop]").forEach(b => b.onclick = () => { const t = find(b.dataset.taskStop); if (t) { t.state = "gestopt"; t.finishedAt = Date.now(); save(); rerender(); } });
-  document.querySelectorAll("[data-task-retry]").forEach(b => b.onclick = () => { const t = find(b.dataset.taskRetry); if (t) { t.state = t.plan ? "goedgekeurd" : "nieuw"; t.error = ""; getData().selfWorkPaused = false; save(); rerender(); processTasks(ctx); } });
+  document.querySelectorAll("[data-task-stop]").forEach(b => b.onclick = () => { const t = find(b.dataset.taskStop); if (t) { t.state = "gestopt"; t.finishedAt = Date.now(); t.retryAfter = 0; save(); rerender(); } });
+  document.querySelectorAll("[data-task-retry]").forEach(b => b.onclick = () => { const t = find(b.dataset.taskRetry); if (t) { t.state = t.plan ? "goedgekeurd" : "nieuw"; t.error = ""; t.retryAfter = 0; getData().selfWorkPaused = false; save(); rerender(); processTasks(ctx); } });
   processTasks(ctx);
 }
