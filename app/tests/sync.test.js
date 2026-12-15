@@ -142,3 +142,65 @@ test("Issue #33 + App Studio + AI Radar sync: gescheiden apparaat-inventarissen,
   assert.equal(phone.preferences.sync.pendingPush, false);
 });
 
+test("huis-pc naar laptop en gsm: toegevoegde Council-modellen, teams en zetels worden nooit gewist door een lege/nieuwere laptop of gsm", () => {
+  const homePc = {
+    preferences: {
+      councilMembers: [
+        { provider: "groq", model: "llama-3.3-70b-versatile" },
+        { provider: "mistral", model: "mistral-small-latest" },
+      ],
+      bench: [
+        { provider: "gemini", model: "gemini-2.5-flash" },
+      ],
+      connections: {
+        groq: { model: "llama-3.3-70b-versatile" },
+        mistral: { model: "mistral-small-latest" },
+      },
+    },
+    specialistTeams: {
+      voice: [{ kind: "cloud", provider: "groq", model: "llama-3.3-70b-versatile", bloc: "Amerika's" }],
+      screen: [{ kind: "cloud", provider: "gemini", model: "gemini-2.5-flash", bloc: "Amerika's" }],
+    },
+    candidates: [
+      { id: "c-eu-1", name: "Mistral Small", provider: "Mistral", origin: "Frankrijk", bloc: "Europa" },
+    ],
+    seats: [
+      { id: "eu-1", label: "Europa · 01", bloc: "Europa", candidateId: "c-eu-1", pinned: true },
+      { id: "as-1", label: "Azië · 01", bloc: "Azië", candidateId: "", pinned: false },
+    ],
+    syncSavedAt: "2026-12-14T22:00:00Z",
+  };
+
+  // Laptop is vandaag nieuwer geopend met een lege Council (0 modellen, lege teams, lege zetels)
+  const laptop = {
+    preferences: {
+      councilMembers: [],
+      bench: [],
+      connections: { groq: { model: "" }, mistral: { model: "" } },
+    },
+    specialistTeams: { voice: [], screen: [] },
+    candidates: [],
+    seats: [
+      { id: "eu-1", label: "Europa · 01", bloc: "Europa", candidateId: "", pinned: false },
+      { id: "as-1", label: "Azië · 01", bloc: "Azië", candidateId: "", pinned: false },
+    ],
+    syncSavedAt: "2026-12-15T12:48:00Z",
+  };
+
+  const res = mergeSnapshots(laptop, [buildSnapshot(homePc, "pc-huis0001")], "pc-laptop01");
+  assert.ok(res.changed);
+  assert.deepEqual(
+    laptop.preferences.councilMembers.map(m => `${m.provider}|${m.model}`),
+    ["groq|llama-3.3-70b-versatile", "mistral|mistral-small-latest"],
+    "laptop moet exact de op de huis-pc toegevoegde Council-modellen krijgen"
+  );
+  assert.deepEqual(laptop.preferences.bench, [{ provider: "gemini", model: "gemini-2.5-flash" }]);
+  assert.equal(laptop.preferences.connections.mistral.model, "mistral-small-latest");
+  assert.equal(laptop.specialistTeams.voice.length, 1);
+  assert.equal(laptop.specialistTeams.screen.length, 1);
+  assert.equal(laptop.seats[0].candidateId, "c-eu-1");
+  assert.equal(laptop.seats[0].pinned, true);
+  assert.equal(laptop.candidates.length, 1);
+});
+
+

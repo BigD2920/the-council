@@ -184,6 +184,94 @@ function mergeDeviceInventories(all, myDevice, localData) {
   return map;
 }
 
+/**
+ * Voegt Council-leden, reservebank en gekozen provider-modellen samen (unie, nooit sleutels).
+ * Een lege of nieuw geïnstalleerde laptop/gsm kan nooit de op de huis-pc toegevoegde modellen overschrijven.
+ */
+function mergeCouncilRoster(all) {
+  const byNewest = [...all].sort((a, b) => b.at - a.at);
+  const memberKey = m => (m && typeof m === "object" && m.provider && m.model ? `${m.provider}|${m.model}` : "");
+  const members = [];
+  const memberKeys = new Set();
+  for (const x of byNewest) {
+    for (const m of Array.isArray(x.d.preferences?.councilMembers) ? x.d.preferences.councilMembers : []) {
+      const k = memberKey(m);
+      if (!k || memberKeys.has(k) || members.length >= 20) continue;
+      memberKeys.add(k);
+      members.push({ provider: m.provider, model: m.model });
+    }
+  }
+  const bench = [];
+  const benchKeys = new Set(memberKeys);
+  for (const x of byNewest) {
+    for (const m of Array.isArray(x.d.preferences?.bench) ? x.d.preferences.bench : []) {
+      const k = memberKey(m);
+      if (!k || benchKeys.has(k) || bench.length >= 100) continue;
+      benchKeys.add(k);
+      bench.push({ provider: m.provider, model: m.model });
+    }
+  }
+  const connections = {};
+  for (const x of [...all].sort((a, b) => a.at - b.at)) {
+    const conns = x.d.preferences?.connections;
+    if (!conns || typeof conns !== "object") continue;
+    for (const [prov, entry] of Object.entries(conns)) {
+      const model = typeof entry?.model === "string" ? entry.model.trim() : "";
+      if (model) connections[prov] = { model };
+      else if (!(prov in connections)) connections[prov] = { model: "" };
+    }
+  }
+  const hasRoster = byNewest.some(x => Array.isArray(x.d.preferences?.councilMembers) || Array.isArray(x.d.preferences?.bench));
+  const hasConns = Object.keys(connections).length > 0;
+  return { hasRoster, members, bench, hasConns, connections };
+}
+
+/** Voegt Top-3/5/10 specialistenteams per rol samen: nieuwste gevulde team wint, leeg wist nooit een gevuld team. */
+function mergeSpecialistTeams(all) {
+  const byNewest = [...all].sort((a, b) => b.at - a.at);
+  const roles = new Set();
+  for (const x of byNewest) {
+    if (x.d.specialistTeams && typeof x.d.specialistTeams === "object") {
+      for (const r of Object.keys(x.d.specialistTeams)) roles.add(r);
+    }
+  }
+  if (!roles.size) return null;
+  const merged = {};
+  for (const r of roles) {
+    const filled = byNewest.find(x => Array.isArray(x.d.specialistTeams?.[r]) && x.d.specialistTeams[r].length > 0);
+    merged[r] = filled ? filled.d.specialistTeams[r].map(item => ({ ...item })) : [];
+  }
+  return merged;
+}
+
+/** Unie van kandidaten op id (nieuwste wint per id), zodat zetelverwijzingen op elk apparaat kloppen. */
+function mergeCandidates(all) {
+  const byId = new Map();
+  for (const x of [...all].sort((a, b) => a.at - b.at)) {
+    for (const c of Array.isArray(x.d.candidates) ? x.d.candidates : []) {
+      if (c && typeof c === "object" && c.id) byId.set(c.id, { ...c });
+    }
+  }
+  return byId.size ? [...byId.values()] : null;
+}
+
+/** Behoudt de vaste 20 zetels (5/5/5/5): een bezette zetel op bv. de huis-pc wordt nooit gewist door een lege zetel op een nieuwe laptop/gsm. */
+function mergeSeats(all, newest) {
+  const byNewest = [...all].sort((a, b) => b.at - a.at);
+  const base = Array.isArray(newest.d.seats) && newest.d.seats.length
+    ? newest.d.seats
+    : (byNewest.find(x => Array.isArray(x.d.seats) && x.d.seats.length)?.d.seats || null);
+  if (!base) return null;
+  return base.map(seat => {
+    if (!seat || typeof seat !== "object") return seat;
+    if (seat.candidateId) return { ...seat };
+    const filled = byNewest.find(x => Array.isArray(x.d.seats) && x.d.seats.some(s => s?.id === seat.id && s.candidateId));
+    if (!filled) return { ...seat };
+    const match = filled.d.seats.find(s => s?.id === seat.id && s.candidateId);
+    return { ...seat, candidateId: match.candidateId, pinned: Boolean(seat.pinned || match.pinned) };
+  });
+}
+
 let counter = 0;
 const newId = () => (globalThis.crypto?.randomUUID?.() || `m${Date.now()}${counter++}`);
 
@@ -280,8 +368,14 @@ export function mergeSnapshots(data, snapshots, myDevice) {
   // 2e. Gedeelde modelvoorkeuren (Issue #33): nieuwste tijdstempel wint, lokale inventarissen blijven strikt per apparaat gescheiden
   const inventories = mergeDeviceInventories(all, myDevice, data);
   if (Object.keys(inventories).length) data.deviceInventories = inventories;
+  // 2f. Council-leden, reservebank, specialistenteams, kandidaten en 20 zetels conflict-veilig samenvoegen
+  // (zodat een nieuwe of lege laptop/gsm nooit de op je huis-pc gerekruteerde modellen overschrijft!)
+  const roster = mergeCouncilRoster(all);
+  const mergedTeams = mergeSpecialistTeams(all);
+  const mergedCandidates = mergeCandidates(all);
+  const mergedSeats = mergeSeats(all, newest);
   // 3. overige gedeelde velden van het laatst bewaarde apparaat
-  const handledKeys = new Set(["projects", "selfTasks", "apps", "learningRadar", "deviceInventories", "activeProjectId", "syncSavedAt"]);
+  const handledKeys = new Set(["projects", "selfTasks", "apps", "learningRadar", "deviceInventories", "specialistTeams", "candidates", "seats", "activeProjectId", "syncSavedAt"]);
   if (!newest.local) {
     for (const [k, v] of Object.entries(newest.d)) {
       if (LOCAL_ONLY.has(k) || k in UNION_LISTS || handledKeys.has(k)) continue;
@@ -294,6 +388,17 @@ export function mergeSnapshots(data, snapshots, myDevice) {
       data[k] = v;
     }
   }
+  if (roster.hasRoster || roster.hasConns) {
+    data.preferences ??= {};
+    if (roster.hasRoster) {
+      data.preferences.councilMembers = roster.members;
+      data.preferences.bench = roster.bench;
+    }
+    if (roster.hasConns) data.preferences.connections = roster.connections;
+  }
+  if (mergedTeams) data.specialistTeams = mergedTeams;
+  if (mergedCandidates) data.candidates = mergedCandidates;
+  if (mergedSeats) data.seats = mergedSeats;
   const knownDevices = others.map(s => ({
     device: s.device,
     platform: String(s.device || "").startsWith("mob-") ? "gsm" : "pc/laptop",
