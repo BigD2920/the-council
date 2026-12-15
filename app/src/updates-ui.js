@@ -104,7 +104,7 @@ export async function startupUpdatesAndSync({ getData, rt, invoke, save, addLog,
     } catch (e) {
       const error = String(e?.message ?? e);
       addLog("Updatecontrole of installatie mislukt: " + error);
-      setBanner("Update niet uitgevoerd: " + error);
+      if (!error.includes("geen stabiele release beschikbaar")) setBanner("Update niet uitgevoerd: " + error);
     }
   const tick = () => { if (ensureSyncPrefs(getData()).enabled && rt.status?.has_token) runSync({ getData, rt, invoke, save, addLog, rerender }); };
   tick();
