@@ -349,8 +349,8 @@ mod tests {
     #[test]
     fn release_manifest_signature_is_verified_and_tampering_is_rejected() {
         // RFC 8032 Ed25519 test vector: public key and signature for an empty message.
-        let public_key = "11qYAYKxCrfV1L7TyWQHOg7hcvPapiMlrwIaaPcHURw=";
-        let signature = "5WYzAMNgx3KQhvLMgG6CqKSHfx645dl02HPgZSIpAVVfuIIVmgM7rMYeOXBW+5S2v1FZVbviRlFBQ46KEQ==";
+        let public_key = "11qYAYKxCrfVS/7TyWQHOg7hcvPapiMlrwIaaPcHURo=";
+        let signature = "5VZDAMNgrHKQhuLMgG6CioSHfx645dl02HPgZSJJAVVfuIIVkKM7rMYeOXAc+bRr0lv18FlbviRlUUFDjnoQCw==";
         assert!(verify_manifest_signature_with_key(b"", signature, public_key).is_ok());
         assert!(verify_manifest_signature_with_key(b"tampered", signature, public_key).is_err());
     }
