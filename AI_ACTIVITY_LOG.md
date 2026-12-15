@@ -241,3 +241,11 @@ Append-only, sanitized project activity log. It is not a transcript of private u
 - Real PC/device validation: NOT RUN. The Windows build is not proof that the native dialog appears on a real Windows desktop.
 - Blockers / risks: #70 still needs independent review and a real Windows packaged-app smoke test; #73 needs the requested documentation correction. R1 implementation branch #75 remains parked until #70's selfwork claim is released.
 - Next action + owner: Owner — arrange independent review and run the Windows dialog smoke test before merging #70; ask Claude to update #73's branch convention text. ChatGPT — after #70 merges, resume R1 branch #75 and continue Issue #66 without touching Antigravity's sync files.
+
+
+## 2026-12-15 16:17 UTC — ChatGPT — CodeRabbit OSS setup clarified
+- Task / PR: PR #72 and owner setup instructions.
+- Confirmed `the-council` is public and has fewer than 10 stars in GitHub metadata. CodeRabbit's official OSS offer gives free PR reviews to public repositories; some repos under 10 stars require manual first-review trigger.
+- Updated PR #72 and tracker: guard is green; YAML syntax parsed; PR is ready for owner merge. CodeRabbit app is not installed/active yet.
+- Owner action: install CodeRabbit from GitHub Marketplace on only `BigD2920/the-council`, choose free OSS access (no paid trial), then after PR #72 merges trigger first review with `@coderabbitai review` if no automatic review starts.
+- Source: CodeRabbit OSS FAQ and current OSS setup article. No paid plan or app installation performed by ChatGPT.
