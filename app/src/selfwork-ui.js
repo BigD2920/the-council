@@ -26,7 +26,7 @@ ${plan}
 Werkwijze:
 1. De app heeft al een geïsoleerde council/*-branch aangemaakt. Blijf op die branch; wissel nooit naar main of een andere branch.
 2. Maak de wijzigingen, houd de UI in het Nederlands, zet nooit geheimen of persoonlijke gegevens in de repo.
-3. Draai de relevante tests (npm ci en npm test in de map app) en los fouten op.
+3. Voer geen scripts, builds of tests lokaal uit. De PR triggert geïsoleerde GitHub Actions-tests; noteer welke checks moeten slagen.
 4. Werk CHANGELOG.md bij en commit alle bedoelde wijzigingen.
 5. Push NOOIT, open NOOIT zelf een PR en merge NOOIT. De app controleert de branch en werkboom en pusht/opent daarna zelf de PR.
 6. Sluit af met een overzicht van wijzigingen, exacte tests en resterende risico's.`;
@@ -39,7 +39,7 @@ export function selfWorkCard(rt, esc) {
   };
   const ready = st && st.git && st.gh && st.gh_authenticated && st.repo_write_access && st.claude;
   return `<section class="panel sw-card"><div class="paneltitle"><h3>🛠️ The Council werkt aan zichzelf</h3><span class="pill ${ready && st.cloned ? "conn-ok" : ""}">${!st ? "controleren…" : ready ? (st.cloned ? "klaar" : "repo nog ophalen") : "software ontbreekt"}</span></div>
-<p>Beschrijf wat beter moet. Claude Code maakt eerst een plan; jij keurt het goed; daarna past Claude de code aan, test, en opent een pull request op GitHub. Jij merget; daarna krijgen al je pc's de update vanzelf.</p>
+<p>Beschrijf wat beter moet. Claude Code maakt eerst een plan; jij keurt het goed; daarna past Claude de code aan en commit op een aparte branch. GitHub Actions voert de tests uit; de app opent de PR. Claude voert geen code of tests lokaal uit. Jij merget; daarna krijgen al je pc's de update vanzelf.</p>
 <ul class="sw-tools">${st ? row("git") + row("gh") + row("claude") : ""}</ul>
 ${st && !st.gh ? `<small class="obs-muted">Na het installeren van GitHub CLI: open een terminal en typ <code>gh auth login</code>. Bij Claude Code: typ <code>claude</code> en meld je aan.</small>` : ""}
 ${st?.gh && !st.gh_authenticated ? `<small class="obs-muted">GitHub CLI is gevonden maar niet aangemeld. Voer <code>gh auth login</code> uit.</small>` : ""}
