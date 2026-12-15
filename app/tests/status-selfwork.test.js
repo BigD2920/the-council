@@ -36,5 +36,17 @@ test("taken: plan, wachten op goedkeuring, uitvoeren met PR-link", async () => {
   await processTasks(ctx);
   assert.equal(data.selfTasks[0].state, "klaar");
   assert.match(tasksPanel(data, {}, s => String(s)), /pull\/99/);
-  data.selfTasks[0].state = "bezig"; ensureTasks(data); assert.equal(data.selfTasks[0].state, "goedgekeurd");
+  // Herstel gebeurt één keer bij het laden van de workspace.
+  const interrupted = { selfTasks: [{ id: "old-plan", state: "plannen" }, { id: "old-run", state: "bezig" }] };
+  ensureTasks(interrupted);
+  assert.equal(interrupted.selfTasks[0].state, "nieuw");
+  assert.equal(interrupted.selfTasks[1].state, "goedgekeurd");
+
+  // Latere renders mogen lopende statussen niet resetten.
+  data.selfTasks[0].state = "bezig";
+  ensureTasks(data);
+  assert.equal(data.selfTasks[0].state, "bezig");
+  data.selfTasks[0].state = "plannen";
+  ensureTasks(data);
+  assert.equal(data.selfTasks[0].state, "plannen");
 });

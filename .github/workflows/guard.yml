@@ -1,7 +1,7 @@
 name: Samenwerkingsbewaker
 # Checks every pull request against the multi-AI rules in AGENTS.md:
-# 1. Every protected area the PR touches is claimed in the PR description ("claim: <area>").
-# 2. No other open PR claims the same area (two AIs never work on the same module at once).
+# 1. Every protected area in AGENTS.md, including live collaboration, is claimed in the PR description ("claim: <area>").
+# 2. Independent PRs cannot claim the same area; directly dependent PRs may extend an existing claim.
 # 3. Version numbers are only set by release.yml (one version line).
 on:
   pull_request:
@@ -21,6 +21,7 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           PR_NUMBER: ${{ github.event.pull_request.number }}
           PR_BODY: ${{ github.event.pull_request.body }}
+          PR_BASE_REF: ${{ github.event.pull_request.base.ref }}
           BASE_SHA: ${{ github.event.pull_request.base.sha }}
           HEAD_SHA: ${{ github.event.pull_request.head.sha }}
           REPO: ${{ github.repository }}

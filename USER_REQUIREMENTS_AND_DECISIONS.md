@@ -23,6 +23,8 @@ The user wants The Council to become a genuinely useful Windows desktop AI works
 13. The user asked for a complete project record in GitHub, including enough context, decisions and logs that another AI can understand the project and contribute without restarting discovery.
 14. The user requested several distinct visual directions, including futuristic and old-school tribal/round-table aesthetics.
 15. The user expects the assistant to continue implementation, not merely provide advice, and intends to have another AI review the work.
+16. The central product priority is continuous optimization of The Council itself: the Council's specialist/member capability should work together with the separate App Builder development team to research, plan, build, test and improve the app, while preserving user approval gates. Shared coordination is foundational infrastructure, not the end goal.
+17. The user wants many AI models and multiple providers/access routes, and wants GitHub Copilot usable from inside the app to help develop The Council. Providers (access routes/accounts) must be distinguished from the models they expose; current Copilot chat is not integrated into the app. The user is currently relying on this Copilot agent alone to lead the repository work.
 
 ## Conversation timeline (Council-specific)
 - Initial project: separate AI collaboration desktop app named The Council, with twenty geographically represented AI members.
@@ -32,6 +34,8 @@ The user wants The Council to become a genuinely useful Windows desktop AI works
 - User asked for the app and project documentation to be maintained in GitHub so multiple AI contributors can work from one source of truth.
 - User approved preparing a private GitHub repository and supplied https://github.com/BigD2920/the-council.
 - User later clarified that twenty AI members should actively help optimize The Council itself, with proposals presented for user approval.
+- 2026-12-15: The user emphasized that self-development is the most important goal: The Council must work on itself with the power of the Council plus the App Builder development team, and continuous optimization must remain central.
+- 2026-12-15: The user showed a nonsensical final response from `allam-2-7b` after Gemini returned HTTP 503 and OpenRouter free quota was exhausted. They want dependable model/provider fallback, broader provider choice, and an in-app path to use Copilot for Council development. The screenshot suggests the current round may fall back to the first successful small model as final writer; this requires a verified code fix, not an assumed automatic update.
 - User requested a candidate-selection system where they can choose members, and emerging stronger models can be proposed as replacements for weaker members.
 - User reiterated the fixed 5/5/5/5 split and preference for low dependence on US/Israeli technology.
 - User approved beginning a runnable first version, placing work in the repository and making a real desktop app available.
@@ -77,6 +81,11 @@ The user wants The Council to become a genuinely useful Windows desktop AI works
 - Multiple desktop windows should share the same project state.
 - Product goal: a unified AI workspace that brings together the useful capabilities the user relies on in Claude and other AI applications. This is a long-term parity goal, not a claim that every third-party capability can be reproduced or used without provider subscriptions/permissions.
 - Privacy constraint: personal data is reusable but not indiscriminately broadcast to every model. Ask-first is the default until explicit project/provider permissions exist.
+
+## 2026-12-15 — Shared agent coordination source of truth
+- For Issue #20, the owner explicitly chose PR #21's atomic registry in the private `the-council-data` repository as the only shared task source of truth. The app's Samenwerking page must use that registry rather than maintain a parallel GitHub Issues workflow.
+- The owner approved the existing GitHub credential with `Contents: Read and write` on only `BigD2920/the-council-data`. The registry stores task metadata, not private conversation content, credentials, or personal documents.
+- Registry-based coordination is enabling infrastructure, not the finished self-optimization system: Council specialists and the App Builder team still need a separately scoped, owner-approved research → plan → build → test → PR workflow.
 
 ## 2026-12-14 — Owner decisions with Claude (thread "Maak The Council af")
 - The Council must become the ONLY program the owner opens: a "super AI" that integrates all useful AI features (skills, plugins, projects, files, libraries of information and assets).

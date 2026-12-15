@@ -90,10 +90,20 @@ const TASK_STATES = {
   fout: ["Mislukt", "tk-err"], gestopt: ["Gestopt", "tk-wait"],
 };
 
+// Herstel onderbroken taken één keer per geladen workspace-object. Deze functie wordt
+// ook tijdens iedere render aangeroepen; statusmigratie mag lopende taken dus nooit
+// opnieuw in de wachtrij zetten of hun zichtbare activiteit terugdraaien.
+const recoveredTaskStores = new WeakSet();
+
 export function ensureTasks(data) {
   if (!Array.isArray(data.selfTasks)) data.selfTasks = [];
-  // Na een herstart kan een taak niet meer "bezig" zijn.
-  for (const t of data.selfTasks) if (t.state === "plannen") t.state = "nieuw"; else if (t.state === "bezig") t.state = "goedgekeurd";
+  if (!recoveredTaskStores.has(data)) {
+    for (const t of data.selfTasks) {
+      if (t.state === "plannen") t.state = "nieuw";
+      else if (t.state === "bezig") t.state = "goedgekeurd";
+    }
+    recoveredTaskStores.add(data);
+  }
   return data.selfTasks;
 }
 

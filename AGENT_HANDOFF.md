@@ -1,5 +1,15 @@
 # AI contributor handoff — start here
-Last updated: 2026-12-14 | Project: The Council | Repository: BigD2920/the-council
+Last updated: 2026-12-15 | Project: The Council | Repository: BigD2920/the-council
+
+## Current active implementation — Issue #20
+- The owner selected PR #21's atomic registry in the private data repo as the single source of truth. PR #21 has merged to `main`; its Windows build and guard checks passed.
+- Product direction reaffirmed: continuous improvement of The Council itself is the top priority, using Council specialists plus the separate App Builder team. Current repo executor is Claude Code; Copilot is not integrated as an in-app model or code agent.
+- Current UI PR #25 branch: `ai/copilot/collaboration-board-ui`, rebased onto `main` after PR #21 merged. Native stack #26 retains its full history (merged #21, open #25). PR #24's superseded Issues/workflow approach is closed.
+- Latest local validation after the rebase: 102/102 JavaScript tests, Vite production build, local Samenwerkingsbewaker and whitespace checks passed. The current GitHub Actions runs for PR #25 require authorization; do not claim Windows CI passed until a fresh run completes.
+- The owner approved use of the existing GitHub credential with `Contents: Read and write` on only `BigD2920/the-council-data`. No new separate token is needed.
+- The board adapts to `task_registry_pull`, `task_registry_claim`, and `task_registry_update`; the registry contains task metadata only and does not dispatch agents.
+- Fixed a refresh-time `ReferenceError` in the input-alert transition and made repeated polling remember the previous boolean state; regression tests are in `app/tests/task-registry-ui.test.js`.
+- Owner also reported an incoherent final answer from `allam-2-7b` after Gemini 503 and OpenRouter quota exhaustion. The answer selection/fallback code needs a separate `council` claim and an evidence-based fix. Official GitHub documentation now says GitHub Models was retired on 2026-07-30, so its catalog/API must not be presented as working or as Copilot. Mistral's HTTP 400 also needs actionable diagnostics. Multiple provider routes and Copilot CLI integration are additional user priorities.
 
 **Universal AI onboarding:** read [AGENTS.md](AGENTS.md), [AI_CONTEXT_PACK.md](AI_CONTEXT_PACK.md) and [AI_COLLABORATION_PROTOCOL.md](AI_COLLABORATION_PROTOCOL.md) before taking a task. These are the canonical rules for ChatGPT, Claude, Copilot and other contributors.
 

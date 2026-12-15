@@ -4,11 +4,24 @@
 - **Provider & Model Filtering (`app/src-tauri/src/providers.rs`, `app/src/connections.js`)**: filters out `allam`, `playai`, `orpheus`, `safeguard`, `compound`, `bge-`, `nomic-` from chat model lists; extends `parse_chat_response` to support array-of-text-parts, provider error envelopes, `content_filter`, and corrupt byte rejection; reads CLI stdout/stderr lossily as raw bytes so Windows console encoding cannot discard output.
 - Tests: `npm --prefix app test` (`node --test`: 103/103 pass, 5 new tests in `app/tests/response-guard.test.js`); `npm --prefix app run build` (`vite build`, 31 modules, 1.33 s) pass; expanded Rust unit tests in `providers.rs` (verified on Windows CI).
 
+## 2026-12-15 — self-work task state recovery
+- Recover interrupted `plannen`/`bezig` tasks once per loaded workspace object instead of on every render. Re-rendering the task panel can no longer silently reset a live task's status.
+- Added regression coverage for one-time recovery and stable in-flight states.
+
 ## Security hardening (pending PR; not yet released)
 - The updater verifies an Ed25519 signature over SHA256SUMS.txt before trusting installer hashes; missing keys/signatures fail closed. Release artifacts are staged as a prerelease for manual bootstrap before stable auto-updates are enabled.
 - Because BigD2920/the-council is private, release metadata and assets are fetched with the owner's fine-grained read-only GitHub token from Windows Credential Manager. The same token is never exposed to the frontend or written to Git/SQLite; data-sync access remains separately scoped.
 - Update installation uses a PowerShell helper that waits for the app to exit, checks installer exit status and restarts only after success.
 - Self-work checks GitHub CLI authentication and repository write access, works on isolated council/* branches; Claude only edits files, while the app scans sensitive paths, stages/commits with hooks disabled, validates the branch/worktree and then pushes/opens the PR. Local agent builds and tests are disabled.
+
+## Unreleased — Live agent coordination (2026-12-15)
+- Adds a Dutch Samenwerking page that uses the atomic task registry from PR #21 as the shared source of truth.
+- Shows registered tasks, claimed paths, agent/provider, phase, blockers, heartbeat, next action and PR link; supports claim, progress, owner-input, blocked and release updates.
+- Uses the existing credential for the private `the-council-data` repo, as approved by the owner; no extra coordination token or workflow is introduced.
+- Adds an optional sound on a new `[owner-input]` blocker. Stale claims are flagged and never automatically reassigned.
+- Fixes the owner-input alert transition check so polling does not throw on an undefined variable or replay the sound on every refresh.
+- Removes the superseded GitHub-Issues/workflow coordinator in favor of PR #21's approved registry.
+- Limitation: task coordination does not dispatch providers. The app still has no Copilot chat/code agent integration; current repository self-work is executed by Claude Code.
 
 ## 2026-12-15 — v0.21.0 Background tasks next to the chat (Claude)
 - Owner: "maak het dat de council aan iets kan werken maar dat ik toch nog vragen kan stellen, zoals threads". New "🛠️ Als taak" button under the chat box: the text becomes a task; Claude Code works on the repo in the background (plan → owner approves in the Taken panel → edits, tests, PR; never merges) while the chat stays free. Taken panel (coloured states) on Chat and Zelf verbeteren; one task at a time in the repo; resumes after restart.
