@@ -262,9 +262,16 @@ export function bindGovernanceControls({ getData, connRuntime, govRuntime, invok
     if (!cand || !seat) return;
     const policy = checkCandidatePolicy(data.seats, seat, cand, data.candidates, ensureGovernance(data));
     if (!policy.ok) { govRuntime.roleNotice = policy.reason; rerender(); return; }
+    const title = `Zetelvoorstel: ${cand.name} → ${seat.label}`;
+    const alreadyOpen = (data.proposals || []).some(p => (p?.status === "Nieuw" || p?.status === "Uitgesteld") && String(p?.title || "").trim().toLowerCase() === title.toLowerCase());
+    if (alreadyOpen) {
+      govRuntime.roleNotice = `Dit zetelvoorstel staat al open op Verbeteringen: ${cand.name} → ${seat.label}.`;
+      rerender();
+      return;
+    }
     data.proposals.unshift({
       id: crypto.randomUUID(),
-      title: `Zetelvoorstel: ${cand.name} → ${seat.label}`,
+      title,
       detail: `Direct zetelvoorstel voor ${cand.name} (${cand.origin}) op ${seat.label}. Keur goed op Verbeteringen om de zetel te bezetten.`,
       source: "Roster Manager",
       status: "Nieuw",

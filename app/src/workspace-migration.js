@@ -1,4 +1,5 @@
 import { assignLegacyChatToProject } from "./project-chat.js";
+import { dedupeProposals } from "./proposal-cleanup.js";
 
 export const CANDIDATE_CATALOG_VERSION = 1;
 
@@ -67,12 +68,13 @@ export function migrateDefaultCandidates(workspace) {
 }
 
 /**
- * Past eenmalige werkruimtemigraties toe na het laden of importeren (SQLite, back-up, sync):
+ * Past werkruimtemigraties toe na het laden of importeren (SQLite, back-up, sync):
  * 1. Koppelt oude chatberichten zonder projectId eenmalig aan het actieve project.
  * 2. Herstelt eenmalig ontbrekende standaardkandidaten op basis van candidateCatalogVersion.
+ * 3. Verwijdert dubbele open/afgehandelde identieke voorstellen (o.a. dubbele Zetelvoorstellen).
  */
 export function migrateWorkspaceState(workspace) {
-  if (!workspace || typeof workspace !== "object") return { changed: false, legacyScoped: 0, candidatesAdded: 0 };
+  if (!workspace || typeof workspace !== "object") return { changed: false, legacyScoped: 0, candidatesAdded: 0, proposalsDeduped: 0 };
   workspace.chat = Array.isArray(workspace.chat) ? workspace.chat : [];
   const legacyCount = workspace.activeProjectId
     ? workspace.chat.filter(m => !m?.projectId).length
@@ -81,9 +83,11 @@ export function migrateWorkspaceState(workspace) {
     workspace.chat = assignLegacyChatToProject(workspace.chat, workspace.activeProjectId);
   }
   const cand = migrateDefaultCandidates(workspace);
+  const dedup = dedupeProposals(workspace);
   return {
-    changed: legacyCount > 0 || cand.changed,
+    changed: legacyCount > 0 || cand.changed || dedup.removed > 0,
     legacyScoped: legacyCount,
     candidatesAdded: cand.added,
+    proposalsDeduped: dedup.removed,
   };
 }
