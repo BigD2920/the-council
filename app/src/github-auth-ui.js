@@ -50,7 +50,7 @@ export function bindGithubAuth({ rt, invoke, addLog, rerender, onAuthChange }) {
         clearPoll();
         rt.pending = null;
         rt.status = true;
-        rt.message = "GitHub-account veilig gekoppeld. Synchronisatie kan nu worden ingeschakeld.";
+        rt.message = "GitHub-account veilig gekoppeld. De synchronisatie wordt automatisch gestart.";
         rt.error = "";
         addLog("GitHub-account gekoppeld via beveiligde OAuth Device Flow");
         if (onAuthChange) await onAuthChange();
