@@ -2,11 +2,6 @@
 - Recover interrupted `plannen`/`bezig` tasks once per loaded workspace object instead of on every render. Re-rendering the task panel can no longer silently reset a live task's status.
 - Added regression coverage for one-time recovery and stable in-flight states.
 
-## 2026-12-15 — Response validation, smart chair ranking & provider hardening (Issue #29, Antigravity)
-- **Response Guard (`app/src/response-guard.js`)**: validates and sanitizes every model answer, critique, and final synthesis before display — strips `<think>...</think>` blocks cleanly and rejects empty output, raw control characters, `U+FFFD` replacement characters, leaked chat-template tokens (`<|im_start|>` etc.), raw API JSON envelopes, repetition loops, and garbled multilingual/mixed-script corruption (including the real-world `allam-2-7b` `"zoeken‒cijbijdrager"` bug from Issue #29).
-- **Smart Chair Ranking & Failover (`app/src/council-round.js`, `app/src/specialist-teams.js`, `app/src/council-chat.js`)**: ranks Dutch-capable strong models above tiny/niche 7B models for chair synthesis, automatically fails over to the next valid chair if synthesis is corrupted, and clearly displays contributors vs. synthesizer in `councilDetails`.
-- **Provider & Model Filtering (`app/src-tauri/src/providers.rs`, `app/src/connections.js`)**: filters out `allam`, `playai`, `orpheus`, `safeguard`, `compound`, `bge-`, `nomic-` from chat model lists; extends `parse_chat_response` to support array-of-text-parts, provider error envelopes, `content_filter`, and corrupt byte rejection; reads CLI stdout/stderr lossily as raw bytes so Windows console encoding cannot discard output.
-- Tests: `npm --prefix app test` (`node --test`: 103/103 pass, 5 new tests in `app/tests/response-guard.test.js`); `npm --prefix app run build` (`vite build`, 31 modules, 1.33 s) pass; expanded Rust unit tests in `providers.rs` (verified on Windows CI).
 
 ## Security hardening (pending PR; not yet released)
 - The updater verifies an Ed25519 signature over SHA256SUMS.txt before trusting installer hashes; missing keys/signatures fail closed. Release artifacts are staged as a prerelease for manual bootstrap before stable auto-updates are enabled.
@@ -234,3 +229,9 @@ All notable project and application changes are recorded here. Entries distingui
 - Defined fixed 20-seat 5/5/5/5 geographic allocation.
 - Documented candidate observatory, user-controlled roster changes and same-bloc benchmark replacement proposals.
 - Documented Council-wide improvement board with mandatory user approval.
+
+## 2026-12-15 — Response validation, smart chair ranking & provider hardening (Issue #29, Antigravity)
+- **Response Guard (`app/src/response-guard.js`)**: validates and sanitizes every model answer, critique, and final synthesis before display — strips `<think>...</think>` blocks cleanly and rejects empty output, raw control characters, `U+FFFD` replacement characters, leaked chat-template tokens (`<|im_start|>` etc.), raw API JSON envelopes, repetition loops, and garbled multilingual/mixed-script corruption (including the real-world `allam-2-7b` `"zoeken‒cijbijdrager"` bug from Issue #29).
+- **Smart Chair Ranking & Failover (`app/src/council-round.js`, `app/src/specialist-teams.js`, `app/src/council-chat.js`)**: ranks Dutch-capable strong models above tiny/niche 7B models for chair synthesis, automatically fails over to the next valid chair if synthesis is corrupted, and clearly displays contributors vs. synthesizer in `councilDetails`.
+- **Provider & Model Filtering (`app/src-tauri/src/providers.rs`, `app/src/connections.js`)**: filters out `allam`, `playai`, `orpheus`, `safeguard`, `compound`, `bge-`, `nomic-` from chat model lists; extends `parse_chat_response` to support array-of-text-parts, provider error envelopes, `content_filter`, and corrupt byte rejection; reads CLI stdout/stderr lossily as raw bytes so Windows console encoding cannot discard output.
+- Tests: `npm --prefix app test` (`node --test`: 103/103 pass, 5 new tests in `app/tests/response-guard.test.js`); `npm --prefix app run build` (`vite build`, 31 modules, 1.33 s) pass; expanded Rust unit tests in `providers.rs` (verified on Windows CI).
