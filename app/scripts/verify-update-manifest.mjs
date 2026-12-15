@@ -15,8 +15,8 @@ const publicKey = createPublicKey({ key: Buffer.concat([spkiPrefix, rawPublicKey
 if (!verify(null, manifest, publicKey, signature)) throw new Error("ONGELDIG: de manifesthandtekening klopt niet.");
 const installerPath = resolve(installerArg);
 const filename = basename(installerPath).replaceAll(" ", ".");
-const line = manifest.toString("utf8").split(/\\r?\\n/).find(row => {
-  const match = row.trim().match(/^([a-fA-F0-9]{64})\\s+\\*?(.+)$/);
+const line = manifest.toString("utf8").split(/\r?\n/).find(row => {
+  const match = row.trim().match(/^([a-fA-F0-9]{64})\s+\*?(.+)$/);
   return match && match[2].trim().replaceAll(" ", ".") === filename;
 });
 if (!line) throw new Error("Installer staat niet in het ondertekende manifest.");
