@@ -97,6 +97,63 @@ At the end of every task:
 
 Do not store complete private chat transcripts in Git. Store only Council-relevant, curated requirements, decisions and sanitized summaries. Personal profiles, job application data, credentials, local database files and raw conversation logs belong in local app storage, not this repository.
 
+
+## 6A. Abrupt-uitval en overdraagbaar werk (verplicht)
+
+Dit protocol geldt voor iedere AI-agent, ongeacht provider, gratis gebruikslimiet, model, editor of runtime. Een sessie kan op elk moment stoppen door quota, contextlimiet, timeout, crash, netwerkverlies of handmatige onderbreking. **Werk moet daarom hervatbaar zijn zonder toegang tot de vorige AI-sessie.**
+
+### Voor je begint
+1. Lees de verplichte onboardingbestanden en inspecteer live GitHub-status.
+2. Schrijf vóór de eerste codewijziging een beknopt werkplan in de eigen PR-beschrijving of het gekoppelde issue: doel, acceptatiecriteria, exacte verwachte bestanden, uitgesloten scope, afhankelijkheden/claims, risico's, testplan en rollback.
+3. Meld de branch, startcommit, eigenaar, status en eerstvolgende checkpoint in de PR/issue. Claim nooit een bestand dat een andere actieve agent bezit.
+4. Maak het plan concreet genoeg dat een andere AI de taak kan overnemen zonder mondelinge uitleg. Pas het plan aan als de scope verandert en leg uit waarom.
+
+### Tijdens het werk — checkpoint- en commitcadans
+1. Werk in kleine, logisch afgeronde stappen. Commit na ieder betekenisvol werkend checkpoint; streef naar een commit vóór een grote refactor, dependencywijziging of risicovolle stap en uiterlijk na ongeveer 15 minuten actief werk of 3–5 gewijzigde bestanden (wat het eerst komt).
+2. Dit is een bovengrens voor checkpoints, geen opdracht om betekenisloze micro-commits te maken. Elke commit moet coherent zijn, een beschrijvende boodschap hebben en de branch moeten kunnen herstellen.
+3. Push commits regelmatig naar de eigen remote branch zodra dat veilig kan. Een lokale commit alleen is geen gedeelde overdracht als de sessie of machine verloren gaat.
+4. Na elke checkpoint: werk de PR/issue bij met commit-SHA, gewijzigde bestanden, wat nu werkt, tests (exacte opdracht + resultaat), resterende risico's en het volgende concrete werk.
+5. Houd `AGENT_HANDOFF.md` actueel bij elke betekenisvolle statuswijziging en zeker vóór pauzeren/stoppen. Voeg waar nodig een append-only gebeurtenis toe aan `AI_ACTIVITY_LOG.md`.
+6. Laat de werkboom niet stilzwijgend vol onvoltooide wijzigingen staan. Als een wijziging nog niet veilig te committen is, noteer exact welke bestanden gewijzigd zijn, waarom ze onaf zijn en hoe de volgende agent ze veilig kan afronden. Commit geen kapotte tussenstap naar een gedeelde branch; gebruik desnoods een expliciete WIP-commit op de eigen branch met duidelijke waarschuwing.
+
+### Dreigende of onverwachte uitval
+Zodra een agent merkt dat quota/context bijna op is, een sessie mogelijk eindigt of een tool/runtime onbetrouwbaar wordt:
+1. Stop met nieuwe scope aannemen en stop vóór een onomkeerbare actie.
+2. Sla de huidige veilige staat op: commit + push indien mogelijk.
+3. Werk de PR/issue en `AGENT_HANDOFF.md` bij met de exacte laatste commit, branch, status, bestanden, onafgewerkt werk, mislukte/niet-uitgevoerde tests, blockers en één eerstvolgende hervatstap.
+4. Append een korte, feitelijke entry aan `AI_ACTIVITY_LOG.md`; geen privégesprekken, chain-of-thought, secrets of persoonlijke gegevens.
+5. Markeer de taak als `blocked` of `handoff` wanneer de huidige agent niet verder kan. Vermeld expliciet of de branch veilig kan worden overgenomen.
+6. Als GitHub niet bereikbaar is, maak een lokale handoff-notitie in de repo en zeg duidelijk dat deze nog NIET gedeeld/gepusht is. Claim nooit dat de overdracht compleet is zolang die niet op de remote staat.
+
+Bij een abrupte crash waarbij geen laatste handoff mogelijk was, moet de opvolgende agent de remote PR/branch, laatste commits, werkboom (indien beschikbaar), checks en activity log reconstrueren. Hij/zij neemt niet blind aan dat de laatst beschreven stap voltooid is.
+
+### Hervatten door een andere AI
+De opvolgende agent moet:
+1. Beginnen bij de laatste remote handoff en commit-SHA, niet bij een gok of de vorige chat.
+2. Controleren dat de branch nog bestaat, de commit bereikbaar is, er geen nieuwere commits of conflicterende claims zijn en de PR-base nog klopt.
+3. De diff en tests van de laatste commits inspecteren; niet-gecommitteerde wijzigingen expliciet lokaliseren voordat verder gewerkt wordt.
+4. De resterende acceptatiecriteria afvinken en eerst de kleinste veilige hervatstap uitvoeren.
+5. De vorige agent als historische eigenaar vermelden; nooit diens branch overschrijven of rebasen zonder toestemming.
+6. De handoff bijwerken zodat de volgende wissel opnieuw zonder contextverlies kan plaatsvinden.
+
+### Minimale handoff — verplicht invullen
+- Taak / issue / PR:
+- Agent en vorige eigenaar:
+- Branch + base branch:
+- Laatste remote commit-SHA:
+- Status: proposed | in_progress | blocked | handoff | review | done:
+- Doel en acceptatiecriteria:
+- Gewijzigde bestanden + kern van de wijziging:
+- Nog onaf / bekende problemen:
+- Tests exact uitgevoerd + resultaat; niet-uitgevoerde tests:
+- CI-run(s) op welke SHA + status:
+- Claims / afhankelijkheden / conflicten:
+- Secrets/permissions/cost: bevestig expliciet dat niets is toegevoegd, of beschrijf goedgekeurde wijziging:
+- Eerstvolgende concrete stap:
+- Kan veilig worden overgenomen: ja/nee + reden:
+
+**Geen verborgen continuïteit beloven:** dit protocol maakt werk overdraagbaar via commits en GitHub-documentatie; het voorkomt niet dat een provider quota oplegt en garandeert geen automatische overdracht tussen AI-diensten.
+
 ## 7. Safety, approvals and provider boundaries
 - The user's default paid budget is €0. No paid API, subscription, hosting, storage or CI spend without explicit approval.
 - Free tiers are best-effort, not guaranteed. Build graceful quota/expiry failover without bypassing terms.
