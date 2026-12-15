@@ -2,6 +2,9 @@ name: Android mobile build (APK)
 on:
   pull_request:
     paths: ["app/**", ".github/workflows/android-build.yml"]
+  push:
+    branches: [main]
+    paths: ["app/**", ".github/workflows/android-build.yml"]
   workflow_dispatch:
 permissions:
   contents: read
@@ -54,7 +57,7 @@ jobs:
       - name: Upload Android APK artifact
         uses: actions/upload-artifact@v4
         with:
-          name: the-council-android-apk
+          name: the-council-android-apk-${{ github.sha }}
           path: app/src-tauri/gen/android/app/build/outputs/apk/**/*.apk
           if-no-files-found: error
           retention-days: 14
