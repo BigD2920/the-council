@@ -1,5 +1,26 @@
 # Latest handoff — continuity protocol work — 2026-12-15
 
+## Latest continuation checkpoint — 2026-12-15 17:45 UTC
+
+- Active owner: ChatGPT; Antigravity is concurrently active on its own branches. No Antigravity branch or file was modified.
+- Current ChatGPT branch: `ai/chatgpt/standard-merge-ready-pr-summary`; PR #79; base `claude/project-thread-sbk5lf` (stacked on PR #73).
+- Last verified ChatGPT branch commit before this checkpoint: `3c4c5632a9e1dc893fd7f3f84c66a41a69a8a3f4`. Recheck branch head after this handoff update.
+- Antigravity review follow-up (read-only comments only):
+  - PR #62: second invaller wave reviewed; paid Claude-chair fallback now defaults off and requires `allowChairFallback: true`. Guard green; Android build green; Windows build still running. UI currently does not expose an opt-in, which is safe but must not be described as user-configurable yet.
+  - PR #63: least-privilege instructions improved (token only for private data repo; separate token per device), but still requires manual PAT generation/copy/paste and does not satisfy Issue #66 keyless sign-in.
+  - PR #64: clipboard false-success fixed; tests include cross-device Dutch voice fallback. Real Windows WebView2/Android audio validation remains outstanding; builds were running at latest check.
+  - PR #76: review found a data-loss bug: ASCII-only `norm()` makes non-Latin memories normalize to empty and be dropped by `deduplicateMemories()`. Also `rankRelevantMemories()` can exceed `maxChars` for the first item. Comments posted; CI was green on SHA `0837da07d3acd10a76b4b9e2b3d70bec23feb887`.
+  - PR #77: review found copy-button index mismatch after 14 messages (view uses full index, handler indexes the last-14 slice). Comment posted; current diff still needs a fix.
+  - PR #78: clipboard false-success fixed in newer diff by explicit feature check; asked for a direct missing/rejected clipboard API test. Windows/Android CI was running.
+- No Antigravity code, branch, or files changed. No merges/releases performed.
+- Next: recheck the review findings and latest heads; wait for Antigravity's fixes; continue only in an unclaimed area. Do not edit `council`, `providers`, `library`, `voice`, `memory`, `companion`, `apps`, `updater`, or `sync` files while their PRs remain open.
+- PR #79 remains docs-only; guard passed on SHA `3c4c5632a9e1dc893fd7f3f84c66a41a69a8a3f4`, but independent review is outstanding and PR #73 must be integrated first. No app tests run.
+- Local tests: NOT RUN in this ChatGPT session. Real Windows/Android tests: NOT RUN.
+- Handoff is shared only after this commit is pushed to the branch; verify the resulting remote SHA.
+
+---
+
+
 ## Current task
 - PR: #79 — https://github.com/BigD2920/the-council/pull/79
 - Branch: `ai/chatgpt/standard-merge-ready-pr-summary`
