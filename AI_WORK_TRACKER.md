@@ -6,6 +6,10 @@ See [AI_AGENT_ROSTER.md](AI_AGENT_ROSTER.md) for the shared collaborator list, o
 
 This file is the human-readable index of work. GitHub Issues/PRs are the authoritative task state; this file is a compact dashboard and must be updated whenever an agent starts, blocks, finishes or hands off a task.
 
+## Verplichte registratie en rapportage
+
+Elke AI-medewerker registreert zich vóór werk volgens AI_AGENT_ROSTER.md. Historische bijdragers blijven vermeld met bewijs en hun echte huidige status. Elk inhoudelijk AI-antwoord aan de eigenaar moet een actuele teamstatuslijst én alle open PR's waarvoor nog een eigenaarbeslissing nodig is bevatten. Zie AGENTS.md voor het vaste antwoordformaat.
+
 ## Current known work (verify live before acting)
 
 | Work item | Owner | Location | State | Coordination rule |
