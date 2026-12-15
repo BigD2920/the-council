@@ -1,3 +1,9 @@
+## Security hardening (pending PR; not yet released)
+- The updater verifies an Ed25519 signature over SHA256SUMS.txt before trusting installer hashes; missing keys/signatures fail closed. Release artifacts are staged as a prerelease for manual bootstrap before stable auto-updates are enabled.
+- Because BigD2920/the-council is private, release metadata and assets are fetched with the owner's fine-grained read-only GitHub token from Windows Credential Manager. The same token is never exposed to the frontend or written to Git/SQLite; data-sync access remains separately scoped.
+- Update installation uses a PowerShell helper that waits for the app to exit, checks installer exit status and restarts only after success.
+- Self-work checks GitHub CLI authentication and repository write access, works on isolated council/* branches; Claude only edits files, while the app scans sensitive paths, stages/commits with hooks disabled, validates the branch/worktree and then pushes/opens the PR. Local agent builds and tests are disabled.
+
 ## 2026-12-15 — v0.21.0 Background tasks next to the chat (Claude)
 - Owner: "maak het dat de council aan iets kan werken maar dat ik toch nog vragen kan stellen, zoals threads". New "🛠️ Als taak" button under the chat box: the text becomes a task; Claude Code works on the repo in the background (plan → owner approves in the Taken panel → edits, tests, PR; never merges) while the chat stays free. Taken panel (coloured states) on Chat and Zelf verbeteren; one task at a time in the repo; resumes after restart.
 - Council members are told the app can work on its own repo via "Als taak" instead of answering that they have no access.
