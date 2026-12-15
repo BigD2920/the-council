@@ -1,11 +1,14 @@
 //! Cross-platform credential access. Desktop uses the existing OS keyring backend;
 //! Android/iOS use native Keystore/Keychain storage (never a plaintext app-data file).
 
-use serde::Deserialize;
-use std::collections::BTreeMap;
-
 const SERVICE: &str = "the-council";
+#[cfg(mobile)]
 const LEGACY_FILE: &str = "council-mobile-secrets.json";
+
+#[cfg(any(mobile, test))]
+use serde::Deserialize;
+#[cfg(any(mobile, test))]
+use std::collections::BTreeMap;
 
 #[cfg(not(mobile))]
 pub fn get_password(account: &str) -> Result<Option<String>, String> {
@@ -61,12 +64,14 @@ pub fn delete_password(account: &str) -> Result<(), String> {
         .map_err(|error| format!("Native sleutelopslag kon de sleutel niet verwijderen: {error}"))
 }
 
+#[cfg(any(mobile, test))]
 #[derive(Deserialize, Default)]
 struct LegacySecretFile {
     #[serde(default)]
     entries: BTreeMap<String, Vec<u8>>,
 }
 
+#[cfg(any(mobile, test))]
 fn legacy_account(key: &str) -> Result<&str, String> {
     let mut parts = key.split('\n');
     let service = parts.next().unwrap_or_default();
@@ -86,6 +91,7 @@ fn legacy_account(key: &str) -> Result<&str, String> {
     Ok(account)
 }
 
+#[cfg(any(mobile, test))]
 fn parse_legacy_file(bytes: &[u8]) -> Result<Vec<(String, String)>, String> {
     let legacy: LegacySecretFile = serde_json::from_slice(bytes)
         .map_err(|error| format!("Oude mobiele sleutelopslag is ongeldig; bronbestand blijft behouden: {error}"))?;
