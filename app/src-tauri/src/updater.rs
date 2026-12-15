@@ -14,7 +14,7 @@ use serde::{Deserialize, Serialize};
 use std::time::Duration;
 
 const REPO: &str = "BigD2920/the-council";
-const KEYRING_SERVICE: &str = "the-council";
+use crate::secret_store;
 const KEYRING_USER: &str = "github-token";
 const MAX_INSTALLER_BYTES: usize = 400 * 1024 * 1024;
 const SIGNATURE_ASSET: &str = "SHA256SUMS.txt.sig";
@@ -147,15 +147,9 @@ fn safe_asset_name(name: &str) -> bool {
         && !name.contains("..")
 }
 
-fn entry() -> Result<keyring::Entry, String> {
-    keyring::Entry::new(KEYRING_SERVICE, KEYRING_USER)
-        .map_err(|error| format!("Windows Referentiebeheer is niet beschikbaar: {error}"))
-}
-
 pub(crate) fn read_token() -> Result<String, String> {
-    entry()?
-        .get_password()
-        .map_err(|_| "Nog geen GitHub-sleutel bewaard (Instellingen → Updates en synchronisatie).".to_string())
+    secret_store::get_password(KEYRING_USER)?
+        .ok_or_else(|| "Nog geen GitHub-sleutel bewaard (Instellingen → Updates en synchronisatie).".to_string())
 }
 
 pub(crate) fn client() -> Result<reqwest::Client, String> {
@@ -238,15 +232,12 @@ pub fn update_status(app: tauri::AppHandle) -> UpdateStatus {
 #[tauri::command]
 pub fn update_save_token(token: String) -> Result<(), String> {
     let token = validate_token(&token)?;
-    entry()?.set_password(&token).map_err(|error| format!("Bewaren mislukt: {error}"))
+    secret_store::set_password(KEYRING_USER, &token)
 }
 
 #[tauri::command]
 pub fn update_delete_token() -> Result<(), String> {
-    match entry()?.delete_credential() {
-        Ok(()) | Err(keyring::Error::NoEntry) => Ok(()),
-        Err(error) => Err(format!("Verwijderen mislukt: {error}")),
-    }
+    secret_store::delete_password(KEYRING_USER)
 }
 
 #[tauri::command]

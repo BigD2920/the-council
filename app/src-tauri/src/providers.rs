@@ -15,7 +15,7 @@ use std::io::{Read, Write};
 use std::process::{Command, Stdio};
 use std::time::{Duration, Instant};
 
-const KEYRING_SERVICE: &str = "the-council";
+use crate::secret_store;
 const MAX_MESSAGES: usize = 24;
 const MAX_MESSAGE_CHARS: usize = 12_000;
 const MAX_TOTAL_CHARS: usize = 48_000;
@@ -247,15 +247,9 @@ pub fn http_error_message(provider: &CloudProvider, status: u16) -> String {
     }
 }
 
-fn key_entry(provider_id: &str) -> Result<keyring::Entry, String> {
-    keyring::Entry::new(KEYRING_SERVICE, &format!("api-key:{provider_id}"))
-        .map_err(|error| format!("Windows Referentiebeheer is niet beschikbaar: {error}"))
-}
-
 fn read_key(provider_id: &str) -> Result<String, String> {
-    key_entry(provider_id)?
-        .get_password()
-        .map_err(|_| "Er is nog geen sleutel bewaard voor deze aanbieder.".to_string())
+    secret_store::get_password(&format!("api-key:{provider_id}"))?
+        .ok_or_else(|| "Er is nog geen sleutel bewaard voor deze aanbieder.".to_string())
 }
 
 fn http_client(timeout: Duration) -> Result<reqwest::Client, String> {
@@ -287,18 +281,13 @@ pub async fn provider_list() -> Vec<ProviderStatus> {
 pub fn provider_save_key(provider: String, key: String) -> Result<(), String> {
     let provider = find_provider(&provider)?;
     validate_key(&key)?;
-    key_entry(provider.id)?
-        .set_password(key.trim())
-        .map_err(|error| format!("Sleutel kon niet worden bewaard: {error}"))
+    secret_store::set_password(&format!("api-key:{}", provider.id), key.trim())
 }
 
 #[tauri::command]
 pub fn provider_delete_key(provider: String) -> Result<(), String> {
     let provider = find_provider(&provider)?;
-    match key_entry(provider.id)?.delete_credential() {
-        Ok(()) | Err(keyring::Error::NoEntry) => Ok(()),
-        Err(error) => Err(format!("Sleutel kon niet worden verwijderd: {error}")),
-    }
+    secret_store::delete_password(&format!("api-key:{}", provider.id))
 }
 
 #[tauri::command]

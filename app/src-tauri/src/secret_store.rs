@@ -1,179 +1,142 @@
-//! Mobile sandbox credential store registered as the default `keyring` v3 backend on Android/iOS.
-//!
-//! On Windows, `providers.rs` and `updater.rs` use Windows Credential Manager via `keyring`'s
-//! `windows-native` feature. On Android/iOS, `keyring` v3 has no built-in native keystore backend;
-//! registering this builder in `lib.rs::run()` (under `#[cfg(mobile)]`) lets all cloud AI API keys
-//! and the GitHub data-sync token persist across restarts inside the OS-isolated, FBE-encrypted
-//! app sandbox (`app_data_dir()/council-mobile-secrets.json`, mode 0600 on Unix/Android).
-//!
-//! Secrets are NEVER written to SQLite, backups, logs, or the Git sync repository.
+//! Cross-platform credential access. Desktop uses the existing OS keyring backend;
+//! Android/iOS use native Keystore/Keychain storage (never a plaintext app-data file).
 
-use keyring::credential::{
-    Credential, CredentialApi, CredentialBuilder, CredentialBuilderApi, CredentialPersistence,
-};
-use keyring::{Error, Result};
-use serde::{Deserialize, Serialize};
-use std::collections::BTreeMap;
-use std::fs;
-use std::path::{Path, PathBuf};
-use std::sync::{Arc, Mutex};
+const SERVICE: &str = "the-council";
 
-#[derive(Default, Serialize, Deserialize)]
-struct SecretFile {
-    #[serde(default)]
-    entries: BTreeMap<String, Vec<u8>>,
-}
-
-fn entry_key(target: Option<&str>, service: &str, user: &str) -> String {
-    format!("{service}\n{user}\n{}", target.unwrap_or(""))
-}
-
-fn io_err(error: impl std::error::Error + Send + Sync + 'static) -> Error {
-    Error::PlatformFailure(Box::new(error))
-}
-
-fn load_file(path: &Path) -> Result<SecretFile> {
-    if !path.exists() {
-        return Ok(SecretFile::default());
+#[cfg(not(mobile))]
+pub fn get_password(account: &str) -> Result<Option<String>, String> {
+    let entry = keyring::Entry::new(SERVICE, account)
+        .map_err(|error| format!("OS-sleutelopslag is niet beschikbaar: {error}"))?;
+    match entry.get_password() {
+        Ok(value) => Ok(Some(value)),
+        Err(keyring::Error::NoEntry) => Ok(None),
+        Err(error) => Err(format!("OS-sleutelopslag kon de sleutel niet lezen: {error}")),
     }
-    let bytes = fs::read(path).map_err(io_err)?;
-    serde_json::from_slice(&bytes).map_err(io_err)
 }
 
-fn save_file(path: &Path, data: &SecretFile) -> Result<()> {
-    if let Some(parent) = path.parent() {
-        fs::create_dir_all(parent).map_err(io_err)?;
-    }
-    let tmp = path.with_extension("json.tmp");
-    let bytes = serde_json::to_vec(data).map_err(io_err)?;
-    fs::write(&tmp, bytes).map_err(io_err)?;
-    #[cfg(unix)]
+#[cfg(not(mobile))]
+pub fn set_password(account: &str, value: &str) -> Result<(), String> {
+    keyring::Entry::new(SERVICE, account)
+        .and_then(|entry| entry.set_password(value))
+        .map_err(|error| format!("OS-sleutelopslag kon de sleutel niet bewaren: {error}"))
+}
+
+#[cfg(not(mobile))]
+pub fn delete_password(account: &str) -> Result<(), String> {
+    match keyring::Entry::new(SERVICE, account)
+        .map_err(|error| format!("OS-sleutelopslag is niet beschikbaar: {error}"))?
+        .delete_credential()
     {
-        use std::os::unix::fs::PermissionsExt;
-        let _ = fs::set_permissions(&tmp, fs::Permissions::from_mode(0o600));
-    }
-    fs::rename(&tmp, path).map_err(io_err)?;
-    Ok(())
-}
-
-struct SandboxCredential {
-    path: PathBuf,
-    key: String,
-    lock: Arc<Mutex<()>>,
-}
-
-impl std::fmt::Debug for SandboxCredential {
-    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
-        f.write_str("SandboxCredential(<redacted>)")
-    }
-}
-
-impl CredentialApi for SandboxCredential {
-    fn set_secret(&self, secret: &[u8]) -> Result<()> {
-        let _guard = self.lock.lock().map_err(|_| {
-            io_err(std::io::Error::new(std::io::ErrorKind::Other, "secret store lock poisoned"))
-        })?;
-        let mut db = load_file(&self.path)?;
-        db.entries.insert(self.key.clone(), secret.to_vec());
-        save_file(&self.path, &db)
-    }
-
-    fn get_secret(&self) -> Result<Vec<u8>> {
-        let _guard = self.lock.lock().map_err(|_| {
-            io_err(std::io::Error::new(std::io::ErrorKind::Other, "secret store lock poisoned"))
-        })?;
-        let db = load_file(&self.path)?;
-        db.entries.get(&self.key).cloned().ok_or(Error::NoEntry)
-    }
-
-    fn delete_credential(&self) -> Result<()> {
-        let _guard = self.lock.lock().map_err(|_| {
-            io_err(std::io::Error::new(std::io::ErrorKind::Other, "secret store lock poisoned"))
-        })?;
-        let mut db = load_file(&self.path)?;
-        match db.entries.remove(&self.key) {
-            Some(_) => save_file(&self.path, &db),
-            None => Err(Error::NoEntry),
-        }
-    }
-
-    fn as_any(&self) -> &dyn std::any::Any {
-        self
-    }
-
-    fn debug_fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
-        std::fmt::Debug::fmt(self, f)
-    }
-}
-
-pub struct SandboxSecretStoreBuilder {
-    path: PathBuf,
-    lock: Arc<Mutex<()>>,
-}
-
-impl SandboxSecretStoreBuilder {
-    pub fn new(path: PathBuf) -> Self {
-        Self {
-            path,
-            lock: Arc::new(Mutex::new(())),
-        }
-    }
-}
-
-impl CredentialBuilderApi for SandboxSecretStoreBuilder {
-    fn build(&self, target: Option<&str>, service: &str, user: &str) -> Result<Box<Credential>> {
-        Ok(Box::new(SandboxCredential {
-            path: self.path.clone(),
-            key: entry_key(target, service, user),
-            lock: Arc::clone(&self.lock),
-        }))
-    }
-
-    fn as_any(&self) -> &dyn std::any::Any {
-        self
-    }
-
-    fn persistence(&self) -> CredentialPersistence {
-        CredentialPersistence::UntilDelete
+        Ok(()) | Err(keyring::Error::NoEntry) => Ok(()),
+        Err(error) => Err(format!("OS-sleutelopslag kon de sleutel niet verwijderen: {error}")),
     }
 }
 
 #[cfg(mobile)]
-pub fn install_mobile_secret_store(app: &tauri::App) {
-    use tauri::Manager;
-    if let Ok(dir) = app.path().app_data_dir() {
-        let _ = fs::create_dir_all(&dir);
-        let builder: Box<CredentialBuilder> =
-            Box::new(SandboxSecretStoreBuilder::new(dir.join("council-mobile-secrets.json")));
-        keyring::set_default_credential_builder(builder);
-    }
+fn mobile_store() -> &'static tauri_plugin_keyring_store::KeyringStore {
+    use std::sync::OnceLock;
+    static STORE: OnceLock<tauri_plugin_keyring_store::KeyringStore> = OnceLock::new();
+    STORE.get_or_init(|| tauri_plugin_keyring_store::KeyringStore::new(SERVICE))
 }
 
-#[cfg(test)]
-mod tests {
-    use super::*;
+#[cfg(mobile)]
+pub fn get_password(account: &str) -> Result<Option<String>, String> {
+    mobile_store().get_password(account)
+        .map_err(|error| format!("Native sleutelopslag kon de sleutel niet lezen: {error}"))
+}
 
-    #[test]
-    fn sandbox_store_persists_reads_and_deletes_secrets() {
-        let dir = std::env::temp_dir().join(format!(
-            "the-council-secret-test-{}",
-            std::time::SystemTime::now()
-                .duration_since(std::time::UNIX_EPOCH)
-                .map(|d| d.as_nanos())
-                .unwrap_or(0)
-        ));
-        let path = dir.join("vault.json");
-        let builder = SandboxSecretStoreBuilder::new(path.clone());
-        let cred = builder.build(None, "the-council", "github-token").expect("build");
-        assert!(matches!(cred.get_secret(), Err(Error::NoEntry)));
-        cred.set_secret(b"ghp_test_secret_123").expect("set");
-        assert_eq!(cred.get_secret().expect("get"), b"ghp_test_secret_123");
-        // Verify persistence via a fresh credential handle to the same file.
-        let cred2 = builder.build(None, "the-council", "github-token").expect("build2");
-        assert_eq!(cred2.get_secret().expect("get2"), b"ghp_test_secret_123");
-        assert!(format!("{cred2:?}").contains("redacted"));
-        cred2.delete_credential().expect("delete");
-        assert!(matches!(cred.get_secret(), Err(Error::NoEntry)));
-        let _ = fs::remove_dir_all(&dir);
+#[cfg(mobile)]
+pub fn set_password(account: &str, value: &str) -> Result<(), String> {
+    mobile_store().set_password(account, value)
+        .map_err(|error| format!("Native sleutelopslag kon de sleutel niet bewaren: {error}"))
+}
+
+#[cfg(mobile)]
+pub fn delete_password(account: &str) -> Result<(), String> {
+    mobile_store().delete(account)
+        .map_err(|error| format!("Native sleutelopslag kon de sleutel niet verwijderen: {error}"))
+}
+
+#[cfg(mobile)]
+mod migration {
+    use super::{mobile_store, SERVICE};
+    use serde::Deserialize;
+    use std::collections::BTreeMap;
+    use std::fs;
+    use std::path::Path;
+
+    #[derive(Deserialize, Default)]
+    struct LegacySecretFile {
+        #[serde(default)]
+        entries: BTreeMap<String, Vec<u8>>,
     }
+
+    fn legacy_account(key: &str) -> Result<&str, String> {
+        let mut parts = key.split('\n');
+        let service = parts.next().unwrap_or_default();
+        let account = parts.next().unwrap_or_default();
+        let target = parts.next();
+        if service != SERVICE || target != Some("") || parts.next().is_some() {
+            return Err("Oude mobiele sleutelopslag bevat een onbekende entry; migratie is afgebroken en het bronbestand blijft behouden.".into());
+        }
+        let valid = account == "github-token"
+            || account.strip_prefix("api-key:").is_some_and(|id| {
+                !id.is_empty() && id.len() <= 64
+                    && id.bytes().all(|b| b.is_ascii_lowercase() || b.is_ascii_digit() || b == b'-')
+            });
+        if !valid {
+            return Err("Oude mobiele sleutelopslag bevat een onbekende accountnaam; migratie is afgebroken en het bronbestand blijft behouden.".into());
+        }
+        Ok(account)
+    }
+
+    pub fn migrate(app_data_dir: &Path) -> Result<(), String> {
+        let path = app_data_dir.join("council-mobile-secrets.json");
+        if !path.exists() {
+            return Ok(());
+        }
+        let bytes = fs::read(&path)
+            .map_err(|error| format!("Oude mobiele sleutels konden niet worden gelezen: {error}"))?;
+        let legacy: LegacySecretFile = serde_json::from_slice(&bytes)
+            .map_err(|error| format!("Oude mobiele sleutelopslag is ongeldig; bronbestand blijft behouden: {error}"))?;
+
+        // Validate and decode every entry before writing any destination entries.
+        let mut decoded = Vec::with_capacity(legacy.entries.len());
+        for (key, value) in legacy.entries {
+            let account = legacy_account(&key)?.to_string();
+            let secret = String::from_utf8(value)
+                .map_err(|_| "Oude mobiele sleutel bevat geen geldige UTF-8; bronbestand blijft behouden.".to_string())?;
+            decoded.push((account, secret));
+        }
+
+        // Writes are idempotent. If one fails, keep the old file so the next launch can retry.
+        for (account, secret) in decoded {
+            mobile_store().set_password(&account, &secret)
+                .map_err(|error| format!("Migratie van mobiele sleutels is niet voltooid; oud bestand blijft behouden: {error}"))?;
+        }
+        fs::remove_file(&path)
+            .map_err(|error| format!("Sleutels zijn gemigreerd, maar het oude plaintext-bestand kon niet worden verwijderd: {error}"))?;
+        Ok(())
+    }
+
+    #[cfg(test)]
+    mod tests {
+        use super::*;
+
+        #[test]
+        fn accepts_only_known_legacy_key_shapes() {
+            assert_eq!(legacy_account("the-council\napi-key:groq\n").unwrap(), "api-key:groq");
+            assert_eq!(legacy_account("the-council\ngithub-token\n").unwrap(), "github-token");
+            assert!(legacy_account("other-service\napi-key:groq\n").is_err());
+            assert!(legacy_account("the-council\napi-key:Groq\n").is_err());
+            assert!(legacy_account("the-council\napi-key:groq\nextra").is_err());
+        }
+    }
+
+    pub use migrate as run;
+}
+
+#[cfg(mobile)]
+pub fn migrate_legacy_mobile_secrets(app_data_dir: &std::path::Path) -> Result<(), String> {
+    migration::run(app_data_dir)
 }
