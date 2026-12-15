@@ -28,6 +28,18 @@ export const TASK_MILESTONES = [
 
 export const SELFWORK_TRACKS = [
   {
+    id: "mobile-sync",
+    icon: "📱",
+    label: "GSM & Multi-Device Sync verbeteren",
+    description: "4 stappen om synchronisatie tussen PC, laptop en GSM nog betrouwbaarder en inzichtelijker te maken.",
+    steps: [
+      "Sync stap 1/4: toon per gesynchroniseerd apparaat (PC, laptop, GSM) het laatste tijdstip en offline wachtrij-status in de sync-samenvatting met tests.",
+      "Sync stap 2/4: synchroniseer gedeelde modelvoorkeuren per taak (Issue #33) zonder lokale apparaat-inventaris of gewichten te overschrijven, met unit tests.",
+      "Sync stap 3/4: voeg snelle conflictherstel-tests toe voor 3+ apparaten (PC + laptop + GSM) die tegelijk offline berichten en herinneringen aanmaken.",
+      "Sync stap 4/4: voeg duidelijke foutuitleg en 1-klik opnieuw-proberen toe bij GitHub rate-limit of offline mobiele verbinding.",
+    ],
+  },
+  {
     id: "voicechat",
     icon: "🎙️",
     label: "Voicechat doorlopend verbeteren",
@@ -41,15 +53,28 @@ export const SELFWORK_TRACKS = [
     ],
   },
   {
-    id: "mobile-sync",
-    icon: "📱",
-    label: "GSM & Multi-Device Sync verbeteren",
-    description: "4 stappen om synchronisatie tussen PC, laptop en GSM nog betrouwbaarder en inzichtelijker te maken.",
+    id: "agent-recruitment",
+    icon: "🌍",
+    label: "AI-agenten ontdekken en rekruteren",
+    description: "Vier gecontroleerde stappen om nieuwe agents te vinden, te testen en als gast te laten samenwerken vóór een eventuele vaste zetel.",
     steps: [
-      "Sync stap 1/4: toon per gesynchroniseerd apparaat (PC, laptop, GSM) het laatste tijdstip en offline wachtrij-status in de sync-samenvatting met tests.",
-      "Sync stap 2/4: synchroniseer gedeelde modelvoorkeuren per taak (Issue #33) zonder lokale apparaat-inventaris of gewichten te overschrijven, met unit tests.",
-      "Sync stap 3/4: voeg snelle conflictherstel-tests toe voor 3+ apparaten (PC + laptop + GSM) die tegelijk offline berichten en herinneringen aanmaken.",
-      "Sync stap 4/4: voeg duidelijke foutuitleg en 1-klik opnieuw-proberen toe bij GitHub rate-limit of offline mobiele verbinding.",
+      "Rekrutering stap 1/4: inventariseer actuele gratis en open AI-agenten, coding-CLI's en MCP-tools; noteer bron, licentie, land van oorsprong, privacy, quota en kostenstatus.",
+      "Rekrutering stap 2/4: definieer capability-contracten en een veilige gastmodus zodat kandidaat-agenten één afgebakende taak kunnen uitvoeren zonder vaste Council-zetel of extra rechten.",
+      "Rekrutering stap 3/4: bouw reproduceerbare benchmarks voor code, tests, Nederlands, samenwerking, latency en betrouwbaarheid; label gemeten, geschat en onbekend.",
+      "Rekrutering stap 4/4: laat bestaande leden kandidaten onafhankelijk beoordelen en maak een voorstel voor de eigenaar; behoud exact 20 vaste zetels en de 5/5/5/5-verdeling."
+    ],
+  },
+  {
+    id: "screen-sharing",
+    icon: "🖥️",
+    label: "Live Sharing & Screen Sharing afronden",
+    description: "Vijf gecontroleerde stappen om bestaande schermdeelcode te auditen en af te werken voor desktop en mobiel.",
+    steps: [
+      "Screen Sharing stap 1/5: audit de huidige Scherm delen-implementatie, markeer werkende onderdelen, blockers en platformbeperkingen; voeg een testbare checklist toe.",
+      "Screen Sharing stap 2/5: maak een veilige sessielevenscyclus met expliciete start/stop, toestemming, zichtbare deelstatus en directe intrekking.",
+      "Screen Sharing stap 3/5: werk de live kijkervaring en foutafhandeling uit voor verbindingsverlies, opnieuw verbinden, app op achtergrond en permissieweigering.",
+      "Screen Sharing stap 4/5: maak mobiele ondersteuning platformbewust met duidelijke Android/iOS-permissies en een bruikbare fallback waar OS-beperkingen gelden.",
+      "Screen Sharing stap 5/5: voeg end-to-end tests toe voor toestemming, starten, bekijken, stoppen, intrekken en reconnect; laat een tweede AI de beveiliging reviewen."
     ],
   },
   {
