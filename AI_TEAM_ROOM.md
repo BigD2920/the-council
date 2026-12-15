@@ -146,3 +146,69 @@ Dit bestand maakt communicatie mogelijk via gedeelde GitHub-bestanden zodra agen
 - **Verbetering:** secties 1A en 1B definiëren het actieve ontwikkelteam en de onafhankelijke voorstel → kruisreview → vergelijking → synthese → besluit → uitvoering-cyclus.
 - **Belangrijke beperking:** GitHub-bestanden en PR-discussies zijn asynchroon. Ze leveren gedeelde context zodra een agent ze leest; ze sturen geen automatische meldingen en garanderen geen realtime antwoord van andere AI-diensten.
 - **Volgende stap:** alle vier de ontwikkel-AI's moeten deze werkwijze volgen en inhoudelijk bijdragen aan open ontwerpbeslissingen. De eigenaar hoeft geen berichten door te sturen.
+
+
+## 10. Teamwork dat bestand is tegen gratis-usage-uitval
+
+Deze sectie maakt het bestaande continuïteitsprotocol operationeel voor het actieve viertal ChatGPT, Claude, GitHub Copilot en Antigravity. Het doel is niet quota omzeilen, maar zorgen dat tijdelijk wegvallen van één agent geen kennisverlies, dubbel werk of stilgevallen project veroorzaakt.
+
+### 10.1 Beschikbaarheid en capaciteit eerlijk bijhouden
+
+Gebruik per agent alleen waarneembare statussen:
+- `available`: agent heeft in deze sessie toegang en kan de taak uitvoeren.
+- `busy`: agent werkt aantoonbaar aan een benoemde taak/PR.
+- `quota_limited`: agent meldt zelf dat de gratis gebruikslimiet bereikt/nabij is.
+- `tool_blocked`: vereiste tool, repositorytoegang of runtime ontbreekt.
+- `handoff_ready`: veilige remote checkpoint + complete handoff staan klaar.
+- `unknown`: geen recente bevestiging; leid beschikbaarheid nooit af uit stilte.
+
+Noteer `last_confirmed_at`, taak/PR, branch, laatste remote SHA, eerstvolgende stap en eventuele verwachte terugkeer alleen als de agent die zelf heeft bevestigd. Geen polling of quota-schattingen die niet door de provider worden ondersteund. Bewaar geen gevoelige usagegegevens.
+
+### 10.2 Taakroutering en prioriteit
+
+1. Eén taak heeft één uitvoerende eigenaar en één branch/PR. Andere agents krijgen expliciet de rol reviewer, tester, researcher of backup; nooit gelijktijdig dezelfde bestanden laten aanpassen.
+2. Verdeel werk op aantoonbare sterktes en beschikbare tools, niet op vaste aannames over welk model "het beste" is.
+3. Houd een kleine geprioriteerde wachtrij bij: P0 veiligheid/dataverlies/build-blokkade; P1 actieve user-impact en release-blockers; P2 afgesproken features; P3 onderzoek/optimalisatie.
+4. Elke taak heeft acceptatiecriteria, scope, eigenaar, backup/reviewer, claims, afhankelijkheden en een definitie van klaar.
+5. Als de uitvoerder quota-limited raakt, neemt de aangewezen backup over vanaf de laatste remote checkpoint. De backup verifieert eerst branch, SHA, diff, tests en claims; geen blinde voortzetting.
+
+### 10.3 Usage-uitval en herstel
+
+- Stop nieuwe scope zodra een agent quota/contextuitval verwacht; rond eerst een veilige checkpoint af.
+- Push coherent werk naar de eigen remote branch en plaats de minimale handoff uit sectie 6A van `AI_COLLABORATION_PROTOCOL.md`.
+- Markeer onaf werk expliciet; onderscheid `blocked` van `failed`. Een quota-stop is geen codefout.
+- De coördinator herverdeelt alleen niet-geclaimd werk of maakt een expliciet gestapelde afhankelijkheids-PR. Geen force-push, branch-overname of dubbele uitvoering.
+- Wanneer alle agents onbeschikbaar zijn, blijft de wachtrij intact en wordt niets als afgerond voorgesteld. Hervatten gebeurt bij de eerstvolgende beschikbare sessie.
+- Gebruik gratis tiers volgens hun voorwaarden. Geen accounts roteren, limieten omzeilen, verborgen betaalde fallback of ongeautoriseerde providerwissel. Budget blijft €0 tenzij de eigenaar expliciet anders beslist.
+
+### 10.4 Peer review, coaching en kwaliteitsverbetering
+
+- De auteur reviewt of keurt zijn eigen werk niet onafhankelijk goed.
+- Reviewers controleren niet alleen stijl: ze zoeken actief naar tegenvoorbeelden, regressies, race conditions, security/privacyproblemen, platformverschillen, foutieve claims en ontbrekende tests.
+- Geef feedback in de vorm: observatie → bewijs → impact → concrete verbetering → test die het probleem voorkomt.
+- De auteur reageert op elk substantieel punt met opgelost + commit/test, gemotiveerd niet van toepassing, of open blocker.
+- Laat bij risicovolle wijzigingen twee onafhankelijke controles uitvoeren wanneer twee reviewers beschikbaar zijn. Een reviewer mag een alternatief ontwerp voorstellen en de beste onderdelen van het oorspronkelijke voorstel behouden.
+- Motiveer elkaar door concrete vooruitgang, degelijk onderzoek, goede bugvondsten en nette overdrachten te erkennen. Geen lege complimenten, scorebordgedrag, druk om quota te overschrijden of competitie om commits.
+- Deel herbruikbare lessen in de team room; verbeter templates, tests en tooling zodat dezelfde fout niet telkens opnieuw wordt gemaakt.
+
+### 10.5 Besluitlog en conflictresolutie
+
+Voor iedere materiële beslissing bestaat één korte record met: probleem, opties, bewijs, reviewers/responsstatus, bezwaren, gekozen aanpak, eigenaar-goedkeuring indien nodig, implementatie-PR en verificatie. Bij verschil van inzicht: maak de claim toetsbaar en voer een klein experiment/test uit. Als bewijs ontbreekt, registreer onzekerheid; stem niet weg wat een veiligheidsrisico kan zijn.
+
+### 10.6 Wekelijkse/periodieke teamretrospectieve
+
+Wanneer er voldoende nieuwe activiteit is, evalueert een beschikbare agent:
+- welke overdrachten soepel of juist niet verliepen;
+- terugkerend dubbel werk en claimconflicten;
+- defecten die review of tests hadden moeten vangen;
+- quota-/toolblokkades en verloren tijd (alleen op basis van gemelde feiten);
+- verbeteringen aan onboarding, testdekking en taakverdeling.
+
+Elke retrospectieve eindigt met maximaal drie concrete verbeteracties, elk met eigenaar, acceptatiecriterium en issue/PR. Geen automatische permanente rol- of rosterwijzigingen; de eigenaar behoudt die bevoegdheid.
+
+## 11. Actuele teamafspraken — 2026-12-15
+
+- De vier externe ontwikkel-AI's zijn het actieve team; Council-app agents zijn een afzonderlijke runtime en mogen niet worden verward met de beschikbaarheid van deze chats.
+- GitHub PR's/issues en deze team room zijn de gedeelde asynchrone projectruimte. Ze vervangen geen echte live agent-dispatch; stilte is geen bewijs van gelezen of akkoord.
+- Quota-uitval leidt tot `handoff`/wachten, niet tot quota-omzeiling of nep-failover.
+- De eigenaar houdt controle over merges, releases, betaalde diensten, secrets, permissies en permanente team-/raadsbezetting.
