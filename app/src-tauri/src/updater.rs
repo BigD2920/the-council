@@ -177,10 +177,12 @@ pub(crate) fn status_message(status: u16) -> String {
     }
 }
 
-async fn latest_release() -> Result<Release, String> {
-    // The code repository is public. Do not reuse the data-sync token for updates.
+async fn latest_release(token: &str) -> Result<Release, String> {
+    // The Council repository is private. Authenticate every release metadata request
+    // with the owner's fine-grained, read-only GitHub token from Windows Credential Manager.
     let response = client()?
         .get(format!("https://api.github.com/repos/{REPO}/releases/latest"))
+        .bearer_auth(token)
         .header("Accept", "application/vnd.github+json")
         .header("X-GitHub-Api-Version", "2022-11-28")
         .send()
@@ -196,7 +198,7 @@ async fn latest_release() -> Result<Release, String> {
     Ok(release)
 }
 
-async fn download_asset(asset: &Asset) -> Result<Vec<u8>, String> {
+async fn download_asset(token: &str, asset: &Asset) -> Result<Vec<u8>, String> {
     if asset.size as usize > MAX_INSTALLER_BYTES {
         return Err(format!("{} is te groot.", asset.name));
     }
@@ -205,6 +207,7 @@ async fn download_asset(asset: &Asset) -> Result<Vec<u8>, String> {
     }
     let response = client()?
         .get(format!("https://api.github.com/repos/{REPO}/releases/assets/{}", asset.id))
+        .bearer_auth(token)
         .header("Accept", "application/octet-stream")
         .send()
         .await
@@ -247,7 +250,8 @@ pub fn update_delete_token() -> Result<(), String> {
 
 #[tauri::command]
 pub async fn update_check(app: tauri::AppHandle) -> Result<UpdateInfo, String> {
-    let release = latest_release().await?;
+    let token = read_token()?;
+    let release = latest_release(&token).await?;
     let current = current_version(&app);
     Ok(UpdateInfo {
         available: is_newer(&release.tag_name, &current),
@@ -261,7 +265,8 @@ pub async fn update_check(app: tauri::AppHandle) -> Result<UpdateInfo, String> {
 /// has closed and then restarts The Council. Exits the app on success.
 #[tauri::command]
 pub async fn update_install(app: tauri::AppHandle) -> Result<String, String> {
-    let release = latest_release().await?;
+    let token = read_token()?;
+    let release = latest_release(&token).await?;
     let current = current_version(&app);
     if !is_newer(&release.tag_name, &current) {
         return Ok(format!("Je hebt al de nieuwste versie ({current})."));
@@ -279,12 +284,12 @@ pub async fn update_install(app: tauri::AppHandle) -> Result<String, String> {
     let installer = release.assets.iter().find(|a| a.name == name).cloned().ok_or("Installatiebestand ontbreekt.")?;
     let sums_asset = release.assets.iter().find(|a| a.name == "SHA256SUMS.txt").cloned().ok_or("De release mist SHA256SUMS.txt; update geweigerd.")?;
     let sig_asset = release.assets.iter().find(|a| a.name == SIGNATURE_ASSET).cloned().ok_or("De release mist de cryptografische handtekening; update geweigerd.")?;
-    let sums_bytes = download_asset(&sums_asset).await?;
-    let signature = String::from_utf8(download_asset(&sig_asset).await?).map_err(|_| "Releasehandtekening is ongeldig.")?;
+    let sums_bytes = download_asset(&token, &sums_asset).await?;
+    let signature = String::from_utf8(download_asset(&token, &sig_asset).await?).map_err(|_| "Releasehandtekening is ongeldig.")?;
     verify_manifest_signature(&sums_bytes, &signature)?;
     let sums = String::from_utf8(sums_bytes).map_err(|_| "SHA256SUMS.txt is ongeldig.")?;
     let expected = checksum_for(&sums, &name).ok_or("Geen controlegetal voor het installatiebestand; update geweigerd.")?;
-    let bytes = download_asset(&installer).await?;
+    let bytes = download_asset(&token, &installer).await?;
     if sha256_hex(&bytes) != expected {
         return Err("Controlegetal klopt niet; het bestand is niet geïnstalleerd.".into());
     }
