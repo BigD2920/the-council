@@ -48,7 +48,7 @@ fn device_from_file(name: &str) -> Option<String> {
 
 fn sync_status_message(status: u16) -> String {
     match status {
-        404 => "Datarepo the-council-data niet gevonden, of de GitHub-sleutel heeft er geen toegang toe (Contents: Read and write).".into(),
+        404 => "Datarepo the-council-data niet gevonden, of je GitHub-account heeft er geen toegang toe (Contents: Read and write).".into(),
         other => crate::updater::status_message(other),
     }
 }
