@@ -333,3 +333,5 @@ Niet alles tegelijk bouwen. Iedere fase moet werkend, getest en overdraagbaar zi
 - **Validation still required:** Windows + Android CI, Rust tests, frontend tests, Vite build, static diff/security review, then real Android sign-in and PC↔Android round-trip. No real-device result is claimed yet.
 - **Known UX constraint:** GitHub Device Flow requires one short confirmation code on GitHub's official page. It removes PAT generation/copy-paste, but is not fully zero-touch. No backend or paid broker is introduced.
 - **Owner action:** no merge/release requested. Existing GitHub App registration and `COUNCIL_GITHUB_APP_CLIENT_ID` are already owner-configured; verify workflow execution before calling sign-in functional.
+
+PR #86 owns these claim areas for this stacked authentication slice: `collaboration`, `updater`, `sync`, and `rules`. Keep those claims visible while PR #86 is open; the implementation is not production-ready until CI and real Android round-trip validation pass.
