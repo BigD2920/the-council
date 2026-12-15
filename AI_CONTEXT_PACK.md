@@ -14,6 +14,7 @@ Build The Council, a genuinely usable Windows desktop AI workspace with projects
 - Temporary task failover does not change seat membership.
 - All twenty members should eventually contribute to self-improvement proposals and critiques; the user approves changes.
 - **Highest product priority: continuous self-optimization.** The Council's own members/specialists and the separate App Builder development team must cooperate to research, plan, implement, test and improve The Council itself. The GitHub coordination board is only enabling infrastructure, not the finished self-improvement system. Current self-work still uses Claude Code as the code executor; do not claim that all Council/App Builder agents are already orchestrated for repo edits.
+- The owner wants multiple model providers and access routes, not just a long model list, and wants to address GitHub Copilot from inside The Council to help develop the app. **Copilot is not currently an in-app chat or code provider**: GitHub Models is a separate API/catalog route, and the current repository self-work executor is Claude Code. Treat Copilot CLI/agent integration as a future scoped task requiring explicit capability, permission, and cost checks.
 - Projects have their own instructions, files, tasks, conversations and progress, while relevant personal information is entered once and reused with consent.
 - Long-running work continues while the user opens other windows/projects; show trustworthy progress, phase, blockers and outputs.
 - Keep the system free-first: €0 paid-service budget by default. Free tiers may expire or change; do not promise unlimited free access.
@@ -21,6 +22,11 @@ Build The Council, a genuinely usable Windows desktop AI workspace with projects
 - **Chat ergonomics & non-interrupting message queue**: `Enter` submits messages (`Shift+Enter` inserts a newline), users can upload/paste (`Ctrl+V`)/drag screenshots directly into Chat (analyzed by the Top-3 Vision team, never stored on disk by default), and users can keep typing and queue follow-up messages (`Berichten in wachtrij`) while The Council is working without interrupting the active run.
 - User wants comprehensive logs, memory, voice chat, live screen sharing, a small floating companion, safe background updates, and a future **mobile version** (tracked in GitHub Issue #9).
 - The user wants any capable AI to understand the repository quickly and contribute without re-discovering the project.
+
+## Current coordination decision
+- For Issue #20, PR #21's atomic registry in `BigD2920/the-council-data` is the sole shared task source of truth; the Samenwerking page must be a client of that registry, not a second GitHub-Issues workflow.
+- The registry and UI only coordinate work; they do not themselves dispatch Council/App Builder agents. The owner approves changes and merges.
+- See `AGENT_HANDOFF.md` for current PR/branch state, validation and provider-quality follow-up.
 
 ## User control and privacy
 - Ask before paid services, broad external data sharing, sensitive permissions, irreversible actions, production changes and releases.

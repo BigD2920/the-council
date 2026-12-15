@@ -5,9 +5,9 @@ This is the repository-wide entry point for Claude, ChatGPT, GitHub Copilot, Cur
 ## Samenwerken zonder elkaar te breken (verplicht, eerst lezen)
 Meerdere AI's (Claude, ChatGPT, Copilot, Antigravity, lokale agents) werken tegelijk aan deze repo. Checklist vóór elke wijziging:
 
-1. **Kijk wat er loopt:** lees de open PR's en hun `claim:`-regels. Een gebied dat een andere open PR claimt, raak je niet aan.
-2. **Eigen branch:** `ai/<jouw-naam>/<korte-taak>`, vertrokken van de nieuwste `main`. Nooit op een branch van een andere AI committen.
-3. **Meteen een PR openen (mag als draft)** naar `main`, met in de beschrijving één regel per gebied dat je wijzigt: `claim: updater`, `claim: sync`, ... (tabel hieronder). Zo ziet iedereen meteen wat bezet is.
+1. **Kijk wat er loopt:** lees de open PR's en hun `claim:`-regels. Raak een geclaimd gebied niet aan, behalve voor expliciet afhankelijk werk dat direct op die parent-PR is gebaseerd en dezelfde claim vermeldt.
+2. **Eigen branch:** `ai/<jouw-naam>/<korte-taak>`, vertrokken van de nieuwste `main` voor onafhankelijk werk of van de direct voorafgaande PR-branch voor expliciet afhankelijk werk. Nooit op een branch van een andere AI committen.
+3. **Meteen een PR openen (mag als draft)** naar `main` (of naar de direct voorafgaande PR-branch voor expliciet afhankelijk werk), met in de beschrijving één regel per gebied dat je wijzigt: `claim: updater`, `claim: sync`, ... (tabel hieronder). Zo ziet iedereen meteen wat bezet is.
 4. **Klein houden:** één taak per PR. Gedeelde bestanden (`app/src/main.js`, `app/src/style.css`, `app/src-tauri/src/lib.rs`) alleen met kleine, gerichte wijzigingen.
 5. **Nooit:** force-push, `git reset --hard` op een gedeelde branch, een andere AI's branch rebasen, eigen PR mergen, geheimen committen.
 6. **Eén versielijn:** versienummers zet alleen `.github/workflows/release.yml`. Verander `version` niet in `tauri.conf.json`, `package.json` of `Cargo.toml`.
@@ -24,10 +24,10 @@ Meerdere AI's (Claude, ChatGPT, Copilot, Antigravity, lokale agents) werken tege
 | `providers` | `app/src-tauri/src/providers.rs`, `app/src/connections.js` |
 | `council` | `app/src/council-round.js`, `council-chat.js`, `specialist-teams.js`, `observatory.js`, `recommendations.js` |
 | `library` | `app/src-tauri/src/library.rs`, `app/src/library.js` |
-| `collaboration` | `app/src/collaboration.js`, `app/src-tauri/src/collaboration.rs`, `app/src-tauri/src/lib.rs`, `app/src/main.js`, `app/src/style.css`, `app/tests/coordination-policy.test.js`, `scripts/agent-coordination.mjs`, `scripts/coordination-policy.mjs`, `.github/workflows/agent-coordination.yml`, `docs/COORDINATION_PROTOCOL.md` |
+| `collaboration` | `app/src/collaboration.js`, `app/src-tauri/src/task_registry.rs`, `app/src-tauri/src/lib.rs`, `app/src/main.js`, `app/src/style.css`, `app/tests/task-registry-ui.test.js`, `docs/COORDINATION_PROTOCOL.md` |
 | `rules` | `AGENTS.md`, `AI_COLLABORATION_PROTOCOL.md`, `AGENT_HANDOFF.md`, `CHANGELOG.md`, `.github/workflows/guard.yml`, `.github/workflows/windows-build.yml`, `scripts/guard-check.sh` |
 
-De workflow `.github/workflows/guard.yml` (*Samenwerkingsbewaker*) controleert punten 3, 6 en "geen dubbele claims" automatisch bij elke PR. Andere bestanden zijn vrij, maar kijk wel naar open PR's die dezelfde bestanden wijzigen.
+De workflow `.github/workflows/guard.yml` (*Samenwerkingsbewaker*) controleert punten 3, 6 en "geen dubbele onafhankelijke claims" automatisch bij elke PR. Een PR die direct op de branch van haar open parent-PR is gebaseerd, mag bewust dezelfde area claimen; andere overlappende claims blijven geblokkeerd. Andere bestanden zijn vrij, maar kijk wel naar open PR's die dezelfde bestanden wijzigen.
 
 **Wat dit niet kan afdwingen:** de bewaker ziet alleen PR's. Een AI die rechtstreeks naar `main` pusht of zonder PR werkt, wordt niet tegengehouden, tenzij `main` beschermd is (zie `docs/BRANCH_PROTECTION.md`). Twee AI's die tegelijk een gedeeld bestand zoals `main.js` wijzigen, kunnen nog een mergeconflict krijgen: los dat op door de nieuwste `main` in je eigen branch te mergen, nooit door andermans werk weg te gooien. Of de app echt werkt op Windows, bewijst geen enkele check.
 

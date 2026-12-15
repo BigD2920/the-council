@@ -1,65 +1,59 @@
 # Shared agent coordination
 
-Issue #20 tracks the shared task registry. GitHub Issues and pull requests are the
-source of truth; the Council app is a client, not an independent authority.
+Issue #20 and the canonical registry backend are in PR #21. The app's
+Samenwerking page is a client of that registry; it does not create a second
+source of truth.
 
 ## Permission boundary
 
-The app's coordination credential is separate from the update/sync credential,
-stored in the operating-system credential store, and scoped to this repository.
-The app needs `Contents: Read` and `Actions: Read and write` to dispatch and
-inspect the fixed `agent-coordination.yml` workflow, plus `Issues: Read-only` and
-`Pull requests: Read-only` to display claims and active PRs. It must not receive
-`Contents: Write`, `Issues: Write`, `Pull requests: Write`, or merge permissions.
+Task metadata is stored at `coordination/tasks.json` in the owner's private
+`BigD2920/the-council-data` repository. The registry uses the existing GitHub
+credential in Windows Credential Manager. As approved by the owner, that
+credential needs `Contents: Read and write` on the private data repository.
+It is not a separate agent credential, and it does not authenticate the
+self-reported agent/provider labels. Never put secrets, private chats, personal
+data, screenshots or audio in task metadata.
 
-The workflow's short-lived `GITHUB_TOKEN` has `Contents: Read`, `Issues: Write`,
-and `Pull requests: Read`. It may create/update/close only labeled claim issues;
-it cannot push code, edit branches, open PRs, or merge. Every dispatch is pinned
-to `main`, uses a fixed operation allowlist, validates input lengths and paths,
-and serializes registry mutations. No paid service is introduced.
-
-Before creating this token, the owner must review the exact GitHub permission
-screen and confirm the repo selection. Never reuse the updater/sync token and
-never copy a token into task metadata, logs, PR bodies, or app workspace state.
+The registry backend uses GitHub's file SHA as a compare-and-swap value and
+retries concurrent writes. It accepts at most 200 tasks and 1 MB. File and
+directory claims overlap case-insensitively. Invalid or oversized data fails
+closed. No paid service is introduced.
 
 ## Claim lifecycle
 
-1. Before editing, create a claim through the app/workflow with a concise,
-   sanitized summary, one or more areas, exact repository-relative file paths,
-   agent identity, related issue, branch, phase, blocker and next action.
-2. Claims are open issues labeled `agent-claim`; their machine-readable record
-   is an encoded comment in the issue body. The visible fields are the human
-   handoff. Do not include raw user prompts, private chat, personal data or
-   credentials.
-3. The workflow rejects overlaps with active claims or open PR claims. Claims
-   serialize through one registry group; a cancelled queued dispatch must be
-   retried, never treated as acquired.
-4. Report progress by updating the claim heartbeat/status. A stale heartbeat is
-   only flagged for the owner. It is never auto-released or reassigned.
-5. On the PR, include `work-claim: #<claim-issue>` and the required `claim: area`
-   lines. Keep the claim active through review. Release it explicitly only when
-   the work is finished or deliberately abandoned.
-6. Only the owner merges. The registry does not dispatch AI agents, grant
-   permissions, approve code, run arbitrary commands, or perform production
-   changes.
+1. Before editing, create a task in the app with a sanitized summary and exact
+   repository-relative paths. Do not start work until the claim is confirmed.
+2. Record the agent/provider, related issue, branch, phase, dependencies,
+   blockers and next action as they become known.
+3. Keep the heartbeat current by updating the task. A stale heartbeat is
+   highlighted for the owner; it never silently releases or reassigns work.
+4. A blocker beginning with `[owner-input]` means the agent is waiting for the
+   owner. The app can sound on a new transition, subject to the owner's sound
+   setting and WebAudio being enabled by a user interaction.
+5. Link a pull request in the task and keep the claim until the work is merged
+   or deliberately abandoned. Marking a task `done`, `failed`, or `cancelled`
+   releases its file claims.
+6. Only the owner merges. The registry does not dispatch providers, approve
+   code, execute arbitrary commands, or perform production changes.
 
-## Status values
+## Status values and data fields
 
-`claimed`, `in_progress`, `blocked`, `awaiting_owner`, `in_review`, `done`,
-`cancelled`. A task needs an explicit phase and next action; blocked and
-`awaiting_owner` tasks need a visible explanation. A short optional sound may
-announce a transition to `awaiting_owner`; the status remains visible and
-accessible without sound.
+Statuses are `claimed`, `in_progress`, `blocked`, `done`, `failed`, and
+`cancelled`. Each task can include an issue number, branch, pull request URL,
+claimed paths, phase, dependencies, blockers, heartbeat and next action.
+Agent/provider names are self-reported, not verified identities.
 
-## Limits and recovery
+## Limits and next work
 
-- The first implementation coordinates tasks and claims; it does not make
-  external AI providers execute tasks or share private conversations.
-- Lock acquisition is scoped to the listed areas and exact files. Directory
-  globs are rejected; list files explicitly.
-- GitHub Actions allows only a bounded number of pending runs per concurrency
-  group. A cancelled request is visibly not acquired and can be retried.
-- If an agent stops responding, the owner sees the stale heartbeat and can
-  contact the agent. A lock is never silently reassigned.
-- If the app token expires or lacks permission, show the GitHub error and keep
-  existing claims intact.
+- The registry and board coordinate task metadata; they do not automatically
+  run the Council, App Builder, Copilot, Gemini, Claude or other providers.
+- The board detects overlaps between registered paths. Contributors must still
+  inspect open PRs and coordinate unregistered work before editing.
+- Stale tasks remain claimed until an owner or the recorded agent updates them.
+- If the existing GitHub credential is absent or lacks data-repository access,
+  the UI surfaces the error; no claim is considered acquired.
+- The owner has made continuous Council self-optimization the top product
+  priority. The current code executor remains Claude Code. The next development
+  phase should connect Council research/critique and the App Builder team's
+  approved plan/build/test/PR loop, then separately add verified provider/model
+  fallback and evaluate Copilot CLI integration.

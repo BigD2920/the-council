@@ -31,8 +31,8 @@ Every new AI must:
 If the AI cannot access GitHub or run tests, say so plainly and provide a patch/review notes instead of pretending it changed the repository.
 
 ## 3. Task ownership and parallel work
-- **Area claims (enforced by the *Samenwerkingsbewaker* check):** open a (draft) PR to `main` as soon as you start, with one `claim: <area>` line per protected area you change (areas listed in AGENTS.md). A PR fails if it touches an unclaimed area or claims an area another open PR already claims. Release your claim by merging or closing the PR.
-- **Live shared claims:** before editing, register the task in the Council coordination board when it is configured. If unavailable, inspect open PRs/issues and follow the manual claim workflow in AGENTS.md; never treat an unconfirmed workflow dispatch as a claim.
+- **Area claims (enforced by the *Samenwerkingsbewaker* check):** open a (draft) PR as soon as you start, with one `claim: <area>` line per protected area you change (areas listed in AGENTS.md). Independent PRs may not claim the same area; an explicitly dependent PR based directly on the claimed parent branch may share that area. Release claims by merging or closing the PR.
+- **Live shared claims:** before editing, register the task and exact paths in the shared task registry through the Council board when configured. If unavailable, inspect open PRs/issues and coordinate directly; never treat a failed or unconfirmed write as a claim.
 - **One version line:** only `.github/workflows/release.yml` sets version numbers.
 - One task = one owner = one dedicated branch = one PR.
 - Branch naming: ai/agent-name/short-task, e.g. ai/copilot/sqlite-migrations or ai/claude/voice-provider-contracts.
@@ -43,7 +43,7 @@ If the AI cannot access GitHub or run tests, say so plainly and provide a patch/
 - If another agent owns relevant files, choose a non-overlapping task or leave review comments.
 - Do not cherry-pick, rebase, force-push, reset or overwrite another agent's branch without the branch owner's agreement.
 - If two agents change the same area, stop and coordinate. Never resolve by blindly taking one version.
-- GitHub Issues are the task queue. If no issue exists, create one with goal, acceptance criteria, scope, out-of-scope items, dependencies and test plan. Add a comment identifying agent and branch when possible.
+- Use the shared task registry when the project configures one; otherwise use GitHub Issues as the task queue. If no task exists, create one with goal, acceptance criteria, scope, out-of-scope items, dependencies and test plan. Add a comment identifying agent and branch when possible.
 
 ## 4. Standard task contract
 Every task should specify:

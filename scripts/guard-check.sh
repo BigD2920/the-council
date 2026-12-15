@@ -9,7 +9,7 @@ selfwork|^(app/src-tauri/src/selfwork\.rs|app/src/selfwork-ui\.js)$
 providers|^(app/src-tauri/src/providers\.rs|app/src/connections\.js)$
 council|^app/src/(council-round|council-chat|specialist-teams|observatory|recommendations)\.js$
 library|^(app/src-tauri/src/library\.rs|app/src/library\.js)$
-collaboration|^(app/src/(collaboration\.js|main\.js|style\.css)|app/src-tauri/src/(collaboration|lib)\.rs|app/tests/coordination-policy\.test\.js|scripts/(agent-coordination|coordination-policy)\.mjs|\.github/workflows/agent-coordination\.yml|docs/COORDINATION_PROTOCOL\.md)$
+collaboration|^(app/src/(collaboration\.js|main\.js|style\.css)|app/src-tauri/src/(task_registry|lib)\.rs|app/tests/task-registry-ui\.test\.js|docs/COORDINATION_PROTOCOL\.md)$
 rules|^(AGENTS\.md|AI_COLLABORATION_PROTOCOL\.md|AGENT_HANDOFF\.md|CHANGELOG\.md|\.github/workflows/(guard|windows-build)\.yml|scripts/guard-check\.sh)$'
 
 changed=$(git diff --name-only "$BASE_SHA...$HEAD_SHA")
@@ -28,11 +28,23 @@ done <<< "$AREAS"
 echo "Gewijzigde gebieden:${touched:- geen}"
 echo "Geclaimd: $(echo $claimed)"
 
-# No other open PR may claim the same area.
+# Independent PRs may not claim the same area. A directly-dependent PR may
+# share the claim of its open parent (the current PR's base branch).
 if [ -n "$claimed" ]; then
-  others=$(gh api "repos/$REPO/pulls?state=open&per_page=100" --jq ".[] | select(.number != $PR_NUMBER) | \"#\(.number) \(.body // \"\" | gsub(\"\\r\"; \"\"))\"" || true)
+  others=$(gh api "repos/$REPO/pulls?state=open&per_page=100") || {
+    echo "::error::Kan open PR-claims niet controleren; weigeren om zonder conflictcontrole door te gaan."
+    exit 1
+  }
   for area in $claimed; do
-    clash=$(printf '%s\n' "$others" | awk -v a="$area" 'BEGIN{IGNORECASE=1} /^#[0-9]+ /{pr=$1} tolower($0) ~ "claim:[[:space:]]*"a"([^a-z-]|$)" {print pr}' | sort -u | tr '\n' ' ')
+    clash=$(printf '%s' "$others" | jq -r \
+      --argjson pr "$PR_NUMBER" \
+      --arg area "$area" \
+      --arg base "${PR_BASE_REF:-}" \
+      --arg repo "$REPO" \
+      '[.[] | select(.number != $pr)
+        | select(.head.ref != $base or .head.repo.full_name != $repo)
+        | select((.body // "") | test("(?im)^[[:space:]]*claim:[[:space:]]*" + $area + "([[:space:]]|$)"))
+        | "#\(.number)"] | join(" ")')
     if [ -n "$clash" ]; then
       echo "::error::Het gebied '$area' is al geclaimd door open PR $clash. Wacht tot die gemerged of gesloten is."
       fail=1

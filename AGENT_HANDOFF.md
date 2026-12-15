@@ -2,12 +2,13 @@
 Last updated: 2026-12-14 | Project: The Council | Repository: BigD2920/the-council
 
 ## Current active implementation — Issue #20
-- Product direction reaffirmed by the owner: continuous improvement of The Council itself is the top priority, using both the Council's specialist capability and the separate App Builder development team. Issue #20's coordination board is only a shared-work foundation; the next self-work milestone must connect Council planning/review with the dev team's approved implementation and verification flow. The current executor is still Claude Code, not an all-provider coding swarm.
-- Branch `ai/copilot/live-work-coordination`, based on `main` at `83979d3`; the work is not yet committed or in a PR.
-- Implementing the first GitHub-backed shared coordination board: claims, overlap checks, phase/status handoff and owner-input sound. It does not make providers execute tasks or share private conversations.
-- PR #18 currently claims `updater` and `selfwork`; do not edit those areas. This task uses `collaboration` and `rules`.
-- The owner approved `Contents: Read`, `Actions: Read and write`, `Issues: Read-only` and `Pull requests: Read-only` for a separate token limited to this repository. Do not configure or paste a token unless the owner does so.
-- `npm --prefix app test` passed 105/105 and `npm --prefix app run build` passed. Rust test was blocked because Linux `glib-2.0` development files are unavailable; run Windows CI for the supported target.
+- The owner selected PR #21's atomic registry in the private data repo as the single source of truth. PR #21 is the dependent UI branch's parent and has successful Windows build and guard checks.
+- Product direction reaffirmed: continuous improvement of The Council itself is the top priority, using Council specialists plus the separate App Builder team. Current repo executor is Claude Code; Copilot is not integrated as an in-app model or code agent.
+- Current UI branch: `ai/copilot/collaboration-board-ui`, based on PR #21 head `f3a74b2`; local validation passes (101/101 JavaScript tests, Vite production build, guard syntax and whitespace checks). Changes are not yet pushed. Windows CI remains required. The superseded issue-based draft PR #24 must be closed before opening the replacement PR.
+- The owner approved use of the existing GitHub credential with `Contents: Read and write` on only `BigD2920/the-council-data`. No new separate token is needed.
+- The board adapts to `task_registry_pull`, `task_registry_claim`, and `task_registry_update`; the registry contains task metadata only and does not dispatch agents.
+- Fixed a refresh-time `ReferenceError` in the input-alert transition and made repeated polling remember the previous boolean state; regression tests are in `app/tests/task-registry-ui.test.js`.
+- Owner also reported an incoherent final answer from `allam-2-7b` after Gemini 503 and OpenRouter quota exhaustion. The answer selection/fallback code needs a separate `council` claim and an evidence-based fix. Official GitHub documentation now says GitHub Models was retired on 2026-07-30, so its catalog/API must not be presented as working or as Copilot. Mistral's HTTP 400 also needs actionable diagnostics. Multiple provider routes and Copilot CLI integration are additional user priorities.
 
 **Universal AI onboarding:** read [AGENTS.md](AGENTS.md), [AI_CONTEXT_PACK.md](AI_CONTEXT_PACK.md) and [AI_COLLABORATION_PROTOCOL.md](AI_COLLABORATION_PROTOCOL.md) before taking a task. These are the canonical rules for ChatGPT, Claude, Copilot and other contributors.
 
