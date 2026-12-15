@@ -291,7 +291,7 @@ if(page==="Leercentrum")bindLearning({getData:()=>data,rt:learningRuntime,connec
 if(page==="AI-verbindingen")bindConnections({getData:()=>data,runtime:connectionRuntime,invoke,save,addLog,rerender:shell});
 if(page==="Samenwerking")bindCollaboration({data,runtime:collaborationRuntime,invoke,save,addLog,rerender:shell});
 if((page==="Chat"||page==="Zelf verbeteren")&&!isCompanionMode&&!urlParams.get("project")&&!globalThis.__COUNCIL_PROJECT)bindTasks({getData:()=>data,rt:selfRuntime,invoke,save,addLog,rerender:shell});
-if(page==="Zelf verbeteren")bindSelfWork({rt:selfRuntime,invoke,addLog,rerender:shell});
+if(page==="Zelf verbeteren")bindSelfWork({rt:selfRuntime,invoke,addLog,rerender:shell,getData:()=>data,save});
 if(page==="Instellingen")bindUpdates({getData:()=>data,rt:updateRuntime,invoke,save,addLog,rerender:shell});
 if(page==="Kandidaten"){bindObservatory({getData:()=>data,runtime:connectionRuntime,invoke,save,addLog,rerender:shell});bindGovernanceControls({getData:()=>data,connRuntime:connectionRuntime,govRuntime,invoke,recordMetric,save,addLog,rerender:shell});}
 if(page==="Council-leden"||page==="Zelf verbeteren")bindGovernanceControls({getData:()=>data,connRuntime:connectionRuntime,govRuntime,invoke,recordMetric,save,addLog,rerender:shell});
