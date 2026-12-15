@@ -70,6 +70,31 @@ export function formatVoiceError(code) {
   }
 }
 
+/** Berekent een genormaliseerd microfoonniveau (0..100) uit Web Audio time-domain samples (128 = stilte). */
+export function computeMicLevel(samples) {
+  if (!samples || !samples.length) return 0;
+  let sumSq = 0;
+  for (let i = 0; i < samples.length; i++) {
+    const centered = (samples[i] - 128) / 128;
+    sumSq += centered * centered;
+  }
+  const rms = Math.sqrt(sumSq / samples.length);
+  // Schaal spraakvolume (typisch 0.02..0.35 RMS) prettig zichtbaar naar 0..100.
+  return Math.min(100, Math.max(0, Math.round(rms * 320)));
+}
+
+/** Controleert of Spatiebalk als Push-to-Talk sneltoets mag vuren (nooit tijdens typen in invoervelden). */
+export function shouldTriggerSpacePtt(event, rt) {
+  if (!event || !rt) return false;
+  if (rt.mode !== "ptt" || rt.busy) return false;
+  const isSpace = event.code === "Space" || event.key === " ";
+  if (!isSpace || event.repeat || event.ctrlKey || event.altKey || event.metaKey) return false;
+  const target = event.target;
+  const tag = String(target?.tagName || "").toUpperCase();
+  if (tag === "INPUT" || tag === "TEXTAREA" || tag === "SELECT" || target?.isContentEditable) return false;
+  return true;
+}
+
 export function createVoiceRuntime() {
   return {
     active: false,
@@ -95,6 +120,11 @@ export function createVoiceRuntime() {
     recognition: null,
     draftText: "",
     busy: false,
+    micLevel: 0,
+    meterStream: null,
+    meterCtx: null,
+    meterRaf: 0,
+    _keyCleanup: null,
   };
 }
 
@@ -110,6 +140,70 @@ export function clearPauseTimer(rt) {
   }
 }
 
+export function stopMicMeter(rt) {
+  if (!rt) return;
+  if (rt.meterRaf && typeof globalThis.cancelAnimationFrame === "function") {
+    try { globalThis.cancelAnimationFrame(rt.meterRaf); } catch { /* noop */ }
+  }
+  rt.meterRaf = 0;
+  if (rt.meterStream) {
+    try { rt.meterStream.getTracks?.().forEach(t => t.stop()); } catch { /* noop */ }
+    rt.meterStream = null;
+  }
+  if (rt.meterCtx) {
+    try { rt.meterCtx.close?.(); } catch { /* noop */ }
+    rt.meterCtx = null;
+  }
+  rt.micLevel = 0;
+}
+
+export async function startMicMeter(rt, onLevel = () => {}) {
+  stopMicMeter(rt);
+  const gUM = globalThis.navigator?.mediaDevices?.getUserMedia?.bind(globalThis.navigator.mediaDevices);
+  const AudioCtx = globalThis.AudioContext || globalThis.webkitAudioContext;
+  if (typeof gUM !== "function" || typeof AudioCtx !== "function") return false;
+  try {
+    const audioConstraint = rt.deviceId ? { deviceId: { ideal: rt.deviceId }, echoCancellation: true, noiseSuppression: true } : { echoCancellation: true, noiseSuppression: true };
+    const stream = await gUM({ audio: audioConstraint });
+    if (!rt.active) {
+      stream.getTracks?.().forEach(t => t.stop());
+      return false;
+    }
+    const ctx = new AudioCtx();
+    const src = ctx.createMediaStreamSource(stream);
+    const analyser = ctx.createAnalyser();
+    analyser.fftSize = 256;
+    src.connect(analyser);
+    const samples = new Uint8Array(analyser.frequencyBinCount);
+    rt.meterStream = stream;
+    rt.meterCtx = ctx;
+    const tick = () => {
+      if (!rt.active || !rt.meterCtx) {
+        rt.micLevel = 0;
+        onLevel(0);
+        return;
+      }
+      if (rt.muted) {
+        rt.micLevel = 0;
+        onLevel(0);
+      } else {
+        analyser.getByteTimeDomainData(samples);
+        const level = computeMicLevel(samples);
+        rt.micLevel = level;
+        onLevel(level);
+      }
+      if (typeof globalThis.requestAnimationFrame === "function") {
+        rt.meterRaf = globalThis.requestAnimationFrame(tick);
+      }
+    };
+    tick();
+    return true;
+  } catch {
+    // Microfoonmeter is optionele visuele feedback; spraakherkenning blijft gewoon werken.
+    return false;
+  }
+}
+
 export function stopVoiceSession(rt) {
   rt.active = false;
   rt.listening = false;
@@ -117,6 +211,7 @@ export function stopVoiceSession(rt) {
   rt.interim = "";
   rt.pendingUtterance = "";
   clearPauseTimer(rt);
+  stopMicMeter(rt);
   if (rt.recognition) {
     try { rt.recognition.onend = null; rt.recognition.stop(); } catch { /* noop */ }
     rt.recognition = null;
@@ -174,10 +269,17 @@ ${rt.error ? `<div class="conn-result err"><p>${esc(rt.error)}</p></div>` : ""}
     <div class="voice-orb small-voice-orb ${rt.active && !rt.muted ? "live" : ""}">${rt.speaking ? "🔊" : "◖"}</div>
     <div class="voice-meta">
       <b>${esc(rt.status)}</b>
-      ${livePreview ? `<p class="voice-interim">“${esc(livePreview)}”</p>` : `<small>${hasStt ? "Spraakherkenning beschikbaar (Web Speech API, €0). Kies Hands-free met spraakpauze of Push-to-Talk (ook fijn op gsm)." : "Spraakherkenning niet ondersteund in deze WebView; spraakuitvoer + typen werken wel. Realtime providers (Gemini Live / OpenAI Realtime) passen later in dezelfde adapter."}</small>`}
+      ${livePreview ? `<p class="voice-interim">“${esc(livePreview)}”</p>` : `<small>${hasStt ? "Spraakherkenning beschikbaar (Web Speech API, €0). Kies Hands-free met spraakpauze of Push-to-Talk (knop of Spatiebalk ingedrukt houden)." : "Spraakherkenning niet ondersteund in deze WebView; spraakuitvoer + typen werken wel. Realtime providers (Gemini Live / OpenAI Realtime) passen later in dezelfde adapter."}</small>`}
+      <div class="voice-meter-wrap" role="meter" aria-label="Microfoonniveau" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${Math.round(Number(rt.micLevel) || 0)}" style="display:flex;align-items:center;gap:8px;margin-top:8px">
+        <small class="obs-muted" style="min-width:74px">🎙️ Niveau</small>
+        <div style="flex:1;height:7px;border-radius:999px;background:rgba(148,163,184,0.22);overflow:hidden">
+          <div id="voice-meter-fill" style="height:100%;width:${Math.min(100, Math.max(0, Number(rt.micLevel) || 0))}%;background:linear-gradient(90deg,#22c55e,#38bdf8,#f59e0b);transition:width 0.08s linear"></div>
+        </div>
+        <small id="voice-meter-label" class="obs-muted" style="min-width:34px;text-align:right">${rt.active && !rt.muted ? `${Math.round(Number(rt.micLevel) || 0)}%` : "uit"}</small>
+      </div>
       <div class="conn-row" style="margin-top:10px">
         ${rt.mode === "ptt"
-          ? `<button class="primary" id="voice-ptt" ${!hasStt || rt.busy ? "disabled" : ""}>${rt.pttHeld ? "🎙️ Spreek nu… (loslaten om te versturen)" : "🎙️ Houd in om te spreken"}</button>`
+          ? `<button class="primary" id="voice-ptt" ${!hasStt || rt.busy ? "disabled" : ""}>${rt.pttHeld ? "🎙️ Spreek nu… (loslaten om te versturen)" : "🎙️ Houd in of druk Spatie om te spreken"}</button>`
           : !rt.active
             ? `<button class="primary" id="voice-start" ${!hasStt ? "disabled title=\"Spraakherkenning niet beschikbaar\"" : ""}>● Start hands-free</button>`
             : `<button class="reject" id="voice-stop">■ Stop voicechat</button><button id="voice-mute">${rt.muted ? "🎙️ Dempen opheffen" : "🔇 Dempen"}</button>`}
@@ -191,7 +293,7 @@ ${rt.error ? `<div class="conn-result err"><p>${esc(rt.error)}</p></div>` : ""}
     <label class="obs-check">Modus:
       <select id="voice-mode">
         <option value="handsfree" ${rt.mode === "handsfree" ? "selected" : ""}>Hands-free (automatische pauze)</option>
-        <option value="ptt" ${rt.mode === "ptt" ? "selected" : ""}>Push-to-Talk (ingedrukt houden)</option>
+        <option value="ptt" ${rt.mode === "ptt" ? "selected" : ""}>Push-to-Talk (knop of Spatiebalk)</option>
       </select>
     </label>
     <label class="obs-check">Spraakpauze:
@@ -373,6 +475,7 @@ export function bindVoice({ getData, rt, connectionRuntime, invoke, askAssistant
         const spoken = mergeUtteranceBuffer(rt.pendingUtterance, rt.interim);
         rt.active = false;
         rt.pttHeld = false;
+        stopMicMeter(rt);
         if (spoken) sendUtterance(spoken);
         else { rt.status = "Push-to-Talk klaar."; rerender(); }
         return;
@@ -388,8 +491,26 @@ export function bindVoice({ getData, rt, connectionRuntime, invoke, askAssistant
     rt.pendingUtterance = "";
     rt.interim = "";
     rt.error = "";
-    try { rec.start(); addLog(ptt ? "Council Voice Push-to-Talk gestart" : "Council Voice gestart (" + rec.lang + ")"); }
-    catch (e) { stopVoiceSession(rt); rt.error = "Kon microfoon niet starten: " + String(e); }
+    const updateMeterDom = level => {
+      const fill = document.querySelector("#voice-meter-fill");
+      const lbl = document.querySelector("#voice-meter-label");
+      const wrap = fill?.closest?.("[role='meter']");
+      if (fill) fill.style.width = `${level}%`;
+      if (lbl) lbl.textContent = rt.active && !rt.muted ? `${level}%` : "uit";
+      if (wrap) wrap.setAttribute("aria-valuenow", String(level));
+    };
+    try {
+      rec.start();
+      startMicMeter(rt, updateMeterDom);
+      addLog(ptt ? "Council Voice Push-to-Talk gestart" : "Council Voice gestart (" + rec.lang + ")");
+    } catch (e) { stopVoiceSession(rt); rt.error = "Kon microfoon niet starten: " + String(e); }
+    rerender();
+  };
+
+  const releasePtt = () => {
+    if (!rt.pttHeld) return;
+    rt.pttHeld = false;
+    try { rt.recognition?.stop(); } catch { /* noop */ }
     rerender();
   };
 
@@ -399,16 +520,38 @@ export function bindVoice({ getData, rt, connectionRuntime, invoke, askAssistant
   if (stop) stop.onclick = () => { stopVoiceSession(rt); addLog("Council Voice gestopt"); rerender(); };
   const pttBtn = $("#voice-ptt");
   if (pttBtn) {
-    const releasePtt = () => {
-      if (!rt.pttHeld) return;
-      rt.pttHeld = false;
-      try { rt.recognition?.stop(); } catch { /* noop */ }
-      rerender();
-    };
     pttBtn.onpointerdown = e => { e.preventDefault(); if (!rt.busy) startRecognition({ ptt: true }); };
     pttBtn.onpointerup = releasePtt;
     pttBtn.onpointercancel = releasePtt;
     pttBtn.onpointerleave = releasePtt;
+  }
+  if (typeof rt._keyCleanup === "function") {
+    try { rt._keyCleanup(); } catch { /* noop */ }
+    rt._keyCleanup = null;
+  }
+  if (typeof window !== "undefined" && typeof window.addEventListener === "function") {
+    const onKeyDown = e => {
+      if (!document.querySelector("#voice-mode")) {
+        rt._keyCleanup?.();
+        rt._keyCleanup = null;
+        return;
+      }
+      if (!shouldTriggerSpacePtt(e, rt)) return;
+      e.preventDefault();
+      if (!rt.pttHeld) startRecognition({ ptt: true });
+    };
+    const onKeyUp = e => {
+      if ((e.code === "Space" || e.key === " ") && rt.pttHeld) {
+        e.preventDefault();
+        releasePtt();
+      }
+    };
+    window.addEventListener("keydown", onKeyDown);
+    window.addEventListener("keyup", onKeyUp);
+    rt._keyCleanup = () => {
+      window.removeEventListener("keydown", onKeyDown);
+      window.removeEventListener("keyup", onKeyUp);
+    };
   }
   const mute = $("#voice-mute");
   if (mute) mute.onclick = () => {
