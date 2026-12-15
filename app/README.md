@@ -34,7 +34,7 @@ Build: `npm run tauri -- build`. GitHub Actions generates the Windows icon and u
 
 ## AI connections (step 1)
 Page **AI-verbindingen**. Free cloud tiers via an OpenAI-compatible adapter (`src-tauri/src/providers.rs`): Groq, Google Gemini (AI Studio key; use a project without billing), OpenRouter (only model ids ending in `:free` are accepted). Keys live in Windows Credential Manager (service `the-council`, user `api-key:<provider>`), never in the database or backups.
-Programs on this PC: Claude Code (`claude -p`, signed in with the owner's subscription; counts toward Claude usage limits) and Gemini CLI. Prompts go over stdin.
+On Windows, API keys use Windows Credential Manager. On Android, credentials use Android Keystore-backed storage; on iOS, they use the protected Data Protection Keychain with the device-only `AfterFirstUnlockThisDeviceOnly` accessibility policy. Existing Android/iOS installations migrate the former `council-mobile-secrets.json` entries to the native store on startup and remove the old file only after a complete successful migration. Desktop continues to use the existing desktop keyring backend. Programs on this PC: Claude Code (`claude -p`, signed in with the owner's subscription; counts toward Claude usage limits) and Gemini CLI. Prompts go over stdin.
 Nothing is sent to a provider unless the user clicks **Test** (later: a Council round). The region overview classifies model ids by developer name (`classifyModel` in `src/connections.js`).
 
 ## Council round (step 2)

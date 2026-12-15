@@ -1,100 +1,71 @@
-//! Mobile sandbox credential store registered as the default `keyring` v3 backend on Android/iOS.
-//!
-//! On Windows, `providers.rs` and `updater.rs` use Windows Credential Manager via `keyring`'s
-//! `windows-native` feature. On Android/iOS, `keyring` v3 has no built-in native keystore backend;
-//! registering this builder in `lib.rs::run()` (under `#[cfg(mobile)]`) lets all cloud AI API keys
-//! and the GitHub data-sync token persist across restarts inside the OS-isolated, FBE-encrypted
-//! app sandbox (`app_data_dir()/council-mobile-secrets.json`, mode 0600 on Unix/Android).
-//!
-//! Secrets are NEVER written to SQLite, backups, logs, or the Git sync repository.
+//! Mobile keyring adapter backed by the Android Keystore / iOS Data Protection Keychain.
+//! The existing `keyring::Entry` call sites remain unchanged; only the mobile backend changes.
 
+#[cfg(mobile)]
 use keyring::credential::{
     Credential, CredentialApi, CredentialBuilder, CredentialBuilderApi, CredentialPersistence,
 };
+#[cfg(mobile)]
 use keyring::{Error, Result};
-use serde::{Deserialize, Serialize};
-use std::collections::BTreeMap;
-use std::fs;
-use std::path::{Path, PathBuf};
-use std::sync::{Arc, Mutex};
+#[cfg(mobile)]
+use std::io;
+#[cfg(mobile)]
+use std::path::Path;
+#[cfg(mobile)]
+use tauri_plugin_keyring_store::KeyringStore;
+#[cfg(all(mobile, target_os = "ios"))]
+use tauri_plugin_keyring_store::WriteAccessibility;
 
-#[derive(Default, Serialize, Deserialize)]
-struct SecretFile {
-    #[serde(default)]
-    entries: BTreeMap<String, Vec<u8>>,
-}
+#[cfg(any(mobile, test))]
+const SERVICE: &str = "the-council";
+#[cfg(mobile)]
+const LEGACY_FILE: &str = "council-mobile-secrets.json";
 
-fn entry_key(target: Option<&str>, service: &str, user: &str) -> String {
-    format!("{service}\n{user}\n{}", target.unwrap_or(""))
-}
-
-fn io_err(error: impl std::error::Error + Send + Sync + 'static) -> Error {
-    Error::PlatformFailure(Box::new(error))
-}
-
-fn load_file(path: &Path) -> Result<SecretFile> {
-    if !path.exists() {
-        return Ok(SecretFile::default());
-    }
-    let bytes = fs::read(path).map_err(io_err)?;
-    serde_json::from_slice(&bytes).map_err(io_err)
-}
-
-fn save_file(path: &Path, data: &SecretFile) -> Result<()> {
-    if let Some(parent) = path.parent() {
-        fs::create_dir_all(parent).map_err(io_err)?;
-    }
-    let tmp = path.with_extension("json.tmp");
-    let bytes = serde_json::to_vec(data).map_err(io_err)?;
-    fs::write(&tmp, bytes).map_err(io_err)?;
-    #[cfg(unix)]
+#[cfg(mobile)]
+fn native_store(service: impl Into<String>) -> KeyringStore {
+    let store = KeyringStore::new(service);
+    #[cfg(target_os = "ios")]
     {
-        use std::os::unix::fs::PermissionsExt;
-        let _ = fs::set_permissions(&tmp, fs::Permissions::from_mode(0o600));
+        store.with_write_accessibility(WriteAccessibility::AfterFirstUnlockThisDeviceOnly)
     }
-    fs::rename(&tmp, path).map_err(io_err)?;
-    Ok(())
+    #[cfg(not(target_os = "ios"))]
+    {
+        store
+    }
 }
 
-struct SandboxCredential {
-    path: PathBuf,
-    key: String,
-    lock: Arc<Mutex<()>>,
+#[cfg(mobile)]
+fn map_native_error(error: impl std::fmt::Display) -> Error {
+    Error::PlatformFailure(Box::new(io::Error::other(error.to_string())))
 }
 
-impl std::fmt::Debug for SandboxCredential {
+#[cfg(mobile)]
+struct NativeCredential {
+    store: KeyringStore,
+    account: String,
+}
+
+#[cfg(mobile)]
+impl std::fmt::Debug for NativeCredential {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
-        f.write_str("SandboxCredential(<redacted>)")
+        f.write_str("NativeCredential(<redacted>)")
     }
 }
 
-impl CredentialApi for SandboxCredential {
+#[cfg(mobile)]
+impl CredentialApi for NativeCredential {
     fn set_secret(&self, secret: &[u8]) -> Result<()> {
-        let _guard = self.lock.lock().map_err(|_| {
-            io_err(std::io::Error::new(std::io::ErrorKind::Other, "secret store lock poisoned"))
-        })?;
-        let mut db = load_file(&self.path)?;
-        db.entries.insert(self.key.clone(), secret.to_vec());
-        save_file(&self.path, &db)
+        self.store.set_bytes(&self.account, secret).map_err(map_native_error)
     }
 
     fn get_secret(&self) -> Result<Vec<u8>> {
-        let _guard = self.lock.lock().map_err(|_| {
-            io_err(std::io::Error::new(std::io::ErrorKind::Other, "secret store lock poisoned"))
-        })?;
-        let db = load_file(&self.path)?;
-        db.entries.get(&self.key).cloned().ok_or(Error::NoEntry)
+        self.store.get_bytes(&self.account)
+            .map_err(map_native_error)?
+            .ok_or(Error::NoEntry)
     }
 
     fn delete_credential(&self) -> Result<()> {
-        let _guard = self.lock.lock().map_err(|_| {
-            io_err(std::io::Error::new(std::io::ErrorKind::Other, "secret store lock poisoned"))
-        })?;
-        let mut db = load_file(&self.path)?;
-        match db.entries.remove(&self.key) {
-            Some(_) => save_file(&self.path, &db),
-            None => Err(Error::NoEntry),
-        }
+        self.store.delete(&self.account).map_err(map_native_error)
     }
 
     fn as_any(&self) -> &dyn std::any::Any {
@@ -106,26 +77,20 @@ impl CredentialApi for SandboxCredential {
     }
 }
 
-pub struct SandboxSecretStoreBuilder {
-    path: PathBuf,
-    lock: Arc<Mutex<()>>,
-}
+#[cfg(mobile)]
+struct NativeCredentialBuilder;
 
-impl SandboxSecretStoreBuilder {
-    pub fn new(path: PathBuf) -> Self {
-        Self {
-            path,
-            lock: Arc::new(Mutex::new(())),
-        }
-    }
-}
-
-impl CredentialBuilderApi for SandboxSecretStoreBuilder {
+#[cfg(mobile)]
+impl CredentialBuilderApi for NativeCredentialBuilder {
     fn build(&self, target: Option<&str>, service: &str, user: &str) -> Result<Box<Credential>> {
-        Ok(Box::new(SandboxCredential {
-            path: self.path.clone(),
-            key: entry_key(target, service, user),
-            lock: Arc::clone(&self.lock),
+        // Preserve keyring's service/account/target separation. Existing app entries use no target.
+        let account = match target {
+            Some(target) => format!("{user}\n{target}"),
+            None => user.to_string(),
+        };
+        Ok(Box::new(NativeCredential {
+            store: native_store(service),
+            account,
         }))
     }
 
@@ -139,14 +104,73 @@ impl CredentialBuilderApi for SandboxSecretStoreBuilder {
 }
 
 #[cfg(mobile)]
-pub fn install_mobile_secret_store(app: &tauri::App) {
-    use tauri::Manager;
-    if let Ok(dir) = app.path().app_data_dir() {
-        let _ = fs::create_dir_all(&dir);
-        let builder: Box<CredentialBuilder> =
-            Box::new(SandboxSecretStoreBuilder::new(dir.join("council-mobile-secrets.json")));
-        keyring::set_default_credential_builder(builder);
+pub fn install_mobile_secret_store() {
+    let builder: Box<CredentialBuilder> = Box::new(NativeCredentialBuilder);
+    keyring::set_default_credential_builder(builder);
+}
+
+#[cfg(any(mobile, test))]
+#[derive(serde::Deserialize, Default)]
+struct LegacySecretFile {
+    #[serde(default)]
+    entries: std::collections::BTreeMap<String, Vec<u8>>,
+}
+
+#[cfg(any(mobile, test))]
+fn legacy_account(key: &str) -> std::result::Result<&str, String> {
+    let mut parts = key.split('\n');
+    let service = parts.next().unwrap_or_default();
+    let account = parts.next().unwrap_or_default();
+    let target = parts.next();
+    if service != SERVICE || target != Some("") || parts.next().is_some() {
+        return Err("Oude mobiele sleutelopslag bevat een onbekende entry; bronbestand blijft behouden.".into());
     }
+    let valid = account == "github-token"
+        || account.strip_prefix("api-key:").is_some_and(|id| {
+            !id.is_empty() && id.len() <= 64
+                && id.bytes().all(|b| b.is_ascii_lowercase() || b.is_ascii_digit() || b == b'-')
+        });
+    if !valid {
+        return Err("Oude mobiele sleutelopslag bevat een onbekende accountnaam; bronbestand blijft behouden.".into());
+    }
+    Ok(account)
+}
+
+#[cfg(any(mobile, test))]
+fn parse_legacy_file(bytes: &[u8]) -> std::result::Result<Vec<(String, Vec<u8>)>, String> {
+    let legacy: LegacySecretFile = serde_json::from_slice(bytes)
+        .map_err(|error| format!("Oude mobiele sleutelopslag is ongeldig; bronbestand blijft behouden: {error}"))?;
+    let mut decoded = Vec::with_capacity(legacy.entries.len());
+    for (key, secret) in legacy.entries {
+        decoded.push((legacy_account(&key)?.to_string(), secret));
+    }
+    Ok(decoded)
+}
+
+#[cfg(mobile)]
+pub fn migrate_legacy_mobile_secrets(app_data_dir: &Path) -> std::result::Result<(), String> {
+    use std::fs;
+    let path = app_data_dir.join(LEGACY_FILE);
+    if !path.exists() {
+        return Ok(());
+    }
+    let bytes = fs::read(&path)
+        .map_err(|error| format!("Oude mobiele sleutels konden niet worden gelezen: {error}"))?;
+    // Validate the complete source before writing anything. A partial failure leaves the source intact.
+    let decoded = parse_legacy_file(&bytes)?;
+    let store = native_store(SERVICE);
+    for (account, secret) in decoded {
+        let existing = store.get_bytes(&account)
+            .map_err(|error| format!("Native sleutelopslag kon niet worden gecontroleerd; oud bestand blijft behouden: {error}"))?;
+        // Never overwrite a credential the user may have changed after an earlier partial migration.
+        if existing.is_none() {
+            store.set_bytes(&account, &secret)
+                .map_err(|error| format!("Migratie van mobiele sleutels is niet voltooid; oud bestand blijft behouden: {error}"))?;
+        }
+    }
+    fs::remove_file(&path)
+        .map_err(|error| format!("Sleutels zijn gemigreerd, maar het oude plaintext-bestand kon niet worden verwijderd: {error}"))?;
+    Ok(())
 }
 
 #[cfg(test)]
@@ -154,26 +178,34 @@ mod tests {
     use super::*;
 
     #[test]
-    fn sandbox_store_persists_reads_and_deletes_secrets() {
-        let dir = std::env::temp_dir().join(format!(
-            "the-council-secret-test-{}",
-            std::time::SystemTime::now()
-                .duration_since(std::time::UNIX_EPOCH)
-                .map(|d| d.as_nanos())
-                .unwrap_or(0)
-        ));
-        let path = dir.join("vault.json");
-        let builder = SandboxSecretStoreBuilder::new(path.clone());
-        let cred = builder.build(None, "the-council", "github-token").expect("build");
-        assert!(matches!(cred.get_secret(), Err(Error::NoEntry)));
-        cred.set_secret(b"ghp_test_secret_123").expect("set");
-        assert_eq!(cred.get_secret().expect("get"), b"ghp_test_secret_123");
-        // Verify persistence via a fresh credential handle to the same file.
-        let cred2 = builder.build(None, "the-council", "github-token").expect("build2");
-        assert_eq!(cred2.get_secret().expect("get2"), b"ghp_test_secret_123");
-        assert!(format!("{cred2:?}").contains("redacted"));
-        cred2.delete_credential().expect("delete");
-        assert!(matches!(cred.get_secret(), Err(Error::NoEntry)));
-        let _ = fs::remove_dir_all(&dir);
+    fn legacy_parser_preserves_existing_account_bytes() {
+        let data = serde_json::json!({
+            "entries": {
+                "the-council\napi-key:groq\n": [103, 114, 111, 113, 45, 115, 101, 99, 114, 101, 116],
+                "the-council\ngithub-token\n": [103, 104, 45, 115, 101, 99, 114, 101, 116]
+            }
+        });
+        let parsed = parse_legacy_file(&serde_json::to_vec(&data).unwrap()).unwrap();
+        assert_eq!(parsed.len(), 2);
+        assert!(parsed.contains(&("api-key:groq".into(), b"groq-secret".to_vec())));
+        assert!(parsed.contains(&("github-token".into(), b"gh-secret".to_vec())));
+    }
+
+    #[test]
+    fn legacy_parser_rejects_unknown_service_account_and_target() {
+        for key in [
+            "other-service\napi-key:groq\n",
+            "the-council\napi-key:Groq\n",
+            "the-council\napi-key:groq\ntarget",
+        ] {
+            let data = serde_json::json!({"entries": {key: [115, 101, 99, 114, 101, 116]}});
+            assert!(parse_legacy_file(&serde_json::to_vec(&data).unwrap()).is_err());
+        }
+    }
+
+    #[test]
+    fn legacy_parser_rejects_invalid_json_without_panicking() {
+        assert!(parse_legacy_file(b"not-json").is_err());
+        assert!(parse_legacy_file(br#"{}"#).is_ok());
     }
 }
