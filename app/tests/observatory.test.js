@@ -152,3 +152,55 @@ test("autoArrange behoudt bestaande lokale Europese leden en vult alle 5 Europa-
   assert.doesNotMatch(fullHtml, /obs-filter-eu/);
 });
 
+test("Latijns-Amerika en Japan families (Sabiá, Latam-GPT, Rakuten AI) met SVG-vlaggen", async () => {
+  const { flagHtml, SCORES } = await import("../src/observatory.js");
+  const sabia = familyOf("maritaca/sabia-3");
+  const latam = familyOf("cenia/latam-gpt-70b");
+  const rakuten = familyOf("rakuten/rakutenai-7b-instruct");
+  assert.equal(sabia?.id, "sabia");
+  assert.equal(sabia?.country, "Brazilië");
+  assert.equal(sabia?.region, "Amerika's");
+  assert.equal(latam?.id, "latamgpt");
+  assert.equal(latam?.country, "Chili");
+  assert.equal(latam?.region, "Amerika's");
+  assert.equal(rakuten?.id, "rakuten");
+  assert.equal(rakuten?.country, "Japan");
+  assert.equal(rakuten?.region, "Azië");
+  assert.ok(SCORES.sabia && SCORES.latamgpt && SCORES.rakuten);
+  assert.match(flagHtml("Brazilië"), /<svg/);
+  assert.match(flagHtml("Chili"), /<svg/);
+  assert.match(flagHtml("Japan"), /<svg/);
+});
+
+test("recruitCompleteCouncil vult 5/5/5/5 + alle Top-3 specialistenteams + regio-tips + 1-klik UI", async () => {
+  const { recruitCompleteCouncil, observatoryView } = await import("../src/observatory.js");
+  const data = {
+    observatory: {
+      models: {
+        mistral: ["mistral-large-latest", "pixtral-12b-2409"],
+        ollama: [LOCAL_PICKS.eurollm, LOCAL_PICKS.apertus, LOCAL_PICKS.bielik],
+        groq: ["llama-3.3-70b-versatile", "qwen/qwen3-32b"],
+        gemini: ["gemini-2.5-flash", "gemma-3-27b-it"],
+        openrouter: ["deepseek/deepseek-r1:free", "moonshotai/kimi-k2:free", "qwen/qwen2.5-vl-72b-instruct:free"],
+      },
+    },
+  };
+  const r = recruitCompleteCouncil(data, { providers: [], cli: [{ tool: "claude", available: true }], models: {}, results: {}, busy: {} });
+  assert.ok(r.council >= 10 && r.council <= 20, "max 20 raadsleden");
+  const per = reg => data.preferences.councilMembers.filter(m => familyOf(m.model)?.region === reg).length;
+  assert.ok(per("Europa") <= 5 && per("Azië") <= 5 && per("Amerika's") <= 5 && per("Andere regio's") <= 5, "5/5/5/5 invariant gerespecteerd");
+  assert.equal(per("Europa"), 5);
+  assert.ok(r.teamsFilled >= 4, "meerdere volledige Top-3 specialistenteams gevuld");
+  assert.ok(data.specialistTeams.voice.length === 3, "Voicechat Top-3 gevuld");
+  assert.ok(data.specialistTeams.screen.length === 3, "Scherm delen Top-3 gevuld");
+  assert.ok(r.regionTips.some(t => t.region === "Andere regio's" && t.need === 5), "actie-tip voor ontbrekende regio");
+  assert.match(r.summary, /5\/5\/5\/5/);
+
+  const html = observatoryView(data, { providers: [], cli: [], models: {}, results: {}, busy: {}, recruitTips: r.regionTips }, s => String(s ?? ""));
+  assert.match(html, /id="obs-recruit-all"/);
+  assert.match(html, /data-obs-quick-region="Europa"/);
+  assert.match(html, /id="obs-quick-avail"/);
+  assert.match(html, /Nog sneller naar 20\/20 leden/);
+});
+
+

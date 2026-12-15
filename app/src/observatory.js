@@ -99,6 +99,16 @@ export const FAMILIES = [
   F("bielik", "Bielik", "SpeakLeash", "Polen", "🇵🇱", "Europa", /bielik/, ["snel"], ["Pools, Europees open model"], ["Alleen lokaal"]),
   F("salamandra", "Salamandra", "Barcelona Supercomputing Center", "Spanje", "🇪🇸", "Europa", /salamandra/, ["snel"], ["35 Europese talen"], ["Alleen lokaal", "Zwakker dan topmodellen"]),
   F("grok", "Grok", "xAI", "Verenigde Staten", "🇺🇸", "Amerika's", /grok/, ["denken"], ["Sterk in redeneren"], ["Zelden gratis"]),
+  // Uitbreiding Latijns-Amerika en Japan (eigenaar 2026-12-15: betere wereldwijde dekking).
+  F("sabia", "Sabiá", "Maritaca AI", "Brazilië", "🇧🇷", "Amerika's", /sabia|maritaca/, ["snel", "denken"],
+    ["Zuid-Amerikaans model, sterk in Portugees en Latijns-Amerikaanse context", "Ontwikkeld in Brazilië"],
+    ["Zelden gratis via internationale gateways", "Minder sterk in Nederlands"]),
+  F("latamgpt", "Latam-GPT", "CENIA", "Chili", "🇨🇱", "Amerika's", /latam-?gpt|cenia/, ["snel"],
+    ["Open Latijns-Amerikaans initiatief (Spaans & Portugees)", "Regionale vertegenwoordiging Zuid-Amerika"],
+    ["Nog in ontwikkeling / beperkt gratis aanbod", "Minder sterk in Nederlands"]),
+  F("rakuten", "Rakuten AI", "Rakuten", "Japan", "🇯🇵", "Azië", /rakutenai|rakuten-ai/, ["snel", "denken"],
+    ["Japans open-weight model (Rakuten AI 2.0 / 3.0)", "Sterk in Japans en Engels"],
+    ["Beperkt gratis cloud-aanbod", "Minder sterk in Nederlands"]),
 ];
 
 // Lokaal te downloaden via Ollama (Ollama-bibliotheek of hf.co GGUF). Namen gecontroleerd op 2026-12-15 waar
@@ -353,11 +363,14 @@ export const SCORES = {
   bielik: S(4, 3, 7, 4, 1, 2, "Pools"),
   salamandra: S(3, 2, 7, 5, 1, 2, "Europese talen"),
   grok: S(9, 8, 7, 7, 7, 7, "Zoeken op X, beelden"),
+  sabia: S(6, 5, 7, 4, 2, 4, "Brazilië, Portugees/Engels"),
+  latamgpt: S(5, 4, 7, 3, 1, 3, "Chili / Latijns-Amerika, Spaans/Portugees"),
+  rakuten: S(6, 5, 7, 3, 2, 4, "Japan, open-weight instruct/MoE"),
 };
 
 // Hoe zeker is de schatting? hoog = veel publieke vergelijkingen, laag = weinig of geen.
 const HIGH = new Set(["gemini", "claude", "openai", "llama", "qwen", "deepseek", "mistral", "gemma", "grok"]);
-const LOW = new Set(["elyza", "swallow", "plamo", "llmjp", "hyperclova", "kanana", "sealion", "typhoon", "allam", "poro", "bielik", "salamandra", "teuken", "eurollm", "apertus", "aleph", "baichuan", "step", "ernie", "hunyuan", "jais", "sarvam", "yandex", "gigachat", "tpro"]);
+const LOW = new Set(["elyza", "swallow", "plamo", "llmjp", "hyperclova", "kanana", "sealion", "typhoon", "allam", "poro", "bielik", "salamandra", "teuken", "eurollm", "apertus", "aleph", "baichuan", "step", "ernie", "hunyuan", "jais", "sarvam", "yandex", "gigachat", "tpro", "sabia", "latamgpt", "rakuten"]);
 export const confidenceOf = id => HIGH.has(id) ? "hoog" : LOW.has(id) ? "laag" : "middel";
 
 /** Totaalscore 0-100 (denken telt dubbel) of één categorie x10. */
@@ -372,12 +385,14 @@ export function scoreOf(familyId, key = "totaal") {
 const GENERIC = new Set(["llama", "openai"]);
 
 // Vereenvoudigde vlaggen als SVG: Windows toont vlag-emoji niet (alleen letters).
-const COUNTRY_CODE = { "Japan": "JP", "Singapore": "SG", "Thailand": "TH", "Saoedi-Arabië": "SA", "Finland": "FI", "Polen": "PL", "Spanje": "ES", "Verenigde Staten": "US", "Canada": "CA", "Frankrijk": "FR", "Zwitserland": "CH", "Portugal": "PT", "Duitsland": "DE", "China": "CN", "India": "IN", "Zuid-Korea": "KR", "Verenigde Arabische Emiraten": "AE", "Rusland": "RU" };
+const COUNTRY_CODE = { "Japan": "JP", "Singapore": "SG", "Thailand": "TH", "Saoedi-Arabië": "SA", "Finland": "FI", "Polen": "PL", "Spanje": "ES", "Verenigde Staten": "US", "Canada": "CA", "Brazilië": "BR", "Chili": "CL", "Frankrijk": "FR", "Zwitserland": "CH", "Portugal": "PT", "Duitsland": "DE", "China": "CN", "India": "IN", "Zuid-Korea": "KR", "Verenigde Arabische Emiraten": "AE", "Rusland": "RU" };
 const h3 = (a, b, c) => `<rect width="30" height="7" fill="${a}"/><rect y="7" width="30" height="6" fill="${b}"/><rect y="13" width="30" height="7" fill="${c}"/>`;
 const v3 = (a, b, c) => `<rect width="10" height="20" fill="${a}"/><rect x="10" width="10" height="20" fill="${b}"/><rect x="20" width="10" height="20" fill="${c}"/>`;
 const FLAG_SVG = {
   US: `<rect width="30" height="20" fill="#fff"/>${[0, 2, 4, 6, 8, 10, 12].map(i => `<rect y="${i * 20 / 13}" width="30" height="${20 / 13}" fill="#b22234"/>`).join("")}<rect width="13" height="${7 * 20 / 13}" fill="#3c3b6e"/>`,
   CA: `<rect width="30" height="20" fill="#fff"/><rect width="7.5" height="20" fill="#d52b1e"/><rect x="22.5" width="7.5" height="20" fill="#d52b1e"/><path d="M15 4l2 4 2-1-1 5 2-1-1 3h-3v3h-1v-3h-3l-1-3 2 1-1-5 2 1z" fill="#d52b1e"/>`,
+  BR: `<rect width="30" height="20" fill="#009c3b"/><polygon points="15,2 28,10 15,18 2,10" fill="#ffdf00"/><circle cx="15" cy="10" r="4" fill="#002776"/>`,
+  CL: `<rect width="30" height="10" fill="#fff"/><rect y="10" width="30" height="10" fill="#d52b1e"/><rect width="10" height="10" fill="#0039a6"/><circle cx="5" cy="5" r="2" fill="#fff"/>`,
   FR: v3("#0055a4", "#fff", "#ef4135"),
   DE: h3("#000", "#dd0000", "#ffce00"),
   RU: h3("#fff", "#0039a6", "#d52b1e"),
@@ -510,6 +525,42 @@ export function autoArrange(data) {
 }
 
 export const arrangeSummary = r => `Raad automatisch samengesteld: ${r.council} leden, ${r.bench} op de bank.${Object.keys(r.missing).length ? " Geen gratis modellen genoeg voor: " + Object.entries(r.missing).map(([k, v]) => `${k} (${v} leeg)`).join(", ") + "." : ""}`;
+
+const REGION_RECRUIT_TIPS = {
+  "Europa": "Voeg een gratis Mistral-sleutel toe (AI-verbindingen) of klik hieronder op ⬇ Download in de Europese Lokale Modelbibliotheek (Ollama).",
+  "Azië": "Voeg een gratis Groq- of OpenRouter-sleutel toe (AI-verbindingen) voor Qwen, DeepSeek, Kimi en GLM.",
+  "Amerika's": "Voeg een gratis Google AI Studio (Gemini)- of Groq-sleutel toe (AI-verbindingen) voor Gemini, Llama en open GPT-modellen.",
+  "Andere regio's": "Download gratis Falcon (VAE) of Yandex/T-Pro lokaal via Ollama, of scan OpenRouter voor extra regio-modellen.",
+};
+
+/**
+ * 1-klik complete Council-rekrutering:
+ * - vult max 20 zetels volgens de vaste 5/5/5/5-verdeling (+ reservebank)
+ * - vult direct alle Top-3 specialistenteams (Voicechat, Scherm delen, Coderen, Strategie, Onderzoek, Documenten)
+ * - geeft per ontbrekende regio één concrete vervolgstap terug.
+ */
+export function recruitCompleteCouncil(data, runtime = null) {
+  const arranged = autoArrange(data);
+  const teamCounts = autoFillSpecialistTeams(data, { runtime });
+  const teamsFilled = SPECIALIST_ROLES.filter(r => (teamCounts[r.id] || 0) >= SPECIALIST_TARGET).length;
+  const totalRoleSlots = SPECIALIST_ROLES.reduce((n, r) => n + (teamCounts[r.id] || 0), 0);
+  const regionTips = Object.entries(arranged.missing)
+    .filter(([, need]) => need > 0)
+    .map(([region, need]) => ({
+      region,
+      need,
+      tip: REGION_RECRUIT_TIPS[region] || "Voeg een gratis sleutel toe bij AI-verbindingen en klik opnieuw op Scannen.",
+    }));
+  const summary = `Complete rekrutering klaar: ${arranged.council}/${MAX_MEMBERS} raadsleden (5/5/5/5), ${arranged.bench} op de bank, ${teamsFilled}/${SPECIALIST_ROLES.length} volledige Top-${SPECIALIST_TEAM_SIZE} teams (${totalRoleSlots} rolplekken gevuld).${regionTips.length ? " Nog open: " + regionTips.map(t => `${t.region} (${t.need})`).join(", ") + "." : ""}`;
+  return {
+    ...arranged,
+    teamCounts,
+    teamsFilled,
+    totalRoleSlots,
+    regionTips,
+    summary,
+  };
+}
 
 /** Zelfregeling: als "zelf regelen" aan staat, één keer per dag scannen en de raad opnieuw samenstellen. */
 export async function maybeAutoManage({ data, runtime, invoke, save, addLog, force = false }) {
@@ -671,15 +722,27 @@ export function observatoryView(data, runtime, esc) {
   const euGuide = euNeed && euNeed.need > 0
     ? `<div class="panel"><h3>🇪🇺 Meer Europese leden toevoegen (${euNeed.have}/${REGION_TARGET} in je raad — nog ${euNeed.need} vrij)</h3><p class="obs-sub">Groq en Gemini hebben geen Europese modellen, en OpenRouter gratis vaak maar 1 Mistral. Zo vul je gratis (€0) alle ${REGION_TARGET} Europese zetels én je reservebank (tot ${MAX_BENCH} modellen):</p><ol class="obs-sub"><li><b>Mistral gratis Experiment-plan (meteen 5+ EU-modellen):</b> maak gratis een sleutel op <a href="https://console.mistral.ai/api-keys" target="_blank" rel="noopener noreferrer">console.mistral.ai/api-keys ↗</a> en plak hem bij <button class="link-btn" data-page="AI-verbindingen">AI-verbindingen</button>. Daarmee krijg je meteen <i>Mistral Large, Small, Codestral, Devstral, Pixtral en Magistral</i>.</li><li><b>GitHub Models (gratis met GitHub-account):</b> maak een token (<i>Models: Read</i>) bij <button class="link-btn" data-page="AI-verbindingen">AI-verbindingen</button> voor extra Mistral-modellen.</li><li><b>6 Europese landen lokaal via Ollama (€0, privé op eigen pc):</b> open hieronder de <b>🇪🇺 Europese Lokale Modelbibliotheek</b> en klik direct op <b>⬇ Download</b> bij <i>Mistral (🇫🇷), EuroLLM (🇵🇹), Apertus (🇨🇭), Bielik (🇵🇱), Salamandra (🇪🇸)</i> of <i>Teuken (🇩🇪)</i>.</li></ol><div class="obs-auto"><button class="primary" id="obs-filter-eu">🇪🇺 Toon alle Europese AI's (6 met 1-klik download)</button><button data-page="AI-verbindingen">🔑 Naar AI-verbindingen (Mistral / GitHub)</button></div></div>`
     : "";
+  const regionIcons = { "Europa": "🇪🇺", "Azië": "🌏", "Amerika's": "🌎", "Andere regio's": "🌍" };
+  const quickRegions = `<div class="obs-auto" style="margin:8px 0;gap:6px;flex-wrap:wrap" aria-label="Snelfilters op regio">
+    <button class="${!o.filters.region ? "primary" : ""}" data-obs-quick-region="">🌐 Alle (${FAMILIES.length})</button>
+    ${needs.regions.map(r => `<button class="${o.filters.region === r.region ? "primary" : ""}" data-obs-quick-region="${esc(r.region)}">${regionIcons[r.region] || "🌍"} ${esc(r.region)} (${r.have}/${REGION_TARGET})</button>`).join("")}
+    <button class="${o.filters.onlyAvailable ? "primary" : ""}" id="obs-quick-avail">${o.filters.onlyAvailable ? "✓ Alleen direct rekruteerbaar" : "⚡ Toon direct rekruteerbaar"}</button>
+  </div>`;
+  const recruitTipsBox = Array.isArray(runtime?.recruitTips) && runtime.recruitTips.length
+    ? `<div class="panel" style="margin-top:8px"><b>🎯 Nog sneller naar 20/20 leden:</b><ul class="obs-sub" style="margin:6px 0 0">${runtime.recruitTips.map(t => `<li><b>${esc(t.region)}</b> (nog ${t.need} vrij): ${esc(t.tip)}</li>`).join("")}</ul></div>`
+    : "";
+  const canRecruit = Boolean(Object.keys(o.models).length || prefs.councilMembers.length || prefs.bench.length || runtime?.providers?.some?.(p => p.has_key));
   return `<div class="obs">
-  <div class="intro"><div><h2>AI-observatorium</h2><p>Scan je gratis sleutels: The Council zoekt zelf welke AI's je kunt gebruiken, met land, sterktes en zwaktes. Klik per AI op <b>＋ Aan raad</b> of wijs direct een <b>specialistenrol</b> toe (zoals Voicechat of Scherm delen).</p></div><button class="primary obs-scan" id="obs-scan" ${runtime.busy.obsScan ? "disabled" : ""}>${runtime.busy.obsScan ? "Scannen…" : "🔍 Scan naar AI's"}</button></div>
+  <div class="intro"><div><h2>AI-observatorium</h2><p>Scan je gratis sleutels: The Council zoekt zelf welke AI's je kunt gebruiken, met land, sterktes en zwaktes. Klik op <b>⚡ Rekruteer complete Council</b> om direct 5/5/5/5 én alle Top-3 teams te vullen, of klik per AI op <b>＋ Aan raad</b>.</p></div><button class="primary obs-scan" id="obs-scan" ${runtime.busy.obsScan ? "disabled" : ""}>${runtime.busy.obsScan ? "Scannen…" : "🔍 Scan naar AI's"}</button></div>
   ${runtime.results.obsScan ? `<div class="conn-result ${runtime.results.obsScan.ok ? "ok" : "err"}"><p>${esc(runtime.results.obsScan.text)}</p></div>` : ""}
+  ${recruitTipsBox}
   <div class="panel"><h3>Wat je raad nog nodig heeft</h3><p class="obs-sub">Per regio ${REGION_TARGET} leden en per taak minstens ${SPECIALIST_TARGET} samenwerkende specialisten die elkaar controleren op fouten. Claude telt mee als voorzitter.</p>
-  <div class="obs-auto"><button class="primary" id="obs-arrange" ${Object.keys(o.models).length || prefs.councilMembers.length || prefs.bench.length ? "" : "disabled title=\"Scan eerst\""}>✨ Stel mijn raad automatisch samen</button><button id="obs-autofill-teams" ${Object.keys(o.models).length || prefs.councilMembers.length ? "" : "disabled title=\"Scan eerst\""}>🤝 Vul alle topteams automatisch</button><label class="obs-check">Teamgrootte per rol <select id="obs-teamsize">${TEAM_SIZES.map(n => `<option value="${n}" ${SPECIALIST_TEAM_SIZE === n ? "selected" : ""}>Top ${n}</option>`).join("")}</select></label><label class="obs-check"><input type="checkbox" id="obs-automanage" ${prefs.autoManage ? "checked" : ""}> Laat The Council de raad zelf regelen (dagelijks scannen en opnieuw samenstellen)</label><label class="obs-check">Per vraag antwoorden <select id="obs-perround">${PER_ROUND_OPTIONS.map(n => `<option ${prefs.perRound === n ? "selected" : ""}>${n}</option>`).join("")}</select> leden</label></div>
+  <div class="obs-auto"><button class="primary" id="obs-recruit-all" ${canRecruit && !runtime.busy.obsScan ? "" : "disabled title=\"Voeg eerst een sleutel toe of scan\""}>⚡ Rekruteer complete Council (5/5/5/5 + Top-${SPECIALIST_TEAM_SIZE})</button><button id="obs-arrange" ${Object.keys(o.models).length || prefs.councilMembers.length || prefs.bench.length ? "" : "disabled title=\"Scan eerst\""}>✨ Stel mijn raad automatisch samen</button><button id="obs-autofill-teams" ${Object.keys(o.models).length || prefs.councilMembers.length ? "" : "disabled title=\"Scan eerst\""}>🤝 Vul alle topteams automatisch</button><label class="obs-check">Teamgrootte per rol <select id="obs-teamsize">${TEAM_SIZES.map(n => `<option value="${n}" ${SPECIALIST_TEAM_SIZE === n ? "selected" : ""}>Top ${n}</option>`).join("")}</select></label><label class="obs-check"><input type="checkbox" id="obs-automanage" ${prefs.autoManage ? "checked" : ""}> Laat The Council de raad zelf regelen (dagelijks scannen en opnieuw samenstellen)</label><label class="obs-check">Per vraag antwoorden <select id="obs-perround">${PER_ROUND_OPTIONS.map(n => `<option ${prefs.perRound === n ? "selected" : ""}>${n}</option>`).join("")}</select> leden</label></div>
   <p class="obs-sub">Raad: <b>${prefs.councilMembers.length}/${MAX_MEMBERS}</b> · Bank: <b>${prefs.bench.length}/${MAX_BENCH}</b> · Elke vraag kiest om de beurt ${prefs.perRound} leden uit de raad, verdeeld over de regio's. Een lid dat zijn limiet haalt rust even en iemand van de bank valt in. Een model dat niet meer werkt gaat vanzelf naar de bank.</p>
   ${rosterLists(prefs, esc)}<div class="obs-needs">${regionRow}</div><div class="obs-needs">${specRow}</div></div>
   ${euGuide}
   ${europeanCatalogPanel(data, runtime, esc)}
+  ${quickRegions}
   <div class="obs-filters"><input id="obs-q" class="search" placeholder="Zoek model, maker of land…" value="${esc(o.filters.query)}"><select id="obs-region">${opt("", "Alle regio's", o.filters.region)}${REGIONS.map(r => opt(r, r, o.filters.region)).join("")}</select><select id="obs-country">${opt("", "Alle landen", o.filters.country)}${countries.map(c => opt(c, c, o.filters.country)).join("")}</select><select id="obs-task">${opt("", "Alle taken", o.filters.task)}${SPECIALTIES.map(s => opt(s.id, s.icon + " " + s.label, o.filters.task)).join("")}</select><select id="obs-sort">${opt("totaal", "Sorteer: totaalscore", o.filters.sort)}${SCORE_KEYS.map(k => opt(k.id, "Sorteer: " + k.label, o.filters.sort)).join("")}</select><select id="obs-min">${[0, 50, 60, 70, 80].map(v => opt(String(v), v ? "Min. score " + v : "Elke score", String(o.filters.minScore))).join("")}</select><label class="obs-check"><input type="checkbox" id="obs-avail" ${o.filters.onlyAvailable ? "checked" : ""}> Alleen beschikbaar</label></div>
   <small class="obs-muted">${esc(scanned)} · Scores en plus/minpunten: schatting van ${OBS_UPDATED} op basis van algemeen bekende eigenschappen, nog niet gemeten door The Council. Bij elke score staat hoe zeker die is (zeker / schatting / onzeker). Echte metingen doe je met de Live benchmarksuite bovenaan deze pagina.</small>
   <div class="obs-grid">${families.map(f => familyCard(f, avail.map[f.id], prefs, teams, esc, runtime)).join("") || `<p class="obs-muted">Geen AI's met deze filters.</p>`}</div>
@@ -766,15 +829,22 @@ export function bindObservatory({ getData, runtime, invoke, save, addLog, rerend
       addLog(`AI-scan: ${r.total} modellen`);
       // Zelf regelen aan: nieuwe modellen meteen in raad, bank en topteams verwerken.
       if (r.total && ensureCouncilPrefs(getData()).autoManage) {
-        const a = autoArrange(getData());
-        autoFillSpecialistTeams(getData(), { runtime });
-        runtime.results.obsScan.text += " " + arrangeSummary(a);
+        const a = recruitCompleteCouncil(getData(), runtime);
+        runtime.recruitTips = a.regionTips;
+        runtime.results.obsScan.text += " " + a.summary;
       }
       save();
     } catch (e) { runtime.results.obsScan = { ok: false, text: String(e?.message ?? e) }; }
     runtime.busy.obsScan = false; rerender();
   };
   const setFilter = (key, value) => { o().filters[key] = value; save(); rerender(); };
+  document.querySelectorAll("[data-obs-quick-region]").forEach(b => b.onclick = () => {
+    o().filters.region = b.dataset.obsQuickRegion || "";
+    o().filters.country = "";
+    save(); rerender();
+  });
+  const quickAvail = $("#obs-quick-avail");
+  if (quickAvail) quickAvail.onclick = () => setFilter("onlyAvailable", !o().filters.onlyAvailable);
   const filterEu = $("#obs-filter-eu");
   if (filterEu) filterEu.onclick = () => {
     const f = o().filters;
@@ -791,6 +861,25 @@ export function bindObservatory({ getData, runtime, invoke, save, addLog, rerend
     const el = $(sel); if (el) el.onchange = () => setFilter(key, key === "minScore" ? Number(el.value) : el.value);
   }
   const av = $("#obs-avail"); if (av) av.onchange = () => setFilter("onlyAvailable", av.checked);
+  const recruitAll = $("#obs-recruit-all");
+  if (recruitAll) recruitAll.onclick = async () => {
+    if (runtime.busy.obsScan) return;
+    if (!Object.keys(o().models).length && runtime?.providers?.some?.(p => p.has_key)) {
+      runtime.busy.obsScan = true; runtime.results.obsScan = null; rerender();
+      try {
+        await scanModels(getData(), runtime, invoke);
+      } catch (e) {
+        runtime.results.obsScan = { ok: false, text: "Scannen mislukt: " + String(e?.message ?? e) };
+        runtime.busy.obsScan = false; rerender();
+        return;
+      }
+      runtime.busy.obsScan = false;
+    }
+    const r = recruitCompleteCouncil(getData(), runtime);
+    runtime.recruitTips = r.regionTips;
+    runtime.results.obsScan = { ok: true, text: r.summary };
+    addLog(r.summary); save(); rerender();
+  };
   const arrange = $("#obs-arrange");
   if (arrange) arrange.onclick = () => {
     const prefs = ensureCouncilPrefs(getData());
