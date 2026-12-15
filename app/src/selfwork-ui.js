@@ -697,14 +697,20 @@ export async function processTasks({ getData, rt, invoke, save, addLog, rerender
         const cloudReady = Boolean(cloudProvider && cloudModel);
         if (!st?.git || (!hasAnyAgent(st) && !cloudReady)) throw new Error("Git of een gekozen lokale/cloud-AI ontbreekt. Kies een model bij Zelf verbeteren.");
         if (planning && cloudReady) {
-          if (cloudProvider !== "ollama" && typeof globalThis.confirm === "function" && !globalThis.confirm("Het gekozen cloudmodel ontvangt de opdracht en geselecteerde repo-context voor een read-only voorstel. Controleer dat het account gratis (€0) is. Er is geen betaalde fallback. Doorgaan?")) {
-            t.state = "nieuw"; dataRef.selfWorkPaused = true; save(); rerender(); return;
+          if (cloudProvider !== "ollama") {
+            if (typeof globalThis.confirm !== "function") throw new Error("Cloud-uitvoering geblokkeerd: expliciete bevestiging is niet beschikbaar.");
+            if (!globalThis.confirm("Het gekozen cloudmodel ontvangt de opdracht en geselecteerde repo-context voor een read-only voorstel. Controleer dat het account gratis (€0) is. Er is geen betaalde fallback. Doorgaan?")) {
+              t.state = "nieuw"; dataRef.selfWorkPaused = true; save(); rerender(); return;
+            }
           }
           t.cloudProvider = cloudProvider;
           t.cloudModel = cloudModel;
         }
-        if (!planning && t.cloudProvider && t.cloudModel && t.cloudProvider !== "ollama" && typeof globalThis.confirm === "function" && !globalThis.confirm("Het goedgekeurde voorstel wordt uitgevoerd door het gekozen cloudmodel. Maximaal vier goedgekeurde bestanden en repo-context worden gedeeld. Controleer dat het account gratis (€0) is. Doorgaan?")) {
-          t.state = "goedgekeurd"; dataRef.selfWorkPaused = true; save(); rerender(); return;
+        if (!planning && t.cloudProvider && t.cloudModel && t.cloudProvider !== "ollama") {
+          if (typeof globalThis.confirm !== "function") throw new Error("Cloud-uitvoering geblokkeerd: expliciete bevestiging is niet beschikbaar.");
+          if (!globalThis.confirm("Het goedgekeurde voorstel wordt uitgevoerd door het gekozen cloudmodel. Maximaal vier goedgekeurde bestanden en repo-context worden gedeeld. Controleer dat het account gratis (€0) is. Doorgaan?")) {
+            t.state = "goedgekeurd"; dataRef.selfWorkPaused = true; save(); rerender(); return;
+          }
         }
         if (!planning && st.gh_authenticated === false) throw new Error("GitHub CLI is niet aangemeld. Open een terminal en voer `gh auth login` uit.");
         if (!planning && st.repo_write_access === false) throw new Error("Je GitHub-account heeft geen schrijfrechten op BigD2920/the-council.");
