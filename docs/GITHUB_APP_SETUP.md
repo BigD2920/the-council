@@ -14,7 +14,7 @@ The Council uses a GitHub App user access token for the private workspace reposi
    - Name: `COUNCIL_GITHUB_APP_CLIENT_ID`
    - Value: the GitHub App **Client ID** (not the App ID and not a client secret).
 
-The Client ID is a public identifier, so it belongs in an Actions **variable**, not a secret. GitHub rejects Actions variable names beginning with `GITHUB_`; therefore use `COUNCIL_GITHUB_APP_CLIENT_ID`. The Windows, Android and signed-release workflows map it into the Rust compile-time environment as `GITHUB_APP_CLIENT_ID`. If it is absent, sign-in fails closed with a setup message.
+The Client ID is a public identifier, so it belongs in an Actions **variable**, not a secret. GitHub rejects Actions variable names beginning with `GITHUB_`; therefore use `COUNCIL_GITHUB_APP_CLIENT_ID`. The Android and signed Windows release workflows map it into the Rust compile-time environment as `GITHUB_APP_CLIENT_ID`. If it is absent, sign-in fails closed with a setup message.
 
 ## First sign-in on each device
 
