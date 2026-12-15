@@ -51,14 +51,13 @@ jobs:
           npx tauri icon /tmp/council-icon.png
       - name: Android project
         working-directory: app
-        env:
-          NDK_HOME: ${{ env.ANDROID_NDK_LATEST_HOME }}
-        run: npx tauri android init --ci
+        run: |
+          export NDK_HOME="${ANDROID_NDK_LATEST_HOME:-$ANDROID_NDK_HOME}"
+          echo "NDK_HOME=$NDK_HOME" >> "$GITHUB_ENV"
+          npx tauri android init --ci
       - name: Build APK (arm64)
         working-directory: app
-        env:
-          NDK_HOME: ${{ env.ANDROID_NDK_LATEST_HOME }}
-        run: npx tauri android build --apk --target aarch64 --ci
+        run: npx tauri android build --apk true --target aarch64 --ci
       - name: Sign APK
         env:
           KEYSTORE_B64: ${{ secrets.ANDROID_KEYSTORE_B64 }}
