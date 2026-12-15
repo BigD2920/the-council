@@ -3,19 +3,24 @@
 //!
 //! Flow: check tools (git, gh, claude) -> clone the owner's repo into the app data folder ->
 //! Claude Code makes a read-only plan -> after owner approval, the app creates an isolated branch.
-//! Claude edits and commits only; the app validates the branch/worktree, pushes and opens a PR.
+//! Claude edits only; the app validates the branch/worktree, auto-detects AGENTS.md `claim:` areas,
+//! checks for open PR claim collisions, commits with hooks disabled, pushes and opens a guard-compliant PR.
 //! No agent merges production changes.
 //! Permissions are a fixed allow/deny list written to the clone's .claude/settings.local.json.
 
-use serde::Serialize;
-use std::path::PathBuf;
+use serde::{Deserialize, Serialize};
+use std::collections::BTreeSet;
+use std::io::Write;
+use std::path::{Path, PathBuf};
 use std::process::{Command, Stdio};
-use std::time::Duration;
+use std::time::{Duration, Instant};
 use tauri::Manager;
 
 const REPO_URL: &str = "https://github.com/BigD2920/the-council.git";
+const REPO_SLUG: &str = "BigD2920/the-council";
 const PLAN_TIMEOUT: Duration = Duration::from_secs(15 * 60);
 const RUN_TIMEOUT: Duration = Duration::from_secs(45 * 60);
+const MAX_OUTPUT_BYTES: usize = 512 * 1024;
 
 const SETTINGS: &str = r#"{
   "permissions": {
@@ -41,6 +46,18 @@ pub struct SelfStatus {
     pub claude: bool,
     pub cloned: bool,
     pub folder: String,
+    pub gh_user: String,
+    pub open_claims: Vec<String>,
+    pub blockers: Vec<String>,
+}
+
+#[derive(Deserialize)]
+struct OpenPrSummary {
+    number: u64,
+    #[serde(default)]
+    body: String,
+    #[serde(default, rename = "headRefName")]
+    head_ref_name: String,
 }
 
 fn clone_dir(app: &tauri::AppHandle) -> Result<PathBuf, String> {
@@ -48,61 +65,538 @@ fn clone_dir(app: &tauri::AppHandle) -> Result<PathBuf, String> {
     Ok(base.join("zelfwerk").join("the-council"))
 }
 
+fn configure_no_window(cmd: &mut Command) {
+    #[cfg(windows)]
+    {
+        use std::os::windows::process::CommandExt;
+        cmd.creation_flags(0x0800_0000);
+    }
+    #[cfg(not(windows))]
+    {
+        let _ = cmd;
+    }
+}
+
+/// Resolves `git`, `gh`, or `claude` from PATH first, then standard Windows install folders
+/// (e.g. `%APPDATA%\npm`, `%USERPROFILE%\.local\bin`, `Program Files\Git`, `Program Files\GitHub CLI`).
+fn resolve_tool(tool: &str) -> Option<PathBuf> {
+    #[cfg(windows)]
+    {
+        let mut cmd = Command::new("where");
+        configure_no_window(&mut cmd);
+        if let Ok(out) = cmd.arg(tool).output() {
+            if out.status.success() {
+                let text = String::from_utf8_lossy(&out.stdout);
+                // Prefer .exe over .cmd/.ps1 if multiple matches exist.
+                let lines: Vec<&str> = text.lines().map(str::trim).filter(|l| !l.is_empty()).collect();
+                if let Some(exe) = lines.iter().find(|l| l.to_ascii_lowercase().ends_with(".exe")) {
+                    return Some(PathBuf::from(exe));
+                }
+                if let Some(cmd_file) = lines.iter().find(|l| l.to_ascii_lowercase().ends_with(".cmd")) {
+                    return Some(PathBuf::from(cmd_file));
+                }
+                if let Some(first) = lines.first() {
+                    return Some(PathBuf::from(first));
+                }
+            }
+        }
+        let user_profile = std::env::var_os("USERPROFILE").map(PathBuf::from);
+        let app_data = std::env::var_os("APPDATA").map(PathBuf::from);
+        let local_app_data = std::env::var_os("LOCALAPPDATA").map(PathBuf::from);
+        let mut candidates: Vec<PathBuf> = Vec::new();
+        match tool {
+            "git" => {
+                candidates.push(PathBuf::from(r"C:\Program Files\Git\cmd\git.exe"));
+                candidates.push(PathBuf::from(r"C:\Program Files (x86)\Git\cmd\git.exe"));
+                if let Some(la) = &local_app_data {
+                    candidates.push(la.join(r"Programs\Git\cmd\git.exe"));
+                }
+            }
+            "gh" => {
+                candidates.push(PathBuf::from(r"C:\Program Files\GitHub CLI\gh.exe"));
+                candidates.push(PathBuf::from(r"C:\Program Files (x86)\GitHub CLI\gh.exe"));
+                if let Some(la) = &local_app_data {
+                    candidates.push(la.join(r"Programs\GitHub CLI\gh.exe"));
+                }
+                if let Some(up) = &user_profile {
+                    candidates.push(up.join(r"scoop\shims\gh.exe"));
+                }
+            }
+            "claude" => {
+                if let Some(up) = &user_profile {
+                    candidates.push(up.join(r".local\bin\claude.exe"));
+                }
+                if let Some(ad) = &app_data {
+                    candidates.push(ad.join(r"npm\claude.cmd"));
+                    candidates.push(ad.join(r"npm\claude.exe"));
+                }
+                if let Some(la) = &local_app_data {
+                    candidates.push(la.join(r"Programs\claude\claude.exe"));
+                    candidates.push(la.join(r"Microsoft\WinGet\Links\claude.exe"));
+                }
+            }
+            _ => {}
+        }
+        candidates.into_iter().find(|p| p.is_file())
+    }
+    #[cfg(not(windows))]
+    {
+        if let Ok(out) = Command::new("which").arg(tool).output() {
+            if out.status.success() {
+                let first = String::from_utf8_lossy(&out.stdout).lines().next().unwrap_or("").trim().to_string();
+                if !first.is_empty() {
+                    return Some(PathBuf::from(first));
+                }
+            }
+        }
+        if let Some(home) = std::env::var_os("HOME").map(PathBuf::from) {
+            for rel in [".local/bin", ".npm-global/bin", ".cargo/bin"] {
+                let p = home.join(rel).join(tool);
+                if p.is_file() {
+                    return Some(p);
+                }
+            }
+        }
+        None
+    }
+}
+
+fn command_for_tool(tool: &str) -> Result<Command, String> {
+    let path = resolve_tool(tool).ok_or_else(|| match tool {
+        "git" => "Git is niet gevonden. Installeer Git voor Windows (winget install Git.Git).".to_string(),
+        "gh" => "GitHub CLI (gh) is niet gevonden. Installeer via winget install GitHub.cli.".to_string(),
+        "claude" => "Claude Code is niet gevonden. Installeer via npm install -g @anthropic-ai/claude-code.".to_string(),
+        _ => format!("{tool} is niet gevonden."),
+    })?;
+    #[cfg(windows)]
+    let mut cmd = {
+        let lower = path.to_string_lossy().to_ascii_lowercase();
+        if lower.ends_with(".cmd") || lower.ends_with(".bat") {
+            let mut c = Command::new("cmd");
+            c.arg("/C").arg(&path);
+            c
+        } else {
+            Command::new(&path)
+        }
+    };
+    #[cfg(not(windows))]
+    let mut cmd = Command::new(&path);
+    configure_no_window(&mut cmd);
+    Ok(cmd)
+}
+
+fn run_gh(args: &[&str]) -> Result<String, String> {
+    let mut cmd = command_for_tool("gh")?;
+    let output = cmd.args(args).output()
+        .map_err(|_| "GitHub CLI kon niet worden gestart.".to_string())?;
+    if output.status.success() {
+        Ok(String::from_utf8_lossy(&output.stdout).trim().to_string())
+    } else {
+        Err(format!("GitHub CLI mislukte: {}", String::from_utf8_lossy(&output.stderr).chars().take(500).collect::<String>()))
+    }
+}
+
 fn gh_authenticated() -> bool {
-    Command::new("gh").args(["auth", "status", "--hostname", "github.com"])
+    let Ok(mut cmd) = command_for_tool("gh") else { return false };
+    cmd.args(["auth", "status", "--hostname", "github.com"])
         .stdout(Stdio::null()).stderr(Stdio::null()).status().map(|s| s.success()).unwrap_or(false)
 }
 
-fn repo_write_access() -> bool {
-    let output = Command::new("gh").args(["api", "repos/BigD2920/the-council", "--jq", ".permissions.push"])
-        .stdout(Stdio::piped()).stderr(Stdio::null()).output();
-    output.map(|o| o.status.success() && String::from_utf8_lossy(&o.stdout).trim() == "true").unwrap_or(false)
+fn gh_login_user() -> String {
+    run_gh(&["api", "user", "--jq", ".login"]).unwrap_or_default()
 }
 
-fn git_safe(dir: &std::path::Path, args: &[&str]) -> Result<String, String> {
-    let mut cmd = Command::new("git");
-    #[cfg(windows)]
-    { use std::os::windows::process::CommandExt; cmd.creation_flags(0x0800_0000); }
+fn repo_write_access() -> bool {
+    run_gh(&["api", &format!("repos/{REPO_SLUG}"), "--jq", ".permissions.push"])
+        .map(|s| s.trim() == "true")
+        .unwrap_or(false)
+}
+
+/// Extracts unique lowercase `claim: <area>` names from a PR description (mirrors scripts/guard-check.sh).
+pub fn extract_claims_from_body(body: &str) -> Vec<String> {
+    let mut claims = BTreeSet::new();
+    for line in body.lines() {
+        let trimmed = line.trim();
+        if trimmed.len() >= 6 && trimmed[..6].eq_ignore_ascii_case("claim:") {
+            let area = trimmed[6..].trim().split_whitespace().next().unwrap_or("").to_ascii_lowercase();
+            if !area.is_empty() && area.chars().all(|c| c.is_ascii_lowercase() || c == '-') {
+                claims.insert(area);
+            }
+        }
+    }
+    claims.into_iter().collect()
+}
+
+/// Lists `(pr_number, area)` for all currently open PRs on GitHub, optionally ignoring `ignore_head`.
+fn list_open_pr_claims(ignore_head: Option<&str>) -> Result<Vec<(u64, String)>, String> {
+    let json = run_gh(&["pr", "list", "--repo", REPO_SLUG, "--state", "open", "--limit", "50", "--json", "number,body,headRefName"])?;
+    let prs: Vec<OpenPrSummary> = serde_json::from_str(&json)
+        .map_err(|e| format!("Open PR's konden niet gelezen worden: {e}"))?;
+    let mut out = Vec::new();
+    for pr in prs {
+        if let Some(head) = ignore_head {
+            if pr.head_ref_name == head {
+                continue;
+            }
+        }
+        for area in extract_claims_from_body(&pr.body) {
+            out.push((pr.number, area));
+        }
+    }
+    Ok(out)
+}
+
+/// Maps changed repository paths to AGENTS.md / scripts/guard-check.sh `claim:` area names.
+pub fn detect_claim_areas<'a, I>(paths: I) -> Vec<String>
+where
+    I: IntoIterator<Item = &'a str>,
+{
+    let mut areas = BTreeSet::new();
+    for raw in paths {
+        let p = raw.trim().replace('\\', "/");
+        if p.is_empty() {
+            continue;
+        }
+        if p == "app/src-tauri/src/updater.rs"
+            || p == ".github/workflows/release.yml"
+            || p == "app/src/updates-ui.js"
+            || (p.starts_with("app/scripts/") && (p.contains("sign") || p.contains("key")))
+        {
+            areas.insert("updater");
+        }
+        if p == "app/src-tauri/src/sync.rs" || p == "app/src/sync.js" {
+            areas.insert("sync");
+        }
+        if p == "app/src-tauri/src/selfwork.rs" || p == "app/src/selfwork-ui.js" {
+            areas.insert("selfwork");
+        }
+        if p == "app/src-tauri/src/providers.rs" || p == "app/src/connections.js" {
+            areas.insert("providers");
+        }
+        if matches!(
+            p.as_str(),
+            "app/src/council-round.js"
+                | "app/src/council-chat.js"
+                | "app/src/specialist-teams.js"
+                | "app/src/observatory.js"
+                | "app/src/recommendations.js"
+        ) {
+            areas.insert("council");
+        }
+        if p == "app/src-tauri/src/library.rs" || p == "app/src/library.js" {
+            areas.insert("library");
+        }
+        if matches!(
+            p.as_str(),
+            "app/src/collaboration.js"
+                | "app/src/main.js"
+                | "app/src/style.css"
+                | "app/src-tauri/src/task_registry.rs"
+                | "app/src-tauri/src/lib.rs"
+                | "app/tests/task-registry-ui.test.js"
+                | "docs/COORDINATION_PROTOCOL.md"
+        ) {
+            areas.insert("collaboration");
+        }
+        if matches!(
+            p.as_str(),
+            "AGENTS.md"
+                | "AI_COLLABORATION_PROTOCOL.md"
+                | "AGENT_HANDOFF.md"
+                | "CHANGELOG.md"
+                | ".github/workflows/guard.yml"
+                | ".github/workflows/windows-build.yml"
+                | "scripts/guard-check.sh"
+        ) {
+            areas.insert("rules");
+        }
+    }
+    areas.into_iter().map(str::to_string).collect()
+}
+
+pub fn sanitize_branch_slug(title: &str) -> String {
+    let mut slug = String::new();
+    let mut last_dash = true;
+    for c in title.chars() {
+        let lower = c.to_ascii_lowercase();
+        if lower.is_ascii_alphanumeric() {
+            slug.push(lower);
+            last_dash = false;
+        } else if !last_dash && !slug.is_empty() {
+            slug.push('-');
+            last_dash = true;
+        }
+        if slug.len() >= 28 {
+            break;
+        }
+    }
+    let trimmed = slug.trim_matches('-');
+    if trimmed.is_empty() { "task".to_string() } else { trimmed.to_string() }
+}
+
+pub fn build_pr_body(task_title: &str, claims: &[String], changed_files: &[String]) -> String {
+    let mut lines = Vec::new();
+    lines.push("ACTIE VOOR JOU: controleer de diff en GitHub Actions-checks (Samenwerkingsbewaker + Windows desktop build) en merge deze PR naar main als alles klopt.".to_string());
+    lines.push(String::new());
+    for area in claims {
+        lines.push(format!("claim: {area}"));
+    }
+    if !claims.is_empty() {
+        lines.push(String::new());
+    }
+    lines.push("## Automatisch voorbereid door The Council".to_string());
+    if !task_title.trim().is_empty() {
+        lines.push(format!("- **Taak:** {}", task_title.trim().chars().take(240).collect::<String>()));
+    }
+    if !changed_files.is_empty() {
+        lines.push("- **Gewijzigde bestanden:**".to_string());
+        for f in changed_files.iter().take(25) {
+            lines.push(format!("  - `{f}`"));
+        }
+        if changed_files.len() > 25 {
+            lines.push(format!("  - … (+{} meer)", changed_files.len() - 25));
+        }
+    }
+    lines.push(String::new());
+    lines.push("Controleer de volledige diff, commits en alle GitHub Actions-checks voordat je deze PR samenvoegt. The Council merget nooit zelf.".to_string());
+    lines.join("\n")
+}
+
+pub fn is_usage_or_limit_error(msg: &str) -> bool {
+    let lower = msg.to_ascii_lowercase();
+    [
+        "usage",
+        "rate limit",
+        "rate_limit",
+        "quota",
+        "429",
+        "limit reached",
+        "credit",
+        "overloaded",
+        "capacity",
+        "duurde langer dan",
+        "timeout",
+        "timed out",
+        "try again later",
+        "exhausted",
+        "too many requests",
+    ]
+    .iter()
+    .any(|needle| lower.contains(needle))
+}
+
+pub fn is_valid_council_branch(branch: &str) -> bool {
+    let b = branch.trim();
+    b.starts_with("council/")
+        && b.len() >= 9
+        && b.len() <= 96
+        && !b.contains("..")
+        && b.chars().all(|c| c.is_ascii_lowercase() || c.is_ascii_digit() || matches!(c, '/' | '-' | '_' | '.'))
+}
+
+pub fn build_wip_handoff_pr_body(
+    task_title: &str,
+    branch: &str,
+    commit_sha: &str,
+    reason: &str,
+    claims: &[String],
+    changed_files: &[String],
+    diff_stat: &str,
+) -> String {
+    let mut lines = Vec::new();
+    lines.push(format!(
+        "ACTIE VOOR JOU: de vorige AI viel uit (limiet/fout) — het tussenwerk is veilig opgeslagen op branch `{branch}`. Niet mergen; laat dezelfde AI later of een andere AI verderwerken op deze branch."
+    ));
+    lines.push(String::new());
+    for area in claims {
+        lines.push(format!("claim: {area}"));
+    }
+    if !claims.is_empty() {
+        lines.push(String::new());
+    }
+    lines.push("## 🛟 Automatisch WIP-checkpoint (overdracht zonder werkverlies)".to_string());
+    if !task_title.trim().is_empty() {
+        lines.push(format!("- **Taak:** {}", task_title.trim().chars().take(240).collect::<String>()));
+    }
+    lines.push(format!("- **Branch:** `{branch}`"));
+    lines.push(format!("- **Laatste checkpoint-commit:** `{commit_sha}`"));
+    lines.push(format!("- **Reden van onderbreking:** {}", reason.trim().chars().take(300).collect::<String>()));
+    if !changed_files.is_empty() {
+        lines.push("- **Al gewijzigde bestanden (bewaard):**".to_string());
+        for f in changed_files.iter().take(25) {
+            lines.push(format!("  - `{f}`"));
+        }
+    }
+    if !diff_stat.trim().is_empty() {
+        lines.push(String::new());
+        lines.push("### Diff-overzicht tot nu toe".to_string());
+        lines.push("```".to_string());
+        lines.push(diff_stat.trim().chars().take(1200).collect::<String>());
+        lines.push("```".to_string());
+    }
+    lines.push(String::new());
+    lines.push("### Verderwerken (door een andere AI of later)".to_string());
+    lines.push("```bash".to_string());
+    lines.push(format!("git fetch origin {branch} && git checkout {branch}"));
+    lines.push("```".to_string());
+    lines.push("Gooi bestaande commits op deze branch NIET weg; werk verder vanaf dit checkpoint en zet deze Draft PR op Ready for Review zodra de taak en tests klaar zijn.".to_string());
+    lines.join("\n")
+}
+
+pub fn format_checkpoint_marker(
+    branch: &str,
+    commit_sha: &str,
+    draft_pr: &str,
+    changed_files: &[String],
+    reason: &str,
+) -> String {
+    let clean_reason = reason.replace('\n', " ").replace('\r', " ");
+    let short_reason: String = clean_reason.trim().chars().take(280).collect();
+    let files = changed_files.iter().take(20).cloned().collect::<Vec<_>>().join(",");
+    format!(
+        "[COUNCIL_CHECKPOINT]\nBRANCH={branch}\nCOMMIT={commit_sha}\nDRAFT_PR={draft_pr}\nFILES={files}\nREASON={short_reason}\n[/COUNCIL_CHECKPOINT]"
+    )
+}
+
+fn git_safe(dir: &Path, args: &[&str]) -> Result<String, String> {
+    let mut cmd = command_for_tool("git")?;
     let empty_global = dir.join(".git").join("council-empty-global-config");
     if !empty_global.exists() {
         std::fs::write(&empty_global, "").map_err(|e| format!("Veilige Git-config maken mislukt: {e}"))?;
     }
     cmd.env("GIT_CONFIG_NOSYSTEM", "1").env("GIT_CONFIG_GLOBAL", &empty_global);
     let out = cmd.args(args).current_dir(dir).output().map_err(|_| "Git is niet gevonden.".to_string())?;
-    if out.status.success() { Ok(String::from_utf8_lossy(&out.stdout).to_string()) }
-    else { Err(format!("Veilige git {} mislukt: {}", args.first().unwrap_or(&""), String::from_utf8_lossy(&out.stderr).chars().take(500).collect::<String>())) }
+    if out.status.success() {
+        Ok(String::from_utf8_lossy(&out.stdout).to_string())
+    } else {
+        Err(format!("Veilige git {} mislukt: {}", args.first().unwrap_or(&""), String::from_utf8_lossy(&out.stderr).chars().take(500).collect::<String>()))
+    }
 }
 
-fn found(tool: &str) -> bool {
-    #[cfg(windows)]
-    {
-        use std::os::windows::process::CommandExt;
-        Command::new("where").arg(tool).creation_flags(0x0800_0000)
-            .stdout(Stdio::null()).stderr(Stdio::null()).status().map(|s| s.success()).unwrap_or(false)
+fn set_git_config_readonly(dir: &Path, readonly: bool) -> Result<(), String> {
+    let config_path = dir.join(".git").join("config");
+    if !config_path.exists() {
+        return Ok(());
     }
-    #[cfg(not(windows))]
-    {
-        Command::new("which").arg(tool).stdout(Stdio::null()).stderr(Stdio::null()).status().map(|s| s.success()).unwrap_or(false)
+    if std::fs::symlink_metadata(&config_path).map(|m| m.file_type().is_symlink()).unwrap_or(false) {
+        return Err("Veiligheidscontrole: .git/config is een symlink; zelfwerk is gestopt.".into());
     }
+    let mut perms = std::fs::metadata(&config_path)
+        .map_err(|e| format!("Git-configuratie lezen mislukt: {e}"))?.permissions();
+    perms.set_readonly(readonly);
+    std::fs::set_permissions(&config_path, perms)
+        .map_err(|e| format!("Git-configuratie rechten wijzigen mislukt: {e}"))
 }
 
 #[tauri::command]
 pub async fn self_status(app: tauri::AppHandle) -> Result<SelfStatus, String> {
     let dir = clone_dir(&app)?;
-    tauri::async_runtime::spawn_blocking(move || SelfStatus {
-        git: found("git"), gh: found("gh"), gh_authenticated: gh_authenticated(),
-        repo_write_access: repo_write_access(), claude: found("claude"),
-        cloned: dir.join(".git").is_dir(), folder: dir.display().to_string(),
+    tauri::async_runtime::spawn_blocking(move || {
+        let git_ok = resolve_tool("git").is_some();
+        let gh_ok = resolve_tool("gh").is_some();
+        let gh_auth = gh_ok && gh_authenticated();
+        let write_ok = gh_auth && repo_write_access();
+        let claude_ok = resolve_tool("claude").is_some();
+        let cloned = dir.join(".git").is_dir();
+        let gh_user = if gh_auth { gh_login_user() } else { String::new() };
+        let open_claims = if gh_auth {
+            list_open_pr_claims(None)
+                .unwrap_or_default()
+                .into_iter()
+                .map(|(n, area)| format!("{area} (PR #{n})"))
+                .collect()
+        } else {
+            Vec::new()
+        };
+        let mut blockers = Vec::new();
+        if !git_ok { blockers.push("Git ontbreekt → winget install Git.Git".to_string()); }
+        if !gh_ok { blockers.push("GitHub CLI ontbreekt → winget install GitHub.cli".to_string()); }
+        else if !gh_auth { blockers.push("GitHub CLI niet aangemeld → open terminal en typ: gh auth login".to_string()); }
+        else if !write_ok { blockers.push(format!("GitHub-account ({}) heeft geen schrijfrechten op {REPO_SLUG}.", if gh_user.is_empty() { "onbekend" } else { &gh_user })); }
+        if !claude_ok { blockers.push("Claude Code ontbreekt → npm install -g @anthropic-ai/claude-code (daarna: claude)".to_string()); }
+        SelfStatus {
+            git: git_ok,
+            gh: gh_ok,
+            gh_authenticated: gh_auth,
+            repo_write_access: write_ok,
+            claude: claude_ok,
+            cloned,
+            folder: dir.display().to_string(),
+            gh_user,
+            open_claims,
+            blockers,
+        }
     }).await.map_err(|e| format!("Achtergrondtaak mislukt: {e}"))
 }
 
-fn git(dir: &std::path::Path, args: &[&str]) -> Result<String, String> {
-    let mut cmd = Command::new("git");
-    #[cfg(windows)]
-    { use std::os::windows::process::CommandExt; cmd.creation_flags(0x0800_0000); }
-    let out = cmd.args(args).current_dir(dir).output().map_err(|_| "Git is niet gevonden. Installeer Git voor Windows (git-scm.com).".to_string())?;
-    if out.status.success() { Ok(String::from_utf8_lossy(&out.stdout).to_string()) }
-    else { Err(format!("git {} mislukt: {}", args.first().unwrap_or(&""), String::from_utf8_lossy(&out.stderr).chars().take(400).collect::<String>())) }
+fn git(dir: &Path, args: &[&str]) -> Result<String, String> {
+    let mut cmd = command_for_tool("git")?;
+    let out = cmd.args(args).current_dir(dir).output()
+        .map_err(|_| "Git is niet gevonden. Installeer Git voor Windows (git-scm.com).".to_string())?;
+    if out.status.success() {
+        Ok(String::from_utf8_lossy(&out.stdout).to_string())
+    } else {
+        Err(format!("git {} mislukt: {}", args.first().unwrap_or(&""), String::from_utf8_lossy(&out.stderr).chars().take(400).collect::<String>()))
+    }
+}
+
+/// Runs Claude Code using the resolved executable (including Windows `.cmd` wrappers) with a hard timeout.
+fn run_claude_process(args: &[&str], prompt: &str, cwd: &Path, timeout: Duration) -> Result<String, String> {
+    let mut cmd = command_for_tool("claude")?;
+    let mut child = cmd
+        .args(args)
+        .current_dir(cwd)
+        .stdin(Stdio::piped())
+        .stdout(Stdio::piped())
+        .stderr(Stdio::piped())
+        .spawn()
+        .map_err(|e| format!("Claude Code kon niet starten ({e}). Controleer of `claude` werkt in een terminal."))?;
+
+    if let Some(mut stdin) = child.stdin.take() {
+        let _ = stdin.write_all(prompt.as_bytes());
+    }
+    let stdout = child.stdout.take().ok_or("Uitvoer van Claude Code niet beschikbaar.")?;
+    let stderr = child.stderr.take().ok_or("Foutuitvoer van Claude Code niet beschikbaar.")?;
+    let out_thread = std::thread::spawn(move || {
+        use std::io::Read;
+        let mut buf = Vec::new();
+        let _ = stdout.take(MAX_OUTPUT_BYTES as u64).read_to_end(&mut buf);
+        String::from_utf8_lossy(&buf).into_owned()
+    });
+    let err_thread = std::thread::spawn(move || {
+        use std::io::Read;
+        let mut buf = Vec::new();
+        let _ = stderr.take(64 * 1024).read_to_end(&mut buf);
+        String::from_utf8_lossy(&buf).into_owned()
+    });
+
+    let started = Instant::now();
+    let status = loop {
+        match child.try_wait() {
+            Ok(Some(status)) => break status,
+            Ok(None) if started.elapsed() >= timeout => {
+                let _ = child.kill();
+                let _ = child.wait();
+                return Err(format!("Claude Code duurde langer dan {} minuten en is gestopt.", timeout.as_secs() / 60));
+            }
+            Ok(None) => std::thread::sleep(Duration::from_millis(200)),
+            Err(e) => return Err(format!("Wachten op Claude Code mislukte: {e}")),
+        }
+    };
+    let out_text = out_thread.join().unwrap_or_default();
+    let err_text = err_thread.join().unwrap_or_default();
+    if status.success() {
+        let trimmed = out_text.trim();
+        if trimmed.is_empty() {
+            Ok("Claude Code is klaar (geen tekstuitvoer).".to_string())
+        } else {
+            Ok(trimmed.to_string())
+        }
+    } else {
+        let detail = if !err_text.trim().is_empty() { err_text.trim() } else { out_text.trim() };
+        let short: String = detail.chars().take(600).collect();
+        Err(format!("Claude Code stopte met fout: {short}"))
+    }
 }
 
 /// Clones the repo the first time, afterwards fetches. Uses the owner's own Git login.
@@ -111,6 +605,8 @@ pub async fn self_prepare(app: tauri::AppHandle) -> Result<String, String> {
     let dir = clone_dir(&app)?;
     tauri::async_runtime::spawn_blocking(move || {
         if dir.join(".git").is_dir() {
+            // Unlock .git/config before fetch/config updates so Windows never fails with Permission Denied.
+            set_git_config_readonly(&dir, false)?;
             let remote = git(&dir, &["remote", "get-url", "origin"])?;
             if !matches!(remote.trim(), "https://github.com/BigD2920/the-council.git" | "git@github.com:BigD2920/the-council.git") {
                 return Err(format!("Veiligheidscontrole: origin verwijst naar een andere repository ({}) en is niet aangepast.", remote.trim()));
@@ -124,17 +620,9 @@ pub async fn self_prepare(app: tauri::AppHandle) -> Result<String, String> {
         // Git hooks are executable code. Point Git to an empty hooks directory,
         // then make .git/config read-only and deny Claude direct access to .git.
         let git_dir = dir.join(".git");
-        let config_path = git_dir.join("config");
-        if std::fs::symlink_metadata(&config_path).map(|m| m.file_type().is_symlink()).unwrap_or(false) {
-            return Err("Veiligheidscontrole: .git/config is een symlink; zelfwerk is gestopt.".into());
-        }
-        let mut config_permissions = std::fs::metadata(&config_path)
-            .map_err(|e| format!("Git-configuratie lezen mislukt: {e}"))?.permissions();
-        config_permissions.set_readonly(false);
-        std::fs::set_permissions(&config_path, config_permissions)
-            .map_err(|e| format!("Git-configuratie ontgrendelen mislukt: {e}"))?;
-        let user_name = git(&dir, &["config", "user.name"]).unwrap_or_else(|_| "The Council".to_string());
-        let user_email = git(&dir, &["config", "user.email"]).unwrap_or_else(|_| "the-council@users.noreply.github.com".to_string());
+        set_git_config_readonly(&dir, false)?;
+        let user_name = git(&dir, &["config", "user.name"]).ok().map(|s| s.trim().to_string()).filter(|s| !s.is_empty()).unwrap_or_else(|| "The Council".to_string());
+        let user_email = git(&dir, &["config", "user.email"]).ok().map(|s| s.trim().to_string()).filter(|s| !s.is_empty()).unwrap_or_else(|| "the-council@users.noreply.github.com".to_string());
         git(&dir, &["config", "user.name", &user_name])?;
         git(&dir, &["config", "user.email", &user_email])?;
         git(&dir, &["config", "commit.gpgsign", "false"])?;
@@ -148,11 +636,7 @@ pub async fn self_prepare(app: tauri::AppHandle) -> Result<String, String> {
         std::fs::create_dir_all(&empty_hooks).map_err(|e| format!("Veilige Git-hooksmap mislukt: {e}"))?;
         let hooks_path = empty_hooks.to_string_lossy().to_string();
         git(&dir, &["config", "core.hooksPath", &hooks_path])?;
-        let mut config_permissions = std::fs::metadata(&config_path)
-            .map_err(|e| format!("Git-configuratie controleren mislukt: {e}"))?.permissions();
-        config_permissions.set_readonly(true);
-        std::fs::set_permissions(&config_path, config_permissions)
-            .map_err(|e| format!("Git-configuratie vergrendelen mislukt: {e}"))?;
+        set_git_config_readonly(&dir, true)?;
 
         let claude_dir = dir.join(".claude");
         std::fs::create_dir_all(&claude_dir).map_err(|e| format!("Map maken mislukt: {e}"))?;
@@ -176,16 +660,6 @@ pub async fn self_prepare(app: tauri::AppHandle) -> Result<String, String> {
     }).await.map_err(|e| format!("Achtergrondtaak mislukt: {e}"))?
 }
 
-fn run_gh(args: &[&str]) -> Result<String, String> {
-    let output = Command::new("gh").args(args).output()
-        .map_err(|_| "GitHub CLI kon niet worden gestart.".to_string())?;
-    if output.status.success() {
-        Ok(String::from_utf8_lossy(&output.stdout).trim().to_string())
-    } else {
-        Err(format!("GitHub CLI mislukte: {}", String::from_utf8_lossy(&output.stderr).chars().take(500).collect::<String>()))
-    }
-}
-
 fn is_sensitive_repo_path(path: &str) -> bool {
     let path = path.replace('\\', "/").to_ascii_lowercase();
     path.starts_with(".env") || path.contains("/.env") || path.contains(".secrets/")
@@ -196,37 +670,163 @@ fn is_sensitive_repo_path(path: &str) -> bool {
         || path.ends_with("credentials.json") || path.ends_with("token.json")
 }
 
-fn prepare_task_branch(dir: &std::path::Path) -> Result<String, String> {
-    let remote = git(dir, &["remote", "get-url", "origin"])?;
-    if !matches!(remote.trim(), "https://github.com/BigD2920/the-council.git" | "git@github.com:BigD2920/the-council.git") {
-        return Err("Zelfwerk gestopt: origin is niet de officiële The Council-repository.".into());
-    }
-    let status = git(dir, &["status", "--porcelain"])?;
-    let branch = git(dir, &["branch", "--show-current"])?;
-    if branch.trim().starts_with("council/") {
-        // Resume an approved task after an app restart; never discard its working tree.
+fn prepare_task_branch(dir: &Path, task_title: &str, resume_branch: Option<&str>) -> Result<(String, String), String> {
+    set_git_config_readonly(dir, false)?;
+    let result = (|| -> Result<(String, String), String> {
+        let remote = git(dir, &["remote", "get-url", "origin"])?;
+        if !matches!(remote.trim(), "https://github.com/BigD2920/the-council.git" | "git@github.com:BigD2920/the-council.git") {
+            return Err("Zelfwerk gestopt: origin is niet de officiële The Council-repository.".into());
+        }
+        let status = git(dir, &["status", "--porcelain"])?;
+        let current_branch = git(dir, &["branch", "--show-current"])?;
+        // 1. Expliciet hervatten vanaf een eerder opgeslagen checkpoint-branch (ook vanaf andere pc/AI!).
+        if let Some(target) = resume_branch.map(str::trim).filter(|s| !s.is_empty()) {
+            if !is_valid_council_branch(target) {
+                return Err("Ongeldige checkpoint-branch om te hervatten.".into());
+            }
+            if !status.trim().is_empty() && current_branch.trim() != target {
+                return Err("De lokale repo bevat niet-opgeslagen wijzigingen op een andere branch. Bewaar of herstel ze eerst.".into());
+            }
+            git(dir, &["fetch", "origin", "main", "--prune"])?;
+            let _ = git(dir, &["fetch", "origin", target]);
+            if current_branch.trim() != target {
+                // Switch naar origin/<target> als die remote bestaat, anders naar lokale branch.
+                let remote_ref = format!("origin/{target}");
+                if git(dir, &["rev-parse", "--verify", &remote_ref]).is_ok() {
+                    git(dir, &["switch", "--no-track", "-C", target, &remote_ref])?;
+                } else {
+                    git(dir, &["switch", target])?;
+                }
+            }
+            let log = git(dir, &["log", "--oneline", "origin/main..HEAD"]).unwrap_or_default();
+            let stat = git(dir, &["diff", "--stat", "origin/main..HEAD"]).unwrap_or_default();
+            let note = format!(
+                "\n\n## HERVATTING VANAF CHECKPOINT ({target})\nDe vorige AI is onderbroken (bijv. door usage-limiet). Alle eerdere voortgang staat al op deze branch `{target}`.\nGooi goed eerder werk NIET weg; bouw er rechtstreeks op verder tot het plan helemaal af is.\nEerdere commits:\n{}\nGewijzigde bestanden tot nu toe:\n{}\n",
+                if log.trim().is_empty() { "(nog geen commits)" } else { log.trim() },
+                if stat.trim().is_empty() { "(nog geen diff)" } else { stat.trim() }
+            );
+            return Ok((target.to_string(), note));
+        }
+
+        // 2. Normale start (of hervatting van onafgeronde lokale werkboom na app-herstart).
+        if current_branch.trim().starts_with("council/") {
+            if !status.trim().is_empty() {
+                return Ok((current_branch.trim().to_string(), String::new()));
+            }
+            let existing = run_gh(&["pr", "list", "--repo", REPO_SLUG, "--head", current_branch.trim(), "--json", "url", "--jq", ".[0].url"]);
+            if existing.as_ref().map(|url| !url.is_empty()).unwrap_or(false) {
+                git(dir, &["switch", "--detach", "origin/main"])?;
+            } else {
+                return Ok((current_branch.trim().to_string(), String::new()));
+            }
+        }
         if !status.trim().is_empty() {
-            return Ok(branch.trim().to_string());
+            return Err("De lokale repo bevat niet-opgeslagen wijzigingen. Zelfwerk stopt om ze niet te overschrijven. Bewaar of herstel ze eerst.".into());
         }
-        let existing = run_gh(&["pr", "list", "--repo", "BigD2920/the-council", "--head", branch.trim(), "--json", "url", "--jq", ".[0].url"]);
-        if existing.as_ref().map(|url| !url.is_empty()).unwrap_or(false) {
-            git(dir, &["switch", "--detach", "origin/main"])?;
-        } else {
-            return Ok(branch.trim().to_string());
-        }
-    }
-    if !status.trim().is_empty() {
-        return Err("De lokale repo bevat niet-opgeslagen wijzigingen. Zelfwerk stopt om ze niet te overschrijven. Bewaar of herstel ze eerst.".into());
-    }
-    git(dir, &["fetch", "origin", "main", "--prune"])?;
-    let stamp = std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH)
-        .map(|d| d.as_secs()).unwrap_or(0);
-    let branch = format!("council/task-{stamp}");
-    git(dir, &["switch", "--no-track", "--create", &branch, "origin/main"])?;
-    Ok(branch)
+        git(dir, &["fetch", "origin", "main", "--prune"])?;
+        let stamp = std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH)
+            .map(|d| d.as_secs()).unwrap_or(0);
+        let slug = sanitize_branch_slug(task_title);
+        let branch = format!("council/{slug}-{stamp}");
+        git(dir, &["switch", "--no-track", "--create", &branch, "origin/main"])?;
+        Ok((branch, String::new()))
+    })();
+    // Always re-lock .git/config before returning control to Claude Code.
+    let _ = set_git_config_readonly(dir, true);
+    result
 }
 
-fn publish_task_pr(dir: &std::path::Path, expected_branch: &str) -> Result<String, String> {
+/// Saves any partial edits made before an AI drops out (usage limit, timeout, crash) into a safe
+/// WIP checkpoint commit + remote branch + Draft Handoff PR so zero work is ever lost and another AI
+/// (or the same AI later, or another PC) can resume seamlessly.
+fn save_wip_checkpoint(dir: &Path, expected_branch: &str, task_title: &str, reason: &str) -> String {
+    let fallback = || format_checkpoint_marker(expected_branch, "", "", &[], reason);
+    let Ok(remote) = git(dir, &["remote", "get-url", "origin"]) else { return fallback(); };
+    if !matches!(remote.trim(), "https://github.com/BigD2920/the-council.git" | "git@github.com:BigD2920/the-council.git") {
+        return fallback();
+    }
+    let Ok(branch) = git(dir, &["branch", "--show-current"]) else { return fallback(); };
+    if branch.trim() != expected_branch || !branch.trim().starts_with("council/") {
+        return fallback();
+    }
+    let short_title: String = task_title.trim().lines().next().unwrap_or("zelfverbetering").chars().take(64).collect();
+    let status = git(dir, &["status", "--porcelain"]).unwrap_or_default();
+    if !status.trim().is_empty() {
+        let tracked = git(dir, &["diff", "--name-only"]).unwrap_or_default();
+        let staged = git(dir, &["diff", "--cached", "--name-only"]).unwrap_or_default();
+        let untracked = git(dir, &["ls-files", "--others", "--exclude-standard"]).unwrap_or_default();
+        if tracked.lines().chain(staged.lines()).chain(untracked.lines()).any(is_sensitive_repo_path) {
+            return format!(
+                "{}\nWaarschuwing: gevoelige bestanden gedetecteerd in werkboom; checkpoint niet automatisch gepusht.",
+                fallback()
+            );
+        }
+        if git_safe(dir, &["add", "-A"]).is_ok() {
+            let staged_paths = git(dir, &["diff", "--cached", "--name-only"]).unwrap_or_default();
+            if !staged_paths.lines().any(is_sensitive_repo_path) {
+                let msg = format!(
+                    "wip(council): checkpoint voor overdracht ({})",
+                    if short_title.is_empty() { "taak" } else { &short_title }
+                );
+                let _ = git_safe(dir, &["commit", "-m", &msg]);
+            }
+        }
+    }
+    let count = git(dir, &["rev-list", "--count", "origin/main..HEAD"])
+        .ok()
+        .and_then(|s| s.trim().parse::<u32>().ok())
+        .unwrap_or(0);
+    if count == 0 {
+        let _ = set_git_config_readonly(dir, false);
+        let _ = git(dir, &["switch", "--detach", "origin/main"]);
+        let _ = set_git_config_readonly(dir, true);
+        return fallback();
+    }
+    let commit_sha = git(dir, &["rev-parse", "--short", "HEAD"]).unwrap_or_default().trim().to_string();
+    let changed_raw = git(dir, &["log", "--format=", "--name-only", "origin/main..HEAD"]).unwrap_or_default();
+    let changed_files: Vec<String> = changed_raw
+        .lines()
+        .map(str::trim)
+        .filter(|l| !l.is_empty())
+        .collect::<BTreeSet<_>>()
+        .into_iter()
+        .map(str::to_string)
+        .collect();
+    if changed_files.iter().any(|p| is_sensitive_repo_path(p)) {
+        return format!("{}\nWaarschuwing: gevoelig pad in commitgeschiedenis; checkpoint blijft alleen lokaal.", fallback());
+    }
+    let diff_stat = git(dir, &["diff", "--stat", "origin/main..HEAD"]).unwrap_or_default();
+    let claims = detect_claim_areas(changed_files.iter().map(String::as_str));
+    let mut draft_pr = String::new();
+    let has_claim_clash = if !claims.is_empty() {
+        list_open_pr_claims(Some(expected_branch))
+            .map(|open| claims.iter().any(|area| open.iter().any(|(_, a)| a == area)))
+            .unwrap_or(false)
+    } else {
+        false
+    };
+    if git(dir, &["push", "origin", expected_branch]).is_ok() && !has_claim_clash {
+        let existing = run_gh(&["pr", "list", "--repo", REPO_SLUG, "--head", expected_branch, "--json", "url", "--jq", ".[0].url"]);
+        let body = build_wip_handoff_pr_body(&short_title, expected_branch, &commit_sha, reason, &claims, &changed_files, &diff_stat);
+        draft_pr = match existing {
+            Ok(url) if !url.is_empty() => {
+                let _ = run_gh(&["pr", "edit", &url, "--body", &body]);
+                url
+            }
+            _ => {
+                let pr_title = format!("WIP checkpoint: {}", if short_title.is_empty() { "zelfverbetering" } else { &short_title });
+                run_gh(&["pr", "create", "--draft", "--repo", REPO_SLUG, "--base", "main", "--head", expected_branch, "--title", &pr_title, "--body", &body])
+                    .unwrap_or_default()
+            }
+        };
+    }
+    let _ = set_git_config_readonly(dir, false);
+    let _ = git(dir, &["switch", "--detach", "origin/main"]);
+    let _ = set_git_config_readonly(dir, true);
+    format_checkpoint_marker(expected_branch, &commit_sha, &draft_pr, &changed_files, reason)
+}
+
+fn publish_task_pr(dir: &Path, expected_branch: &str, task_title: &str) -> Result<String, String> {
     let remote = git(dir, &["remote", "get-url", "origin"])?;
     if !matches!(remote.trim(), "https://github.com/BigD2920/the-council.git" | "git@github.com:BigD2920/the-council.git") {
         return Err("Zelfwerk gestopt: de repository-origin is tijdens de taak gewijzigd.".into());
@@ -236,50 +836,96 @@ fn publish_task_pr(dir: &std::path::Path, expected_branch: &str) -> Result<Strin
         return Err("Zelfwerk heeft de gecontroleerde taakbranch verlaten. Er wordt niets gepusht.".into());
     }
     let status = git(dir, &["status", "--porcelain"])?;
-    if status.trim().is_empty() {
-        return Err("Claude heeft geen codewijzigingen achtergelaten; er wordt geen lege PR geopend.".into());
-    }
-    let tracked = git(dir, &["diff", "--name-only"])?;
-    let staged = git(dir, &["diff", "--cached", "--name-only"])?;
-    let untracked = git(dir, &["ls-files", "--others", "--exclude-standard"])?;
-    if tracked.lines().chain(staged.lines()).chain(untracked.lines()).any(is_sensitive_repo_path) {
-        return Err("Zelfwerk gestopt: er zijn wijzigingen aan bestanden met secrets, credentials of private keys. Er wordt niets gepusht.".into());
-    }
-    git_safe(dir, &["add", "-A"])?;
-    let staged_paths = git(dir, &["diff", "--cached", "--name-only"])?;
-    if staged_paths.lines().any(is_sensitive_repo_path) {
-        return Err("Zelfwerk gestopt: een gevoelig bestand is gestaged. Er wordt niets gepusht.".into());
-    }
-    git_safe(dir, &["commit", "-m", "The Council: automated self-improvement"])?;
-    let status_after_commit = git(dir, &["status", "--porcelain"])?;
-    if !status_after_commit.trim().is_empty() {
-        return Err("De app kon de werkboom niet volledig vastleggen. Er wordt niets gepusht.".into());
+    let short_title: String = task_title.trim().lines().next().unwrap_or("gecontroleerde zelfverbetering").chars().take(72).collect();
+    if !status.trim().is_empty() {
+        let tracked = git(dir, &["diff", "--name-only"])?;
+        let staged = git(dir, &["diff", "--cached", "--name-only"])?;
+        let untracked = git(dir, &["ls-files", "--others", "--exclude-standard"])?;
+        if tracked.lines().chain(staged.lines()).chain(untracked.lines()).any(is_sensitive_repo_path) {
+            return Err("Zelfwerk gestopt: er zijn wijzigingen aan bestanden met secrets, credentials of private keys. Er wordt niets gepusht.".into());
+        }
+        git_safe(dir, &["add", "-A"])?;
+        let staged_paths = git(dir, &["diff", "--cached", "--name-only"])?;
+        if staged_paths.lines().any(is_sensitive_repo_path) {
+            return Err("Zelfwerk gestopt: een gevoelig bestand is gestaged. Er wordt niets gepusht.".into());
+        }
+        let commit_msg = format!("The Council: {}", if short_title.is_empty() { "gecontroleerde zelfverbetering" } else { &short_title });
+        git_safe(dir, &["commit", "-m", &commit_msg])?;
+        let status_after_commit = git(dir, &["status", "--porcelain"])?;
+        if !status_after_commit.trim().is_empty() {
+            return Err("De app kon de werkboom niet volledig vastleggen. Er wordt niets gepusht.".into());
+        }
     }
     let count = git(dir, &["rev-list", "--count", "origin/main..HEAD"])?;
     if count.trim().parse::<u32>().unwrap_or(0) == 0 {
-        return Err("Er is geen nieuwe commit ten opzichte van main. Er wordt geen lege PR geopend.".into());
+        return Err("Claude heeft geen codewijzigingen achtergelaten; er wordt geen lege PR geopend.".into());
     }
-    let changed_paths = git(dir, &["log", "--format=", "--name-only", "origin/main..HEAD"])?;
-    if changed_paths.lines().any(is_sensitive_repo_path) {
+    let changed_paths_raw = git(dir, &["log", "--format=", "--name-only", "origin/main..HEAD"])?;
+    let changed_files: Vec<String> = changed_paths_raw
+        .lines()
+        .map(str::trim)
+        .filter(|l| !l.is_empty())
+        .collect::<BTreeSet<_>>()
+        .into_iter()
+        .map(str::to_string)
+        .collect();
+    if changed_files.iter().any(|p| is_sensitive_repo_path(p)) {
         return Err("Zelfwerk gestopt: de commitgeschiedenis bevat een bestandspad voor secrets, credentials of private keys. Er wordt niets gepusht.".into());
     }
+    let claims = detect_claim_areas(changed_files.iter().map(String::as_str));
+    if !claims.is_empty() {
+        let open_claims = list_open_pr_claims(Some(expected_branch))?;
+        let clashes: Vec<String> = claims
+            .iter()
+            .filter_map(|area| {
+                let holders: Vec<String> = open_claims
+                    .iter()
+                    .filter(|(_, a)| a == area)
+                    .map(|(n, _)| format!("#{n}"))
+                    .collect();
+                if holders.is_empty() { None } else { Some(format!("'{area}' ({})", holders.join(", "))) }
+            })
+            .collect();
+        if !clashes.is_empty() {
+            return Err(format!(
+                "Samenwerkingsbewaker-conflict voorkomen: gebied {} is al geclaimd door een open PR. Merge of sluit die PR eerst en klik daarna op Opnieuw.",
+                clashes.join(", ")
+            ));
+        }
+    }
     git(dir, &["push", "origin", expected_branch])?;
-    let existing = run_gh(&["pr", "list", "--repo", "BigD2920/the-council", "--head", expected_branch, "--json", "url", "--jq", ".[0].url"]);
+    let existing = run_gh(&["pr", "list", "--repo", REPO_SLUG, "--head", expected_branch, "--json", "url", "--jq", ".[0].url"]);
+    let pr_title = format!("The Council: {}", if short_title.is_empty() { "gecontroleerde zelfverbetering" } else { &short_title });
+    let body = build_pr_body(&short_title, &claims, &changed_files);
     let url = match existing {
-        Ok(url) if !url.is_empty() => url,
+        Ok(url) if !url.is_empty() => {
+            let _ = run_gh(&["pr", "edit", &url, "--title", &pr_title, "--body", &body]);
+            let _ = run_gh(&["pr", "ready", &url]);
+            url
+        }
         _ => {
-            let body = "Automatisch voorbereid door The Council na expliciete eigenaar-goedkeuring.\n\nControleer de volledige diff, commits en alle GitHub Actions-checks voordat je deze PR samenvoegt. Deze PR wordt nooit automatisch gemerged.".to_string();
-            run_gh(&["pr", "create", "--repo", "BigD2920/the-council", "--base", "main", "--head", expected_branch, "--title", "The Council: gecontroleerde zelfverbetering", "--body", &body])?
+            run_gh(&["pr", "create", "--repo", REPO_SLUG, "--base", "main", "--head", expected_branch, "--title", &pr_title, "--body", &body])?
         }
     };
-    git(dir, &["switch", "--detach", "origin/main"])?;
+    set_git_config_readonly(dir, false)?;
+    let switch_res = git(dir, &["switch", "--detach", "origin/main"]);
+    let _ = set_git_config_readonly(dir, true);
+    switch_res?;
     Ok(url)
 }
 
 /// Plan is read-only. Execution edits only an isolated council/* branch.
-/// The app, not the agent, validates and performs the push and PR creation.
+/// If the AI hits a usage limit, timeout, or crash mid-task, all edits are automatically saved into
+/// a WIP checkpoint commit + remote branch + Draft Handoff PR so zero work is lost and another AI
+/// (or the same AI later via `resume_branch`) can pick up right where it stopped.
 #[tauri::command]
-pub async fn self_work(app: tauri::AppHandle, prompt: String, mode: String) -> Result<String, String> {
+pub async fn self_work(
+    app: tauri::AppHandle,
+    prompt: String,
+    mode: String,
+    task_title: Option<String>,
+    resume_branch: Option<String>,
+) -> Result<String, String> {
     let dir = clone_dir(&app)?;
     if !dir.join(".git").is_dir() { return Err("Haal eerst de repo op (knop Repo ophalen).".into()); }
     let length = prompt.chars().count();
@@ -292,21 +938,53 @@ pub async fn self_work(app: tauri::AppHandle, prompt: String, mode: String) -> R
     if mode == "uitvoeren" && (!gh_authenticated() || !repo_write_access()) {
         return Err("GitHub CLI is niet aangemeld met schrijfrechten voor BigD2920/the-council. Voer eerst gh auth login uit en controleer repo-toegang.".into());
     }
+    let title = task_title.unwrap_or_default();
     tauri::async_runtime::spawn_blocking(move || {
-        let branch = if mode == "uitvoeren" { Some(prepare_task_branch(&dir)?) } else { None };
-        let output = crate::providers::run_process("claude", &args, &prompt, &dir, timeout)?;
-        if let Some(branch) = branch {
-            let pr = publish_task_pr(&dir, &branch)?;
-            Ok(format!("{output}\n\nPull request: {pr}"))
+        let ignore = resume_branch.as_deref().map(str::trim).filter(|s| !s.is_empty());
+        // Inject active open-PR claims into prompt so Claude avoids editing areas currently owned by another AI.
+        let open_claims_note = if let Ok(open) = list_open_pr_claims(ignore) {
+            if !open.is_empty() {
+                let list: Vec<String> = open.into_iter().map(|(n, a)| format!("`{a}` (PR #{n})")).collect();
+                format!("\n\nLet op (Samenwerkingsbewaker): deze gebieden zijn momenteel geclaimd door open PR's — raak ze NIET aan tenzij expliciet gevraagd: {}. Vermijd ook CHANGELOG.md als `rules` al bezet is.\n", list.join(", "))
+            } else {
+                String::new()
+            }
         } else {
-            Ok(output)
+            String::new()
+        };
+        let (branch, resume_note) = if mode == "uitvoeren" {
+            let (b, note) = prepare_task_branch(&dir, &title, resume_branch.as_deref())?;
+            (Some(b), note)
+        } else {
+            (None, String::new())
+        };
+        let full_prompt = format!("{prompt}{open_claims_note}{resume_note}");
+        match run_claude_process(&args, &full_prompt, &dir, timeout) {
+            Ok(output) => {
+                if let Some(branch) = branch {
+                    let pr = publish_task_pr(&dir, &branch, &title)?;
+                    Ok(format!("{output}\n\nPull request: {pr}"))
+                } else {
+                    Ok(output)
+                }
+            }
+            Err(err) => {
+                if let Some(branch) = branch {
+                    // Bewaar alle gedeeltelijke codewijzigingen veilig als WIP-checkpoint + Draft PR!
+                    let marker = save_wip_checkpoint(&dir, &branch, &title, &err);
+                    Err(format!("{err}\n\n{marker}"))
+                } else {
+                    Err(err)
+                }
+            }
         }
     }).await.map_err(|e| format!("Achtergrondtaak mislukt: {e}"))?
 }
 
 #[cfg(test)]
 mod tests {
-    use super::is_sensitive_repo_path;
+    use super::*;
+
     #[test]
     fn settings_are_valid_json_and_never_allow_merge() {
         let v: serde_json::Value = serde_json::from_str(super::SETTINGS).unwrap();
@@ -329,5 +1007,72 @@ mod tests {
         assert!(is_sensitive_repo_path(".env.production"));
         assert!(is_sensitive_repo_path("C:/.ssh/id_ed25519"));
         assert!(!is_sensitive_repo_path("app/src/main.js"));
+    }
+
+    #[test]
+    fn detect_claim_areas_matches_guard_check_rules() {
+        assert_eq!(detect_claim_areas(["app/src/voice.js", "app/tests/screen-voice.test.js"]), Vec::<String>::new());
+        assert_eq!(detect_claim_areas(["app/src/observatory.js"]), vec!["council"]);
+        assert_eq!(detect_claim_areas(["app/src-tauri/src/selfwork.rs", "CHANGELOG.md"]), vec!["rules", "selfwork"]);
+        assert_eq!(
+            detect_claim_areas(["app/src/sync.js", "app/src/main.js", "app/src-tauri/src/updater.rs", "app/src/connections.js", "app/src/library.js"]),
+            vec!["collaboration", "library", "providers", "sync", "updater"]
+        );
+    }
+
+    #[test]
+    fn build_pr_body_includes_owner_action_and_claims() {
+        let body = build_pr_body("Voicechat ruisfilter verbeteren", &["council".into()], &["app/src/voice.js".into()]);
+        assert!(body.starts_with("ACTIE VOOR JOU:"));
+        assert!(body.contains("claim: council"));
+        assert!(body.contains("app/src/voice.js"));
+        assert!(body.contains("merget nooit zelf"));
+    }
+
+    #[test]
+    fn extract_claims_and_branch_slug_are_safe() {
+        let claims = extract_claims_from_body("ACTIE VOOR JOU: merge\n\nclaim: SelfWork\n  CLAIM: council\nnot-a-claim: foo");
+        assert_eq!(claims, vec!["council", "selfwork"]);
+        assert_eq!(sanitize_branch_slug("🎙️ Voicechat: ruis & stilte-detectie!"), "voicechat-ruis-stilte-detect");
+        assert_eq!(sanitize_branch_slug("!!!"), "task");
+    }
+
+    #[test]
+    fn usage_limit_detection_and_wip_checkpoint_handoff_work() {
+        assert!(is_usage_or_limit_error("Error: Claude usage limit reached (429)"));
+        assert!(is_usage_or_limit_error("Claude Code duurde langer dan 45 minuten en is gestopt."));
+        assert!(is_usage_or_limit_error("Rate limit exceeded, please try again later"));
+        assert!(!is_usage_or_limit_error("SyntaxError: unexpected token"));
+
+        assert!(is_valid_council_branch("council/voicechat-stap-1-1765001234"));
+        assert!(!is_valid_council_branch("main"));
+        assert!(!is_valid_council_branch("council/../evil"));
+        assert!(!is_valid_council_branch("council/has space"));
+
+        let wip = build_wip_handoff_pr_body(
+            "Voicechat ruisfilter",
+            "council/voicechat-123",
+            "abc1234",
+            "Claude usage limit reached",
+            &["selfwork".into()],
+            &["app/src/voice.js".into()],
+            "app/src/voice.js | 42 +++",
+        );
+        assert!(wip.starts_with("ACTIE VOOR JOU:"));
+        assert!(wip.contains("claim: selfwork"));
+        assert!(wip.contains("git fetch origin council/voicechat-123 && git checkout council/voicechat-123"));
+        assert!(wip.contains("abc1234"));
+
+        let marker = format_checkpoint_marker(
+            "council/voicechat-123",
+            "abc1234",
+            "https://github.com/BigD2920/the-council/pull/99",
+            &["app/src/voice.js".into()],
+            "usage limit",
+        );
+        assert!(marker.contains("[COUNCIL_CHECKPOINT]"));
+        assert!(marker.contains("BRANCH=council/voicechat-123"));
+        assert!(marker.contains("COMMIT=abc1234"));
+        assert!(marker.contains("DRAFT_PR=https://github.com/BigD2920/the-council/pull/99"));
     }
 }
