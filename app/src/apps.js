@@ -552,8 +552,14 @@ export function bindApps({ getData, runtime, invoke, save, addLog, rerender, goT
     const app = ensureApps(getData()).find(a => a.id === studioState.activeAppId);
     const build = app?.builds?.find(b => b.version === studioState.selectedVersion) || app?.builds?.[0];
     if (!build?.html) return;
+    if (typeof navigator?.clipboard?.writeText !== "function") {
+      studioState.error = "Klembord is niet beschikbaar in deze omgeving.";
+      rerender();
+      return;
+    }
     try {
-      await navigator.clipboard?.writeText(build.html);
+      await navigator.clipboard.writeText(build.html);
+      studioState.error = "";
       studioState.notice = `📋 HTML-code van ${app.name} v${build.version} gekopieerd naar klembord.`;
     } catch {
       studioState.error = "Kopiëren naar klembord mislukt.";
