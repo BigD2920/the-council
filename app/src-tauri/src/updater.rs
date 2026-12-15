@@ -1,9 +1,9 @@
 //! Automatic updates with authenticated release manifests.
 //!
-//! * The private BigD2920/the-council releases and assets are read using the
-//!   owner's fine-grained, read-only GitHub token stored in Windows Credential Manager.
-//! * The separate private data repository uses its explicitly scoped sync permissions;
-//!   the token is never copied into SQLite, the frontend, Git or release artifacts.
+//! * The BigD2920/the-council repository is public; release metadata and signed assets
+//!   are fetched without an account token.
+//! * The separate private data repository uses a GitHub App user token scoped to that
+//!   repository and stored in the OS keyring; tokens never enter frontend state or sync payloads.
 //! * The release workflow signs SHA256SUMS.txt with Ed25519; the public key is embedded at build time.
 //! * The updater verifies the signature and installer hash, backs up SQLite,
 //!   waits for the installer exit code, and restarts only after success.
@@ -152,12 +152,6 @@ fn entry() -> Result<keyring::Entry, String> {
         .map_err(|error| format!("Windows Referentiebeheer is niet beschikbaar: {error}"))
 }
 
-pub(crate) fn read_token() -> Result<String, String> {
-    entry()?
-        .get_password()
-        .map_err(|_| "Nog geen GitHub-sleutel bewaard (Instellingen → Updates en synchronisatie).".to_string())
-}
-
 pub(crate) fn client() -> Result<reqwest::Client, String> {
     // reqwest drops the Authorization header when a redirect goes to another host
     // (release downloads redirect to GitHub's file storage).
@@ -171,19 +165,18 @@ pub(crate) fn client() -> Result<reqwest::Client, String> {
 
 pub(crate) fn status_message(status: u16) -> String {
     match status {
-        401 => "GitHub heeft de openbare release-aanvraag geweigerd. Probeer later opnieuw.".into(),
-        403 => "GitHub beperkt de openbare release-aanvraag. Probeer later opnieuw.".into(),
+        401 => "GitHub heeft de aanvraag geweigerd. Controleer de aanmelding en probeer opnieuw.".into(),
+        403 => "GitHub beperkt de aanvraag. Probeer later opnieuw.".into(),
         404 => "Er is nog geen stabiele release beschikbaar. De beveiligde eerste versie moet eerst handmatig worden geïnstalleerd.".into(),
         other => format!("GitHub gaf foutcode {other}."),
     }
 }
 
-async fn latest_release(token: &str) -> Result<Release, String> {
-    // The Council repository is private. Authenticate every release metadata request
-    // with the owner's fine-grained, read-only GitHub token from Windows Credential Manager.
+async fn latest_release() -> Result<Release, String> {
+    // The source repository and its release assets are public. Do not request write-capable
+    // data-repository credentials for update checks.
     let response = client()?
         .get(format!("https://api.github.com/repos/{REPO}/releases/latest"))
-        .bearer_auth(token)
         .header("Accept", "application/vnd.github+json")
         .header("X-GitHub-Api-Version", "2022-11-28")
         .send()
@@ -199,7 +192,7 @@ async fn latest_release(token: &str) -> Result<Release, String> {
     Ok(release)
 }
 
-async fn download_asset(token: &str, asset: &Asset) -> Result<Vec<u8>, String> {
+async fn download_asset(asset: &Asset) -> Result<Vec<u8>, String> {
     if asset.size as usize > MAX_INSTALLER_BYTES {
         return Err(format!("{} is te groot.", asset.name));
     }
@@ -208,7 +201,6 @@ async fn download_asset(token: &str, asset: &Asset) -> Result<Vec<u8>, String> {
     }
     let response = client()?
         .get(format!("https://api.github.com/repos/{REPO}/releases/assets/{}", asset.id))
-        .bearer_auth(token)
         .header("Accept", "application/octet-stream")
         .send()
         .await
@@ -232,7 +224,7 @@ fn current_version(app: &tauri::AppHandle) -> String {
 
 #[tauri::command]
 pub fn update_status(app: tauri::AppHandle) -> UpdateStatus {
-    UpdateStatus { current: current_version(&app), has_token: read_token().is_ok() }
+    UpdateStatus { current: current_version(&app), has_token: crate::github_auth::has_token() }
 }
 
 #[tauri::command]
@@ -243,16 +235,12 @@ pub fn update_save_token(token: String) -> Result<(), String> {
 
 #[tauri::command]
 pub fn update_delete_token() -> Result<(), String> {
-    match entry()?.delete_credential() {
-        Ok(()) | Err(keyring::Error::NoEntry) => Ok(()),
-        Err(error) => Err(format!("Verwijderen mislukt: {error}")),
-    }
+    crate::github_auth::logout()
 }
 
 #[tauri::command]
 pub async fn update_check(app: tauri::AppHandle) -> Result<UpdateInfo, String> {
-    let token = read_token()?;
-    let release = latest_release(&token).await?;
+    let release = latest_release().await?;
     let current = current_version(&app);
     Ok(UpdateInfo {
         available: is_newer(&release.tag_name, &current),
@@ -266,8 +254,7 @@ pub async fn update_check(app: tauri::AppHandle) -> Result<UpdateInfo, String> {
 /// has closed and then restarts The Council. Exits the app on success.
 #[tauri::command]
 pub async fn update_install(app: tauri::AppHandle) -> Result<String, String> {
-    let token = read_token()?;
-    let release = latest_release(&token).await?;
+    let release = latest_release().await?;
     let current = current_version(&app);
     if !is_newer(&release.tag_name, &current) {
         return Ok(format!("Je hebt al de nieuwste versie ({current})."));
@@ -285,12 +272,12 @@ pub async fn update_install(app: tauri::AppHandle) -> Result<String, String> {
     let installer = release.assets.iter().find(|a| a.name == name).cloned().ok_or("Installatiebestand ontbreekt.")?;
     let sums_asset = release.assets.iter().find(|a| a.name == "SHA256SUMS.txt").cloned().ok_or("De release mist SHA256SUMS.txt; update geweigerd.")?;
     let sig_asset = release.assets.iter().find(|a| a.name == SIGNATURE_ASSET).cloned().ok_or("De release mist de cryptografische handtekening; update geweigerd.")?;
-    let sums_bytes = download_asset(&token, &sums_asset).await?;
-    let signature = String::from_utf8(download_asset(&token, &sig_asset).await?).map_err(|_| "Releasehandtekening is ongeldig.")?;
+    let sums_bytes = download_asset(&sums_asset).await?;
+    let signature = String::from_utf8(download_asset(&sig_asset).await?).map_err(|_| "Releasehandtekening is ongeldig.")?;
     verify_manifest_signature(&sums_bytes, &signature)?;
     let sums = String::from_utf8(sums_bytes).map_err(|_| "SHA256SUMS.txt is ongeldig.")?;
     let expected = checksum_for(&sums, &name).ok_or("Geen controlegetal voor het installatiebestand; update geweigerd.")?;
-    let bytes = download_asset(&token, &installer).await?;
+    let bytes = download_asset(&installer).await?;
     if sha256_hex(&bytes) != expected {
         return Err("Controlegetal klopt niet; het bestand is niet geïnstalleerd.".into());
     }
