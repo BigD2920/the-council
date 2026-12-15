@@ -648,10 +648,12 @@ fn collect_cloud_edit_context(dir: &Path, paths: &[String]) -> Result<String, St
 fn validate_cloud_patch(raw: &str, allowed_paths: &[String]) -> Result<String, String> {
     let mut patch = raw.trim().to_string();
     let fence = char::from(96).to_string().repeat(3);
-    if patch.starts_with(&fence) {
+    if patch.starts_with(fence.as_str()) {
         let mut lines = patch.lines();
         let first = lines.next().unwrap_or("");
-        if first != format!("{fence}diff") && first != format!("{fence}patch") && first != fence.as_str() {
+        let diff_fence = format!("{fence}diff");
+        let patch_fence = format!("{fence}patch");
+        if first != diff_fence.as_str() && first != patch_fence.as_str() && first != fence.as_str() {
             return Err("Het cloudmodel gaf geen zuiver unified diff terug.".into());
         }
         let rest: Vec<&str> = lines.collect();
