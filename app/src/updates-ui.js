@@ -19,7 +19,7 @@ export function updatesCard(data, rt, esc) {
   const when = iso => iso ? new Date(iso).toLocaleString("nl-BE") : "nog nooit";
   return `<div class="panel upd-card">
   <div class="paneltitle"><h3>🔄 Updates en synchronisatie</h3><span class="pill ${st?.has_token ? "conn-ok" : ""}">${st ? `Versie ${esc(st.current)} · ${st.has_token ? "GitHub-sleutel bewaard" : "geen GitHub-sleutel"}` : "…"}</span></div>
-  <p>Omdat <b>BigD2920/the-council</b> privé is, gebruikt The Council één GitHub-sleutel voor zowel <b>automatische ondertekende updates</b> (Ed25519 + SHA-256 + databaseback-up) als <b>synchronisatie</b> tussen je huis-PC, laptop en gsm.</p>
+  <p>The Council gebruikt één GitHub-sleutel voor zowel <b>automatische ondertekende updates</b> (zonder GitHub-limiet, met Ed25519 + SHA-256 + databaseback-up) als <b>synchronisatie</b> tussen je huis-PC, laptop en gsm via je privé-repo <b>the-council-data</b>.</p>
   <details class="upd-help"><summary>Instellen of bestaande sleutel hergebruiken (±2 minuten)</summary>
     <p><b>Heb je al een sleutel op een andere PC/laptop?</b> Plak gewoon <b>dezelfde</b> <code>github_pat_…</code> sleutel hieronder en klik <b>Bewaren</b>. Heb je die sleutel eerder alleen voor updates gemaakt? Pas hem één keer aan via <a href="${TOKENS_MANAGE_URL}" target="_blank" rel="noopener noreferrer">bestaande tokens op GitHub</a>: selecteer zowel <b>the-council</b> als <b>the-council-data</b> en zet <b>Contents: Read and write</b> (opnieuw plakken is daarna niet nodig).</p>
     <p><b>Eerste keer instellen:</b></p><ol>
