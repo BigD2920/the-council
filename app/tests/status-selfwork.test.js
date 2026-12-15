@@ -1,7 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { memberState, statusPanel } from "../src/status-ui.js";
-import { planPrompt, runPrompt, selfWorkCard } from "../src/selfwork-ui.js";
+import { planPrompt, runPrompt } from "../src/selfwork-ui.js";
 
 test("memberState: groen, rood, oranje en grijs", () => {
   const m = { provider: "groq", model: "llama-3.3-70b-versatile" };
