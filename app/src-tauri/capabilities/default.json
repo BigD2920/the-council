@@ -8,6 +8,7 @@
     "companion"
   ],
   "permissions": [
-    "core:default"
+    "core:default",
+    "dialog:allow-message"
   ]
 }

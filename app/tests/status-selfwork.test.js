@@ -1,7 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { memberState, statusPanel } from "../src/status-ui.js";
-import { planPrompt, runPrompt, SELF_IMPROVEMENT_TASK, enqueueSelfImprovementProposal } from "../src/selfwork-ui.js";
+import { planPrompt, runPrompt, SELF_IMPROVEMENT_TASK, enqueueSelfImprovementProposal, requireOwnerConfirmation } from "../src/selfwork-ui.js";
 
 test("memberState: groen, rood, oranje en grijs", () => {
   const m = { provider: "groq", model: "llama-3.3-70b-versatile" };
@@ -445,4 +445,32 @@ test("zelfwerk: gratis Ollama-model kan werken zonder Claude/Gemini CLI", () => 
   assert.match(card, /klaar voor gratis zelfwerk/);
   assert.doesNotMatch(card, /Geen lokale AI-CLI gevonden/);
   assert.match(card, /id="sw-run"[^>]*>2\. Goedkeuren/s);
+});
+
+
+test("zelfwerk: eigenaarstoestemming faalt gesloten als native dialoog ontbreekt", async () => {
+  await assert.rejects(
+    () => requireOwnerConfirmation("cloud delen?", null),
+    /Veiligheidsbevestiging is niet beschikbaar/
+  );
+});
+
+test("zelfwerk: native dialoog weigeren en goedkeuren wordt correct verwerkt", async () => {
+  const calls = [];
+  const deny = await requireOwnerConfirmation("cloud delen?", async (message, options) => {
+    calls.push({ message, options });
+    return false;
+  });
+  const approve = await requireOwnerConfirmation("cloud delen?", async () => true);
+  assert.equal(deny, false);
+  assert.equal(approve, true);
+  assert.equal(calls[0].message, "cloud delen?");
+  assert.deepEqual(calls[0].options, { title: "The Council", kind: "warning" });
+});
+
+test("zelfwerk: dialoogfout blokkeert verzending en uitvoering", async () => {
+  await assert.rejects(
+    () => requireOwnerConfirmation("cloud delen?", async () => { throw new Error("plugin unavailable"); }),
+    /Het bevestigingsvenster kon niet worden getoond/
+  );
 });
