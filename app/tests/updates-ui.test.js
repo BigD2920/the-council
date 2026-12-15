@@ -4,18 +4,18 @@ import { createUpdateRuntime, looksLikeGithubToken, updatesCard, TOKENS_MANAGE_U
 
 const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
 
-test("updatesCard toont eerlijke privé-repo instructies voor zowel the-council als the-council-data en hergebruik van bestaande sleutel", () => {
+test("updatesCard toont least-privilege instructies (alleen the-council-data, geen schrijfrechten op code-repo, eigen token per apparaat)", () => {
   const data = { preferences: {} };
   const rt = createUpdateRuntime();
   rt.status = { current: "0.2.15", has_token: false };
   const html = updatesCard(data, rt, esc);
 
-  assert.match(html, /the-council<\/b> én <b>the-council-data/);
+  assert.match(html, /alleen the-council-data/);
   assert.match(html, /Contents: Read and write/);
-  assert.match(html, /Heb je al een sleutel op een andere PC\/laptop/);
+  assert.match(html, /eigen<\/b> fine-grained token/);
   assert.ok(html.includes(TOKENS_MANAGE_URL), "link naar bestaande GitHub tokens moet aanwezig zijn");
   assert.equal(/Updates werken zonder deze sleutel/i.test(html), false, "verouderde onjuiste bewering over publieke updates mag niet meer voorkomen");
-  assert.equal(/openbaar opgehaald/i.test(html), false);
+  assert.equal(/vink <b>the-council<\/b> én <b>the-council-data<\/b>/i.test(html), false, "nooit schrijfrechten op code-repo aanbevelen");
 });
 
 test("looksLikeGithubToken valideert fine-grained en classic tokens", () => {
