@@ -12,7 +12,7 @@ Meerdere AI's (Claude, ChatGPT, Copilot, Antigravity, lokale agents) werken tege
 5. **Nooit:** force-push, `git reset --hard` op een gedeelde branch, een andere AI's branch rebasen, eigen PR mergen, geheimen committen.
 6. **Eén versielijn:** versienummers zet alleen `.github/workflows/release.yml`. Verander `version` niet in `tauri.conf.json`, `package.json` of `Cargo.toml`.
 7. **Groen vóór merge:** *Samenwerkingsbewaker* moet groen zijn, en bij wijzigingen in `app/` ook *Windows desktop build*. Alleen de eigenaar merget.
-8. **Updater en release extra voorzichtig:** wijzigingen aan het gebied `updater` mogen de geïnstalleerde app nooit afsluiten van updates (de repo is privé: updates hebben de GitHub-sleutel van de eigenaar nodig). Beschrijf in de PR hoe een bestaande installatie naar deze versie én de volgende versie update.
+8. **Updater en release extra voorzichtig:** wijzigingen aan het gebied `updater` mogen de geïnstalleerde app nooit afsluiten van updates (`BigD2920/the-council` is publiek voor gratis builds, terwijl `BigD2920/the-council-data` strikt privé blijft; de updater blijft de GitHub-sleutel van de eigenaar ondersteunen en verifieert Ed25519 + SHA-256). Beschrijf in de PR hoe een bestaande installatie naar deze versie én de volgende versie update.
 9. **Zeg de eigenaar altijd duidelijk wat hij moet doen.** De eigenaar volgt PR's niet zelf op. Eindig elk antwoord aan de eigenaar met één regel `ACTIE VOOR JOU:` gevolgd door precies wat er moet gebeuren ("merge PR #17", "niets, wacht op build", "beslis X"), of `ACTIE VOOR JOU: niets`. Zet dezelfde regel bovenaan je PR-beschrijving. Werkt een andere AI op dezelfde zaak, zeg dan welke PR eerst gemerged moet worden.
 10. **Afronden:** tests draaien en resultaten in de PR zetten; CHANGELOG.md bijwerken; open punten eerlijk vermelden.
 
@@ -40,6 +40,7 @@ De workflow `.github/workflows/guard.yml` (*Samenwerkingsbewaker*) controleert p
 6. Inspect the current branch, recent commits, open PRs and CI. Other agents may be working concurrently.
 
 ## Hard rules
+- **PUBLIC REPO VISIBILITY (`BigD2920/the-council` = PUBLIC; `BigD2920/the-council-data` = STRICTLY PRIVATE):** Since 2026-12-15, this code repository is **PUBLIC** (chosen by the owner for unlimited €0 GitHub Actions builds). Every commit, PR, test fixture, issue, and doc here is publicly readable worldwide. NEVER commit real personal details (real names, emails, addresses, school/employer names, private life notes, private chat transcripts, screenshots, audio, API keys, tokens, or credentials) into `BigD2920/the-council` — use strictly generic fictional placeholders in tests/examples, and keep ALL personal data exclusively in the separate **PRIVATE** repo `BigD2920/the-council-data` or local device storage. Never introduce `pull_request_target` or expose GitHub Secrets to untrusted PR workflows.
 - Do not assume the repository is blank; preserve working code and other agents' changes.
 - Do not edit the same branch or files as another active agent without explicit coordination. Use a dedicated branch and PR.
 - Never commit secrets, API keys, passwords, private personal data, raw private chat transcripts, screen captures, audio or credentials.
