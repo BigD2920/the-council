@@ -17,6 +17,7 @@ test("memberState: groen, rood, oranje en grijs", () => {
 
 test("zelfwerk-opdrachten: plan wijzigt niets, uitvoeren merget nooit", () => {
   assert.match(planPrompt("x"), /wijzig niets/);
+  assert.match(planPrompt("x"), /backticks/);
   assert.match(runPrompt("x", "p"), /council/);
   assert.match(runPrompt("x", "p"), /Push NOOIT/i);
   assert.match(runPrompt("x", "p"), /merge NOOIT/i);
