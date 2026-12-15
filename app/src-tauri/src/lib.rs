@@ -4,9 +4,15 @@ mod updater;
 mod sync;
 mod selfwork;
 mod task_registry;
+#[cfg(mobile)]
+mod mobile_keys;
 
 const COMPANION_LABEL: &str = "companion";
 
+#[cfg(mobile)]
+fn focus_main_impl(app: &tauri::AppHandle) -> Result<(), String> { let _ = app; Ok(()) }
+
+#[cfg(desktop)]
 fn focus_main_impl(app: &tauri::AppHandle) -> Result<(), String> {
     if let Some(window) = app.get_webview_window("main") {
         let _ = window.unminimize();
@@ -16,6 +22,10 @@ fn focus_main_impl(app: &tauri::AppHandle) -> Result<(), String> {
     Ok(())
 }
 
+#[cfg(mobile)]
+fn open_companion_impl(app: &tauri::AppHandle) -> Result<(), String> { let _ = app; Err("Companion bestaat niet op de gsm.".into()) }
+
+#[cfg(desktop)]
 fn open_companion_impl(app: &tauri::AppHandle) -> Result<(), String> {
     if let Some(window) = app.get_webview_window(COMPANION_LABEL) {
         let _ = window.unminimize();
@@ -39,6 +49,10 @@ fn open_companion_impl(app: &tauri::AppHandle) -> Result<(), String> {
         .map_err(|e| format!("Companion-venster kon niet worden geopend: {e}"))
 }
 
+#[cfg(mobile)]
+fn toggle_companion_impl(app: &tauri::AppHandle) -> Result<bool, String> { let _ = app; Err("Companion bestaat niet op de gsm.".into()) }
+
+#[cfg(desktop)]
 fn toggle_companion_impl(app: &tauri::AppHandle) -> Result<bool, String> {
     if let Some(window) = app.get_webview_window(COMPANION_LABEL) {
         if window.is_visible().unwrap_or(false) {
@@ -64,6 +78,11 @@ fn toggle_companion_window(app: tauri::AppHandle) -> Result<bool, String> {
     toggle_companion_impl(&app)
 }
 
+#[cfg(mobile)]
+#[tauri::command]
+fn set_companion_always_on_top(app: tauri::AppHandle, enabled: bool) -> Result<bool, String> { let _ = (app, enabled); Err("Companion bestaat niet op de gsm.".into()) }
+
+#[cfg(desktop)]
 #[tauri::command]
 fn set_companion_always_on_top(app: tauri::AppHandle, enabled: bool) -> Result<bool, String> {
     let window = app.get_webview_window(COMPANION_LABEL)
@@ -86,7 +105,9 @@ fn open_external(url: String) -> Result<(), String> {
         std::process::Command::new("rundll32").args(["url.dll,FileProtocolHandler", &url])
             .creation_flags(0x0800_0000).spawn().map_err(|e| format!("Link openen mislukt: {e}"))?;
     }
-    #[cfg(not(windows))]
+    #[cfg(mobile)]
+    { return Err(format!("Open deze link zelf in je browser: {url}")); }
+    #[cfg(all(not(windows), desktop))]
     {
         std::process::Command::new("xdg-open").arg(&url).spawn().map_err(|e| format!("Link openen mislukt: {e}"))?;
     }
@@ -102,6 +123,8 @@ fn focus_main_window(app: tauri::AppHandle) -> Result<(), String> {
 pub fn run() {
     tauri::Builder::default()
         .setup(|app| {
+            #[cfg(mobile)]
+            if let Ok(dir) = app.path().app_data_dir() { mobile_keys::install(dir); }
             #[cfg(desktop)]
             {
                 use tauri::{
@@ -177,7 +200,9 @@ use std::time::Duration;
 use std::fs;
 use std::path::PathBuf;
 use rusqlite::{params, Connection, OptionalExtension, TransactionBehavior};
-use tauri::{Manager, WebviewUrl, WebviewWindowBuilder};
+use tauri::Manager;
+#[cfg(desktop)]
+use tauri::{WebviewUrl, WebviewWindowBuilder};
 
 const OLLAMA_BASE: &str = "http://127.0.0.1:11434";
 
@@ -335,6 +360,11 @@ async fn ollama_chat(model: String, messages: Vec<ChatMessage>) -> Result<String
     Ok(answer)
 }
 
+#[cfg(mobile)]
+#[tauri::command]
+fn open_project_window(app: tauri::AppHandle, project_id: String) -> Result<(), String> { let _ = (app, project_id); Err("Aparte projectvensters bestaan niet op de gsm.".into()) }
+
+#[cfg(desktop)]
 #[tauri::command]
 fn open_project_window(app: tauri::AppHandle, project_id: String) -> Result<(), String> {
     if project_id.is_empty() || project_id.len() > 80 ||

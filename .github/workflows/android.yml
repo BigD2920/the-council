@@ -1,0 +1,109 @@
+name: Android app (APK)
+# Bouwt The Council voor Android. Bij een push naar main komt de ondertekende APK
+# in een GitHub-release "android-v0.3.<run>" (gemarkeerd als prerelease, zodat de
+# Windows-updater die nooit als "latest" ziet). Op PR's wordt alleen gebouwd.
+on:
+  push:
+    branches: ["main"]
+    paths: ["app/**", ".github/workflows/android.yml"]
+  pull_request:
+    paths: ["app/**", ".github/workflows/android.yml"]
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: android-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+jobs:
+  apk:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: aarch64-linux-android
+      - name: Install dependencies
+        working-directory: app
+        run: npm install
+      - name: Set version
+        working-directory: app
+        run: |
+          V="0.3.${{ github.run_number }}"
+          node -e "const f='src-tauri/tauri.conf.json';const c=require('./'+f);c.version='$V';require('fs').writeFileSync(f,JSON.stringify(c,null,2))"
+          echo "APP_VERSION=$V" >> "$GITHUB_ENV"
+      - name: App icons
+        working-directory: app
+        run: |
+          node scripts/generate-icon.mjs
+          convert 'src-tauri/icons/icon.ico' -filter point -resize 1024x1024 /tmp/council-icon.png
+          npx tauri icon /tmp/council-icon.png
+      - name: Android project
+        working-directory: app
+        env:
+          NDK_HOME: ${{ env.ANDROID_NDK_LATEST_HOME }}
+        run: npx tauri android init --ci
+      - name: Build APK (arm64)
+        working-directory: app
+        env:
+          NDK_HOME: ${{ env.ANDROID_NDK_LATEST_HOME }}
+        run: npx tauri android build --apk --target aarch64 --ci
+      - name: Sign APK
+        env:
+          KEYSTORE_B64: ${{ secrets.ANDROID_KEYSTORE_B64 }}
+          KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+        run: |
+          set -euo pipefail
+          BT=$(ls -d "$ANDROID_HOME"/build-tools/* | sort -V | tail -1)
+          APK=$(find app/src-tauri/gen/android -name '*release-unsigned.apk' | head -1)
+          test -n "$APK"
+          mkdir -p out
+          if [ -n "${KEYSTORE_B64:-}" ]; then
+            echo "$KEYSTORE_B64" | base64 -d > /tmp/council.keystore
+            PASS="$KEYSTORE_PASSWORD"
+          else
+            # Eerste keer: maak een sleutel en geef hem (alleen voor de eigenaar) als artifact mee.
+            PASS=$(openssl rand -hex 16)
+            keytool -genkeypair -keystore /tmp/council.keystore -storetype PKCS12 -alias council \
+              -keyalg RSA -keysize 4096 -validity 36500 -storepass "$PASS" -keypass "$PASS" -dname "CN=The Council"
+            mkdir -p eenmalig
+            base64 -w0 /tmp/council.keystore > eenmalig/ANDROID_KEYSTORE_B64.txt
+            echo -n "$PASS" > eenmalig/ANDROID_KEYSTORE_PASSWORD.txt
+            echo "::warning::Nog geen vaste Android-sleutel. Download het artifact 'android-sleutel-EENMALIG' en zet beide waarden als Actions secrets."
+          fi
+          "$BT/zipalign" -p -f 4 "$APK" /tmp/aligned.apk
+          "$BT/apksigner" sign --ks /tmp/council.keystore --ks-key-alias council --ks-pass "pass:$PASS" --key-pass "pass:$PASS" \
+            --out "out/The.Council_${APP_VERSION}_android-arm64.apk" /tmp/aligned.apk
+          "$BT/apksigner" verify "out/The.Council_${APP_VERSION}_android-arm64.apk"
+          rm -f /tmp/council.keystore
+      - name: Upload one-time signing key (owner only)
+        if: hashFiles('eenmalig/*') != ''
+        uses: actions/upload-artifact@v4
+        with:
+          name: android-sleutel-EENMALIG
+          path: eenmalig/*
+          retention-days: 1
+      - name: Upload APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: the-council-android
+          path: out/*.apk
+          retention-days: 7
+      - name: Publish Android release
+        if: github.event_name == 'push' && hashFiles('eenmalig/*') == ''
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release create "android-v${APP_VERSION}" out/*.apk --repo "${{ github.repository }}" \
+            --target "${{ github.sha }}" --prerelease \
+            --title "The Council Android ${APP_VERSION}" --notes "Android-app (arm64) van main ${{ github.sha }}."
