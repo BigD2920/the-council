@@ -357,6 +357,37 @@ test("auto-resume watchdog (Issues #27 & #37): hervat checkpoint na afkoelperiod
   assert.equal(pickDueAutoResumeTask(data, 20_000), null);
 });
 
+test("zelfverbeteringsvoorstel: cloudmodel plant eerst en voert pas na goedkeuring uit", async () => {
+  const data = {};
+  const task = enqueueSelfImprovementProposal(data);
+  const seen = [];
+  const invoke = async (cmd, payload) => {
+    if (cmd === "self_status") return { git: true, gh: true, gh_authenticated: true, repo_write_access: true, claude: false, gemini: false };
+    if (cmd === "self_prepare") return "ok";
+    if (cmd === "self_work") {
+      seen.push(payload);
+      return payload.mode === "plan"
+        ? "Plan: pas `app/src/example.js` aan en voeg een regressietest toe."
+        : "Uitgevoerd door: Ollama / qwen2.5-coder\nPull request: https://github.com/BigD2920/the-council/pull/130";
+    }
+    return "ok";
+  };
+  const ctx = { getData: () => data, rt: { preferredCloud: "ollama|qwen2.5-coder" }, invoke, save() {}, addLog() {}, rerender() {} };
+  await processTasks(ctx);
+  assert.equal(task.state, "wacht");
+  assert.equal(task.cloudProvider, "ollama");
+  assert.equal(task.cloudModel, "qwen2.5-coder");
+  assert.equal(seen[0].cloudProvider, "ollama");
+  assert.equal(seen[0].mode, "plan");
+
+  task.state = "goedgekeurd";
+  await processTasks(ctx);
+  assert.equal(task.state, "klaar");
+  assert.equal(seen[1].cloudProvider, "ollama");
+  assert.equal(seen[1].cloudModel, "qwen2.5-coder");
+  assert.equal(seen[1].mode, "uitvoeren");
+});
+
 test("zelfwerk: gratis Ollama-model kan werken zonder Claude/Gemini CLI", () => {
   const card = selfWorkCard({
     status: {
