@@ -86,7 +86,6 @@ struct DeviceCodeResponse {
 }
 
 #[derive(Deserialize)]
-#[derive(Deserialize)]
 struct RepositoryAccess {
     #[serde(default)]
     permissions: Option<RepositoryPermissions>,
@@ -97,6 +96,7 @@ struct RepositoryPermissions {
     push: Option<bool>,
 }
 
+#[derive(Deserialize)]
 struct TokenResponse {
     access_token: Option<String>,
     refresh_token: Option<String>,
@@ -222,13 +222,15 @@ async fn refresh_session(old: OAuthSession) -> Result<String, String> {
             _ => format!("GitHub kon de aanmelding niet vernieuwen: {}", payload.error_description.unwrap_or(error)),
         });
     }
-    let access = payload.access_token.ok_or("GitHub stuurde geen toegangstoken terug.")?;
-    let refresh = payload.refresh_token.ok_or("GitHub stuurde geen vernieuwtoken terug; meld opnieuw aan.")?;
+    let access = payload.access_token.filter(|value| value.starts_with("ghu_")).ok_or("GitHub stuurde geen geldig toegangstoken terug; meld opnieuw aan.")?;
+    let refresh = payload.refresh_token.filter(|value| value.starts_with("ghr_")).ok_or("GitHub stuurde geen geldig vernieuwtoken terug; meld opnieuw aan.")?;
+    let access_lifetime = payload.expires_in.filter(|value| *value > 0).ok_or("GitHub gaf geen geldige toegangstoken-vervaltijd terug.")?;
+    let refresh_lifetime = payload.refresh_token_expires_in.filter(|value| *value > 0).ok_or("GitHub gaf geen geldige vernieuwtoken-vervaltijd terug.")?;
     let session = OAuthSession {
         access_token: access.clone(),
         refresh_token: refresh,
-        access_expires_at: now_unix().saturating_add(payload.expires_in.unwrap_or(28_800)),
-        refresh_expires_at: now_unix().saturating_add(payload.refresh_token_expires_in.unwrap_or(15_897_600)),
+        access_expires_at: now_unix().saturating_add(access_lifetime),
+        refresh_expires_at: now_unix().saturating_add(refresh_lifetime),
     };
     save_session(&session)?;
     Ok(access)
@@ -329,16 +331,19 @@ pub async fn github_login_poll() -> Result<DeviceLoginPoll, String> {
         };
     }
     let access = payload.access_token.ok_or("GitHub stuurde geen toegangstoken terug.")?;
+    *flow_state().lock().map_err(|_| "GitHub-aanmeldstatus is tijdelijk niet beschikbaar.")? = None;
     if !access.starts_with("ghu_") {
         return Err("GitHub stuurde geen geldig GitHub App-gebruikertoken terug.".into());
     }
     validate_data_repository_access(&access).await?;
-    let refresh = payload.refresh_token.ok_or("GitHub stuurde geen vernieuwtoken terug. Controleer offline_access in de GitHub App.")?;
+    let refresh = payload.refresh_token.filter(|value| value.starts_with("ghr_")).ok_or("GitHub stuurde geen geldig vernieuwtoken terug. Controleer offline_access in de GitHub App.")?;
+    let access_lifetime = payload.expires_in.filter(|value| *value > 0).ok_or("GitHub gaf geen geldige toegangstoken-vervaltijd terug.")?;
+    let refresh_lifetime = payload.refresh_token_expires_in.filter(|value| *value > 0).ok_or("GitHub gaf geen geldige vernieuwtoken-vervaltijd terug.")?;
     let session = OAuthSession {
         access_token: access,
         refresh_token: refresh,
-        access_expires_at: now_unix().saturating_add(payload.expires_in.unwrap_or(28_800)),
-        refresh_expires_at: now_unix().saturating_add(payload.refresh_token_expires_in.unwrap_or(15_897_600)),
+        access_expires_at: now_unix().saturating_add(access_lifetime),
+        refresh_expires_at: now_unix().saturating_add(refresh_lifetime),
     };
     save_session(&session)?;
     *flow_state().lock().map_err(|_| "GitHub-aanmeldstatus is tijdelijk niet beschikbaar.")? = None;
