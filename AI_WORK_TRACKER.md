@@ -33,10 +33,10 @@ The live API reported **16 open PRs** after the two ChatGPT PRs in this work ses
 
 | Work | Owner | Location | Current truth | Coordination rule |
 |---|---|---|---|---|
-| Remove manual GitHub PAT onboarding; secure account login and automatic device sync | ChatGPT | [Issue #66](https://github.com/BigD2920/the-council/issues/66), branch `ai/chatgpt/github-account-auth-core` | Claimed; audit confirms updater and sync still depend on manually stored GitHub token. No GitHub App client ID/config exists yet. | Core credential-provider work only until owner supplies/approves GitHub App configuration and token-refresh architecture. Do not touch `updates-ui.js` while PR #63 is open; coordinate before touching `updater.rs` or `sync.rs`. |
+| Remove manual GitHub PAT onboarding; secure account login and automatic device sync | ChatGPT | [Issue #66](https://github.com/BigD2920/the-council/issues/66), branch `ai/chatgpt/github-account-auth-core` | Claimed; audit confirms updater and sync still depend on manually stored GitHub token. No GitHub App client ID/config exists yet. | Limit initial scope to auth/credential-provider modules. PR #63 owns `updates-ui.js`; Antigravity branch `ai/antigravity/sync-apps-models-devices` owns frontend `app/src/sync.js` + `app/tests/sync.test.js`. Coordinate before touching any shared sync surface. |
 | Same approved release and feature parity on Windows + Android | Unassigned / platform workstream | [Issue #68](https://github.com/BigD2920/the-council/issues/68) | Open; Android preview workflow currently builds debug APK only. | Keep one source commit/version/release identity; do not call debug artifact a production auto-update release. |
 | One-time Android install and verified in-app APK updates | Unassigned / Android workstream | [Issue #67](https://github.com/BigD2920/the-council/issues/67) | Open; desktop updater does not implement Android PackageInstaller updates. | Requires stable owner-controlled signing key and real-device upgrade validation. Never expose signing key to agents. |
-| Shared model preferences and secure cross-device local AI | Unassigned | Open issue | Open at last issue search. | Coordinate with #66; hardware inventories and secrets stay device-local. |
+| Shared model preferences and secure cross-device local AI | Antigravity (branch claim) | `ai/antigravity/sync-apps-models-devices` | Branch exists, latest commit `a912a906...`; changes `app/src/sync.js` and `app/tests/sync.test.js`; no open PR currently visible. | Do not edit those files; coordinate ownership with Antigravity before further sync integration. Hardware inventories and secrets stay device-local. |
 | AI discovery and reproducible benchmarks | Unassigned | Open issue | Open at last issue search. | Candidate discovery is not automatic permanent roster admission. |
 | Autonomous self-improvement scheduler / orchestration / runtime | Unassigned | Related open issues | Backlog; proposal-first self-work is not a fully autonomous safe executor. | One owner per issue, branch and file set; owner approval gates code execution. |
 
@@ -56,7 +56,7 @@ The live API reported **16 open PRs** after the two ChatGPT PRs in this work ses
 
 ## Branch collision and parallel-work rules
 
-- A check for `refs/heads/sync-apps-models-devices` returned 404 on this repository at reconciliation. It is not currently a visible branch ref; if another agent mentions it, request its current PR/branch URL rather than assuming it is active.
+- Correction after inspecting the full branch list: `ai/antigravity/sync-apps-models-devices` **does exist** (head `a912a906742b65ea797d2209b0a1bd3debe2fe50`), although the unprefixed ref `sync-apps-models-devices` does not. Its latest commit modifies `app/src/sync.js` and `app/tests/sync.test.js`; it is not currently represented in the open-PR list. Treat this as an active Antigravity sync claim and coordinate before any frontend sync edits.
 - ChatGPT has claimed Issue #66 on branch `ai/chatgpt/github-account-auth-core`; scope is credential-provider audit/core only while PR #63 owns the onboarding UI.
 - Issue #66 has no PR #66; it is an issue. Do not confuse issue numbers with PR numbers.
 - Never edit another agent's active branch. Before claiming work, inspect live PRs, branch refs, issue comments and changed-file lists.
