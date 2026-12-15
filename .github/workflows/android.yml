@@ -45,6 +45,7 @@ jobs:
       - name: App icons
         working-directory: app
         run: |
+          sudo apt-get install -y -qq imagemagick >/dev/null
           node scripts/generate-icon.mjs
           convert 'src-tauri/icons/icon.ico' -filter point -resize 1024x1024 /tmp/council-icon.png
           npx tauri icon /tmp/council-icon.png
