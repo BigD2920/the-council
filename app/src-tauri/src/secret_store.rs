@@ -13,11 +13,26 @@ use std::io;
 use std::path::Path;
 #[cfg(mobile)]
 use tauri_plugin_keyring_store::KeyringStore;
+#[cfg(all(mobile, target_os = "ios"))]
+use tauri_plugin_keyring_store::WriteAccessibility;
 
 #[cfg(any(mobile, test))]
 const SERVICE: &str = "the-council";
 #[cfg(mobile)]
 const LEGACY_FILE: &str = "council-mobile-secrets.json";
+
+#[cfg(mobile)]
+fn native_store(service: impl Into<String>) -> KeyringStore {
+    let store = KeyringStore::new(service);
+    #[cfg(target_os = "ios")]
+    {
+        store.with_write_accessibility(WriteAccessibility::AfterFirstUnlockThisDeviceOnly)
+    }
+    #[cfg(not(target_os = "ios"))]
+    {
+        store
+    }
+}
 
 #[cfg(mobile)]
 fn map_native_error(error: impl std::fmt::Display) -> Error {
@@ -74,7 +89,7 @@ impl CredentialBuilderApi for NativeCredentialBuilder {
             None => user.to_string(),
         };
         Ok(Box::new(NativeCredential {
-            store: KeyringStore::new(service),
+            store: native_store(service),
             account,
         }))
     }
@@ -143,7 +158,7 @@ pub fn migrate_legacy_mobile_secrets(app_data_dir: &Path) -> std::result::Result
         .map_err(|error| format!("Oude mobiele sleutels konden niet worden gelezen: {error}"))?;
     // Validate the complete source before writing anything. A partial failure leaves the source intact.
     let decoded = parse_legacy_file(&bytes)?;
-    let store = KeyringStore::new(SERVICE);
+    let store = native_store(SERVICE);
     for (account, secret) in decoded {
         store.set_bytes(&account, &secret)
             .map_err(|error| format!("Migratie van mobiele sleutels is niet voltooid; oud bestand blijft behouden: {error}"))?;
