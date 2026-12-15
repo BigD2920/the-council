@@ -14,6 +14,7 @@ use std::path::Path;
 #[cfg(mobile)]
 use tauri_plugin_keyring_store::KeyringStore;
 
+#[cfg(any(mobile, test))]
 const SERVICE: &str = "the-council";
 #[cfg(mobile)]
 const LEGACY_FILE: &str = "council-mobile-secrets.json";
@@ -101,7 +102,7 @@ struct LegacySecretFile {
 }
 
 #[cfg(any(mobile, test))]
-fn legacy_account(key: &str) -> Result<&str, String> {
+fn legacy_account(key: &str) -> std::result::Result<&str, String> {
     let mut parts = key.split('\n');
     let service = parts.next().unwrap_or_default();
     let account = parts.next().unwrap_or_default();
@@ -121,7 +122,7 @@ fn legacy_account(key: &str) -> Result<&str, String> {
 }
 
 #[cfg(any(mobile, test))]
-fn parse_legacy_file(bytes: &[u8]) -> Result<Vec<(String, Vec<u8>)>, String> {
+fn parse_legacy_file(bytes: &[u8]) -> std::result::Result<Vec<(String, Vec<u8>)>, String> {
     let legacy: LegacySecretFile = serde_json::from_slice(bytes)
         .map_err(|error| format!("Oude mobiele sleutelopslag is ongeldig; bronbestand blijft behouden: {error}"))?;
     let mut decoded = Vec::with_capacity(legacy.entries.len());
@@ -132,7 +133,7 @@ fn parse_legacy_file(bytes: &[u8]) -> Result<Vec<(String, Vec<u8>)>, String> {
 }
 
 #[cfg(mobile)]
-pub fn migrate_legacy_mobile_secrets(app_data_dir: &Path) -> Result<(), String> {
+pub fn migrate_legacy_mobile_secrets(app_data_dir: &Path) -> std::result::Result<(), String> {
     use std::fs;
     let path = app_data_dir.join(LEGACY_FILE);
     if !path.exists() {
