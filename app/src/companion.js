@@ -5,8 +5,15 @@ import { chatModeBar, councilDetails, councilStatus } from "./council-chat.js";
 import { ensureCouncilPrefs } from "./council-round.js";
 import { chatQueueView } from "./chat-queue.js";
 
+export const COMPANION_QUICK_PROMPTS = [
+  { id: "summarize", label: "⚡ Samenvatten", text: "Vat dit kort en duidelijk in maximaal 5 punten samen:\n" },
+  { id: "debug", label: "🔧 Fout uitleggen", text: "Leg deze foutmelding eenvoudig uit en geef de snelste oplossing:\n" },
+  { id: "rewrite", label: "✍️ Herschrijf", text: "Herschrijf deze tekst professioneel en natuurlijk in het Nederlands:\n" },
+  { id: "selfbuild", label: "🛠️ Zelfbouw", text: "/bouw " },
+];
+
 export function createCompanionRuntime() {
-  return { alwaysOnTop: true, collapsed: false, notice: "" };
+  return { alwaysOnTop: true, collapsed: false, notice: "", copiedIndex: -1 };
 }
 
 export function companionView({ data, rt, esc, chatBusy, chatQueue, privacyHint }) {
@@ -18,6 +25,7 @@ export function companionView({ data, rt, esc, chatBusy, chatQueue, privacyHint 
   const live = councilStatus.running
     ? `<div class="comp-live"><i class="dot"></i><span>${esc(councilStatus.text || "Council-ronde bezig…")}</span></div>`
     : "";
+  const quickBar = `<div class="conn-row" style="gap:6px;padding:4px 8px;flex-wrap:wrap">${COMPANION_QUICK_PROMPTS.map(q => `<button type="button" class="link-btn" data-comp-quick="${esc(q.id)}">${esc(q.label)}</button>`).join("")}</div>`;
   return `<div class="comp-root ${rt.collapsed ? "collapsed" : ""}">
   <header class="comp-head">
     <div class="comp-brand"><span class="logo">♛</span><div><b>THE COUNCIL</b><small>Companion · Ctrl+Alt+C</small></div></div>
@@ -33,11 +41,13 @@ export function companionView({ data, rt, esc, chatBusy, chatQueue, privacyHint 
     <span class="pill">${prefs.chatMode === "council" ? `${prefs.councilMembers.length} leden${prefs.claudeRole !== "uit" ? " + Claude" : ""}` : (data.preferences.localModel || "Lokaal")}</span>
   </div>
   ${live}
-  <div class="comp-history" id="chat-history">
+  <div class="comp-history" id="chat-history" style="position:relative">
     ${projectChat.length
-      ? projectChat.map(m => `<article class="chat-msg ${m.role === "user" ? "user" : m.role === "assistant" ? "assistant" : "system"}"><small>${m.role === "user" ? "Jij" : m.role === "assistant" ? "The Council" : "Status"} · ${esc(m.at || "")}</small><div class="message-body">${m.role === "assistant" ? renderMarkdown(m.text, esc) : esc(m.text)}</div>${councilDetails(m, esc)}</article>`).join("")
+      ? projectChat.map((m, idx) => `<article class="chat-msg ${m.role === "user" ? "user" : m.role === "assistant" ? "assistant" : "system"}"><small>${m.role === "user" ? "Jij" : m.role === "assistant" ? "The Council" : "Status"} · ${esc(m.at || "")}${m.role === "assistant" ? ` <button type="button" class="link-btn" data-comp-copy="${idx}" title="Antwoord kopiëren">${rt.copiedIndex === idx ? "✓ Gekopieerd" : "📋 Kopieer"}</button>` : ""}</small><div class="message-body">${m.role === "assistant" ? renderMarkdown(m.text, esc) : esc(m.text)}</div>${councilDetails(m, esc)}</article>`).join("")
       : `<div class="comp-empty"><p>Stel snel een vraag zonder Alt+Tab. Antwoorden worden bewaard bij dit project.</p></div>`}
+    <button type="button" id="comp-scroll-bottom" class="chat-scroll-bottom" title="Naar nieuwste bericht" hidden>↓</button>
   </div>
+  ${quickBar}
   ${chatQueue ? chatQueueView(chatQueue, data.activeProjectId, esc) : ""}
   <form id="chat-form" class="chat-compose comp-compose">
     ${chatModeBar(data, esc)}
@@ -52,6 +62,7 @@ export function companionView({ data, rt, esc, chatBusy, chatQueue, privacyHint 
 
 export function bindCompanion({ getData, rt, invoke, save, addLog, rerender }) {
   const $ = s => document.querySelector(s);
+  const all = s => document.querySelectorAll(s);
   const pin = $("#comp-pin");
   if (pin) pin.onclick = async () => {
     const next = !rt.alwaysOnTop;
@@ -78,6 +89,33 @@ export function bindCompanion({ getData, rt, invoke, save, addLog, rerender }) {
     save();
     rerender();
   };
+  all("[data-comp-quick]").forEach(btn => {
+    btn.onclick = () => {
+      const q = COMPANION_QUICK_PROMPTS.find(x => x.id === btn.dataset.compQuick);
+      const input = $("#chat-input");
+      if (!q || !input) return;
+      input.value = q.text + (input.value.trim() ? input.value : "");
+      input.dispatchEvent(new Event("input", { bubbles: true }));
+      input.focus();
+      input.setSelectionRange(input.value.length, input.value.length);
+    };
+  });
+  all("[data-comp-copy]").forEach(btn => {
+    btn.onclick = async () => {
+      const idx = Number(btn.dataset.compCopy);
+      const list = messagesForProject(getData().chat, getData().activeProjectId).slice(-14);
+      const msg = list[idx];
+      if (!msg?.text) return;
+      try {
+        await navigator.clipboard?.writeText(String(msg.text));
+        rt.copiedIndex = idx;
+        rt.notice = "";
+      } catch {
+        rt.notice = "Kopiëren naar klembord mislukt.";
+      }
+      rerender();
+    };
+  });
   const input = $("#chat-input");
   if (input) input.onkeydown = e => {
     if (e.key === "Enter" && !e.shiftKey && !e.isComposing) {
@@ -86,5 +124,26 @@ export function bindCompanion({ getData, rt, invoke, save, addLog, rerender }) {
     }
   };
   const hist = $("#chat-history");
-  if (hist) hist.scrollTop = hist.scrollHeight;
+  const jumpBtn = $("#comp-scroll-bottom");
+  if (hist) {
+    const scrollBottom = () => {
+      hist.scrollTop = hist.scrollHeight;
+      if (jumpBtn) jumpBtn.hidden = true;
+    };
+    const updateJump = () => {
+      if (!jumpBtn) return;
+      const dist = hist.scrollHeight - hist.scrollTop - hist.clientHeight;
+      jumpBtn.hidden = dist <= 80;
+    };
+    scrollBottom();
+    if (typeof globalThis.requestAnimationFrame === "function") {
+      globalThis.requestAnimationFrame(scrollBottom);
+    }
+    hist.onscroll = updateJump;
+    if (jumpBtn) jumpBtn.onclick = () => {
+      if (typeof hist.scrollTo === "function") hist.scrollTo({ top: hist.scrollHeight, behavior: "smooth" });
+      else scrollBottom();
+      jumpBtn.hidden = true;
+    };
+  }
 }
