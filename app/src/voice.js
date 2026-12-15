@@ -95,6 +95,76 @@ export function shouldTriggerSpacePtt(event, rt) {
   return true;
 }
 
+/** Splitst lange voorleestekst op natuurlijke zinsgrenzen (voorkomt WebView2/Android TTS-afbrekingen en versnelt start). */
+export function splitSpeechSentences(text, maxChunk = 220) {
+  const clean = markdownToSpeechText(text).slice(0, 3000);
+  if (!clean) return [];
+  const rawSentences = clean.split(/(?<=[.!?])\s+/).map(s => s.trim()).filter(Boolean);
+  const chunks = [];
+  for (const s of rawSentences) {
+    if (s.length <= maxChunk) {
+      chunks.push(s);
+      continue;
+    }
+    const words = s.split(/\s+/);
+    let cur = "";
+    for (const w of words) {
+      if (!cur) cur = w;
+      else if (cur.length + 1 + w.length <= maxChunk) cur += " " + w;
+      else { chunks.push(cur); cur = w; }
+    }
+    if (cur) chunks.push(cur);
+  }
+  return chunks;
+}
+
+/** Normaliseert opgeslagen spraakvoorkeuren (synchroniseren mee tussen PC, laptop en gsm). */
+export function ensureVoicePrefs(data) {
+  data.preferences ??= {};
+  const v = data.preferences.voice && typeof data.preferences.voice === "object" && !Array.isArray(data.preferences.voice)
+    ? data.preferences.voice
+    : (data.preferences.voice = {});
+  v.mode = v.mode === "ptt" ? "ptt" : "handsfree";
+  v.pauseMs = PAUSE_OPTIONS.some(p => p.value === Number(v.pauseMs)) ? Number(v.pauseMs) : 700;
+  v.rate = Number.isFinite(Number(v.rate)) ? Math.max(0.7, Math.min(1.5, Number(v.rate))) : 1.0;
+  v.autoSpeak = v.autoSpeak !== false;
+  v.lang = ["nl-BE", "nl-NL", "en-US"].includes(v.lang) ? v.lang : "nl-BE";
+  v.voiceName = typeof v.voiceName === "string" ? v.voiceName.slice(0, 120) : "";
+  return v;
+}
+
+export function syncVoicePrefsToRuntime(data, rt) {
+  if (!data || !rt || rt._prefsLoaded) return;
+  const v = ensureVoicePrefs(data);
+  rt.mode = v.mode;
+  rt.pauseMs = v.pauseMs;
+  rt.rate = v.rate;
+  rt.autoSpeak = v.autoSpeak;
+  rt.lang = v.lang;
+  rt.voiceName = v.voiceName;
+  rt._prefsLoaded = true;
+}
+
+export function saveVoicePrefs(data, rt) {
+  if (!data || !rt) return;
+  const v = ensureVoicePrefs(data);
+  v.mode = rt.mode === "ptt" ? "ptt" : "handsfree";
+  v.pauseMs = Number(rt.pauseMs) || 0;
+  v.rate = Math.max(0.7, Math.min(1.5, Number(rt.rate) || 1.0));
+  v.autoSpeak = rt.autoSpeak !== false;
+  v.lang = ["nl-BE", "nl-NL", "en-US"].includes(rt.lang) ? rt.lang : "nl-BE";
+  v.voiceName = String(rt.voiceName || "").slice(0, 120);
+}
+
+/** Formatteert het live spraakgesprek chronologisch als leesbare Markdown-tekst om te kopiëren. */
+export function formatTranscriptMarkdown(transcript = []) {
+  if (!Array.isArray(transcript) || !transcript.length) return "";
+  return [...transcript]
+    .reverse()
+    .map(t => `**${t.who || "Onbekend"}** (${t.at || ""}${t.meta ? ` · ${t.meta}` : ""}):\n${t.text || ""}`)
+    .join("\n\n");
+}
+
 export function createVoiceRuntime() {
   return {
     active: false,
@@ -125,10 +195,13 @@ export function createVoiceRuntime() {
     meterCtx: null,
     meterRaf: 0,
     _keyCleanup: null,
+    _speakSeq: 0,
+    _prefsLoaded: false,
   };
 }
 
 export function cancelSpeech(rt) {
+  rt._speakSeq = (rt._speakSeq || 0) + 1;
   try { window.speechSynthesis?.cancel(); } catch { /* noop */ }
   rt.speaking = false;
 }
@@ -221,20 +294,44 @@ export function stopVoiceSession(rt) {
 }
 
 export function speakText(rt, text, onStateChange = () => {}) {
-  if (typeof window === "undefined" || !window.speechSynthesis || !text) return;
+  const synth = globalThis.speechSynthesis;
+  const Utter = globalThis.SpeechSynthesisUtterance;
+  if (!synth || typeof Utter !== "function" || !text) return;
   cancelSpeech(rt); // Nooit twee stemmen tegelijk laten spreken
-  const spoken = markdownToSpeechText(text).slice(0, 2500);
-  if (!spoken) return;
-  const utter = new SpeechSynthesisUtterance(spoken);
-  const voice = pickDutchVoice(window.speechSynthesis.getVoices?.() || [], rt.voiceName);
-  if (voice) utter.voice = voice;
-  utter.lang = voice?.lang || rt.lang || "nl-BE";
-  utter.rate = Math.max(0.7, Math.min(1.5, Number(rt.rate) || 1.0));
-  utter.onstart = () => { rt.speaking = true; onStateChange(); };
-  utter.onend = () => { rt.speaking = false; onStateChange(); };
-  utter.onerror = () => { rt.speaking = false; onStateChange(); };
+  const chunks = splitSpeechSentences(text);
+  if (!chunks.length) return;
+  const seq = ++rt._speakSeq;
+  const voice = pickDutchVoice(synth.getVoices?.() || [], rt.voiceName);
+  const lang = voice?.lang || rt.lang || "nl-BE";
+  const rate = Math.max(0.7, Math.min(1.5, Number(rt.rate) || 1.0));
   rt.speaking = true;
-  window.speechSynthesis.speak(utter);
+
+  const speakAt = idx => {
+    if (rt._speakSeq !== seq || idx >= chunks.length) {
+      if (rt._speakSeq === seq) {
+        rt.speaking = false;
+        onStateChange();
+      }
+      return;
+    }
+    const utter = new Utter(chunks[idx]);
+    if (voice) utter.voice = voice;
+    utter.lang = lang;
+    utter.rate = rate;
+    utter.onstart = () => {
+      if (rt._speakSeq !== seq) return;
+      rt.speaking = true;
+      if (idx === 0) onStateChange();
+    };
+    utter.onend = () => speakAt(idx + 1);
+    utter.onerror = () => {
+      if (rt._speakSeq !== seq) return;
+      rt.speaking = false;
+      onStateChange();
+    };
+    synth.speak(utter);
+  };
+  speakAt(0);
 }
 
 function recognitionCtor() {
@@ -339,7 +436,7 @@ ${rt.error ? `<div class="conn-result err"><p>${esc(rt.error)}</p></div>` : ""}
   </form>
 </div>
 <div class="panel">
-  <h3>Live transcript (${rt.transcript.length})</h3>
+  <div class="paneltitle"><h3>Live transcript (${rt.transcript.length})</h3><div class="conn-row"><button id="voice-copy-transcript" ${rt.transcript.length ? "" : "disabled"}>📋 Kopieer gesprek</button><button class="reject" id="voice-clear-transcript" ${rt.transcript.length ? "" : "disabled"}>🗑️ Wis</button></div></div>
   <div class="activity-list">
     ${rt.transcript.length
       ? rt.transcript.map(t => `<article><small>${esc(t.at)} · ${esc(t.who)}${t.meta ? " · " + esc(t.meta) : ""}</small><div class="message-body">${t.who === "The Council" ? renderMarkdown(t.text, esc) : esc(t.text)}</div>${t.critique ? `<details class="council-details"><summary>🔍 Foutencontrole door Top-3 Voice-team (${esc(t.checker || "specialist")})</summary><div class="council-answer"><div class="message-body">${renderMarkdown(t.critique, esc)}</div></div></details>` : ""}</article>`).join("")
@@ -348,8 +445,18 @@ ${rt.error ? `<div class="conn-result err"><p>${esc(rt.error)}</p></div>` : ""}
 </div>`;
 }
 
-export function bindVoice({ getData, rt, connectionRuntime, invoke, askAssistant, recordMetric, logMessage, addLog, rerender }) {
+export function bindVoice({ getData, rt, connectionRuntime, invoke, askAssistant, recordMetric, logMessage, addLog, save, rerender }) {
   const $ = s => document.querySelector(s);
+  if (typeof getData === "function") {
+    const d = getData();
+    if (d?.preferences?.voice && !rt._prefsLoaded) syncVoicePrefsToRuntime(d, rt);
+  }
+  const persistPrefs = () => {
+    if (typeof getData === "function") {
+      saveVoicePrefs(getData(), rt);
+      save?.();
+    }
+  };
 
   const sendUtterance = async text => {
     const clean = String(text || "").trim();
@@ -592,19 +699,45 @@ export function bindVoice({ getData, rt, connectionRuntime, invoke, askAssistant
     rerender();
   };
   const modeSel = $("#voice-mode");
-  if (modeSel) modeSel.onchange = () => { stopVoiceSession(rt); rt.mode = modeSel.value === "ptt" ? "ptt" : "handsfree"; rt.status = rt.mode === "ptt" ? "Push-to-Talk klaar." : "Microfoon staat uit."; rerender(); };
+  if (modeSel) modeSel.onchange = () => { stopVoiceSession(rt); rt.mode = modeSel.value === "ptt" ? "ptt" : "handsfree"; rt.status = rt.mode === "ptt" ? "Push-to-Talk klaar." : "Microfoon staat uit."; persistPrefs(); rerender(); };
   const pauseSel = $("#voice-pause");
-  if (pauseSel) pauseSel.onchange = () => { rt.pauseMs = Number(pauseSel.value) || 0; rerender(); };
+  if (pauseSel) pauseSel.onchange = () => { rt.pauseMs = Number(pauseSel.value) || 0; persistPrefs(); rerender(); };
   const rateSel = $("#voice-rate");
-  if (rateSel) rateSel.onchange = () => { rt.rate = Number(rateSel.value) || 1.0; rerender(); };
+  if (rateSel) rateSel.onchange = () => { rt.rate = Number(rateSel.value) || 1.0; persistPrefs(); rerender(); };
   const autoSpeak = $("#voice-autospeak");
-  if (autoSpeak) autoSpeak.onchange = () => { rt.autoSpeak = autoSpeak.checked; if (!rt.autoSpeak) cancelSpeech(rt); rerender(); };
+  if (autoSpeak) autoSpeak.onchange = () => { rt.autoSpeak = autoSpeak.checked; if (!rt.autoSpeak) cancelSpeech(rt); persistPrefs(); rerender(); };
   const lang = $("#voice-lang");
-  if (lang) lang.onchange = () => { rt.lang = lang.value; if (rt.active && rt.mode === "handsfree") { stopVoiceSession(rt); startRecognition({ ptt: false }); } else rerender(); };
+  if (lang) lang.onchange = () => { rt.lang = lang.value; persistPrefs(); if (rt.active && rt.mode === "handsfree") { stopVoiceSession(rt); startRecognition({ ptt: false }); } else rerender(); };
   const vSel = $("#voice-select");
-  if (vSel) vSel.onchange = () => { rt.voiceName = vSel.value; };
+  if (vSel) vSel.onchange = () => { rt.voiceName = vSel.value; persistPrefs(); };
   const dSel = $("#voice-device");
   if (dSel) dSel.onchange = () => { rt.deviceId = dSel.value; };
+
+  const copyBtn = $("#voice-copy-transcript");
+  if (copyBtn) copyBtn.onclick = async () => {
+    const md = formatTranscriptMarkdown(rt.transcript);
+    if (!md) return;
+    if (typeof navigator?.clipboard?.writeText !== "function") {
+      rt.error = "Klembord is niet beschikbaar in deze omgeving.";
+      rerender();
+      return;
+    }
+    try {
+      await navigator.clipboard.writeText(md);
+      rt.error = "";
+      rt.status = "Spraakgesprek gekopieerd naar klembord.";
+    } catch {
+      rt.error = "Kopiëren naar klembord mislukt.";
+    }
+    rerender();
+  };
+  const clearBtn = $("#voice-clear-transcript");
+  if (clearBtn) clearBtn.onclick = () => {
+    rt.transcript = [];
+    rt.lastReply = "";
+    rt.status = "Spraakgesprek gewist.";
+    rerender();
+  };
 
   const draft = $("#voice-text-input");
   if (draft) {
