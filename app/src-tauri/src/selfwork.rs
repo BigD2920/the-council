@@ -44,11 +44,57 @@ pub struct SelfStatus {
     pub gh_authenticated: bool,
     pub repo_write_access: bool,
     pub claude: bool,
+    pub gemini: bool,
+    pub available_agents: Vec<String>,
     pub cloned: bool,
     pub folder: String,
     pub gh_user: String,
     pub open_claims: Vec<String>,
     pub blockers: Vec<String>,
+}
+
+pub fn agent_display_name(agent: &str) -> &'static str {
+    match agent {
+        "claude" => "Claude Code",
+        "gemini" => "Gemini CLI",
+        _ => "AI-agent",
+    }
+}
+
+/// Determines the ordered list of local coding CLIs to try for a task.
+/// `"auto"` tries Claude Code first and automatically falls back to Gemini CLI (or vice versa with `"gemini-first"`).
+pub fn resolve_agent_order(preferred: &str, has_claude: bool, has_gemini: bool) -> Vec<&'static str> {
+    let mut order = Vec::new();
+    match preferred.trim().to_ascii_lowercase().as_str() {
+        "claude" => {
+            if has_claude { order.push("claude"); }
+        }
+        "gemini" => {
+            if has_gemini { order.push("gemini"); }
+        }
+        "gemini-first" => {
+            if has_gemini { order.push("gemini"); }
+            if has_claude { order.push("claude"); }
+        }
+        _ => {
+            if has_claude { order.push("claude"); }
+            if has_gemini { order.push("gemini"); }
+        }
+    }
+    order
+}
+
+/// Returns strict non-interactive CLI flags for read-only planning or edit-only execution.
+/// Never enables `--yolo` or unrestricted shell execution.
+pub fn agent_args(agent: &str, mode: &str) -> Result<Vec<&'static str>, String> {
+    match (agent, mode) {
+        ("claude", "plan") => Ok(vec!["-p", "--output-format", "text", "--permission-mode", "plan"]),
+        ("claude", "uitvoeren") => Ok(vec!["-p", "--output-format", "text", "--permission-mode", "acceptEdits"]),
+        ("gemini", "plan") => Ok(vec!["--approval-mode", "plan", "--output-format", "text"]),
+        ("gemini", "uitvoeren") => Ok(vec!["--approval-mode", "auto_edit", "--output-format", "text"]),
+        (_, "plan" | "uitvoeren") => Err(format!("Onbekende lokale AI-agent: {agent}")),
+        _ => Err("Onbekende modus.".into()),
+    }
 }
 
 #[derive(Deserialize)]
@@ -77,7 +123,7 @@ fn configure_no_window(cmd: &mut Command) {
     }
 }
 
-/// Resolves `git`, `gh`, or `claude` from PATH first, then standard Windows install folders
+/// Resolves `git`, `gh`, `claude`, or `gemini` from PATH first, then standard Windows install folders
 /// (e.g. `%APPDATA%\npm`, `%USERPROFILE%\.local\bin`, `Program Files\Git`, `Program Files\GitHub CLI`).
 fn resolve_tool(tool: &str) -> Option<PathBuf> {
     #[cfg(windows)]
@@ -135,6 +181,19 @@ fn resolve_tool(tool: &str) -> Option<PathBuf> {
                     candidates.push(la.join(r"Microsoft\WinGet\Links\claude.exe"));
                 }
             }
+            "gemini" => {
+                if let Some(ad) = &app_data {
+                    candidates.push(ad.join(r"npm\gemini.cmd"));
+                    candidates.push(ad.join(r"npm\gemini.exe"));
+                }
+                if let Some(up) = &user_profile {
+                    candidates.push(up.join(r".local\bin\gemini.exe"));
+                    candidates.push(up.join(r"scoop\shims\gemini.exe"));
+                }
+                if let Some(la) = &local_app_data {
+                    candidates.push(la.join(r"Microsoft\WinGet\Links\gemini.exe"));
+                }
+            }
             _ => {}
         }
         candidates.into_iter().find(|p| p.is_file())
@@ -166,6 +225,7 @@ fn command_for_tool(tool: &str) -> Result<Command, String> {
         "git" => "Git is niet gevonden. Installeer Git voor Windows (winget install Git.Git).".to_string(),
         "gh" => "GitHub CLI (gh) is niet gevonden. Installeer via winget install GitHub.cli.".to_string(),
         "claude" => "Claude Code is niet gevonden. Installeer via npm install -g @anthropic-ai/claude-code.".to_string(),
+        "gemini" => "Gemini CLI is niet gevonden. Installeer via npm install -g @google/gemini-cli.".to_string(),
         _ => format!("{tool} is niet gevonden."),
     })?;
     #[cfg(windows)]
@@ -334,7 +394,7 @@ pub fn sanitize_branch_slug(title: &str) -> String {
     if trimmed.is_empty() { "task".to_string() } else { trimmed.to_string() }
 }
 
-pub fn build_pr_body(task_title: &str, claims: &[String], changed_files: &[String]) -> String {
+pub fn build_pr_body(task_title: &str, claims: &[String], changed_files: &[String], agent_summary: &str) -> String {
     let mut lines = Vec::new();
     lines.push("ACTIE VOOR JOU: controleer de diff en GitHub Actions-checks (Samenwerkingsbewaker + Windows desktop build) en merge deze PR naar main als alles klopt.".to_string());
     lines.push(String::new());
@@ -347,6 +407,9 @@ pub fn build_pr_body(task_title: &str, claims: &[String], changed_files: &[Strin
     lines.push("## Automatisch voorbereid door The Council".to_string());
     if !task_title.trim().is_empty() {
         lines.push(format!("- **Taak:** {}", task_title.trim().chars().take(240).collect::<String>()));
+    }
+    if !agent_summary.trim().is_empty() {
+        lines.push(format!("- **Uitgevoerd door:** {}", agent_summary.trim().chars().take(160).collect::<String>()));
     }
     if !changed_files.is_empty() {
         lines.push("- **Gewijzigde bestanden:**".to_string());
@@ -497,6 +560,10 @@ pub async fn self_status(app: tauri::AppHandle) -> Result<SelfStatus, String> {
         let gh_auth = gh_ok && gh_authenticated();
         let write_ok = gh_auth && repo_write_access();
         let claude_ok = resolve_tool("claude").is_some();
+        let gemini_ok = resolve_tool("gemini").is_some();
+        let mut available_agents = Vec::new();
+        if claude_ok { available_agents.push("claude".to_string()); }
+        if gemini_ok { available_agents.push("gemini".to_string()); }
         let cloned = dir.join(".git").is_dir();
         let gh_user = if gh_auth { gh_login_user() } else { String::new() };
         let open_claims = if gh_auth {
@@ -513,13 +580,17 @@ pub async fn self_status(app: tauri::AppHandle) -> Result<SelfStatus, String> {
         if !gh_ok { blockers.push("GitHub CLI ontbreekt → winget install GitHub.cli".to_string()); }
         else if !gh_auth { blockers.push("GitHub CLI niet aangemeld → open terminal en typ: gh auth login".to_string()); }
         else if !write_ok { blockers.push(format!("GitHub-account ({}) heeft geen schrijfrechten op {REPO_SLUG}.", if gh_user.is_empty() { "onbekend" } else { &gh_user })); }
-        if !claude_ok { blockers.push("Claude Code ontbreekt → npm install -g @anthropic-ai/claude-code (daarna: claude)".to_string()); }
+        if !claude_ok && !gemini_ok {
+            blockers.push("Geen lokale AI-CLI gevonden → installeer Claude Code (npm install -g @anthropic-ai/claude-code) en/of Gemini CLI (npm install -g @google/gemini-cli)".to_string());
+        }
         SelfStatus {
             git: git_ok,
             gh: gh_ok,
             gh_authenticated: gh_auth,
             repo_write_access: write_ok,
             claude: claude_ok,
+            gemini: gemini_ok,
+            available_agents,
             cloned,
             folder: dir.display().to_string(),
             gh_user,
@@ -540,9 +611,10 @@ fn git(dir: &Path, args: &[&str]) -> Result<String, String> {
     }
 }
 
-/// Runs Claude Code using the resolved executable (including Windows `.cmd` wrappers) with a hard timeout.
-fn run_claude_process(args: &[&str], prompt: &str, cwd: &Path, timeout: Duration) -> Result<String, String> {
-    let mut cmd = command_for_tool("claude")?;
+/// Runs a resolved local coding agent CLI (`claude` or `gemini`, including Windows `.cmd` wrappers) with a hard timeout.
+fn run_agent_process(agent: &str, args: &[&str], prompt: &str, cwd: &Path, timeout: Duration) -> Result<String, String> {
+    let label = agent_display_name(agent);
+    let mut cmd = command_for_tool(agent)?;
     let mut child = cmd
         .args(args)
         .current_dir(cwd)
@@ -550,13 +622,13 @@ fn run_claude_process(args: &[&str], prompt: &str, cwd: &Path, timeout: Duration
         .stdout(Stdio::piped())
         .stderr(Stdio::piped())
         .spawn()
-        .map_err(|e| format!("Claude Code kon niet starten ({e}). Controleer of `claude` werkt in een terminal."))?;
+        .map_err(|e| format!("{label} kon niet starten ({e}). Controleer of `{agent}` werkt in een terminal."))?;
 
     if let Some(mut stdin) = child.stdin.take() {
         let _ = stdin.write_all(prompt.as_bytes());
     }
-    let stdout = child.stdout.take().ok_or("Uitvoer van Claude Code niet beschikbaar.")?;
-    let stderr = child.stderr.take().ok_or("Foutuitvoer van Claude Code niet beschikbaar.")?;
+    let stdout = child.stdout.take().ok_or_else(|| format!("Uitvoer van {label} niet beschikbaar."))?;
+    let stderr = child.stderr.take().ok_or_else(|| format!("Foutuitvoer van {label} niet beschikbaar."))?;
     let out_thread = std::thread::spawn(move || {
         use std::io::Read;
         let mut buf = Vec::new();
@@ -577,10 +649,10 @@ fn run_claude_process(args: &[&str], prompt: &str, cwd: &Path, timeout: Duration
             Ok(None) if started.elapsed() >= timeout => {
                 let _ = child.kill();
                 let _ = child.wait();
-                return Err(format!("Claude Code duurde langer dan {} minuten en is gestopt.", timeout.as_secs() / 60));
+                return Err(format!("{label} duurde langer dan {} minuten en is gestopt.", timeout.as_secs() / 60));
             }
             Ok(None) => std::thread::sleep(Duration::from_millis(200)),
-            Err(e) => return Err(format!("Wachten op Claude Code mislukte: {e}")),
+            Err(e) => return Err(format!("Wachten op {label} mislukte: {e}")),
         }
     };
     let out_text = out_thread.join().unwrap_or_default();
@@ -588,14 +660,14 @@ fn run_claude_process(args: &[&str], prompt: &str, cwd: &Path, timeout: Duration
     if status.success() {
         let trimmed = out_text.trim();
         if trimmed.is_empty() {
-            Ok("Claude Code is klaar (geen tekstuitvoer).".to_string())
+            Ok(format!("{label} is klaar (geen tekstuitvoer)."))
         } else {
             Ok(trimmed.to_string())
         }
     } else {
         let detail = if !err_text.trim().is_empty() { err_text.trim() } else { out_text.trim() };
         let short: String = detail.chars().take(600).collect();
-        Err(format!("Claude Code stopte met fout: {short}"))
+        Err(format!("{label} stopte met fout: {short}"))
     }
 }
 
@@ -826,7 +898,41 @@ fn save_wip_checkpoint(dir: &Path, expected_branch: &str, task_title: &str, reas
     format_checkpoint_marker(expected_branch, &commit_sha, &draft_pr, &changed_files, reason)
 }
 
-fn publish_task_pr(dir: &Path, expected_branch: &str, task_title: &str) -> Result<String, String> {
+/// Commits partial worktree edits locally onto the active `council/*` branch before an in-flight
+/// handoff to a backup AI CLI (e.g. Claude Code -> Gemini CLI) so zero edits are lost.
+fn commit_wip_local(dir: &Path, expected_branch: &str, task_title: &str, agent_label: &str) -> Result<Option<(String, String)>, String> {
+    let branch = git(dir, &["branch", "--show-current"])?;
+    if branch.trim() != expected_branch || !branch.trim().starts_with("council/") {
+        return Err("Zelfwerk heeft de taakbranch verlaten; automatische overdracht gestopt.".into());
+    }
+    let status = git(dir, &["status", "--porcelain"]).unwrap_or_default();
+    if status.trim().is_empty() {
+        return Ok(None);
+    }
+    let tracked = git(dir, &["diff", "--name-only"]).unwrap_or_default();
+    let staged = git(dir, &["diff", "--cached", "--name-only"]).unwrap_or_default();
+    let untracked = git(dir, &["ls-files", "--others", "--exclude-standard"]).unwrap_or_default();
+    if tracked.lines().chain(staged.lines()).chain(untracked.lines()).any(is_sensitive_repo_path) {
+        return Err("Gevoelig bestand gedetecteerd in werkboom; automatische overdracht afgebroken.".into());
+    }
+    git_safe(dir, &["add", "-A"])?;
+    let staged_paths = git(dir, &["diff", "--cached", "--name-only"]).unwrap_or_default();
+    if staged_paths.lines().any(is_sensitive_repo_path) {
+        return Err("Gevoelig bestand gestaged; automatische overdracht afgebroken.".into());
+    }
+    let short_title: String = task_title.trim().lines().next().unwrap_or("taak").chars().take(64).collect();
+    let msg = format!(
+        "wip(council): tussenstand van {} ({})",
+        agent_label,
+        if short_title.is_empty() { "taak" } else { &short_title }
+    );
+    git_safe(dir, &["commit", "-m", &msg])?;
+    let sha = git(dir, &["rev-parse", "--short", "HEAD"]).unwrap_or_default().trim().to_string();
+    let stat = git(dir, &["diff", "--stat", "origin/main..HEAD"]).unwrap_or_default();
+    Ok(Some((sha, stat)))
+}
+
+fn publish_task_pr(dir: &Path, expected_branch: &str, task_title: &str, agent_summary: &str) -> Result<String, String> {
     let remote = git(dir, &["remote", "get-url", "origin"])?;
     if !matches!(remote.trim(), "https://github.com/BigD2920/the-council.git" | "git@github.com:BigD2920/the-council.git") {
         return Err("Zelfwerk gestopt: de repository-origin is tijdens de taak gewijzigd.".into());
@@ -858,7 +964,7 @@ fn publish_task_pr(dir: &Path, expected_branch: &str, task_title: &str) -> Resul
     }
     let count = git(dir, &["rev-list", "--count", "origin/main..HEAD"])?;
     if count.trim().parse::<u32>().unwrap_or(0) == 0 {
-        return Err("Claude heeft geen codewijzigingen achtergelaten; er wordt geen lege PR geopend.".into());
+        return Err("De AI-agent heeft geen codewijzigingen achtergelaten; er wordt geen lege PR geopend.".into());
     }
     let changed_paths_raw = git(dir, &["log", "--format=", "--name-only", "origin/main..HEAD"])?;
     let changed_files: Vec<String> = changed_paths_raw
@@ -896,7 +1002,7 @@ fn publish_task_pr(dir: &Path, expected_branch: &str, task_title: &str) -> Resul
     git(dir, &["push", "origin", expected_branch])?;
     let existing = run_gh(&["pr", "list", "--repo", REPO_SLUG, "--head", expected_branch, "--json", "url", "--jq", ".[0].url"]);
     let pr_title = format!("The Council: {}", if short_title.is_empty() { "gecontroleerde zelfverbetering" } else { &short_title });
-    let body = build_pr_body(&short_title, &claims, &changed_files);
+    let body = build_pr_body(&short_title, &claims, &changed_files, agent_summary);
     let url = match existing {
         Ok(url) if !url.is_empty() => {
             let _ = run_gh(&["pr", "edit", &url, "--title", &pr_title, "--body", &body]);
@@ -915,9 +1021,10 @@ fn publish_task_pr(dir: &Path, expected_branch: &str, task_title: &str) -> Resul
 }
 
 /// Plan is read-only. Execution edits only an isolated council/* branch.
-/// If the AI hits a usage limit, timeout, or crash mid-task, all edits are automatically saved into
-/// a WIP checkpoint commit + remote branch + Draft Handoff PR so zero work is lost and another AI
-/// (or the same AI later via `resume_branch`) can pick up right where it stopped.
+/// Supports multi-AI local execution (`claude` and `gemini`): when `"auto"` is active and the first
+/// AI hits a usage limit/timeout/error mid-task, all edits are committed locally and handed off
+/// automatically to the backup AI on the same `council/*` branch. If no backup AI can finish,
+/// partial edits are pushed as a WIP checkpoint commit + Draft Handoff PR so zero work is lost.
 #[tauri::command]
 pub async fn self_work(
     app: tauri::AppHandle,
@@ -925,23 +1032,35 @@ pub async fn self_work(
     mode: String,
     task_title: Option<String>,
     resume_branch: Option<String>,
+    preferred_agent: Option<String>,
 ) -> Result<String, String> {
     let dir = clone_dir(&app)?;
     if !dir.join(".git").is_dir() { return Err("Haal eerst de repo op (knop Repo ophalen).".into()); }
     let length = prompt.chars().count();
     if length == 0 || length > 48_000 { return Err("De opdracht is leeg of te lang.".into()); }
-    let (args, timeout): (Vec<&'static str>, Duration) = match mode.as_str() {
-        "plan" => (vec!["-p", "--output-format", "text", "--permission-mode", "plan"], PLAN_TIMEOUT),
-        "uitvoeren" => (vec!["-p", "--output-format", "text", "--permission-mode", "acceptEdits"], RUN_TIMEOUT),
+    let timeout = match mode.as_str() {
+        "plan" => PLAN_TIMEOUT,
+        "uitvoeren" => RUN_TIMEOUT,
         _ => return Err("Onbekende modus.".into()),
     };
     if mode == "uitvoeren" && (!gh_authenticated() || !repo_write_access()) {
         return Err("GitHub CLI is niet aangemeld met schrijfrechten voor BigD2920/the-council. Voer eerst gh auth login uit en controleer repo-toegang.".into());
     }
     let title = task_title.unwrap_or_default();
+    let pref = preferred_agent.unwrap_or_else(|| "auto".to_string());
     tauri::async_runtime::spawn_blocking(move || {
+        let has_claude = resolve_tool("claude").is_some();
+        let has_gemini = resolve_tool("gemini").is_some();
+        let agents = resolve_agent_order(&pref, has_claude, has_gemini);
+        if agents.is_empty() {
+            return Err(match pref.trim().to_ascii_lowercase().as_str() {
+                "claude" => "Claude Code is niet geïnstalleerd op deze pc. Kies 'Automatisch' of installeer Claude Code.".into(),
+                "gemini" => "Gemini CLI is niet geïnstalleerd op deze pc. Kies 'Automatisch' of installeer Gemini CLI (npm install -g @google/gemini-cli).".into(),
+                _ => "Geen lokale AI-CLI gevonden. Installeer Claude Code en/of Gemini CLI om zelfwerk te draaien.".into(),
+            });
+        }
         let ignore = resume_branch.as_deref().map(str::trim).filter(|s| !s.is_empty());
-        // Inject active open-PR claims into prompt so Claude avoids editing areas currently owned by another AI.
+        // Inject active open-PR claims into prompt so the AI avoids editing areas currently owned by another AI.
         let open_claims_note = if let Ok(open) = list_open_pr_claims(ignore) {
             if !open.is_empty() {
                 let list: Vec<String> = open.into_iter().map(|(n, a)| format!("`{a}` (PR #{n})")).collect();
@@ -958,25 +1077,70 @@ pub async fn self_work(
         } else {
             (None, String::new())
         };
-        let full_prompt = format!("{prompt}{open_claims_note}{resume_note}");
-        match run_claude_process(&args, &full_prompt, &dir, timeout) {
-            Ok(output) => {
-                if let Some(branch) = branch {
-                    let pr = publish_task_pr(&dir, &branch, &title)?;
-                    Ok(format!("{output}\n\nPull request: {pr}"))
-                } else {
-                    Ok(output)
+        let base_prompt = format!("{prompt}{open_claims_note}{resume_note}");
+        let mut handoff_note = String::new();
+        let mut tried_names: Vec<&'static str> = Vec::new();
+        let mut last_err = String::new();
+
+        for (idx, agent) in agents.iter().enumerate() {
+            let label = agent_display_name(agent);
+            let args = agent_args(agent, &mode)?;
+            tried_names.push(label);
+            let attempt_prompt = if handoff_note.is_empty() {
+                base_prompt.clone()
+            } else {
+                format!("{base_prompt}{handoff_note}")
+            };
+            match run_agent_process(agent, &args, &attempt_prompt, &dir, timeout) {
+                Ok(output) => {
+                    let agent_trail = if tried_names.len() > 1 {
+                        format!("{} (automatische overdracht)", tried_names.join(" → "))
+                    } else {
+                        label.to_string()
+                    };
+                    if let Some(ref b) = branch {
+                        let pr = publish_task_pr(&dir, b, &title, &agent_trail)?;
+                        return Ok(format!("{output}\n\nUitgevoerd door: {agent_trail}\nPull request: {pr}"));
+                    }
+                    return Ok(format!("{output}\n\nGepland door: {agent_trail}"));
+                }
+                Err(err) => {
+                    last_err = err.clone();
+                    let has_backup = idx + 1 < agents.len();
+                    if has_backup {
+                        let mut checkpoint_info = String::new();
+                        if let Some(ref b) = branch {
+                            match commit_wip_local(&dir, b, &title, label) {
+                                Ok(Some((sha, stat))) => {
+                                    checkpoint_info = format!(
+                                        "\nTussenstand veilig vastgelegd in commit `{sha}` op branch `{b}`:\n{}\n",
+                                        stat.trim()
+                                    );
+                                }
+                                Ok(None) => {}
+                                Err(safety_err) => {
+                                    // Stop on safety violation (e.g. sensitive file or branch escape).
+                                    last_err = format!("{err} ({safety_err})");
+                                    break;
+                                }
+                            }
+                        }
+                        let next_label = agent_display_name(agents[idx + 1]);
+                        handoff_note = format!(
+                            "\n\n## AUTOMATISCHE OVERDRACHT ({label} → {next_label})\n{label} viel uit tijdens deze taak: {err}.{checkpoint_info}\nGa direct verder waar {label} stopte zonder goed werk weg te gooien.\n"
+                        );
+                        continue;
+                    }
                 }
             }
-            Err(err) => {
-                if let Some(branch) = branch {
-                    // Bewaar alle gedeeltelijke codewijzigingen veilig als WIP-checkpoint + Draft PR!
-                    let marker = save_wip_checkpoint(&dir, &branch, &title, &err);
-                    Err(format!("{err}\n\n{marker}"))
-                } else {
-                    Err(err)
-                }
-            }
+        }
+
+        if let Some(branch) = branch {
+            // Geen reserve-AI meer beschikbaar: bewaar alle gedeeltelijke wijzigingen veilig als WIP-checkpoint + Draft PR!
+            let marker = save_wip_checkpoint(&dir, &branch, &title, &last_err);
+            Err(format!("{last_err}\n\n{marker}"))
+        } else {
+            Err(last_err)
         }
     }).await.map_err(|e| format!("Achtergrondtaak mislukt: {e}"))?
 }
@@ -1021,11 +1185,42 @@ mod tests {
     }
 
     #[test]
-    fn build_pr_body_includes_owner_action_and_claims() {
-        let body = build_pr_body("Voicechat ruisfilter verbeteren", &["council".into()], &["app/src/voice.js".into()]);
+    fn multi_ai_agent_order_and_safe_flags() {
+        assert_eq!(resolve_agent_order("auto", true, true), vec!["claude", "gemini"]);
+        assert_eq!(resolve_agent_order("gemini-first", true, true), vec!["gemini", "claude"]);
+        assert_eq!(resolve_agent_order("auto", false, true), vec!["gemini"]);
+        assert_eq!(resolve_agent_order("claude", true, true), vec!["claude"]);
+        assert_eq!(resolve_agent_order("gemini", true, false), Vec::<&str>::new());
+        assert_eq!(resolve_agent_order("auto", false, false), Vec::<&str>::new());
+
+        for agent in ["claude", "gemini"] {
+            for mode in ["plan", "uitvoeren"] {
+                let args = agent_args(agent, mode).expect("valid args");
+                assert!(!args.is_empty());
+                assert!(
+                    args.iter().all(|a| !a.to_ascii_lowercase().contains("yolo") && !a.to_ascii_lowercase().contains("dangerously")),
+                    "unsafe flag found for {agent}/{mode}: {args:?}"
+                );
+            }
+        }
+        assert!(agent_args("gemini", "plan").unwrap().contains(&"plan"));
+        assert!(agent_args("gemini", "uitvoeren").unwrap().contains(&"auto_edit"));
+        assert!(agent_args("unknown", "plan").is_err());
+        assert!(agent_args("claude", "merge").is_err());
+    }
+
+    #[test]
+    fn build_pr_body_includes_owner_action_agent_and_claims() {
+        let body = build_pr_body(
+            "Voicechat ruisfilter verbeteren",
+            &["council".into()],
+            &["app/src/voice.js".into()],
+            "Claude Code → Gemini CLI (automatische overdracht)",
+        );
         assert!(body.starts_with("ACTIE VOOR JOU:"));
         assert!(body.contains("claim: council"));
         assert!(body.contains("app/src/voice.js"));
+        assert!(body.contains("Claude Code → Gemini CLI (automatische overdracht)"));
         assert!(body.contains("merget nooit zelf"));
     }
 

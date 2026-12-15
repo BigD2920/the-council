@@ -167,4 +167,127 @@ test("usage-limiet uitval: checkpoint & Draft PR worden bewaard, rij pauzeert en
   assert.equal(parseCheckpointError("gewone fout").hasCheckpoint, false);
 });
 
+import {
+  TASK_MILESTONES,
+  taskProgress,
+  formatElapsed,
+  ensureSoundPrefs,
+  notifyTaskTransition,
+  hasAnyAgent,
+  extractAgentLabel,
+} from "../src/selfwork-ui.js";
+
+test("voortgangsbalk (Issue #19): eerlijke 7 mijlpalen, verstreken tijd en toegankelijke progressbar", () => {
+  assert.equal(TASK_MILESTONES.length, 7);
+  assert.equal(taskProgress({ state: "nieuw" }).step, 1);
+  assert.equal(taskProgress({ state: "plannen" }).indeterminate, true);
+  assert.equal(taskProgress({ state: "wacht" }).step, 4);
+  assert.equal(taskProgress({ state: "wacht" }).indeterminate, false);
+  assert.equal(taskProgress({ state: "bezig" }).step, 5);
+  assert.equal(taskProgress({ state: "bezig" }).indeterminate, true);
+  assert.equal(taskProgress({ state: "overdracht" }).step, 5);
+  assert.equal(taskProgress({ state: "klaar" }).step, 7);
+  assert.equal(taskProgress({ state: "fout", plan: "x" }).step, 5);
+  assert.equal(taskProgress({ state: "fout", plan: "" }).step, 3);
+  assert.equal(taskProgress({ state: "gestopt", plan: "" }).step, 1);
+
+  assert.equal(formatElapsed(0), "");
+  assert.equal(formatElapsed(1000, 13000), "12s");
+  assert.equal(formatElapsed(0, 0), "");
+  assert.equal(formatElapsed(1000, 195000), "3m 14s");
+  assert.equal(formatElapsed(1000, 3901000), "1u 05m");
+
+  const data = {};
+  const t = addTask(data, "Voicechat microfoonmeter");
+  t.state = "bezig";
+  t.agent = "Claude Code → Gemini CLI (automatische overdracht)";
+  t.startedAt = Date.now() - 45000;
+  const html = tasksPanel(data, {}, s => String(s));
+  assert.match(html, /role="progressbar"/);
+  assert.match(html, /aria-valuemax="7"/);
+  assert.match(html, /Stap 5\/7/);
+  assert.match(html, /Claude Code → Gemini CLI/);
+});
+
+test("geluidssignalen (Issue #19): standaard uit/gedempt, per event instelbaar, nooit dubbele melding", () => {
+  const data = {};
+  const prefs = ensureSoundPrefs(data);
+  assert.equal(prefs.enabled, false, "geluid moet standaard gedempt (opt-in) zijn");
+
+  const played = [];
+  const spy = (evt, vol) => played.push({ evt, vol });
+  const task = { id: "t-sound-1", transitionSeq: 1 };
+
+  // Gedempt: speelt niets af.
+  assert.equal(notifyTaskTransition(data, task, "wacht", spy), null);
+  assert.equal(played.length, 0);
+
+  // Ingeschakeld: speelt precies één keer per overgang (geen duplicaten bij rerender).
+  prefs.enabled = true;
+  prefs.volume = 0.5;
+  assert.equal(notifyTaskTransition(data, task, "wacht", spy), "approval");
+  assert.equal(notifyTaskTransition(data, task, "wacht", spy), null, "mag niet dubbel afspelen op zelfde overgang");
+  assert.equal(played.length, 1);
+  assert.deepEqual(played[0], { evt: "approval", vol: 0.5 });
+
+  // Nieuwe statusovergang met verhoogde transitionSeq speelt weer één keer af.
+  task.transitionSeq = 2;
+  prefs.onDone = false;
+  assert.equal(notifyTaskTransition(data, task, "klaar", spy), null, "per-event toggle uit moet gerespecteerd worden");
+  prefs.onDone = true;
+  assert.equal(notifyTaskTransition(data, task, "klaar", spy), "done");
+  assert.equal(played.length, 2);
+
+  // Overdracht en fout events.
+  task.transitionSeq = 3;
+  assert.equal(notifyTaskTransition(data, task, "overdracht", spy), "handoff");
+  task.transitionSeq = 4;
+  assert.equal(notifyTaskTransition(data, task, "fout", spy), "failed");
+  assert.equal(played.length, 4);
+});
+
+test("multi-AI zelfwerk (Issue #28): werkt ook met alleen Gemini CLI, stuurt voorkeur mee en leest overdracht-agent uit", async () => {
+  assert.equal(hasAnyAgent({ claude: false, gemini: true }), true);
+  assert.equal(hasAnyAgent({ claude: false, gemini: false }), false);
+  assert.equal(
+    extractAgentLabel("Klaar!\n\nUitgevoerd door: Claude Code → Gemini CLI (automatische overdracht)\nPull request: https://github.com/BigD2920/the-council/pull/120"),
+    "Claude Code → Gemini CLI (automatische overdracht)"
+  );
+
+  const data = { selfWorkAgent: "gemini-first", selfWorkSounds: { enabled: true, volume: 0.4, onApproval: true, onDone: true, onHandoff: true, onFailed: true } };
+  const t = addTask(data, "Bouw voice microfoonmeter");
+  const seen = [];
+  const sounds = [];
+  const invoke = async (cmd, payload) => {
+    if (cmd === "self_status") return { git: true, gh: true, gh_authenticated: true, repo_write_access: true, claude: false, gemini: true, available_agents: ["gemini"] };
+    if (cmd === "self_prepare") return "ok";
+    if (cmd === "self_work") {
+      seen.push(payload);
+      if (payload.mode === "plan") return "Plan: voeg meter toe\n\nGepland door: Gemini CLI";
+      return "Code bijgewerkt\n\nUitgevoerd door: Claude Code → Gemini CLI (automatische overdracht)\nPull request: https://github.com/BigD2920/the-council/pull/120";
+    }
+    return "ok";
+  };
+  const ctx = { getData: () => data, rt: {}, invoke, save() {}, addLog() {}, rerender() {}, playSound: evt => sounds.push(evt) };
+  await processTasks(ctx);
+  assert.equal(t.state, "wacht");
+  assert.equal(t.agent, "Gemini CLI");
+  assert.equal(seen[0].preferredAgent, "gemini-first");
+  assert.deepEqual(sounds, ["approval"]);
+
+  t.state = "goedgekeurd";
+  await processTasks(ctx);
+  assert.equal(t.state, "klaar");
+  assert.equal(t.agent, "Claude Code → Gemini CLI (automatische overdracht)");
+  assert.equal(seen[1].preferredAgent, "gemini-first");
+  assert.deepEqual(sounds, ["approval", "done"]);
+  assert.ok(t.startedAt > 0 && t.finishedAt >= t.startedAt);
+
+  // selfWorkCard toont Gemini CLI en de agent-selector.
+  const card = selfWorkCard({ status: { git: true, gh: true, gh_authenticated: true, repo_write_access: true, claude: false, gemini: true, cloned: true }, preferredAgent: "gemini-first" }, s => String(s));
+  assert.match(card, /Gemini CLI/);
+  assert.match(card, /id="sw-agent"/);
+  assert.match(card, /klaar voor zelfwerk/);
+});
+
 
