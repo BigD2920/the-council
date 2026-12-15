@@ -9,7 +9,7 @@ Doel: niemand (ook geen AI) kan nog rechtstreeks naar `main` pushen of een PR me
 5. Vink aan:
    - **Restrict deletions**
    - **Require a pull request before merging** (Required approvals mag 0 blijven: jij bent de enige reviewer)
-   - **Require status checks to pass** → **Add checks**: `guard` (Samenwerkingsbewaker) en `build` (Windows desktop build). Vink ook **Require branches to be up to date before merging** aan.
+   - **Require status checks to pass** → **Add checks**: alleen `guard` (Samenwerkingsbewaker). Zet `build` hier niet bij: die draait alleen als `app/` wijzigt, dus PR's met enkel documenten zouden dan nooit mergebaar worden. Controleer bij app-PR's zelf dat *Windows desktop build* groen is. Vink ook **Require branches to be up to date before merging** aan.
    - **Block force pushes**
 6. Klik **Create**.
 
