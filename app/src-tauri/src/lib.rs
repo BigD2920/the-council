@@ -209,7 +209,7 @@ pub fn run() {
             library::library_root_path, library::library_list, library::library_import, library::library_read_text,
             library::library_trash, library::library_open_folder, library::claude_task,
             updater::update_status, updater::update_save_token, updater::update_delete_token, updater::update_check, updater::update_install,
-            github_auth::github_login_start, github_auth::github_login_poll, github_auth::github_login_cancel, github_auth::github_auth_status,
+            github_auth::github_login_start, github_auth::github_login_poll, github_auth::github_login_cancel, github_auth::github_auth_status, github_auth::github_logout,
             sync::sync_pull, sync::sync_push, sync::sync_knowledge,
             selfwork::self_status, selfwork::self_prepare, selfwork::self_work,
             task_registry::task_registry_pull, task_registry::task_registry_claim, task_registry::task_registry_update])
