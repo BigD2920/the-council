@@ -170,7 +170,7 @@ export function bindSelfWork({ rt, invoke, addLog, rerender }) {
   if (!rt.status && !rt.loading) { rt.loading = true; load().finally(() => { rt.loading = false; }); }
   const task = $("#sw-task"); if (task) task.oninput = () => { rt.task = task.value; };
   const agentSel = $("#sw-agent"); if (agentSel) agentSel.onchange = () => { rt.preferredAgent = agentSel.value || "auto"; };
-  const cloudSel = $("#sw-cloud-model"); if (cloudSel) cloudSel.onchange = () => { rt.preferredCloud = cloudSel.value || ""; };
+  const cloudSel = $("#sw-cloud-model"); if (cloudSel) cloudSel.onchange = () => { rt.preferredCloud = cloudSel.value || ""; rerender(); };
   if (!rt.cloudLoaded) {
     rt.cloudLoaded = true;
     (async () => {
