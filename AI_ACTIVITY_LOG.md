@@ -223,3 +223,21 @@ Append-only, sanitized project activity log. It is not a transcript of private u
 - Tests: PR CI frontend tests and Rust storage tests passed; Windows installer build passed; Android APK build passed. No actual Windows or Android runtime dialog interaction tested.
 - CI: guard ✓, Windows ✓, Android ✓ on PR #70 head.
 - Next action + owner: Owner — PR #70 is **ready to merge**. ChatGPT — after owner merge, re-run the guard on PR #74; the updater claim held by Antigravity PR #63 remains a blocker.
+
+
+## 2026-12-15 16:18 UTC — ChatGPT — PR #70 CI closure and PR #73 review correction
+- Task / issue / PR: Owner said continue; finish current PR #70 checks, verify the dialog implementation against Tauri documentation, and review R1 branch naming in PR #73.
+- Status before → after: tracker/log incorrectly said #70 was still building and #73/#70 were ready to merge → refreshed evidence and corrected merge-readiness statements.
+- Summary:
+  - Rechecked PR #70 head `6aacf836d51a520b98c0be41eed6bf4950d90758`: Samenwerkingsbewaker run `49585291770` ✓; Windows desktop build run `49585278991` ✓; Android APK run `49585278797` ✓. Windows job completed Rust storage tests and installer build.
+  - Reviewed the PR diff again. Native Tauri `confirm()` is imported, the Rust dialog plugin is registered, and the narrowly scoped `dialog:allow-message` capability is appropriate for Tauri v2 confirm. Failures and explicit rejection stop the flow before cloud disclosure or execution.
+  - Added a PR #70 comment recording CI results and limitations. Important correction: this is a second-pass review by the same author, **not an independent peer review**. No actual Windows PC/WebView2 runtime interaction was performed. Therefore #70 is **not yet merge-ready** under the repository's independent-review rule.
+  - Reviewed PR #73 against current `AGENTS.md`: it requires `ai/<name>/<task>`, so Council's target namespace is `ai/council/<task>`. Its docs still describe `council/<task>` as current and the new prefix as future; posted a review comment requesting correction and explicitly separating runtime R1 work from docs intent. No commits pushed to Claude's branch.
+  - Updated this tracker to remove stale CI and merge-readiness claims.
+- Files changed: `AI_WORK_TRACKER.md`, `AI_ACTIVITY_LOG.md` on `ai/chatgpt/live-work-tracker-refresh` only.
+- Commit: tracker update committed; activity-log update committed separately.
+- Tests: no local app tests run in this step. CI evidence is from GitHub Actions only. Tauri docs checked: https://v2.tauri.app/plugin/dialog/ and https://v2.tauri.app/reference/javascript/dialog/.
+- CI: PR #70 guard ✓, Windows ✓, Android ✓ on the exact head above. PR #73 guard ✓ on its inspected head; docs correction pending.
+- Real PC/device validation: NOT RUN. The Windows build is not proof that the native dialog appears on a real Windows desktop.
+- Blockers / risks: #70 still needs independent review and a real Windows packaged-app smoke test; #73 needs the requested documentation correction. R1 implementation branch #75 remains parked until #70's selfwork claim is released.
+- Next action + owner: Owner — arrange independent review and run the Windows dialog smoke test before merging #70; ask Claude to update #73's branch convention text. ChatGPT — after #70 merges, resume R1 branch #75 and continue Issue #66 without touching Antigravity's sync files.
