@@ -17,8 +17,10 @@ test("memberState: groen, rood, oranje en grijs", () => {
 
 test("zelfwerk-opdrachten: plan wijzigt niets, uitvoeren merget nooit", () => {
   assert.match(planPrompt("x"), /wijzig niets/);
-  assert.match(runPrompt("x", "p"), /Merge NOOIT/);
-  assert.match(runPrompt("x", "p"), /gh pr create/);
+  assert.match(runPrompt("x", "p"), /council\\/\\*/);
+  assert.match(runPrompt("x", "p"), /Push NOOIT/i);
+  assert.match(runPrompt("x", "p"), /merge NOOIT/i);
+  assert.doesNotMatch(runPrompt("x", "p"), /gh pr create/i);
 });
 
 import { addTask, ensureTasks, processTasks, tasksPanel } from "../src/selfwork-ui.js";
