@@ -11,10 +11,10 @@ The Council uses a GitHub App user access token for the private workspace reposi
 5. Keep user access token expiration enabled. The app requests `offline_access` so GitHub returns an expiring access token and a rotating refresh token.
 6. Install the GitHub App on the owner's account and select **Only select repositories → the-council-data**. Do not install it on the public source-code repository.
 7. In the Council source repository, open **Settings → Secrets and variables → Actions → Variables** and add:
-   - Name: `GITHUB_APP_CLIENT_ID`
+   - Name: `COUNCIL_GITHUB_APP_CLIENT_ID`
    - Value: the GitHub App **Client ID** (not the App ID and not a client secret).
 
-The Client ID is a public identifier, so it belongs in an Actions **variable**, not a secret. The existing Windows, Android and signed-release workflows pass this variable to the Rust build as `GITHUB_APP_CLIENT_ID`. If it is absent, sign-in fails closed with a setup message.
+The Client ID is a public identifier, so it belongs in an Actions **variable**, not a secret. GitHub rejects Actions variable names beginning with `GITHUB_`; therefore use `COUNCIL_GITHUB_APP_CLIENT_ID`. The Windows, Android and signed-release workflows map it into the Rust compile-time environment as `GITHUB_APP_CLIENT_ID`. If it is absent, sign-in fails closed with a setup message.
 
 ## First sign-in on each device
 
