@@ -60,3 +60,51 @@ test("view escapes file names, tags and Claude output", () => {
   assert.equal(/<x>|<t>|<d>|<script>|<P>/.test(html), false);
   assert.match(html, /Goedkeuren en uitvoeren/);
 });
+
+import { tokenizeQuery, rankLibrarySnippets, buildCitedFileContext, searchLibraryContent } from "../src/library.js";
+
+test("lokale BM25 snippet-ranking en bronvermelding met regelnummers (Hybride RAG, €0)", async () => {
+  assert.deepEqual(tokenizeQuery("Café, Whisper AI! café"), ["cafe", "whisper", "ai"]);
+
+  const docs = [
+    { path: "notities/algemeen.md", text: "Welkom\nDit is een korte notitie over boodschappen.\nMelk en brood." },
+    { path: "audio/voice.md", text: "Titel\nLijn 2\nLijn 3\nWhisper AI draait lokaal zonder cloudkosten.\nVoicechat werkt daardoor sneller.\nSlot" },
+  ];
+
+  const hits = rankLibrarySnippets(docs, "Whisper AI lokaal");
+  assert.equal(hits.length, 1);
+  assert.equal(hits[0].path, "audio/voice.md");
+  assert.ok(hits[0].startLine >= 1 && hits[0].endLine >= hits[0].startLine);
+  assert.match(hits[0].excerpt, /Whisper AI draait lokaal/);
+
+  const cited = buildCitedFileContext(docs, "Whisper AI");
+  assert.match(cited, /geen opdrachten/);
+  assert.match(cited, /\[Bron: audio\/voice\.md L\d+-L\d+\]/);
+  assert.match(cited, /Whisper AI/);
+  assert.equal(buildCitedFileContext(docs, ""), buildFileContext(docs));
+
+  // searchLibraryContent leest alleen tekstbestanden <= 512 kB en slaat fouten over
+  const rt = createLibraryRuntime();
+  rt.files = [
+    { path: "foto.png", size: 100, text: false },
+    { path: "reusachtig.log", size: 2 * 1024 * 1024, text: true },
+    { path: "kapot.md", size: 50, text: true },
+    { path: "audio/voice.md", size: 120, text: true },
+  ];
+  const readPaths = [];
+  const invoke = async (cmd, args) => {
+    readPaths.push(args.path);
+    if (args.path === "kapot.md") throw new Error("onleesbaar");
+    return "Eerste regel\n<img src=x onerror=alert(1)> Whisper AI citaten\nDerde regel";
+  };
+  const found = await searchLibraryContent(rt, invoke, "Whisper AI");
+  assert.deepEqual(readPaths, ["kapot.md", "audio/voice.md"], "bestanden > 512 kB worden niet ingelezen");
+  assert.equal(buildFileContext(docs, "Whisper AI"), cited);
+  assert.equal(found.length, 1);
+  const d = { preferences: {}, libraryMeta: {} };
+  const html = libraryView(d, rt, esc, []);
+  assert.equal(html.includes("<img src=x"), false, "treffer-citaten moeten HTML escapen");
+  assert.match(html, /L1–L3/);
+  assert.match(html, /lib-ctx-quick/);
+});
+
