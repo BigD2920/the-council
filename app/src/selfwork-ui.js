@@ -138,7 +138,7 @@ Goedgekeurd plan:
 ${plan}
 
 Werkwijze:
-1. De app heeft al een geïsoleerde council/*-branch aangemaakt. Blijf op die branch; wissel nooit naar main of een andere branch.
+1. De app heeft al een geïsoleerde ai/council/*-branch aangemaakt. Blijf op die branch; wissel nooit naar main of een andere branch.
 2. Maak de wijzigingen klein en gericht, houd de UI in het Nederlands, zet nooit geheimen of persoonlijke gegevens in de repo, en verander nooit versienummers.
 3. Voer geen scripts, builds of tests lokaal uit. De PR triggert geïsoleerde GitHub Actions-tests; schrijf wél unit tests en noteer welke checks moeten slagen.
 4. Laat de gewijzigde bestanden netjes staan. De app controleert gevoelige paden, voegt automatisch AGENTS.md claim-regels toe en commit zelf.
