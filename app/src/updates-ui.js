@@ -1,14 +1,8 @@
 // Instellingen-kaart "Updates en synchronisatie" + automatische start-up flow.
 import { ensureSyncPrefs, syncNow, deviceId, SYNC_INTERVAL_MS } from "./sync.js";
 
-export const DATA_REPO_NEW_URL = "https://github.com/new?name=the-council-data&visibility=private";
-
 export function createUpdateRuntime() {
   return { status: null, checking: false, message: "", error: "", syncing: false, syncMessage: "" };
-}
-
-export function looksLikeGithubToken(t) {
-  return /^(github_pat_|ghp_)[A-Za-z0-9_]{20,290}$/.test(String(t || "").trim());
 }
 
 export function updatesCard(data, rt, esc) {
@@ -33,16 +27,6 @@ export async function refreshUpdateStatus(rt, invoke) {
 
 export function bindUpdates({ getData, rt, invoke, save, addLog, rerender }) {
   const $ = s => document.querySelector(s);
-  const save_ = $("#upd-save");
-  if (save_) save_.onclick = async () => {
-    const input = $("#upd-token");
-    const token = input.value.trim();
-    input.value = "";
-    if (!looksLikeGithubToken(token)) { rt.error = "Dit lijkt geen GitHub-sleutel (begint met github_pat_)."; rerender(); return; }
-    try { await invoke("update_save_token", { token }); rt.error = ""; rt.message = "Sleutel bewaard."; addLog("GitHub-sleutel voor datasynchronisatie bewaard"); }
-    catch (e) { rt.error = String(e?.message ?? e); }
-    await refreshUpdateStatus(rt, invoke); rerender();
-  };
   const check = $("#upd-check");
   if (check) check.onclick = async () => {
     rt.checking = true; rt.error = ""; rerender();
