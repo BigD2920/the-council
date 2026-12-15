@@ -714,9 +714,11 @@ fn apply_cloud_patch(dir: &Path, patch: &str, allowed_paths: &[String]) -> Resul
         std::process::id(),
         std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).map(|d| d.as_nanos()).unwrap_or(0)
     ));
+    let mut created = false;
     let result = (|| -> Result<Vec<String>, String> {
         let mut file = std::fs::OpenOptions::new().write(true).create_new(true).open(&patch_path)
             .map_err(|e| format!("Tijdelijke patch kon niet veilig worden aangemaakt: {e}"))?;
+        created = true;
         file.write_all(patch.as_bytes()).map_err(|e| format!("Patch schrijven mislukt: {e}"))?;
         drop(file);
         let path_arg = patch_path.to_string_lossy().to_string();
@@ -734,7 +736,7 @@ fn apply_cloud_patch(dir: &Path, patch: &str, allowed_paths: &[String]) -> Resul
         }
         Ok(paths.into_iter().collect())
     })();
-    let _ = std::fs::remove_file(&patch_path);
+    if created { let _ = std::fs::remove_file(&patch_path); }
     result
 }
 
