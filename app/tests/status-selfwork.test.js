@@ -290,4 +290,42 @@ test("multi-AI zelfwerk (Issue #28): werkt ook met alleen Gemini CLI, stuurt voo
   assert.match(card, /klaar voor zelfwerk/);
 });
 
+import { ensureAutoResumePrefs, pickDueAutoResumeTask, formatCooldownRemaining } from "../src/selfwork-ui.js";
+
+test("auto-resume watchdog (Issues #27 & #37): hervat checkpoint na afkoelperiode met retry-limiet + App Studio spoor", () => {
+  assert.ok(SELFWORK_TRACKS.some(t => t.id === "app-studio" && t.steps.length === 4));
+  const data = {};
+  const ar = ensureAutoResumePrefs(data);
+  assert.equal(ar.enabled, false, "auto-resume is standaard opt-in uit");
+
+  const t = addTask(data, "Voicechat spraakpauze");
+  t.plan = "Plan: voeg drempel toe";
+  t.state = "overdracht";
+  t.checkpointBranch = "council/voice-123";
+  t.retryAfter = 10_000;
+  data.selfWorkPaused = true;
+
+  // Uitgeschakeld -> hervat niets.
+  assert.equal(pickDueAutoResumeTask(data, 20_000), null);
+
+  // Ingeschakeld maar afkoelperiode nog niet voorbij -> wacht netjes en toont aftelling.
+  ar.enabled = true;
+  assert.equal(pickDueAutoResumeTask(data, 5_000), null);
+  assert.match(formatCooldownRemaining(10_000 + 120_000, 10_000), /~2 min/);
+
+  // Afkoelperiode voorbij -> hervat direct vanaf checkpoint!
+  const resumed = pickDueAutoResumeTask(data, 10_000);
+  assert.equal(resumed.id, t.id);
+  assert.equal(t.state, "goedgekeurd");
+  assert.equal(t.checkpointBranch, "council/voice-123");
+  assert.equal(t.autoRetryCount, 1);
+  assert.equal(data.selfWorkPaused, false);
+
+  // Respecteert maxRetries zodat kapotte credentials nooit oneindig herhalen.
+  t.state = "overdracht";
+  t.retryAfter = 10_000;
+  t.autoRetryCount = ar.maxRetries;
+  assert.equal(pickDueAutoResumeTask(data, 20_000), null);
+});
+
 
