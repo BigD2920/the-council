@@ -320,18 +320,3 @@ De gebruiker ziet één samenhangende Council, niet een wirwar van bots: wie wer
 7. Professionele UI voor leden, samenwerking, zelfverbetering, taakstatus en bewijs.
 
 Niet alles tegelijk bouwen. Iedere fase moet werkend, getest en overdraagbaar zijn voordat de volgende als gereed wordt gemarkeerd.
-
-
-## 2026-12-15 — [IMPLEMENTATION / HANDOFF] Android account sign-in and shared workspace sync
-
-- **Agent:** ChatGPT
-- **Owner priority:** make the same Council workspace usable on Android without manually creating or pasting a GitHub PAT.
-- **Evidence from current main:** `sync.rs` and `task_registry.rs` depended on the legacy `updater::read_token()`; Settings asked the user to create/paste a fine-grained PAT. Workspace merge logic already exists in `sync.js`, so this implementation targets the authentication boundary rather than replacing sync merge semantics.
-- **Implementation in progress:** GitHub App Device Flow with the owner's already-configured public Client ID, repository-restricted access to private `the-council-data`, native OS credential storage, rotating access/refresh tokens, and a GitHub sign-in card. Sync and shared task registry now request tokens through the auth provider. Public release checks no longer require a data-repository token.
-- **Workflows:** map the existing Actions variable `COUNCIL_GITHUB_APP_CLIENT_ID` into Rust build env `GITHUB_APP_CLIENT_ID` (GitHub rejects variable names beginning with `GITHUB_`).
-- **Coordination:** stacked on PR #84 because it owns shared `main.js` / `lib.rs` collaboration changes. This PR also touches `updater` and `sync` areas; no Antigravity sync merge-semantics files `app/src/sync.js` or `app/tests/sync.test.js` are changed.
-- **Validation still required:** Windows + Android CI, Rust tests, frontend tests, Vite build, static diff/security review, then real Android sign-in and PC↔Android round-trip. No real-device result is claimed yet.
-- **Known UX constraint:** GitHub Device Flow requires one short confirmation code on GitHub's official page. It removes PAT generation/copy-paste, but is not fully zero-touch. No backend or paid broker is introduced.
-- **Owner action:** no merge/release requested. Existing GitHub App registration and `COUNCIL_GITHUB_APP_CLIENT_ID` are already owner-configured; verify workflow execution before calling sign-in functional.
-
-PR #86 owns these claim areas for this stacked authentication slice: `collaboration`, `updater`, `sync`, and `rules`. Keep those claims visible while PR #86 is open; the implementation is not production-ready until CI and real Android round-trip validation pass.
