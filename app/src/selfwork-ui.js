@@ -199,6 +199,7 @@ export function bindSelfWork({ rt, invoke, addLog, rerender }) {
   });
   const plan = $("#sw-plan"); if (plan) plan.onclick = () => run("plan", async () => {
     if (!rt.task.trim()) throw new Error("Beschrijf eerst wat er moet veranderen.");
+    if (rt.preferredCloud && typeof globalThis.confirm === "function" && !globalThis.confirm("Het gekozen cloudmodel ontvangt de opdracht en geselecteerde repo-context. Controleer zelf dat het account van deze provider op een gratis (€0) plan staat; The Council kan facturering niet controleren. Er is geen betaalde fallback. Doorgaan?")) return;
     rt.output = "";
     rt.plan = await invoke("self_work", {
       prompt: planPrompt(rt.task.trim()),
