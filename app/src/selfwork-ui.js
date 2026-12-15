@@ -148,8 +148,8 @@ ${st?.gh_authenticated && st?.gh_user ? `<small class="obs-muted">✓ Aangemeld 
 ${blockers.length ? `<div class="conn-result err"><small>Wat nog nodig is op deze pc om zelfwerk te starten:</small><ul>${blockers.map(b => `<li><code>${esc(b)}</code></li>`).join("")}</ul></div>` : ""}
 ${openClaims.length ? `<small class="obs-muted">Actieve open PR-claims (worden automatisch ontweken): ${esc(openClaims.join(" · "))}</small>` : ""}
 <label>Gratis cloudmodel voor repo-analyse (optioneel; repo-code wordt naar deze provider gestuurd)
-<select id="sw-cloud-model"><option value="">Gebruik lokale AI-CLI voor het plan</option>${(rt.cloudOptions || []).map(o => \`<option value="${esc(o.value)}" ${rt.preferredCloud === o.value ? "selected" : ""}>${esc(o.label)}</option>\`).join("")}</select></label>
-${rt.cloudError ? \`<small class="obs-muted">Gratis modellen niet geladen: ${esc(rt.cloudError)}</small>\` : ""}
+<select id="sw-cloud-model"><option value="">Gebruik lokale AI-CLI voor het plan</option>${(rt.cloudOptions || []).map(o => `<option value="${esc(o.value)}" ${rt.preferredCloud === o.value ? "selected" : ""}>${esc(o.label)}</option>`).join("")}</select></label>
+${rt.cloudError ? `<small class="obs-muted">Gratis modellen niet geladen: ${esc(rt.cloudError)}</small>` : ""}
 <label>Voorkeur lokale AI-agent voor code-uitvoering<select id="sw-agent">${agentOpts}</select></label>
 <div class="backup-actions"><button id="sw-recheck">🔄 Opnieuw controleren</button><button class="primary" id="sw-prepare" ${ready && !rt.busy ? "" : "disabled"}>${st?.cloned ? "Repo bijwerken" : "Repo ophalen"}</button></div>
 ${st?.folder ? `<small class="obs-muted">Lokale werkmap: ${esc(st.folder)}</small>` : ""}
