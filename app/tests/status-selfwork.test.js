@@ -385,6 +385,30 @@ test("zelfverbeteringsvoorstel: cloudmodel plant eerst en voert pas na goedkeuri
   assert.equal(seen[1].mode, "uitvoeren");
 });
 
+test("zelfwerk: cloudmodel wordt geblokkeerd als expliciete bevestiging ontbreekt", async () => {
+  const data = {};
+  const task = enqueueSelfImprovementProposal(data);
+  const oldConfirm = globalThis.confirm;
+  try {
+    globalThis.confirm = undefined;
+    const invoke = async cmd => {
+      if (cmd === "self_status") return { git: true, gh: true, gh_authenticated: true, repo_write_access: true, claude: false, gemini: false };
+      if (cmd === "self_prepare") return "ok";
+      throw new Error("Cloud call should not happen without consent");
+    };
+    await processTasks({
+      getData: () => data,
+      rt: { preferredCloud: "groq|llama-3.3-70b-versatile" },
+      invoke, save() {}, addLog() {}, rerender() {},
+    });
+    assert.equal(task.state, "fout");
+    assert.match(task.error, /expliciete bevestiging/i);
+  } finally {
+    if (oldConfirm === undefined) delete globalThis.confirm;
+    else globalThis.confirm = oldConfirm;
+  }
+});
+
 test("zelfwerk: gratis Ollama-model kan werken zonder Claude/Gemini CLI", () => {
   const card = selfWorkCard({
     status: {
