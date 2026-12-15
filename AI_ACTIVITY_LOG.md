@@ -157,3 +157,15 @@ Append-only, sanitized project activity log. It is not a transcript of private u
 - CI: No check runs registered yet for PR #72 at inspection time; CodeRabbit itself has not validated the config because the GitHub App is not installed.
 - Blockers / risks: Do not start a paid trial or enable paid features. CodeRabbit is advisory only; human review and GitHub CI remain the merge gate.
 - Next action + owner: Owner — install the free CodeRabbit OSS app for this public repository and review requested permissions. ChatGPT — after installation, trigger/verify `@coderabbitai configuration` and an initial PR review; no paid plan required.
+
+
+## 2026-12-15 16:02 UTC — ChatGPT — PR #70 Android CI transient failure diagnosis
+- Task / issue / PR: PR #70 Android debug APK build (workflow run 49581286185).
+- Status before → after: Android job failed → inspected full GitHub Actions job log, identified dependency rate limiting, and restarted only the failed job; second attempt is currently in progress.
+- Summary: Rust compilation and frontend tests completed. Gradle failed while downloading Kotlin 2.0.21 artifacts because Maven Central returned HTTP 429 Too Many Requests. This is an external dependency rate-limit failure, not evidence of a source compile error. Reran failed jobs only; no source code changed.
+- Files changed: `AI_WORK_TRACKER.md` on docs branch to show Android retry in progress.
+- Commit: tracker update pending in same docs branch.
+- Tests: NOT RUN locally; inspected GitHub Actions logs only.
+- CI: First Android attempt failed at Gradle dependency resolution (Maven Central HTTP 429); retry attempt 2 in progress. Windows build ✓; guard ✓.
+- Blockers / risks: If retry fails again, add a Gradle retry/cache mitigation rather than changing app code blindly.
+- Next action + owner: ChatGPT — monitor retry and record final result. Owner — do not merge PR #70 until Android check passes and review is complete.
