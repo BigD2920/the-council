@@ -185,7 +185,6 @@ ${rt.cloudError ? `<small class="obs-muted">AI-modellen niet geladen: ${esc(rt.c
 <div class="backup-actions"><button id="sw-recheck">🔄 Opnieuw controleren</button><button class="primary" id="sw-prepare" ${ready && !rt.busy ? "" : "disabled"}>${st?.cloned ? "Repo bijwerken" : "Repo ophalen"}</button></div>
 ${st?.folder ? `<small class="obs-muted">Lokale werkmap: ${esc(st.folder)}</small>` : ""}
 <label>Losse verbeteropdracht (of gebruik de doorlopende stappenplannen hierboven)<textarea id="sw-task" rows="4" placeholder="Bijvoorbeeld: verbeter ruisonderdrukking en stiltedetectie in Voicechat">${esc(rt.task)}</textarea></label>
-<div class="backup-actions"><button id="sw-discover" ${st?.cloned && (hasLocalAi || rt.preferredCloud) && !rt.busy ? "" : "disabled"}>🔎 Zoek zelf verbeterkansen</button></div>
 <div class="backup-actions"><button id="sw-plan" ${st?.cloned && (hasLocalAi || rt.preferredCloud) && !rt.busy ? "" : "disabled"}>${rt.busy === "plan" ? "⏳ Plan maken…" : "1. Plan maken"}</button><button class="primary" id="sw-run" ${rt.plan && (hasLocalAi || rt.preferredCloud) && !rt.busy ? "" : "disabled"}>${rt.busy === "run" ? "⏳ Bezig (kan 10-45 min duren)…" : "2. Goedkeuren: uitvoeren en pull request openen"}</button></div>
 ${rt.message ? `<div class="conn-result ${/mislukt|fout|niet|conflict/i.test(rt.message) ? "err" : "ok"}"><p>${esc(rt.message)}</p></div>` : ""}
 ${rt.plan ? `<details open><summary>Plan van AI-agent</summary><pre class="sw-pre">${esc(rt.plan)}</pre></details>` : ""}
