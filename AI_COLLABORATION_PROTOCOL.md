@@ -213,3 +213,13 @@ Known limitations:
 Rollback:
 Next task:
 User decision required:
+
+
+## 12. Autonome uitvoering en owner-action notificaties
+
+1. **Geen taakvragen:** een beschikbare agent vraagt de eigenaar niet welke taak hij moet uitvoeren zolang de repository een veilige, nuttige, niet-geclaimde taak bevat. Raadpleeg zelf issues, PR's, CI, reviewfeedback, roadmap en handoffs; kies de hoogste prioriteit zonder bestaande claims te schenden.
+2. **Doorgaan na afronding:** test en review het werk, commit/push naar de eigen branch, werk PR/issue en handoff bij en claim daarna direct de volgende passende taak. Blijf dit herhalen zolang de runtime/quota actief is en de taak binnen goedgekeurde scope en €0-budget valt. Geen agent mag eeuwige of sessie-overschrijdende uitvoering beloven.
+3. **Alleen echte blokkades escaleren:** vraag eigenaarbeslissing alleen voor expliciet gereserveerde acties (merge/release, nieuwe rechten, externe datadeling, betaalde kosten, secrets, destructieve acties, permanente rosterwijzigingen of onduidelijke productbeslissingen). Werk ondertussen door aan onafhankelijke taken.
+4. **Geen toestemming afleiden:** maak een voorstel/approval item met doel, reden, impact, risico, bestanden, tests en exacte eigenaaractie. Voer de beschermde actie niet uit voordat expliciete toestemming is ontvangen.
+5. **Niet te missen melding:** elke owner-action wordt persistent geregistreerd en als BLOCKED — OWNER ACTION REQUIRED gemarkeerd. De Council-app toont een blijvende inbox-/Activity-Center melding en badge, en speelt bij een nieuwe urgente melding een kort geluid af indien toegestaan. Visuele signalering blijft verplicht wanneer geluid uit staat of niet beschikbaar is. Geen herhaald geluid bij iedere refresh; respecteer mute/quiet hours en OS-notificatierechten.
+6. **Implementatie-eis:** meldingen moeten op Windows en Android zichtbaar zijn wanneer de app actief is, met platformmeldingen waar toestemming bestaat. Bied een geluidsinstelling. Een Markdown-protocol implementeert geen audio: voeg code, tests en platformvalidatie toe voordat dit als gerealiseerd wordt gemeld.
