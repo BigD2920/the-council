@@ -1,7 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { memberState, statusPanel } from "../src/status-ui.js";
-import { planPrompt, runPrompt } from "../src/selfwork-ui.js";
+import { planPrompt, runPrompt, SELF_IMPROVEMENT_TASK, selfWorkCard } from "../src/selfwork-ui.js";
 
 test("memberState: groen, rood, oranje en grijs", () => {
   const m = { provider: "groq", model: "llama-3.3-70b-versatile" };
@@ -13,6 +13,19 @@ test("memberState: groen, rood, oranje en grijs", () => {
   assert.equal(memberState({ metrics: [] }, { provider: "groq", model: "x" }).state, "nieuw");
   const esc = s => String(s);
   assert.match(statusPanel({ metrics: [] }, esc), /Status van je raad/);
+});
+
+test("zelfverbetering: één klik start een kritische, begrensde zelfanalyse", () => {
+  assert.match(SELF_IMPROVEMENT_TASK, /kritische zelfanalyse/i);
+  assert.match(SELF_IMPROVEMENT_TASK, /precies één kleine/i);
+  assert.match(SELF_IMPROVEMENT_TASK, /Wijzig niets/i);
+  assert.match(SELF_IMPROVEMENT_TASK, /eigenaar-goedkeuring/i);
+  const html = selfWorkCard({
+    status: { git: true, gh: true, gh_authenticated: true, repo_write_access: true, claude: true, cloned: true },
+    cloudOptions: [],
+  }, s => String(s));
+  assert.match(html, /id="sw-discover"/);
+  assert.match(html, /Zoek zelf verbeterkansen/);
 });
 
 test("zelfwerk-opdrachten: plan wijzigt niets, uitvoeren merget nooit", () => {
