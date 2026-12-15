@@ -20,12 +20,24 @@ struct DeviceFlow {
     device_code: String,
     expires_at: u64,
     interval: u64,
+    last_poll_at: u64,
 }
 
 static DEVICE_FLOW: OnceLock<Mutex<Option<DeviceFlow>>> = OnceLock::new();
 
 fn flow_state() -> &'static Mutex<Option<DeviceFlow>> {
     DEVICE_FLOW.get_or_init(|| Mutex::new(None))
+}
+
+fn poll_is_too_early(flow: &DeviceFlow, now: u64) -> bool {
+    flow.last_poll_at > 0 && now < flow.last_poll_at.saturating_add(flow.interval)
+}
+
+fn valid_user_code(code: &str) -> bool {
+    let bytes = code.as_bytes();
+    bytes.len() == 9 && bytes[4] == b'-'
+        && bytes[..4].iter().all(u8::is_ascii_alphanumeric)
+        && bytes[5..].iter().all(u8::is_ascii_alphanumeric)
 }
 
 fn now_unix() -> u64 {
@@ -74,6 +86,17 @@ struct DeviceCodeResponse {
 }
 
 #[derive(Deserialize)]
+#[derive(Deserialize)]
+struct RepositoryAccess {
+    #[serde(default)]
+    permissions: Option<RepositoryPermissions>,
+}
+
+#[derive(Deserialize)]
+struct RepositoryPermissions {
+    push: Option<bool>,
+}
+
 struct TokenResponse {
     access_token: Option<String>,
     refresh_token: Option<String>,
@@ -96,6 +119,28 @@ pub struct DeviceLoginPoll {
     pub status: String,
     pub interval: u64,
     pub message: String,
+}
+
+async fn validate_data_repository_access(token: &str) -> Result<(), String> {
+    let response = http_client()?
+        .get("https://api.github.com/repos/BigD2920/the-council-data")
+        .bearer_auth(token)
+        .header("Accept", "application/vnd.github+json")
+        .header("X-GitHub-Api-Version", "2022-11-28")
+        .send().await
+        .map_err(|error| format!("Toegang tot de privé-datarepo kon niet worden gecontroleerd: {error}"))?;
+    if response.status().as_u16() == 404 {
+        return Err("GitHub-aanmelding gelukt, maar de privérepo the-council-data is niet toegankelijk. Installeer de Council GitHub App op alleen deze repo en geef Contents: Read and write.".into());
+    }
+    if !response.status().is_success() {
+        return Err(format!("GitHub-aanmelding gelukt, maar controle van the-council-data faalde (HTTP {}).", response.status()));
+    }
+    let repository: RepositoryAccess = response.json().await
+        .map_err(|_| "GitHub gaf geen geldig toegangsresultaat voor the-council-data terug.".to_string())?;
+    if repository.permissions.and_then(|permissions| permissions.push) == Some(false) {
+        return Err("De GitHub App heeft geen schrijfrecht op the-council-data. Stel Contents: Read and write in en installeer de app opnieuw.".into());
+    }
+    Ok(())
 }
 
 fn http_client() -> Result<reqwest::Client, String> {
@@ -198,7 +243,6 @@ pub async fn github_login_start() -> Result<DeviceLoginStart, String> {
         .form(&[
             ("client_id", id.as_str()),
             ("scope", "offline_access"),
-            ("repository_id", DATA_REPOSITORY_ID),
         ])
         .send().await
         .map_err(|error| format!("GitHub-aanmelding starten mislukt: {error}"))?;
@@ -207,7 +251,7 @@ pub async fn github_login_start() -> Result<DeviceLoginStart, String> {
     }
     let payload: DeviceCodeResponse = response.json().await
         .map_err(|error| format!("GitHub stuurde een ongeldig apparaatcode-antwoord: {error}"))?;
-    if payload.device_code.is_empty() || payload.user_code.is_empty()
+    if payload.device_code.len() != 40 || !valid_user_code(&payload.user_code)
         || payload.verification_uri != "https://github.com/login/device"
         || payload.expires_in == 0 || payload.interval == 0 {
         return Err("GitHub stuurde ongeldige aanmeldgegevens terug.".into());
@@ -217,6 +261,7 @@ pub async fn github_login_start() -> Result<DeviceLoginStart, String> {
         device_code: payload.device_code,
         expires_at: now_unix().saturating_add(payload.expires_in),
         interval: payload.interval.max(5),
+        last_poll_at: 0,
     };
     *flow_state().lock().map_err(|_| "GitHub-aanmeldstatus is tijdelijk niet beschikbaar.")? = Some(flow);
     Ok(DeviceLoginStart {
@@ -229,10 +274,21 @@ pub async fn github_login_start() -> Result<DeviceLoginStart, String> {
 
 #[tauri::command]
 pub async fn github_login_poll() -> Result<DeviceLoginPoll, String> {
-    let flow = flow_state().lock()
-        .map_err(|_| "GitHub-aanmeldstatus is tijdelijk niet beschikbaar.")?
-        .clone()
-        .ok_or("Start eerst de GitHub-aanmelding.")?;
+    let flow = {
+        let mut state = flow_state().lock()
+            .map_err(|_| "GitHub-aanmeldstatus is tijdelijk niet beschikbaar.")?;
+        let current = state.as_mut().ok_or("Start eerst de GitHub-aanmelding.")?;
+        let now = now_unix();
+        if poll_is_too_early(current, now) {
+            return Ok(DeviceLoginPoll {
+                status: "pending".into(),
+                interval: current.interval,
+                message: "Even wachten voordat GitHub opnieuw wordt gecontroleerd.".into(),
+            });
+        }
+        current.last_poll_at = now;
+        current.clone()
+    };
     if flow.expires_at <= now_unix() {
         *flow_state().lock().map_err(|_| "GitHub-aanmeldstatus is tijdelijk niet beschikbaar.")? = None;
         return Err("De tijdelijke GitHub-code is verlopen. Start de aanmelding opnieuw.".into());
@@ -244,6 +300,7 @@ pub async fn github_login_poll() -> Result<DeviceLoginPoll, String> {
             ("client_id", flow.client_id.as_str()),
             ("device_code", flow.device_code.as_str()),
             ("grant_type", DEVICE_GRANT),
+            ("repository_id", DATA_REPOSITORY_ID),
         ])
         .send().await
         .map_err(|error| format!("GitHub-aanmelding controleren mislukt: {error}"))?;
@@ -272,6 +329,10 @@ pub async fn github_login_poll() -> Result<DeviceLoginPoll, String> {
         };
     }
     let access = payload.access_token.ok_or("GitHub stuurde geen toegangstoken terug.")?;
+    if !access.starts_with("ghu_") {
+        return Err("GitHub stuurde geen geldig GitHub App-gebruikertoken terug.".into());
+    }
+    validate_data_repository_access(&access).await?;
     let refresh = payload.refresh_token.ok_or("GitHub stuurde geen vernieuwtoken terug. Controleer offline_access in de GitHub App.")?;
     let session = OAuthSession {
         access_token: access,
@@ -298,6 +359,16 @@ pub fn github_auth_status() -> bool {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn device_code_validation_and_poll_interval_are_strict() {
+        assert!(valid_user_code("AB12-CD34"));
+        assert!(!valid_user_code("AB12CD34"));
+        assert!(!valid_user_code("AB12-CD3!"));
+        let flow = DeviceFlow { client_id: "public-client-id".into(), device_code: "x".repeat(40), expires_at: 10_000, interval: 5, last_poll_at: 100 };
+        assert!(poll_is_too_early(&flow, 104));
+        assert!(!poll_is_too_early(&flow, 105));
+    }
 
     #[test]
     fn early_refresh_window_is_bounded() {
