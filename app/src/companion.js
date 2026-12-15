@@ -106,8 +106,13 @@ export function bindCompanion({ getData, rt, invoke, save, addLog, rerender }) {
       const list = messagesForProject(getData().chat, getData().activeProjectId).slice(-14);
       const msg = list[idx];
       if (!msg?.text) return;
+      if (typeof navigator?.clipboard?.writeText !== "function") {
+        rt.notice = "Klembord is niet beschikbaar in deze omgeving.";
+        rerender();
+        return;
+      }
       try {
-        await navigator.clipboard?.writeText(String(msg.text));
+        await navigator.clipboard.writeText(String(msg.text));
         rt.copiedIndex = idx;
         rt.notice = "";
       } catch {
