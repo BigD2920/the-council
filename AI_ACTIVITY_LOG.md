@@ -141,3 +141,19 @@ Append-only, sanitized project activity log. It is not a transcript of private u
 - Real device/PC validation: NOT RUN. No Windows UI, Android phone, microphone, provider account or cross-device sync was exercised.
 - Blockers / risks: Issue #66 still needs owner-registered GitHub App client configuration and a secure login/refresh design. The no-manual-key goal cannot be completed by embedding a client secret or inventing OAuth credentials. CodeRabbit must be installed/enabled by the repository owner; a YAML file alone does not activate the GitHub App.
 - Next action + owner: ChatGPT — open/finish a separate `.coderabbit.yaml` PR and continue Issue #66 auth-core design without touching `updates-ui.js` or Antigravity sync files; investigate PR #70 Android failure. Owner — install/enable CodeRabbit GitHub App on public repo, then review PR #69 and PR #70 after CI/review are complete. Antigravity — when active again, address Issue #71 findings on its own branches.
+
+
+## 2026-12-15 16:01 UTC — ChatGPT — CodeRabbit OSS reviewer configuration
+- Task / issue / PR: Owner request to add a free automatic reviewer; PR #72.
+- Status before → after: No repository CodeRabbit configuration → `.coderabbit.yaml` added on isolated branch `ai/chatgpt/coderabbit-review-config`; PR #72 opened.
+- Summary:
+  - Confirmed via GitHub repository metadata that `BigD2920/the-council` is public (not private).
+  - Checked CodeRabbit's current official OSS offer and Configuration V2 reference. Free PR reviews are available for public repositories after the GitHub App is installed/enabled.
+  - Added Dutch (nl-BE) review language, chill profile, auto-review for all base branches (including stacked PR targets), no auto-approval/request-changes/auto-merge, and path-specific guidance for Rust secrets, frontend safety, sync conflict handling and tests.
+  - Owner must install CodeRabbit GitHub App and grant access only to `the-council`; config alone cannot activate the app.
+- Files changed: `.coderabbit.yaml` on `ai/chatgpt/coderabbit-review-config`.
+- Commit: `992c2f51753ca3502b0e292145e925adefad702f`.
+- Tests: YAML syntax parsed successfully with Python PyYAML; no application tests (configuration-only).
+- CI: No check runs registered yet for PR #72 at inspection time; CodeRabbit itself has not validated the config because the GitHub App is not installed.
+- Blockers / risks: Do not start a paid trial or enable paid features. CodeRabbit is advisory only; human review and GitHub CI remain the merge gate.
+- Next action + owner: Owner — install the free CodeRabbit OSS app for this public repository and review requested permissions. ChatGPT — after installation, trigger/verify `@coderabbitai configuration` and an initial PR review; no paid plan required.
