@@ -138,7 +138,7 @@ export function selfWorkCard(rt, esc) {
     : hasLocalAi
       ? "Tip: installeer ook de tweede AI-CLI (Claude Code of Gemini CLI) zodat bij usage-limiet de andere AI direct overneemt zonder werkverlies."
       : cloudReady
-        ? "Een gekozen gratis cloudmodel kan het plan maken én een beperkte patch voorstellen. De app past alleen gecontroleerde wijzigingen op goedgekeurde bestanden toe; tests lopen daarna via GitHub Actions."
+        ? "Een gekozen AI-model (Ollama lokaal of gratis cloud) kan het plan maken én een beperkte patch voorstellen. De app past alleen gecontroleerde wijzigingen op goedgekeurde bestanden toe; tests lopen daarna via GitHub Actions."
         : "";
   return `<section class="panel sw-card"><div class="paneltitle"><h3>🛠️ The Council werkt aan zichzelf</h3><span class="pill ${ready && st.cloned ? "conn-ok" : ""}">${!st ? "controleren…" : ready ? (st.cloned ? (hasLocalAi ? "klaar voor zelfwerk" : "klaar voor gratis zelfwerk") : "repo nog ophalen") : "installatie/login vereist"}</span></div>
 <p>Laat The Council stap voor stap aan zijn eigen code werken (bijv. Voicechat of open roadmap-stappen). Een gekozen gratis cloudmodel of lokale coding-CLI maakt eerst een plan; na jouw goedkeuring werkt de gekozen agent op een eigen <code>council/*</code>-branch. De app controleert wijzigingen en opent automatisch een <b>Samenwerkingsbewaker-conforme PR</b> met de juiste <code>claim:</code>-regels. Valt de eerste AI uit door usage-limiet, dan wordt het werk bewaard én automatisch overgedragen. Jij merget; daarna ontvangen al je apparaten de update.</p>
@@ -148,7 +148,7 @@ ${st?.gh_authenticated && st?.gh_user ? `<small class="obs-muted">✓ Aangemeld 
 ${blockers.length ? `<div class="conn-result err"><small>Wat nog nodig is op deze pc om zelfwerk te starten:</small><ul>${blockers.map(b => `<li><code>${esc(b)}</code></li>`).join("")}</ul></div>` : ""}
 ${openClaims.length ? `<small class="obs-muted">Actieve open PR-claims (worden automatisch ontweken): ${esc(openClaims.join(" · "))}</small>` : ""}
 <label>AI-model voor repo-analyse én code-uitvoering (optioneel; repo-code wordt naar deze provider gestuurd)
-<select id="sw-cloud-model"><option value="">Gebruik lokale AI-CLI voor het plan</option>${(rt.cloudOptions || []).map(o => `<option value="${esc(o.value)}" ${rt.preferredCloud === o.value ? "selected" : ""}>${esc(o.label)}</option>`).join("")}</select></label>
+<select id="sw-cloud-model"><option value="">Gebruik lokale Claude/Gemini CLI voor het plan</option>${(rt.cloudOptions || []).map(o => `<option value="${esc(o.value)}" ${rt.preferredCloud === o.value ? "selected" : ""}>${esc(o.label)}</option>`).join("")}</select></label>
 ${rt.cloudError ? `<small class="obs-muted">Gratis modellen niet geladen: ${esc(rt.cloudError)}</small>` : ""}
 <label>Voorkeur lokale AI-agent voor code-uitvoering<select id="sw-agent">${agentOpts}</select></label>
 <div class="backup-actions"><button id="sw-recheck">🔄 Opnieuw controleren</button><button class="primary" id="sw-prepare" ${ready && !rt.busy ? "" : "disabled"}>${st?.cloned ? "Repo bijwerken" : "Repo ophalen"}</button></div>
@@ -196,7 +196,7 @@ export function bindSelfWork({ rt, invoke, addLog, rerender }) {
     try { await fn(); } catch (e) { rt.message = String(e?.message ?? e); }
     rt.busy = ""; rerender();
   };
-  const re = $("#sw-recheck"); if (re) re.onclick = () => { rt.status = null; rerender(); load(); };
+  const re = $("#sw-recheck"); if (re) re.onclick = () => { rt.status = null; rt.cloudLoaded = false; rt.cloudOptions = []; rt.cloudError = ""; load(); };
   const prep = $("#sw-prepare"); if (prep) prep.onclick = () => run("prep", async () => {
     await invoke("self_prepare"); rt.status = await invoke("self_status");
     rt.message = "Repo staat klaar."; addLog("Zelfwerk: repo opgehaald/bijgewerkt");
