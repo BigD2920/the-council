@@ -510,17 +510,57 @@ const MAX_CLOUD_PLAN_CONTEXT_CHARS: usize = 28_000;
 
 /// Builds a deliberately small, allowlisted repository context for an already-connected free model.
 /// No Git metadata, credentials, private data, or arbitrary paths are ever included.
-fn collect_cloud_plan_context(dir: &Path) -> Result<String, String> {
-    const SAFE_FILES: &[&str] = &[
-        "AGENTS.md",
-        "04_ROADMAP_PROGRESS.md",
-        "app/src-tauri/src/selfwork.rs",
-        "app/src/selfwork-ui.js",
-        "app/src-tauri/src/providers.rs",
-        "app/src/connections.js",
+fn collect_cloud_plan_context(dir: &Path, task: &str) -> Result<String, String> {
+    let lower = task.to_ascii_lowercase();
+    let mut files: Vec<(&str, usize)> = vec![
+        ("AGENTS.md", 1_800),
+        ("04_ROADMAP_PROGRESS.md", 1_200),
     ];
+    let add = |files: &mut Vec<(&str, usize)>, entries: &[(&str, usize)]| {
+        for entry in entries {
+            if !files.iter().any(|(path, _)| path == &entry.0) {
+                files.push(*entry);
+            }
+        }
+    };
+    if ["voice", "spraak", "microfoon", "tts", "stem"].iter().any(|w| lower.contains(w)) {
+        add(&mut files, &[
+            ("app/src/voice.js", 3_000),
+            ("app/tests/screen-voice.test.js", 1_600),
+            ("app/src/council-round.js", 1_200),
+        ]);
+    } else if ["scherm", "screen", "vision", "screenshot"].iter().any(|w| lower.contains(w)) {
+        add(&mut files, &[
+            ("app/src/screen.js", 2_800),
+            ("app/src-tauri/src/providers.rs", 2_600),
+            ("app/src/council-round.js", 1_200),
+        ]);
+    } else if ["provider", "verbinding", "quota", "gratis", "model"].iter().any(|w| lower.contains(w)) {
+        add(&mut files, &[
+            ("app/src/connections.js", 2_600),
+            ("app/src-tauri/src/providers.rs", 2_600),
+            ("app/src/recommendations.js", 1_200),
+        ]);
+    } else if ["sync", "synchron", "apparaat", "gsm", "laptop"].iter().any(|w| lower.contains(w)) {
+        add(&mut files, &[
+            ("app/src/sync.js", 2_800),
+            ("app/src-tauri/src/sync.rs", 2_800),
+        ]);
+    } else if ["chat", "wachtrij", "queue", "gesprek"].iter().any(|w| lower.contains(w)) {
+        add(&mut files, &[
+            ("app/src/council-chat.js", 2_500),
+            ("app/src/chat-queue.js", 1_600),
+            ("app/src/main.js", 2_000),
+        ]);
+    } else {
+        add(&mut files, &[
+            ("app/src-tauri/src/selfwork.rs", 2_800),
+            ("app/src/selfwork-ui.js", 2_000),
+            ("app/src-tauri/src/providers.rs", 1_200),
+        ]);
+    }
     let mut context = String::new();
-    for relative in SAFE_FILES {
+    for (relative, budget) in files {
         if context.chars().count() >= MAX_CLOUD_PLAN_CONTEXT_CHARS { break; }
         let path = dir.join(relative);
         match std::fs::symlink_metadata(&path) {
@@ -529,11 +569,16 @@ fn collect_cloud_plan_context(dir: &Path) -> Result<String, String> {
         }
         let content = std::fs::read_to_string(&path)
             .map_err(|e| format!("Repo-context kon {relative} niet lezen: {e}"))?;
-        let remaining = MAX_CLOUD_PLAN_CONTEXT_CHARS.saturating_sub(context.chars().count());
+        let header = format!("\n\n===== {relative} =====\n");
+        let remaining = MAX_CLOUD_PLAN_CONTEXT_CHARS.saturating_sub(context.chars().count() + header.chars().count());
         if remaining == 0 { break; }
-        let excerpt: String = content.chars().take(remaining).collect();
-        context.push_str(&format!("\n\n===== {relative} =====\n"));
+        let take = budget.min(remaining);
+        let excerpt: String = content.chars().take(take).collect();
+        context.push_str(&header);
         context.push_str(&excerpt);
+        if content.chars().count() > take {
+            context.push_str("\n[Fragment afgekapt; vraag bij uitvoering alleen de relevante volledige bestanden op.]\n");
+        }
     }
     if context.trim().is_empty() {
         return Err("Geen veilige repo-context gevonden. Haal de repository eerst opnieuw op.".into());
@@ -1246,7 +1291,8 @@ pub async fn self_work(
                 return Err("Maak de opdracht voor de gratis cloudanalyse korter (maximaal 2.500 tekens).".into());
             }
             let context_dir = dir.clone();
-            let context = tauri::async_runtime::spawn_blocking(move || collect_cloud_plan_context(&context_dir))
+            let context_task = prompt.clone();
+            let context = tauri::async_runtime::spawn_blocking(move || collect_cloud_plan_context(&context_dir, &context_task))
                 .await.map_err(|e| format!("Repo-context ophalen mislukt: {e}"))??;
             let cloud_prompt = format!(
                 "Opdracht van de eigenaar:\n{}\n\nVeilige repositorycontext (alleen lezen):\n{}\n\nGeef een verbeterplan. Geef geen codepatch en beweer niet dat je iets hebt gewijzigd.",
