@@ -100,9 +100,34 @@ test("buildAppWithTeam laat 3 AI's samen ontwerpen, bouwen, op bugs checken en v
   assert.equal(r2.app.builds.length, 2, "v1 blijft bewaard in versiegeschiedenis");
   assert.equal(calls.length, 7);
 
-  // appsView toont de sandboxed preview, downloadknop en Zelfwerk-knop.
+  // appsView toont de sandboxed preview, downloadknop, sjablonen en Zelfwerk-knop.
   const html = appsView(data, esc);
   assert.match(html, /Multi-AI App Studio/);
   assert.match(html, /studio-build/);
+  assert.match(html, /data-studio-template="pomodoro"/);
   assert.match(html, /The Council werkt aan zichzelf/);
 });
+
+import { APP_STUDIO_TEMPLATES, restoreBuildVersion } from "../src/apps.js";
+
+test("APP_STUDIO_TEMPLATES en restoreBuildVersion herstellen een eerdere versie zonder geschiedenis te verliezen", () => {
+  assert.ok(APP_STUDIO_TEMPLATES.length >= 4);
+  const data = {
+    apps: [{
+      id: "demo",
+      name: "DemoApp",
+      status: "Ontwikkeling",
+      builds: [
+        { version: 2, at: "15/12/2026", html: "<!DOCTYPE html><html><body>v2</body></html>", prompt: "v2" },
+        { version: 1, at: "14/12/2026", html: "<!DOCTYPE html><html><body>v1</body></html>", prompt: "v1" },
+      ],
+    }],
+  };
+  const restored = restoreBuildVersion(data, "demo", 1);
+  assert.equal(restored.version, 3);
+  assert.match(restored.html, /v1/);
+  assert.match(restored.prompt, /Hersteld vanaf v1/);
+  assert.deepEqual(data.apps[0].builds.map(b => b.version), [3, 2, 1]);
+  assert.equal(restoreBuildVersion(data, "demo", 99), null);
+});
+
