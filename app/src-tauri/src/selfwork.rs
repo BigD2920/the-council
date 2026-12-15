@@ -2,9 +2,9 @@
 //! The Council aan zichzelf kan werken, dat het de repo kan gebruiken").
 //!
 //! Flow: check tools (git, gh, claude) -> clone the owner's repo into the app data folder ->
-//! Claude Code makes a plan (read-only) -> after the owner approves in the app, Claude Code edits,
-//! commits on a new branch, pushes and opens a pull request. It never merges: the owner merges,
-//! and the merge into main produces the update that every PC installs automatically.
+//! Claude Code makes a read-only plan -> after owner approval, the app creates an isolated branch.
+//! Claude edits and commits only; the app validates the branch/worktree, pushes and opens a PR.
+//! No agent merges production changes.
 //! Permissions are a fixed allow/deny list written to the clone's .claude/settings.local.json.
 
 use serde::Serialize;
