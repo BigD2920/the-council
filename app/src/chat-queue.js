@@ -43,10 +43,14 @@ export function enqueueMessage(queue, { projectId, text = "", attachment = null 
 
 export function dequeueNext(queue, projectId = null) {
   if (!queue || !Array.isArray(queue.items) || !queue.items.length) return null;
-  if (projectId) {
+
+  // Een expliciete projectkeuze is een harde isolatiegrens: stuur nooit een
+  // bericht uit een ander project als dit project zelf geen wachtrij-item heeft.
+  if (projectId !== null && projectId !== undefined) {
     const idx = queue.items.findIndex(item => item.projectId === projectId);
-    if (idx !== -1) return queue.items.splice(idx, 1)[0];
+    return idx === -1 ? null : queue.items.splice(idx, 1)[0];
   }
+
   return queue.items.shift() || null;
 }
 
