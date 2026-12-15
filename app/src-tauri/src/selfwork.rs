@@ -20,13 +20,13 @@ const RUN_TIMEOUT: Duration = Duration::from_secs(45 * 60);
 const SETTINGS: &str = r#"{
   "permissions": {
     "allow": [
-      "Bash(git status:*)", "Bash(git diff:*)", "Bash(git log:*)", "Bash(git fetch:*)", "Bash(git pull:*)",
-      "Bash(git checkout:*)", "Bash(git switch:*)", "Bash(git add:*)", "Bash(git commit:*)", "Bash(git push:*)",
-      "Bash(gh pr create:*)", "Bash(gh pr view:*)", "Bash(gh pr list:*)",
+      "Bash(git status:*)", "Bash(git diff:*)", "Bash(git log:*)", "Bash(git fetch:*)",
+      "Bash(git checkout:*)", "Bash(git switch:*)", "Bash(git add:*)", "Bash(git commit:*)",
+      "Bash(gh pr view:*)", "Bash(gh pr list:*)",
       "Bash(npm ci:*)", "Bash(npm test:*)", "Bash(node --test:*)"
     ],
     "deny": [
-      "Bash(gh pr merge:*)", "Bash(git push --force:*)", "Bash(git push -f:*)", "Bash(git reset --hard:*)",
+      "Bash(gh pr merge:*)", "Bash(gh pr create:*)", "Bash(git push:*)", "Bash(git reset --hard:*)",
       "Bash(git branch -D:*)", "Bash(rm:*)", "Bash(del:*)", "Read(.env*)"
     ]
   }
@@ -37,6 +37,8 @@ const SETTINGS: &str = r#"{
 pub struct SelfStatus {
     pub git: bool,
     pub gh: bool,
+    pub gh_authenticated: bool,
+    pub repo_write_access: bool,
     pub claude: bool,
     pub cloned: bool,
     pub folder: String,
@@ -45,6 +47,17 @@ pub struct SelfStatus {
 fn clone_dir(app: &tauri::AppHandle) -> Result<PathBuf, String> {
     let base = app.path().app_data_dir().map_err(|e| format!("Gegevensmap niet gevonden: {e}"))?;
     Ok(base.join("zelfwerk").join("the-council"))
+}
+
+fn gh_authenticated() -> bool {
+    Command::new("gh").args(["auth", "status", "--hostname", "github.com"])
+        .stdout(Stdio::null()).stderr(Stdio::null()).status().map(|s| s.success()).unwrap_or(false)
+}
+
+fn repo_write_access() -> bool {
+    let output = Command::new("gh").args(["api", "repos/BigD2920/the-council", "--jq", ".permissions.push"])
+        .stdout(Stdio::piped()).stderr(Stdio::null()).output();
+    output.map(|o| o.status.success() && String::from_utf8_lossy(&o.stdout).trim() == "true").unwrap_or(false)
 }
 
 fn found(tool: &str) -> bool {
@@ -64,7 +77,8 @@ fn found(tool: &str) -> bool {
 pub async fn self_status(app: tauri::AppHandle) -> Result<SelfStatus, String> {
     let dir = clone_dir(&app)?;
     tauri::async_runtime::spawn_blocking(move || SelfStatus {
-        git: found("git"), gh: found("gh"), claude: found("claude"),
+        git: found("git"), gh: found("gh"), gh_authenticated: gh_authenticated(),
+        repo_write_access: repo_write_access(), claude: found("claude"),
         cloned: dir.join(".git").is_dir(), folder: dir.display().to_string(),
     }).await.map_err(|e| format!("Achtergrondtaak mislukt: {e}"))
 }
@@ -84,11 +98,15 @@ pub async fn self_prepare(app: tauri::AppHandle) -> Result<String, String> {
     let dir = clone_dir(&app)?;
     tauri::async_runtime::spawn_blocking(move || {
         if dir.join(".git").is_dir() {
-            git(&dir, &["fetch", "--all", "--prune"])?;
+            let remote = git(&dir, &["remote", "get-url", "origin"])?;
+            if !matches!(remote.trim(), "https://github.com/BigD2920/the-council.git" | "git@github.com:BigD2920/the-council.git") {
+                return Err(format!("Veiligheidscontrole: origin verwijst naar een andere repository ({}) en is niet aangepast.", remote.trim()));
+            }
+            git(&dir, &["fetch", "origin", "main", "--prune"])?;
         } else {
             let parent = dir.parent().ok_or("Ongeldige map.")?;
             std::fs::create_dir_all(parent).map_err(|e| format!("Map maken mislukt: {e}"))?;
-            git(parent, &["clone", REPO_URL, "the-council"])?;
+            git(parent, &["clone", "--filter=blob:none", "--single-branch", "--branch", "main", REPO_URL, "the-council"])?;
         }
         let claude_dir = dir.join(".claude");
         std::fs::create_dir_all(&claude_dir).map_err(|e| format!("Map maken mislukt: {e}"))?;
@@ -103,7 +121,72 @@ pub async fn self_prepare(app: tauri::AppHandle) -> Result<String, String> {
     }).await.map_err(|e| format!("Achtergrondtaak mislukt: {e}"))?
 }
 
-/// mode "plan": read-only plan. mode "uitvoeren": edit, commit on a new branch, push, open a PR (never merge).
+fn run_gh(args: &[&str]) -> Result<String, String> {
+    let output = Command::new("gh").args(args).output()
+        .map_err(|_| "GitHub CLI kon niet worden gestart.".to_string())?;
+    if output.status.success() {
+        Ok(String::from_utf8_lossy(&output.stdout).trim().to_string())
+    } else {
+        Err(format!("GitHub CLI mislukte: {}", String::from_utf8_lossy(&output.stderr).chars().take(500).collect::<String>()))
+    }
+}
+
+fn prepare_task_branch(dir: &std::path::Path) -> Result<String, String> {
+    let remote = git(dir, &["remote", "get-url", "origin"])?;
+    if !matches!(remote.trim(), "https://github.com/BigD2920/the-council.git" | "git@github.com:BigD2920/the-council.git") {
+        return Err("Zelfwerk gestopt: origin is niet de officiële The Council-repository.".into());
+    }
+    let status = git(dir, &["status", "--porcelain"])?;
+    let branch = git(dir, &["branch", "--show-current"])?;
+    if branch.trim().starts_with("council/") {
+        // Resume an approved task after an app restart; never discard its working tree.
+        return Ok(branch.trim().to_string());
+    }
+    if !status.trim().is_empty() {
+        return Err("De lokale repo bevat niet-opgeslagen wijzigingen. Zelfwerk stopt om ze niet te overschrijven. Bewaar of herstel ze eerst.".into());
+    }
+    git(dir, &["fetch", "origin", "main", "--prune"])?;
+    let stamp = std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH)
+        .map(|d| d.as_secs()).unwrap_or(0);
+    let branch = format!("council/task-{stamp}");
+    git(dir, &["switch", "--create", &branch, "origin/main"])?;
+    Ok(branch)
+}
+
+fn publish_task_pr(dir: &std::path::Path, expected_branch: &str, task: &str, output: &str) -> Result<String, String> {
+    let remote = git(dir, &["remote", "get-url", "origin"])?;
+    if !matches!(remote.trim(), "https://github.com/BigD2920/the-council.git" | "git@github.com:BigD2920/the-council.git") {
+        return Err("Zelfwerk gestopt: de repository-origin is tijdens de taak gewijzigd.".into());
+    }
+    let branch = git(dir, &["branch", "--show-current"])?;
+    if branch.trim() != expected_branch || !branch.trim().starts_with("council/") {
+        return Err("Zelfwerk heeft de gecontroleerde taakbranch verlaten. Er wordt niets gepusht.".into());
+    }
+    let status = git(dir, &["status", "--porcelain"])?;
+    if !status.trim().is_empty() {
+        return Err("Claude liet niet-gecommitte wijzigingen achter. Er wordt niets gepusht; controleer de werkmap.".into());
+    }
+    let count = git(dir, &["rev-list", "--count", "origin/main..HEAD"])?;
+    if count.trim().parse::<u32>().unwrap_or(0) == 0 {
+        return Err("Er is geen nieuwe commit ten opzichte van main. Er wordt geen lege PR geopend.".into());
+    }
+    git(dir, &["push", "--set-upstream", "origin", expected_branch])?;
+    let existing = run_gh(&["pr", "list", "--repo", "BigD2920/the-council", "--head", expected_branch, "--json", "url", "--jq", ".[0].url"]);
+    let url = match existing {
+        Ok(url) if !url.is_empty() => url,
+        _ => {
+            let task_excerpt: String = task.chars().take(1800).collect();
+            let output_excerpt: String = output.chars().take(1800).collect();
+            let body = format!("Automatisch voorbereid door The Council.\n\n## Opdracht\n{task_excerpt}\n\n## Resultaat van de agent\n{output_excerpt}\n\n## Veiligheidsafspraken\n- Geïsoleerde council/*-branch.\n- De app heeft branch, origin, commit en schone werkboom gecontroleerd.\n- Deze PR is niet automatisch samengevoegd. Eigenaar moet CI en diff beoordelen.");
+            run_gh(&["pr", "create", "--repo", "BigD2920/the-council", "--base", "main", "--head", expected_branch, "--title", "The Council: gecontroleerde zelfverbetering", "--body", &body])?
+        }
+    };
+    let _ = git(dir, &["switch", "--detach", "origin/main"]);
+    Ok(url)
+}
+
+/// Plan is read-only. Execution edits only an isolated council/* branch.
+/// The app, not the agent, validates and performs the push and PR creation.
 #[tauri::command]
 pub async fn self_work(app: tauri::AppHandle, prompt: String, mode: String) -> Result<String, String> {
     let dir = clone_dir(&app)?;
@@ -115,8 +198,19 @@ pub async fn self_work(app: tauri::AppHandle, prompt: String, mode: String) -> R
         "uitvoeren" => (vec!["-p", "--output-format", "text", "--permission-mode", "acceptEdits"], RUN_TIMEOUT),
         _ => return Err("Onbekende modus.".into()),
     };
-    tauri::async_runtime::spawn_blocking(move || crate::providers::run_process("claude", &args, &prompt, &dir, timeout))
-        .await.map_err(|e| format!("Achtergrondtaak mislukt: {e}"))?
+    if mode == "uitvoeren" && (!gh_authenticated() || !repo_write_access()) {
+        return Err("GitHub CLI is niet aangemeld met schrijfrechten voor BigD2920/the-council. Voer eerst gh auth login uit en controleer repo-toegang.".into());
+    }
+    tauri::async_runtime::spawn_blocking(move || {
+        let branch = if mode == "uitvoeren" { Some(prepare_task_branch(&dir)?) } else { None };
+        let output = crate::providers::run_process("claude", &args, &prompt, &dir, timeout)?;
+        if let Some(branch) = branch {
+            let pr = publish_task_pr(&dir, &branch, &prompt, &output)?;
+            Ok(format!("{output}\n\nPull request: {pr}"))
+        } else {
+            Ok(output)
+        }
+    }).await.map_err(|e| format!("Achtergrondtaak mislukt: {e}"))?
 }
 
 #[cfg(test)]
