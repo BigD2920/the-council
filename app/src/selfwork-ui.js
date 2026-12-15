@@ -93,6 +93,10 @@ export function extractAgentLabel(text) {
 
 export const SELF_IMPROVEMENT_TASK = "Voer een kritische zelfanalyse uit van The Council. Onderzoek de huidige implementatie en roadmap, identificeer de belangrijkste concrete tekortkoming die de betrouwbaarheid, samenwerking tussen AI-agenten, zelfstandige verbetering of updatebaarheid belemmert. Kies precies één kleine, haalbare verbetering met hoge impact die nog niet door een open PR-claim wordt gedekt. Geef geen algemene wensenlijst en verzin geen bestaande functionaliteit. Onderbouw de keuze met concrete bevindingen uit de meegeleverde repositorybestanden. Stel een implementatieplan op met exacte bestaande bestandspaden, regressietests, risico's en afhankelijkheden. Wijzig niets; wacht op eigenaar-goedkeuring.";
 
+export function enqueueSelfImprovementProposal(data) {
+  return addTask(data, SELF_IMPROVEMENT_TASK, { track: "self-improvement-proposal" });
+}
+
 export const planPrompt = task => `Je werkt in de repository van The Council (deze map). Lees eerst AGENTS.md en de documentatie.
 Maak ALLEEN een plan, wijzig niets. Opdracht van de eigenaar:
 ${task}
@@ -164,7 +168,7 @@ ${rt.output ? `<details open><summary>Resultaat</summary><pre class="sw-pre">${e
 </section>`;
 }
 
-export function bindSelfWork({ rt, invoke, addLog, rerender }) {
+export function bindSelfWork({ rt, invoke, addLog, rerender, getData, save }) {
   const $ = s => document.querySelector(s);
   const load = async () => { try { rt.status = await invoke("self_status"); } catch (e) { rt.message = String(e?.message ?? e); } rerender(); };
   if (!rt.status && !rt.loading) { rt.loading = true; load().finally(() => { rt.loading = false; }); }
@@ -205,13 +209,13 @@ export function bindSelfWork({ rt, invoke, addLog, rerender }) {
     rt.message = "Repo staat klaar."; addLog("Zelfwerk: repo opgehaald/bijgewerkt");
   });
   const discover = $("#sw-discover"); if (discover) discover.onclick = () => {
-    if (rt.busy) return;
-    rt.task = SELF_IMPROVEMENT_TASK;
-    rt.plan = "";
-    rt.output = "";
-    const taskInput = $("#sw-task"); if (taskInput) taskInput.value = rt.task;
+    if (rt.busy || typeof getData !== "function" || typeof save !== "function") return;
+    enqueueSelfImprovementProposal(getData());
+    save();
+    addLog("Zelfverbeteringsvoorstel toegevoegd aan de goedkeuringswachtrij");
     rerender();
-    const planButton = $("#sw-plan"); if (planButton) planButton.click();
+    // Planning creates a proposal only. The task queue waits for explicit owner approval.
+    processTasks({ getData, rt, invoke, save, addLog, rerender });
   };
   const plan = $("#sw-plan"); if (plan) plan.onclick = () => run("plan", async () => {
     if (!rt.task.trim()) throw new Error("Beschrijf eerst wat er moet veranderen.");
