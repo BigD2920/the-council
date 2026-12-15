@@ -60,3 +60,37 @@ De workflow `.github/workflows/guard.yml` (*Samenwerkingsbewaker*) controleert p
 
 ## Definition of done
 A task is done only when code/docs are updated, relevant tests are run, limitations are recorded, and a concise handoff is posted in the PR using AI_COLLABORATION_PROTOCOL.md. A green build is not proof of actual Windows runtime correctness.
+
+
+
+## Verplicht continuïteitsprotocol bij quota- of sessie-uitval
+
+Iedere AI-agent moet werk overdraagbaar houden, omdat gratis gebruikslimieten, contextlimieten, time-outs en sessies onverwacht kunnen eindigen:
+1. **Vooraf plannen:** vóór codewijzigingen staan doel, acceptatiecriteria, verwachte bestanden, uitgesloten scope, afhankelijkheden/claims, risico's, testplan en rollback in de eigen PR/issue.
+2. **Regelmatig veiligstellen:** maak coherente commits na betekenisvolle checkpoints en uiterlijk na circa 15 minuten actief werk of 3–5 gewijzigde bestanden (wat het eerst komt). Push regelmatig naar de eigen remote branch. Geen betekenisloze micro-commits.
+3. **Status actueel houden:** werk na elk checkpoint de PR/issue bij met commit-SHA, bestanden, voortgang, exacte testresultaten en volgende stap. Houd `AGENT_HANDOFF.md` actueel en voeg feitelijke gebeurtenissen toe aan `AI_ACTIVITY_LOG.md`.
+4. **Bij dreigende uitval:** stop met nieuwe scope; commit en push veilige wijzigingen; publiceer branch/base/laatste remote SHA, gewijzigde en onafgewerkte bestanden, tests/CI, blockers en één concrete hervatstap. Markeer de taak `blocked` of `handoff`.
+5. **Bij GitHub-uitval:** noteer lokaal, maar vermeld nadrukkelijk dat de handoff nog niet gedeeld/gepusht is. Doe nooit alsof lokale wijzigingen al beschikbaar zijn voor een opvolger.
+6. **Opvolgende AI:** verifieert eerst branch, remote SHA, diff, PR-base, claims en checks; hervat pas daarna. Nooit blind verdergaan op basis van een oude chat of een niet-geverifieerde status.
+7. Dit proces voorkomt geen quota-uitval en biedt geen automatische providerfailover. Het maakt gedeeld werk herstelbaar zodra commits en handoff op de remote staan.
+
+De volledige checklist en het verplichte handoff-sjabloon staan in sectie 6A van `AI_COLLABORATION_PROTOCOL.md`. Zie ook `AI_CONTEXT_PACK.md` en de bovenste actuele sectie van `AGENT_HANDOFF.md`.
+
+## Verplicht eindoverzicht voor de eigenaar — mergeklare PR's
+
+**Elk inhoudelijk voortgangsantwoord aan de eigenaar over dit project eindigt met een compacte tabel met uitsluitend de PR's die op dat moment daadwerkelijk klaar zijn om door de eigenaar te mergen.** Dit geldt voor ChatGPT en voor alle andere AI-agenten die deze repository-instructies volgen. Zet de tabel helemaal onderaan, na de uitleg en na `ACTIE VOOR JOU:` (of combineer die actieregel met de laatste regel direct boven de tabel).
+
+Gebruik minimaal deze kolommen:
+
+| PR | Onderwerp | CI op actuele head | Review | Getest | Klaar om te mergen |
+|---|---|---|---|---|---|
+
+Regels voor opname:
+1. Controleer de open PR's en de nieuwste checks live bij elk inhoudelijk voortgangsantwoord; vertrouw nooit op een oude tabel, PR-beschrijving of eerder antwoord.
+2. Neem een PR alleen op als hij open en niet-draft is, alle vereiste checks op exact de huidige PR-head groen zijn, de Samenwerkingsbewaker groen is, de vereiste Windows-build groen is voor app-wijzigingen (en Android-build wanneer de wijziging die vereist), de onafhankelijke review is afgerond zonder openstaande blokkerende bevindingen, en er geen onopgeloste claim-, dependency-, conflict- of head-SHA-problemen zijn.
+3. Vermeld concreet wat is getest: lokaal, CI, echte Windows-pc en/of echt Android-toestel. Zeg expliciet wanneer runtime-validatie ontbreekt; een groene build is geen bewijs van runtime-werking.
+4. Een ontbrekende, verouderde, lopende of niet aan de actuele head gekoppelde check betekent **niet mergeklaar**. Verzin nooit CI- of reviewstatus.
+5. Als geen enkele PR aan alle voorwaarden voldoet, toon dan toch de tabel met één rij: `Geen PR's — momenteel niets volledig mergeklaar`. Leg eventuele bijna-mergeklare PR's in de hoofdtekst uit, maar zet ze niet in de mergeklare tabel.
+6. De tabel is een advies/statusoverzicht, geen merge-opdracht. Alleen de eigenaar mergeert; voer nooit zelf een merge uit.
+
+Dit overzicht vervangt niet de bestaande verplichte regel `ACTIE VOOR JOU:`; beide moeten aanwezig blijven.
