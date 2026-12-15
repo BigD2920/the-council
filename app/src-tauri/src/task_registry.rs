@@ -192,7 +192,7 @@ async fn read_registry() -> Result<(TaskRegistry, Option<String>), String> {
 }
 
 async fn write_registry(registry: &TaskRegistry, sha: Option<&str>) -> Result<bool, String> {
-    let token = crate::updater::read_token()?;
+    let token = crate::github_auth::access_token().await?;
     let client = crate::updater::client()?;
     let content = serde_json::to_vec_pretty(registry).map_err(|error| format!("Taakregistratie serialiseren mislukt: {error}"))?;
     if content.len() > MAX_REGISTRY_BYTES {
