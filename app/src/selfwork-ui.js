@@ -45,8 +45,8 @@ export const SELFWORK_TRACKS = [
     label: "AI-agenten ontdekken en rekruteren",
     description: "Vier gecontroleerde stappen om nieuwe agents te vinden, te testen en als gast te laten samenwerken vóór een eventuele vaste zetel.",
     steps: [
-      "Rekrutering stap 1/4: inventariseer actuele gratis en open AI-agenten, coding-CLI's en MCP-tools; noteer bron, licentie, land van oorsprong, privacy, quota en kostenstatus.",
-      "Rekrutering stap 2/4: definieer capability-contracten en een veilige gastmodus zodat kandidaat-agenten één afgebakende taak kunnen uitvoeren zonder vaste Council-zetel of extra rechten.",
+      "Rekrutering stap 1/4: ontdek actuele AI-agenten, coding-CLI's en MCP-tools via controleerbare openbare bronnen; noteer per kandidaat bron-URL, datum, versie, licentie, land van ontwikkelaar, hostinglocatie, privacy, quota en kostenstatus. Verzin geen kandidaten of gratis claims; markeer onbekend en sla kandidaten zonder bewijs over.",
+      "Rekrutering stap 2/4: definieer capability-contracten en een read-only gastmodus; kandidaat-agenten krijgen eerst alleen synthetische testdata en één afgebakende taak, zonder vaste Council-zetel, repo-write, shell, privégesprekken of extra rechten.",
       "Rekrutering stap 3/4: bouw reproduceerbare benchmarks voor code, tests, Nederlands, samenwerking, latency en betrouwbaarheid; label gemeten, geschat en onbekend.",
       "Rekrutering stap 4/4: laat bestaande leden kandidaten onafhankelijk beoordelen en maak een voorstel voor de eigenaar; behoud exact 20 vaste zetels en de 5/5/5/5-verdeling."
     ],
