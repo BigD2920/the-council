@@ -147,9 +147,9 @@ ${failoverHint ? `<small class="obs-muted">${esc(failoverHint)}</small>` : ""}
 ${st?.gh_authenticated && st?.gh_user ? `<small class="obs-muted">✓ Aangemeld op GitHub als <b>${esc(st.gh_user)}</b>${st.repo_write_access ? " (schrijfrechten ok)" : " (geen schrijfrechten op BigD2920/the-council)"}.</small>` : ""}
 ${blockers.length ? `<div class="conn-result err"><small>Wat nog nodig is op deze pc om zelfwerk te starten:</small><ul>${blockers.map(b => `<li><code>${esc(b)}</code></li>`).join("")}</ul></div>` : ""}
 ${openClaims.length ? `<small class="obs-muted">Actieve open PR-claims (worden automatisch ontweken): ${esc(openClaims.join(" · "))}</small>` : ""}
-<label>AI-model voor repo-analyse én code-uitvoering (optioneel; repo-code wordt naar deze provider gestuurd)
+<label>AI-model voor repo-analyse én code-uitvoering (Ollama blijft lokaal; cloudmodellen ontvangen geselecteerde repo-context)
 <select id="sw-cloud-model"><option value="">Gebruik lokale Claude/Gemini CLI voor het plan</option>${(rt.cloudOptions || []).map(o => `<option value="${esc(o.value)}" ${rt.preferredCloud === o.value ? "selected" : ""}>${esc(o.label)}</option>`).join("")}</select></label>
-${rt.cloudError ? `<small class="obs-muted">Gratis modellen niet geladen: ${esc(rt.cloudError)}</small>` : ""}
+${rt.cloudError ? `<small class="obs-muted">AI-modellen niet geladen: ${esc(rt.cloudError)}</small>` : ""}
 <label>Voorkeur lokale AI-agent voor code-uitvoering<select id="sw-agent">${agentOpts}</select></label>
 <div class="backup-actions"><button id="sw-recheck">🔄 Opnieuw controleren</button><button class="primary" id="sw-prepare" ${ready && !rt.busy ? "" : "disabled"}>${st?.cloned ? "Repo bijwerken" : "Repo ophalen"}</button></div>
 ${st?.folder ? `<small class="obs-muted">Lokale werkmap: ${esc(st.folder)}</small>` : ""}
