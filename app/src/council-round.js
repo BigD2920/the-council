@@ -224,7 +224,7 @@ const timedValidated = async (fn, question = "") => {
  * ask(member, messages) => Promise<string>
  * Geeft { final, chair, answers, critique, critic, notes } terug; gooit alleen als niemand geldig kon antwoorden.
  */
-export async function runCouncilRound({ question, context = "", history = [], members, claudeChair = null, benchPool = [], ask, onProgress = () => {}, onActivity = () => {}, parallel = 3 }) {
+export async function runCouncilRound({ question, context = "", history = [], members, claudeChair = null, allowChairFallback = false, benchPool = [], ask, onProgress = () => {}, onActivity = () => {}, parallel = 3 }) {
   const act = (m, state, text) => { try { onActivity(memberLabel(m), state, text, m.bloc || ""); } catch { /* weergave mag de ronde nooit breken */ } };
   const secs = ms => (ms / 1000).toFixed(1) + " s";
   if (!String(question ?? "").trim()) throw new Error("Lege vraag.");
@@ -269,14 +269,14 @@ export async function runCouncilRound({ question, context = "", history = [], me
   }
   if (totalOkExtra) notes.push(`🔄 ${totalOkExtra} invaller(s) (andere aanbieder/reservebank) namen direct over na uitval of limiet.`);
 
-  // Laatste vangnet: als álle gratis leden en invallers faalden maar claudeChair beschikbaar is, vangt de voorzitter de vraag op.
-  if (!answers.some(a => a.ok && a.text) && claudeChair && !triedKeys.has(`cli|${claudeChair.tool}`)) {
-    onProgress("Gratis leden bereikten hun limiet; voorzitter vangt de vraag op…");
-    act(claudeChair, "bezig", "Vangt vraag op na uitval gratis leden…");
+  // Optioneel vangnet (standaard UIT om betaald/limiet-gebruik te beschermen): alleen bij expliciete toestemming (`allowChairFallback: true`).
+  if (allowChairFallback === true && !answers.some(a => a.ok && a.text) && claudeChair && !triedKeys.has(`cli|${claudeChair.tool}`)) {
+    onProgress("Gratis leden bereikten hun limiet; toegestaan voorzitter-vangnet vangt de vraag op…");
+    act(claudeChair, "bezig", "Vangt vraag op (expliciet toegestaan)…");
     const r = await timedValidated(() => ask(claudeChair, msgs), question);
     act(claudeChair, r.ok && r.text ? "klaar" : "fout", r.ok && r.text ? `Opgevangen (${secs(r.ms)})` : clip(r.error || "Leeg antwoord", 140));
     answers.push({ member: claudeChair, ...r });
-    if (r.ok && r.text) notes.push("🛡️ Alle gratis raadsleden vielen uit (limiet/fout); voorzitter ving het antwoord op.");
+    if (r.ok && r.text) notes.push("🛡️ Alle gratis raadsleden vielen uit (limiet/fout); toegestaan voorzitter-vangnet ving het antwoord op.");
   }
 
   const good = answers.filter(a => a.ok && a.text);

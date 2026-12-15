@@ -183,20 +183,38 @@ test("multi-wave reservebank-invallers, voorzitter-vangnet en foutdiagnose", asy
   assert.match(r1.final, /MCP/);
   assert.ok(r1.notes.some(n => n.includes("invaller")));
 
-  // Als alle gratis leden + bank falen, vangt claudeChair de vraag op i.p.v. te crashen
+  // Standaard (allowChairFallback = false): als alle gratis leden + bank falen, verbruikt Claude géén limiet en faalt de ronde eerlijk
   const claude = { kind: "cli", tool: "claude", label: "Claude (premium)" };
+  let claudeCalled = 0;
+  await assert.rejects(
+    runCouncilRound({
+      question: "Noodvraag",
+      members: [m("a", "groq")],
+      benchPool: [m("b", "gemini")],
+      claudeChair: claude,
+      ask: async (member) => {
+        if (member.kind === "cli") { claudeCalled++; return "Mag niet automatisch vuren"; }
+        throw new Error("429 quota exceeded");
+      },
+    }),
+    /Geen enkel raadslid[\s\S]*429/
+  );
+  assert.equal(claudeCalled, 0, "Claude-voorzitter mag standaard niet automatisch worden aangesproken zonder opt-in");
+
+  // Alleen bij expliciete opt-in (allowChairFallback: true) vangt claudeChair de vraag op
   const r2 = await runCouncilRound({
     question: "Noodvraag",
     members: [m("a", "groq")],
     benchPool: [m("b", "gemini")],
     claudeChair: claude,
+    allowChairFallback: true,
     ask: async (member) => {
       if (member.kind === "cli") return "Opgevangen door voorzitter.";
       throw new Error("429 quota exceeded");
     },
   });
   assert.equal(r2.final, "Opgevangen door voorzitter.");
-  assert.ok(r2.notes.some(n => n.includes("voorzitter ving het antwoord op")));
+  assert.ok(r2.notes.some(n => n.includes("voorzitter-vangnet ving het antwoord op")));
 
   // Gestructureerde foutdiagnose wanneer niemand antwoordt
   const diag = summarizeRoundFailures([
