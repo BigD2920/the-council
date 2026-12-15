@@ -1,7 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { memberState, statusPanel } from "../src/status-ui.js";
-import { planPrompt, runPrompt, SELF_IMPROVEMENT_TASK } from "../src/selfwork-ui.js";
+import { planPrompt, runPrompt, SELF_IMPROVEMENT_TASK, enqueueSelfImprovementProposal } from "../src/selfwork-ui.js";
 
 test("memberState: groen, rood, oranje en grijs", () => {
   const m = { provider: "groq", model: "llama-3.3-70b-versatile" };
@@ -13,6 +13,18 @@ test("memberState: groen, rood, oranje en grijs", () => {
   assert.equal(memberState({ metrics: [] }, { provider: "groq", model: "x" }).state, "nieuw");
   const esc = s => String(s);
   assert.match(statusPanel({ metrics: [] }, esc), /Status van je raad/);
+});
+
+test("zelfverbetering: ontdekking maakt eerst een voorstel in de wachtrij", () => {
+  const data = {};
+  const proposal = enqueueSelfImprovementProposal(data);
+  assert.equal(proposal.state, "nieuw");
+  assert.equal(proposal.track, "self-improvement-proposal");
+  assert.match(proposal.text, /kritische zelfanalyse/i);
+  assert.equal(proposal.plan, "");
+  assert.equal(proposal.output, "");
+  // A proposal cannot execute until its plan is reviewed and explicitly approved.
+  assert.equal(data.selfTasks[0].state, "nieuw");
 });
 
 test("zelfverbetering: één klik start een kritische, begrensde zelfanalyse", () => {
