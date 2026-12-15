@@ -2,6 +2,34 @@
 
 This is the repository-wide entry point for Claude, ChatGPT, GitHub Copilot, Cursor, local agents and human contributors.
 
+## Samenwerken zonder elkaar te breken (verplicht, eerst lezen)
+Meerdere AI's (Claude, ChatGPT, Copilot, Antigravity, lokale agents) werken tegelijk aan deze repo. Checklist vóór elke wijziging:
+
+1. **Kijk wat er loopt:** lees de open PR's en hun `claim:`-regels. Een gebied dat een andere open PR claimt, raak je niet aan.
+2. **Eigen branch:** `ai/<jouw-naam>/<korte-taak>`, vertrokken van de nieuwste `main`. Nooit op een branch van een andere AI committen.
+3. **Meteen een PR openen (mag als draft)** naar `main`, met in de beschrijving één regel per gebied dat je wijzigt: `claim: updater`, `claim: sync`, ... (tabel hieronder). Zo ziet iedereen meteen wat bezet is.
+4. **Klein houden:** één taak per PR. Gedeelde bestanden (`app/src/main.js`, `app/src/style.css`, `app/src-tauri/src/lib.rs`) alleen met kleine, gerichte wijzigingen.
+5. **Nooit:** force-push, `git reset --hard` op een gedeelde branch, een andere AI's branch rebasen, eigen PR mergen, geheimen committen.
+6. **Eén versielijn:** versienummers zet alleen `.github/workflows/release.yml`. Verander `version` niet in `tauri.conf.json`, `package.json` of `Cargo.toml`.
+7. **Groen vóór merge:** *Samenwerkingsbewaker* moet groen zijn, en bij wijzigingen in `app/` ook *Windows desktop build*. Alleen de eigenaar merget.
+8. **Updater en release extra voorzichtig:** wijzigingen aan het gebied `updater` mogen de geïnstalleerde app nooit afsluiten van updates (de repo is privé: updates hebben de GitHub-sleutel van de eigenaar nodig). Beschrijf in de PR hoe een bestaande installatie naar deze versie én de volgende versie update.
+9. **Zeg de eigenaar altijd duidelijk wat hij moet doen.** De eigenaar volgt PR's niet zelf op. Eindig elk antwoord aan de eigenaar met één regel `ACTIE VOOR JOU:` gevolgd door precies wat er moet gebeuren ("merge PR #17", "niets, wacht op build", "beslis X"), of `ACTIE VOOR JOU: niets`. Zet dezelfde regel bovenaan je PR-beschrijving. Werkt een andere AI op dezelfde zaak, zeg dan welke PR eerst gemerged moet worden.
+10. **Afronden:** tests draaien en resultaten in de PR zetten; CHANGELOG.md bijwerken; open punten eerlijk vermelden.
+
+| Gebied (`claim:`) | Bestanden |
+|---|---|
+| `updater` | `app/src-tauri/src/updater.rs`, `.github/workflows/release.yml`, `app/src/updates-ui.js`, ondertekenscripts in `app/scripts/` |
+| `sync` | `app/src-tauri/src/sync.rs`, `app/src/sync.js` |
+| `selfwork` | `app/src-tauri/src/selfwork.rs`, `app/src/selfwork-ui.js` |
+| `providers` | `app/src-tauri/src/providers.rs`, `app/src/connections.js` |
+| `council` | `app/src/council-round.js`, `council-chat.js`, `specialist-teams.js`, `observatory.js`, `recommendations.js` |
+| `library` | `app/src-tauri/src/library.rs`, `app/src/library.js` |
+| `rules` | `AGENTS.md`, `AI_COLLABORATION_PROTOCOL.md`, `.github/workflows/guard.yml`, `.github/workflows/windows-build.yml`, `scripts/guard-check.sh` |
+
+De workflow `.github/workflows/guard.yml` (*Samenwerkingsbewaker*) controleert punten 3, 6 en "geen dubbele claims" automatisch bij elke PR. Andere bestanden zijn vrij, maar kijk wel naar open PR's die dezelfde bestanden wijzigen.
+
+**Wat dit niet kan afdwingen:** de bewaker ziet alleen PR's. Een AI die rechtstreeks naar `main` pusht of zonder PR werkt, wordt niet tegengehouden, tenzij `main` beschermd is (zie `docs/BRANCH_PROTECTION.md`). Twee AI's die tegelijk een gedeeld bestand zoals `main.js` wijzigen, kunnen nog een mergeconflict krijgen: los dat op door de nieuwste `main` in je eigen branch te mergen, nooit door andermans werk weg te gooien. Of de app echt werkt op Windows, bewijst geen enkele check.
+
 ## Before doing anything
 1. Read AI_CONTEXT_PACK.md first.
 2. Read AI_COLLABORATION_PROTOCOL.md and follow its branch, task, safety and reporting rules.

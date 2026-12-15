@@ -2,6 +2,11 @@
 - Owner: "maak het dat de council aan iets kan werken maar dat ik toch nog vragen kan stellen, zoals threads". New "🛠️ Als taak" button under the chat box: the text becomes a task; Claude Code works on the repo in the background (plan → owner approves in the Taken panel → edits, tests, PR; never merges) while the chat stays free. Taken panel (coloured states) on Chat and Zelf verbeteren; one task at a time in the repo; resumes after restart.
 - Council members are told the app can work on its own repo via "Als taak" instead of answering that they have no access.
 
+## Samenwerkingsregels (2026-12-15)
+- AGENTS.md: verplichte checklist voor meerdere AI's tegelijk, met gebieden en `claim:`-regels.
+- Nieuwe check *Samenwerkingsbewaker* (`.github/workflows/guard.yml`, `scripts/guard-check.sh`): weigert PR's die een gebied wijzigen zonder claim, een gebied claimen dat een andere open PR al claimt, of zelf een versienummer veranderen.
+- `docs/BRANCH_PROTECTION.md`: klikstappen om `main` te beschermen.
+
 ## 2026-12-15 — v0.20.0 The Council works on itself via the repo; status screen (Claude)
 - Owner: "wees zeker dat alle software daar is dat The Council aan zichzelf kan werken (repo gebruiken)" and "een status schermpje met leden-activiteit in kleurtjes".
 - `app/src-tauri/src/selfwork.rs` + `app/src/selfwork-ui.js` on Zelf verbeteren: checks Git, GitHub CLI and Claude Code (with install links), clones/fetches the repo into the app data folder, writes a fixed allow/deny permission list to the clone (`.claude/settings.local.json`, git-excluded: git/gh pr create/npm test allowed; merge, force-push, reset --hard, rm denied). Claude Code makes a read-only plan; after approval it edits, tests, commits on a new `council/*` branch, pushes and opens a PR. It never merges.
