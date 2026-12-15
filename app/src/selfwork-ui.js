@@ -192,6 +192,14 @@ ${rt.output ? `<details open><summary>Resultaat</summary><pre class="sw-pre">${e
 </section>`;
 }
 
+/** Owner consent must fail closed when the host cannot display a confirmation dialog. */
+export function requireOwnerConfirmation(message, confirmFn = globalThis.confirm) {
+  if (typeof confirmFn !== "function") {
+    throw new Error("Veiligheidsbevestiging is niet beschikbaar. Er is niets verstuurd of uitgevoerd.");
+  }
+  return Boolean(confirmFn(message));
+}
+
 export function bindSelfWork({ rt, invoke, addLog, rerender }) {
   const $ = s => document.querySelector(s);
   const load = async () => { try { rt.status = await invoke("self_status"); } catch (e) { rt.message = String(e?.message ?? e); } rerender(); };
@@ -234,7 +242,7 @@ export function bindSelfWork({ rt, invoke, addLog, rerender }) {
   });
   const plan = $("#sw-plan"); if (plan) plan.onclick = () => run("plan", async () => {
     if (!rt.task.trim()) throw new Error("Beschrijf eerst wat er moet veranderen.");
-    if (rt.preferredCloud && !rt.preferredCloud.startsWith("ollama|") && typeof globalThis.confirm === "function" && !globalThis.confirm("Het gekozen cloudmodel ontvangt de opdracht en geselecteerde repo-context. Controleer zelf dat het account van deze provider op een gratis (€0) plan staat; The Council kan facturering niet controleren. Er is geen betaalde fallback. Doorgaan?")) return;
+    if (rt.preferredCloud && !rt.preferredCloud.startsWith("ollama|") && !requireOwnerConfirmation("Het gekozen cloudmodel ontvangt de opdracht en geselecteerde repo-context. Controleer zelf dat het account van deze provider op een gratis (€0) plan staat; The Council kan facturering niet controleren. Er is geen betaalde fallback. Doorgaan?")) return;
     rt.output = "";
     rt.plan = await invoke("self_work", {
       prompt: planPrompt(rt.task.trim()),
@@ -255,7 +263,7 @@ export function bindSelfWork({ rt, invoke, addLog, rerender }) {
       : cloudSelected
         ? "Het gekozen cloudmodel ontvangt de opdracht, het goedgekeurde plan en maximaal 4 geselecteerde repo-bestanden. Controleer zelf dat het account van deze provider op een gratis (€0) plan staat; The Council kan facturering niet controleren. De app controleert de patch, past alleen toegestane bestanden toe en opent een PR. Er wordt niets gemerged. Doorgaan?"
         : "De lokale AI-agent past nu de code aan op een nieuwe branch en opent een pull request. Er wordt niets gemerged. Doorgaan?";
-    if (typeof globalThis.confirm === "function" && !globalThis.confirm(approvalText)) return;
+    if (!requireOwnerConfirmation(approvalText)) return;
     rt.output = await invoke("self_work", {
       prompt: runPrompt(rt.task.trim(), rt.plan),
       mode: "uitvoeren",
