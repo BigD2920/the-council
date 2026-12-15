@@ -1,11 +1,30 @@
-// "The Council werkt aan zichzelf": controle van de benodigde software, repo ophalen,
-// doorlopende stappenplannen (bv. Voicechat of repo-roadmap), plan door Claude Code,
-// en na jouw goedkeuring per stap een guard-conforme pull request (nooit zelf mergen).
+// "The Council werkt aan zichzelf": controle van de benodigde software (Git, GitHub CLI,
+// Claude Code en/of Gemini CLI), repo ophalen, doorlopende stappenplannen (bv. Voicechat of
+// repo-roadmap), eerlijke 7-stappen voortgangsbalk, optionele geluiden en guard-conforme PR's
+// met automatische multi-AI overdracht & WIP-checkpoints (nooit zelf mergen).
 const LINKS = {
   git: ["Git voor Windows", "https://git-scm.com/download/win"],
   gh: ["GitHub CLI", "https://cli.github.com/"],
   claude: ["Claude Code", "https://code.claude.com/docs/en/setup"],
+  gemini: ["Gemini CLI (optionele reserve-AI)", "https://github.com/google-gemini/gemini-cli"],
 };
+
+export const AGENT_OPTIONS = [
+  ["auto", "Automatisch (Claude → Gemini fallback)"],
+  ["gemini-first", "Automatisch (Gemini → Claude fallback)"],
+  ["claude", "Alleen Claude Code"],
+  ["gemini", "Alleen Gemini CLI"],
+];
+
+export const TASK_MILESTONES = [
+  "Wachtrij",
+  "Repo klaar",
+  "Plannen",
+  "Goedkeuring",
+  "Uitvoeren",
+  "Controle",
+  "PR klaar",
+];
 
 export const SELFWORK_TRACKS = [
   {
@@ -48,7 +67,16 @@ export const SELFWORK_TRACKS = [
 ];
 
 export function createSelfRuntime() {
-  return { status: null, busy: "", message: "", plan: "", output: "", task: "" };
+  return { status: null, busy: "", message: "", plan: "", output: "", task: "", preferredAgent: "auto" };
+}
+
+export function hasAnyAgent(st) {
+  return Boolean(st?.claude || st?.gemini || (Array.isArray(st?.available_agents) && st.available_agents.length > 0));
+}
+
+export function extractAgentLabel(text) {
+  const m = String(text || "").match(/(?:Uitgevoerd|Gepland) door:\s*([^\n]+)/i);
+  return m ? m[1].trim().slice(0, 120) : "";
 }
 
 export const planPrompt = task => `Je werkt in de repository van The Council (deze map). Lees eerst AGENTS.md en de documentatie.
@@ -74,26 +102,42 @@ Werkwijze:
 
 export function selfWorkCard(rt, esc) {
   const st = rt.status;
+  const anyAi = hasAnyAgent(st);
   const row = id => {
     const ok = st?.[id];
     const [label, url] = LINKS[id];
-    return `<li class="${ok ? "sw-ok" : "sw-miss"}"><i></i>${esc(label)} ${ok ? "gevonden" : `ontbreekt · <a href="${url}" target="_blank" rel="noopener noreferrer">installeren ↗</a>`}</li>`;
+    const optionalMissing = !ok && (id === "gemini" || id === "claude") && anyAi;
+    const statusText = ok
+      ? "gevonden"
+      : optionalMissing
+        ? `optioneel (voor automatische failover) · <a href="${url}" target="_blank" rel="noopener noreferrer">installeren ↗</a>`
+        : `ontbreekt · <a href="${url}" target="_blank" rel="noopener noreferrer">installeren ↗</a>`;
+    return `<li class="${ok ? "sw-ok" : "sw-miss"}"><i></i>${esc(label)} ${statusText}</li>`;
   };
-  const ready = st && st.git && st.gh && st.gh_authenticated && st.repo_write_access && st.claude;
+  const ready = st && st.git && st.gh && st.gh_authenticated && st.repo_write_access && anyAi;
   const blockers = Array.isArray(st?.blockers) ? st.blockers : [];
   const openClaims = Array.isArray(st?.open_claims) ? st.open_claims : [];
+  const pref = rt.preferredAgent || "auto";
+  const agentOpts = AGENT_OPTIONS.map(([val, lbl]) => `<option value="${val}" ${pref === val ? "selected" : ""}>${esc(lbl)}</option>`).join("");
+  const failoverHint = st?.claude && st?.gemini
+    ? "✓ Beide AI-CLI's gevonden: bij usage-limiet of timeout neemt de reserve-AI automatisch op dezelfde branch over!"
+    : anyAi
+      ? "Tip: installeer ook de tweede AI-CLI (Claude Code of Gemini CLI) zodat bij usage-limiet de andere AI direct overneemt zonder werkverlies."
+      : "";
   return `<section class="panel sw-card"><div class="paneltitle"><h3>🛠️ The Council werkt aan zichzelf</h3><span class="pill ${ready && st.cloned ? "conn-ok" : ""}">${!st ? "controleren…" : ready ? (st.cloned ? "klaar voor zelfwerk" : "repo nog ophalen") : "installatie/login vereist"}</span></div>
-<p>Laat The Council stap voor stap aan zijn eigen code werken (bijv. Voicechat of open roadmap-stappen). Per stap maakt Claude Code eerst een plan; na jouw goedkeuring past hij de code aan op een eigen <code>council/*</code>-branch en opent de app automatisch een <b>Samenwerkingsbewaker-conforme PR</b> met de juiste <code>claim:</code>-regels. Jij merget; daarna ontvangen al je apparaten de update.</p>
-<ul class="sw-tools">${st ? row("git") + row("gh") + row("claude") : ""}</ul>
+<p>Laat The Council stap voor stap aan zijn eigen code werken (bijv. Voicechat of open roadmap-stappen). Per stap maakt Claude Code of Gemini CLI eerst een plan; na jouw goedkeuring past de AI de code aan op een eigen <code>council/*</code>-branch en opent de app automatisch een <b>Samenwerkingsbewaker-conforme PR</b> met de juiste <code>claim:</code>-regels. Valt de eerste AI uit door usage-limiet, dan wordt het werk bewaard én automatisch overgedragen. Jij merget; daarna ontvangen al je apparaten de update.</p>
+<ul class="sw-tools">${st ? row("git") + row("gh") + row("claude") + row("gemini") : ""}</ul>
+${failoverHint ? `<small class="obs-muted">${esc(failoverHint)}</small>` : ""}
 ${st?.gh_authenticated && st?.gh_user ? `<small class="obs-muted">✓ Aangemeld op GitHub als <b>${esc(st.gh_user)}</b>${st.repo_write_access ? " (schrijfrechten ok)" : " (geen schrijfrechten op BigD2920/the-council)"}.</small>` : ""}
 ${blockers.length ? `<div class="conn-result err"><small>Wat nog nodig is op deze pc om zelfwerk te starten:</small><ul>${blockers.map(b => `<li><code>${esc(b)}</code></li>`).join("")}</ul></div>` : ""}
 ${openClaims.length ? `<small class="obs-muted">Actieve open PR-claims (worden automatisch ontweken): ${esc(openClaims.join(" · "))}</small>` : ""}
+<label>Voorkeur lokale AI-agent<select id="sw-agent">${agentOpts}</select></label>
 <div class="backup-actions"><button id="sw-recheck">🔄 Opnieuw controleren</button><button class="primary" id="sw-prepare" ${ready && !rt.busy ? "" : "disabled"}>${st?.cloned ? "Repo bijwerken" : "Repo ophalen"}</button></div>
 ${st?.folder ? `<small class="obs-muted">Lokale werkmap: ${esc(st.folder)}</small>` : ""}
 <label>Losse verbeteropdracht (of gebruik de doorlopende stappenplannen hierboven)<textarea id="sw-task" rows="4" placeholder="Bijvoorbeeld: verbeter ruisonderdrukking en stiltedetectie in Voicechat">${esc(rt.task)}</textarea></label>
 <div class="backup-actions"><button id="sw-plan" ${st?.cloned && !rt.busy ? "" : "disabled"}>${rt.busy === "plan" ? "⏳ Plan maken…" : "1. Plan maken"}</button><button class="primary" id="sw-run" ${rt.plan && !rt.busy ? "" : "disabled"}>${rt.busy === "run" ? "⏳ Bezig (kan 10-45 min duren)…" : "2. Goedkeuren: uitvoeren en pull request openen"}</button></div>
 ${rt.message ? `<div class="conn-result ${/mislukt|fout|niet|conflict/i.test(rt.message) ? "err" : "ok"}"><p>${esc(rt.message)}</p></div>` : ""}
-${rt.plan ? `<details open><summary>Plan van Claude</summary><pre class="sw-pre">${esc(rt.plan)}</pre></details>` : ""}
+${rt.plan ? `<details open><summary>Plan van AI-agent</summary><pre class="sw-pre">${esc(rt.plan)}</pre></details>` : ""}
 ${rt.output ? `<details open><summary>Resultaat</summary><pre class="sw-pre">${esc(rt.output)}</pre></details>` : ""}
 </section>`;
 }
@@ -103,6 +147,7 @@ export function bindSelfWork({ rt, invoke, addLog, rerender }) {
   const load = async () => { try { rt.status = await invoke("self_status"); } catch (e) { rt.message = String(e?.message ?? e); } rerender(); };
   if (!rt.status && !rt.loading) { rt.loading = true; load().finally(() => { rt.loading = false; }); }
   const task = $("#sw-task"); if (task) task.oninput = () => { rt.task = task.value; };
+  const agentSel = $("#sw-agent"); if (agentSel) agentSel.onchange = () => { rt.preferredAgent = agentSel.value || "auto"; };
   const run = async (busy, fn) => {
     if (rt.busy) return;
     rt.busy = busy; rt.message = ""; rerender();
@@ -117,14 +162,184 @@ export function bindSelfWork({ rt, invoke, addLog, rerender }) {
   const plan = $("#sw-plan"); if (plan) plan.onclick = () => run("plan", async () => {
     if (!rt.task.trim()) throw new Error("Beschrijf eerst wat er moet veranderen.");
     rt.output = "";
-    rt.plan = await invoke("self_work", { prompt: planPrompt(rt.task.trim()), mode: "plan", taskTitle: rt.task.trim().slice(0, 120) });
+    rt.plan = await invoke("self_work", {
+      prompt: planPrompt(rt.task.trim()),
+      mode: "plan",
+      taskTitle: rt.task.trim().slice(0, 120),
+      preferredAgent: rt.preferredAgent || "auto",
+    });
     addLog("Zelfwerk: plan gemaakt");
   });
   const go = $("#sw-run"); if (go) go.onclick = () => run("run", async () => {
-    if (typeof globalThis.confirm === "function" && !globalThis.confirm("Claude Code past nu de code aan, pusht een nieuwe branch en opent een pull request. Er wordt niets gemerged. Doorgaan?")) return;
-    rt.output = await invoke("self_work", { prompt: runPrompt(rt.task.trim(), rt.plan), mode: "uitvoeren", taskTitle: rt.task.trim().slice(0, 120) });
+    if (typeof globalThis.confirm === "function" && !globalThis.confirm("De lokale AI-agent past nu de code aan op een nieuwe branch en opent een pull request. Er wordt niets gemerged. Doorgaan?")) return;
+    rt.output = await invoke("self_work", {
+      prompt: runPrompt(rt.task.trim(), rt.plan),
+      mode: "uitvoeren",
+      taskTitle: rt.task.trim().slice(0, 120),
+      preferredAgent: rt.preferredAgent || "auto",
+    });
     rt.message = "Klaar. Bekijk de pull request op GitHub en merge als je tevreden bent."; addLog("Zelfwerk: uitgevoerd, pull request geopend");
   });
+}
+
+// ---- Eerlijke voortgangsbalk & optionele Web Audio geluidssignalen (Issue #19) ----
+
+/**
+ * Berekent een eerlijke voortgangsstand op basis van 7 echte mijlpalen.
+ * Verzint nooit kunstmatige percentages: toont stap X/7 + lopende status.
+ */
+export function taskProgress(task) {
+  const total = TASK_MILESTONES.length;
+  const state = task?.state || "nieuw";
+  const hasPlan = Boolean(task?.plan);
+  switch (state) {
+    case "nieuw":
+      return { step: 1, total, phaseLabel: "Wachtrij", indeterminate: false, tone: "wait", ariaText: `Stap 1 van ${total}: in de wachtrij` };
+    case "plannen":
+      return { step: 3, total, phaseLabel: "AI maakt plan…", indeterminate: true, tone: "busy", ariaText: `Stap 3 van ${total}: AI maakt plan` };
+    case "wacht":
+      return { step: 4, total, phaseLabel: "Wacht op jouw goedkeuring", indeterminate: false, tone: "ask", ariaText: `Stap 4 van ${total}: wacht op goedkeuring` };
+    case "goedgekeurd":
+      return { step: 4, total, phaseLabel: "Goedgekeurd · wacht op start", indeterminate: false, tone: "wait", ariaText: `Stap 4 van ${total}: goedgekeurd, wacht op uitvoering` };
+    case "bezig":
+      return { step: 5, total, phaseLabel: "AI werkt aan code & tests…", indeterminate: true, tone: "busy", ariaText: `Stap 5 van ${total}: AI voert opdracht uit` };
+    case "overdracht":
+      return { step: 5, total, phaseLabel: "Checkpoint bewaard voor overdracht", indeterminate: false, tone: "ask", ariaText: `Stap 5 van ${total}: gepauzeerd, checkpoint bewaard` };
+    case "klaar":
+      return { step: 7, total, phaseLabel: "Klaar · Pull Request open", indeterminate: false, tone: "done", ariaText: `Stap 7 van ${total}: klaar en pull request geopend` };
+    case "fout": {
+      const step = hasPlan ? 5 : 3;
+      return { step, total, phaseLabel: "Onderbroken door fout", indeterminate: false, tone: "err", ariaText: `Stap ${step} van ${total}: mislukt` };
+    }
+    case "gestopt": {
+      const step = hasPlan ? 4 : 1;
+      return { step, total, phaseLabel: "Gestopt", indeterminate: false, tone: "wait", ariaText: `Stap ${step} van ${total}: gestopt` };
+    }
+    default:
+      return { step: 1, total, phaseLabel: "In de rij", indeterminate: false, tone: "wait", ariaText: `Stap 1 van ${total}: in de wachtrij` };
+  }
+}
+
+export function formatElapsed(startedAt, finishedAt = 0, now = Date.now()) {
+  if (!startedAt || startedAt <= 0) return "";
+  const end = finishedAt && finishedAt >= startedAt ? finishedAt : now;
+  const secs = Math.max(0, Math.floor((end - startedAt) / 1000));
+  if (secs < 60) return `${secs}s`;
+  const mins = Math.floor(secs / 60);
+  const remS = secs % 60;
+  if (mins < 60) return `${mins}m ${String(remS).padStart(2, "0")}s`;
+  const hrs = Math.floor(mins / 60);
+  const remM = mins % 60;
+  return `${hrs}u ${String(remM).padStart(2, "0")}m`;
+}
+
+/** Zorgt voor veilige, standaard gedempte (opt-in) geluidsinstellingen. */
+export function ensureSoundPrefs(data) {
+  if (!data || typeof data !== "object") {
+    return { enabled: false, volume: 0.35, onApproval: true, onDone: true, onHandoff: true, onFailed: true };
+  }
+  if (!data.selfWorkSounds || typeof data.selfWorkSounds !== "object") {
+    data.selfWorkSounds = { enabled: false, volume: 0.35, onApproval: true, onDone: true, onHandoff: true, onFailed: true };
+  }
+  const s = data.selfWorkSounds;
+  s.enabled = Boolean(s.enabled);
+  const vol = Number(s.volume);
+  s.volume = Number.isFinite(vol) ? Math.min(1, Math.max(0.05, vol)) : 0.35;
+  if (typeof s.onApproval !== "boolean") s.onApproval = true;
+  if (typeof s.onDone !== "boolean") s.onDone = true;
+  if (typeof s.onHandoff !== "boolean") s.onHandoff = true;
+  if (typeof s.onFailed !== "boolean") s.onFailed = true;
+  return s;
+}
+
+const SOUND_PATTERNS = {
+  approval: [523.25, 659.25],
+  done: [523.25, 659.25, 783.99],
+  handoff: [440, 392],
+  failed: [329.63, 261.63],
+};
+
+/** Speelt een kort, subtiel Web Audio geluidssignaal (€0, geen externe bestanden). */
+export function playTaskTone(eventType, volume = 0.35) {
+  const Ctx = globalThis.AudioContext || globalThis.webkitAudioContext;
+  if (typeof Ctx !== "function") return false;
+  const freqs = SOUND_PATTERNS[eventType] || SOUND_PATTERNS.approval;
+  try {
+    const ctx = new Ctx();
+    const now = ctx.currentTime;
+    const gainPeak = Math.min(0.4, Math.max(0.02, Number(volume) * 0.25));
+    freqs.forEach((freq, i) => {
+      const osc = ctx.createOscillator();
+      const gain = ctx.createGain();
+      osc.type = "sine";
+      osc.frequency.setValueAtTime(freq, now + i * 0.11);
+      gain.gain.setValueAtTime(0.0001, now + i * 0.11);
+      gain.gain.exponentialRampToValueAtTime(gainPeak, now + i * 0.11 + 0.02);
+      gain.gain.exponentialRampToValueAtTime(0.0001, now + i * 0.11 + 0.16);
+      osc.connect(gain);
+      gain.connect(ctx.destination);
+      osc.start(now + i * 0.11);
+      osc.stop(now + i * 0.11 + 0.17);
+    });
+    if (typeof ctx.close === "function") {
+      setTimeout(() => { try { ctx.close(); } catch { /* noop */ } }, freqs.length * 140 + 250);
+    }
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+const notifiedTransitions = new WeakMap();
+
+/**
+ * Stuurt maximaal één geluidssignaal per echte statusovergang (nooit dubbel bij rerenders).
+ * Retourneert het event-type als er een signaal is afgegaan, anders null.
+ */
+export function notifyTaskTransition(data, task, nextState, playFn = playTaskTone) {
+  const prefs = ensureSoundPrefs(data);
+  if (!prefs.enabled || !task?.id) return null;
+  const map = { wacht: ["approval", prefs.onApproval], klaar: ["done", prefs.onDone], overdracht: ["handoff", prefs.onHandoff], fout: ["failed", prefs.onFailed] };
+  const entry = map[nextState];
+  if (!entry) return null;
+  const [eventType, allowed] = entry;
+  if (!allowed) return null;
+  let seen = notifiedTransitions.get(data);
+  if (!seen) { seen = new Set(); notifiedTransitions.set(data, seen); }
+  const key = `${task.id}:${nextState}:${task.transitionSeq || 0}`;
+  if (seen.has(key)) return null;
+  seen.add(key);
+  playFn(eventType, prefs.volume);
+  return eventType;
+}
+
+function renderProgressBar(task, esc) {
+  const p = taskProgress(task);
+  const colors = {
+    wait: "#64748b",
+    busy: "#38bdf8",
+    ask: "#f59e0b",
+    done: "#22c55e",
+    err: "#ef4444",
+  };
+  const activeColor = colors[p.tone] || colors.wait;
+  const segs = TASK_MILESTONES.map((name, idx) => {
+    const num = idx + 1;
+    const filled = num <= p.step;
+    const current = num === p.step && p.indeterminate;
+    const bg = filled ? activeColor : "rgba(148,163,184,0.22)";
+    const opacity = current ? "0.75" : "1";
+    const border = current ? `1px solid ${activeColor}` : "1px solid transparent";
+    return `<span title="${esc(num + "/" + p.total + " " + name)}" style="flex:1;height:6px;border-radius:999px;background:${bg};opacity:${opacity};border:${border};transition:background 0.25s ease"></span>`;
+  }).join("");
+  const elapsed = formatElapsed(task.startedAt, task.finishedAt);
+  return `<div class="tk-progress" role="progressbar" aria-valuemin="0" aria-valuemax="${p.total}" aria-valuenow="${p.step}" aria-label="${esc(p.ariaText)}" style="margin:6px 0 4px">
+<div style="display:flex;justify-content:space-between;align-items:center;gap:8px;font-size:0.78rem;margin-bottom:4px">
+  <span><b>Stap ${p.step}/${p.total}</b> · ${esc(p.phaseLabel)}${p.indeterminate ? " ⏳" : ""}</span>
+  <span class="obs-muted">${elapsed ? `⏱ ${esc(elapsed)}` : ""}${task.agent ? `${elapsed ? " · " : ""}🤖 ${esc(task.agent)}` : ""}${task.updatedAt ? ` · bijgewerkt ${esc(task.updatedAt)}` : ""}</span>
+</div>
+<div style="display:flex;gap:3px;align-items:center">${segs}</div>
+</div>`;
 }
 
 // ---- Taken op de achtergrond & doorlopende zelfontwikkeling (eigenaar 2026-12-15).
@@ -167,7 +382,7 @@ export function parseCheckpointError(rawError) {
   };
 }
 
-/** Genereert een complete overdrachtsprompt zodat een andere AI (Antigravity, ChatGPT, Copilot of Claude later) naadloos verderwerkt. */
+/** Genereert een complete overdrachtsprompt zodat een andere AI (Antigravity, ChatGPT, Copilot, Gemini of Claude later) naadloos verderwerkt. */
 export function buildHandoffPrompt(task) {
   const lines = [
     "Ga verder met deze onderbroken The Council-taak (de vorige AI viel uit door usage/limiet; het werk is veilig opgeslagen).",
@@ -222,10 +437,15 @@ export function addTask(data, text, { track = "" } = {}) {
     plan: "",
     output: "",
     error: "",
+    agent: "",
     checkpointBranch: "",
     checkpointCommit: "",
     draftPr: "",
     changedFiles: [],
+    startedAt: 0,
+    finishedAt: 0,
+    updatedAt: "",
+    transitionSeq: 0,
     at: new Date().toLocaleString("nl-BE"),
   };
   tasks.unshift(t);
@@ -266,21 +486,36 @@ const prLink = text => (String(text || "").match(/https:\/\/github\.com\/[\w.-]+
 
 export function tasksPanel(data, rt, esc, { open = false } = {}) {
   const tasks = ensureTasks(data);
+  const sounds = ensureSoundPrefs(data);
   const paused = data.selfWorkPaused === true;
   const active = tasks.filter(t => !["klaar", "fout", "gestopt", "overdracht"].includes(t.state)).length;
   const handoffCount = tasks.filter(t => t.state === "overdracht").length;
   const doneCount = tasks.filter(t => t.state === "klaar").length;
   const waitingCount = tasks.filter(t => t.state === "wacht" && t.plan).length;
+  const prefAgent = data.selfWorkAgent || rt?.preferredAgent || "auto";
+  const agentOpts = AGENT_OPTIONS.map(([val, lbl]) => `<option value="${val}" ${prefAgent === val ? "selected" : ""}>${esc(lbl)}</option>`).join("");
   const trackButtons = SELFWORK_TRACKS.map(tr =>
     `<button data-task-track="${esc(tr.id)}" title="${esc(tr.description)}">${tr.icon} ${esc(tr.label)} (${tr.steps.length})</button>`
   ).join("");
+  const soundControls = `<details style="margin:6px 0"><summary style="cursor:pointer;font-size:0.84rem">🔔 Geluidssignalen (${sounds.enabled ? `aan · ${Math.round(sounds.volume * 100)}%` : "uit / gedempt"}) &amp; AI-keuze</summary>
+<div style="display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin-top:6px;font-size:0.84rem">
+  <label style="display:inline-flex;align-items:center;gap:4px"><input type="checkbox" id="tk-sound-enabled" ${sounds.enabled ? "checked" : ""}> Geluid bij taak-mijlpalen</label>
+  <label style="display:inline-flex;align-items:center;gap:4px">Volume <input type="range" id="tk-sound-vol" min="0.1" max="1" step="0.05" value="${sounds.volume}"></label>
+  <label style="display:inline-flex;align-items:center;gap:4px"><input type="checkbox" id="tk-sound-approval" ${sounds.onApproval ? "checked" : ""}> Goedkeuring</label>
+  <label style="display:inline-flex;align-items:center;gap:4px"><input type="checkbox" id="tk-sound-done" ${sounds.onDone ? "checked" : ""}> Klaar</label>
+  <label style="display:inline-flex;align-items:center;gap:4px"><input type="checkbox" id="tk-sound-handoff" ${sounds.onHandoff ? "checked" : ""}> Overdracht</label>
+  <label style="display:inline-flex;align-items:center;gap:4px"><input type="checkbox" id="tk-sound-failed" ${sounds.onFailed ? "checked" : ""}> Fout</label>
+  <button type="button" id="tk-sound-test">🔊 Test geluid</button>
+  <label style="display:inline-flex;align-items:center;gap:4px">Lokale AI: <select id="tk-agent-select">${agentOpts}</select></label>
+</div></details>`;
   const rows = tasks.slice(0, 15).map(t => {
     const [label, cls] = TASK_STATES[t.state] || TASK_STATES.nieuw;
     const pr = prLink(t.output) || t.draftPr || "";
     const handoffBlock = (t.state === "overdracht" || t.checkpointBranch)
-      ? `<div class="conn-result ok"><small>🛟 Werk niet verloren — bewaard voor overdracht${t.checkpointBranch ? ` op branch <code>${esc(t.checkpointBranch)}</code>` : ""}${t.checkpointCommit ? ` (commit <code>${esc(t.checkpointCommit)}</code>)` : ""}${t.changedFiles?.length ? ` · ${t.changedFiles.length} bestand(en)` : ""}</small>${t.error ? `<p>${esc(t.error)}</p>` : ""}<div class="backup-actions"><button class="primary" data-task-resume="${t.id}">▶ Verderwerken vanaf checkpoint</button><button data-task-copy-handoff="${t.id}">📋 Kopieer overdrachtsprompt voor andere AI</button>${t.draftPr ? `<a class="obs-get-link" href="${esc(t.draftPr)}" target="_blank" rel="noopener noreferrer">Draft PR bekijken ↗</a>` : ""}</div><details><summary>Overdrachtsprompt bekijken (voor Antigravity / ChatGPT / Copilot / andere pc)</summary><pre class="sw-pre">${esc(buildHandoffPrompt(t))}</pre></details></div>`
+      ? `<div class="conn-result ok"><small>🛟 Werk niet verloren — bewaard voor overdracht${t.checkpointBranch ? ` op branch <code>${esc(t.checkpointBranch)}</code>` : ""}${t.checkpointCommit ? ` (commit <code>${esc(t.checkpointCommit)}</code>)` : ""}${t.changedFiles?.length ? ` · ${t.changedFiles.length} bestand(en)` : ""}</small>${t.error ? `<p>${esc(t.error)}</p>` : ""}<div class="backup-actions"><button class="primary" data-task-resume="${t.id}">▶ Verderwerken vanaf checkpoint</button><button data-task-copy-handoff="${t.id}">📋 Kopieer overdrachtsprompt voor andere AI</button>${t.draftPr ? `<a class="obs-get-link" href="${esc(t.draftPr)}" target="_blank" rel="noopener noreferrer">Draft PR bekijken ↗</a>` : ""}</div><details><summary>Overdrachtsprompt bekijken (voor Antigravity / ChatGPT / Copilot / Gemini / andere pc)</summary><pre class="sw-pre">${esc(buildHandoffPrompt(t))}</pre></details></div>`
       : "";
     return `<li class="tk ${cls}"><div class="tk-head"><i></i><b>${esc(t.text.split("\n")[0].slice(0, 120))}</b><span>${label}</span></div>
+${renderProgressBar(t, esc)}
 <small class="obs-muted">${esc(t.at)}${t.track ? ` · spoor: ${esc(t.track)}` : ""}${pr ? ` · <a href="${esc(pr)}" target="_blank" rel="noopener noreferrer">${t.state === "overdracht" ? "draft PR ↗" : "pull request ↗"}</a>` : ""}</small>
 ${t.state === "wacht" ? `<details open><summary>Plan</summary><pre class="sw-pre">${esc(t.plan)}</pre></details><div class="backup-actions"><button class="primary" data-task-ok="${t.id}">✓ Goedkeuren en uitvoeren</button><button class="reject" data-task-stop="${t.id}">Niet doen</button></div>` : ""}
 ${t.state === "overdracht" ? handoffBlock : ""}
@@ -289,13 +524,14 @@ ${t.state === "fout" ? `<small class="obs-err">${esc(t.error)}</small> <button d
 ${["nieuw", "goedgekeurd"].includes(t.state) ? `<button class="reject" data-task-stop="${t.id}">Stoppen</button>` : ""}</li>`;
   }).join("");
   return `<details class="panel tk-panel" ${open || active || handoffCount ? "open" : ""}><summary><b>🛠️ Doorlopende takenrij</b> <span class="pill ${active && !paused ? "st-busy" : ""}">${paused ? "gepauzeerd" : `${active} actief`}${handoffCount ? ` · 🛟 ${handoffCount} overdracht` : ""} · ${doneCount} klaar · ${tasks.length} totaal</span></summary>
-<p class="obs-muted">Laat The Council stap voor stap aan de repo werken (bijv. Voicechat-functies of roadmap-stappen). Valt een AI uit door usage-limiet of timeout? Dan wordt het tussenwerk automatisch als <b>WIP-checkpoint + Draft PR</b> opgeslagen zodat niets verloren gaat en een andere AI (of dezelfde AI later) direct kan verderwerken.</p>
+<p class="obs-muted">Laat The Council stap voor stap aan de repo werken (bijv. Voicechat-functies of roadmap-stappen). Bij <b>Automatisch</b> neemt een tweede lokale AI (Claude Code ↔ Gemini CLI) direct over bij usage-limiet; valt ook die uit, dan wordt het tussenwerk automatisch als <b>WIP-checkpoint + Draft PR</b> opgeslagen zodat niets verloren gaat.</p>
 <div class="backup-actions">${trackButtons}${waitingCount > 1 ? `<button class="primary" id="tk-approve-all">✓ Alle ${waitingCount} geplande stappen goedkeuren</button>` : ""}<button id="tk-toggle-pause">${paused ? "▶ Hervat takenrij" : "⏸ Pauzeer takenrij"}</button></div>
+${soundControls}
 ${rows ? `<ul class="tk-list">${rows}</ul>` : `<p class="obs-muted">Nog geen taken. Kies hierboven een doorlopend ontwikkelspoor (bijv. 🎙️ Voicechat) of stuur een bericht met <b>🛠️ Als taak</b> in de chat.</p>`}</details>`;
 }
 
-/** Werkt de takenrij doorlopend af op de achtergrond (respecteert pauze en bewaart checkpoints bij limiet/uitval). */
-export async function processTasks({ getData, rt, invoke, save, addLog, rerender }) {
+/** Werkt de takenrij doorlopend af op de achtergrond (multi-AI, eerlijke voortgang, optionele geluiden en WIP-checkpoints). */
+export async function processTasks({ getData, rt, invoke, save, addLog, rerender, playSound = playTaskTone }) {
   if (rt.running) return;
   if (getData()?.selfWorkPaused === true) return;
   const next = () => {
@@ -311,23 +547,41 @@ export async function processTasks({ getData, rt, invoke, save, addLog, rerender
   try {
     while (t) {
       const planning = t.state === "nieuw";
-      t.state = planning ? "plannen" : "bezig"; save(); rerender();
+      const dataRef = getData();
+      t.state = planning ? "plannen" : "bezig";
+      if (!t.startedAt) t.startedAt = Date.now();
+      t.finishedAt = 0;
+      t.updatedAt = new Date().toLocaleTimeString("nl-BE", { hour: "2-digit", minute: "2-digit" });
+      save(); rerender();
       try {
         const st = await invoke("self_status");
-        if (!st?.git || !st?.claude) throw new Error("Git of Claude Code ontbreekt. Installeer ze via Zelf verbeteren.");
+        if (!st?.git || !hasAnyAgent(st)) throw new Error("Git of een lokale AI-CLI (Claude Code of Gemini CLI) ontbreekt. Installeer ze via Zelf verbeteren.");
         if (!planning && st.gh_authenticated === false) throw new Error("GitHub CLI is niet aangemeld. Open een terminal en voer `gh auth login` uit.");
         if (!planning && st.repo_write_access === false) throw new Error("Je GitHub-account heeft geen schrijfrechten op BigD2920/the-council.");
         await invoke("self_prepare");
         const taskTitle = t.text.split("\n")[0].slice(0, 120);
+        const preferredAgent = dataRef?.selfWorkAgent || rt?.preferredAgent || "auto";
         if (planning) {
-          t.plan = await invoke("self_work", { prompt: planPrompt(t.text), mode: "plan", taskTitle });
-          t.state = "wacht"; addLog("Taak: plan klaar, wacht op goedkeuring");
+          t.plan = await invoke("self_work", { prompt: planPrompt(t.text), mode: "plan", taskTitle, preferredAgent });
+          const detected = extractAgentLabel(t.plan);
+          if (detected) t.agent = detected;
+          t.state = "wacht";
+          t.transitionSeq = (t.transitionSeq || 0) + 1;
+          t.updatedAt = new Date().toLocaleTimeString("nl-BE", { hour: "2-digit", minute: "2-digit" });
+          notifyTaskTransition(dataRef, t, "wacht", playSound);
+          addLog("Taak: plan klaar, wacht op goedkeuring");
         } else {
-          const payload = { prompt: runPrompt(t.text, t.plan), mode: "uitvoeren", taskTitle };
+          const payload = { prompt: runPrompt(t.text, t.plan), mode: "uitvoeren", taskTitle, preferredAgent };
           if (t.checkpointBranch) payload.resumeBranch = t.checkpointBranch;
           t.output = await invoke("self_work", { ...payload });
+          const detected = extractAgentLabel(t.output);
+          if (detected) t.agent = detected;
           t.state = "klaar";
+          t.finishedAt = Date.now();
+          t.transitionSeq = (t.transitionSeq || 0) + 1;
+          t.updatedAt = new Date().toLocaleTimeString("nl-BE", { hour: "2-digit", minute: "2-digit" });
           t.error = "";
+          notifyTaskTransition(dataRef, t, "klaar", playSound);
           addLog("Taak klaar" + (prLink(t.output) ? ": " + prLink(t.output) : ""));
         }
       } catch (e) {
@@ -337,10 +591,14 @@ export async function processTasks({ getData, rt, invoke, save, addLog, rerender
         if (parsed.draftPr) t.draftPr = parsed.draftPr;
         if (parsed.files.length) t.changedFiles = parsed.files;
         t.error = parsed.cleanMessage.slice(0, 600);
+        t.finishedAt = Date.now();
+        t.transitionSeq = (t.transitionSeq || 0) + 1;
+        t.updatedAt = new Date().toLocaleTimeString("nl-BE", { hour: "2-digit", minute: "2-digit" });
         const limitHit = isUsageLimitError(parsed.reason) || isUsageLimitError(parsed.cleanMessage);
         if (parsed.hasCheckpoint || limitHit) {
           t.state = "overdracht";
-          if (limitHit) getData().selfWorkPaused = true;
+          if (limitHit) dataRef.selfWorkPaused = true;
+          notifyTaskTransition(dataRef, t, "overdracht", playSound);
           addLog(
             parsed.hasCheckpoint
               ? `Taak gepauzeerd: checkpoint bewaard op ${parsed.branch}${parsed.draftPr ? " (" + parsed.draftPr + ")" : ""}`
@@ -348,6 +606,7 @@ export async function processTasks({ getData, rt, invoke, save, addLog, rerender
           );
         } else {
           t.state = "fout";
+          notifyTaskTransition(dataRef, t, "fout", playSound);
           addLog("Taak mislukt");
         }
       }
@@ -358,8 +617,33 @@ export async function processTasks({ getData, rt, invoke, save, addLog, rerender
 }
 
 export function bindTasks(ctx) {
-  const { getData, save, addLog, rerender } = ctx;
+  const { getData, rt, save, addLog, rerender } = ctx;
   const find = id => ensureTasks(getData()).find(t => t.id === id);
+  const d0 = getData();
+  if (d0?.selfWorkAgent && rt) rt.preferredAgent = d0.selfWorkAgent;
+
+  const soundOn = document.querySelector("#tk-sound-enabled");
+  if (soundOn) soundOn.onchange = () => { ensureSoundPrefs(getData()).enabled = soundOn.checked; save(); rerender(); };
+  const soundVol = document.querySelector("#tk-sound-vol");
+  if (soundVol) soundVol.oninput = () => { ensureSoundPrefs(getData()).volume = Number(soundVol.value); save(); };
+  const bindSoundFlag = (sel, key) => {
+    const el = document.querySelector(sel);
+    if (el) el.onchange = () => { ensureSoundPrefs(getData())[key] = el.checked; save(); };
+  };
+  bindSoundFlag("#tk-sound-approval", "onApproval");
+  bindSoundFlag("#tk-sound-done", "onDone");
+  bindSoundFlag("#tk-sound-handoff", "onHandoff");
+  bindSoundFlag("#tk-sound-failed", "onFailed");
+  const testBtn = document.querySelector("#tk-sound-test");
+  if (testBtn) testBtn.onclick = () => { playTaskTone("done", ensureSoundPrefs(getData()).volume); };
+  const agentSel = document.querySelector("#tk-agent-select");
+  if (agentSel) agentSel.onchange = () => {
+    const val = agentSel.value || "auto";
+    getData().selfWorkAgent = val;
+    if (rt) rt.preferredAgent = val;
+    save(); rerender();
+  };
+
   document.querySelectorAll("[data-task-track]").forEach(b => b.onclick = () => {
     const { added, track } = enqueueTrack(getData(), b.dataset.taskTrack);
     if (track) addLog?.(`Ontwikkelspoor toegevoegd: ${track.label} (${added} nieuwe stappen)`);
@@ -403,7 +687,7 @@ export function bindTasks(ctx) {
       b.textContent = "Open het vak hieronder om te kopiëren";
     }
   });
-  document.querySelectorAll("[data-task-stop]").forEach(b => b.onclick = () => { const t = find(b.dataset.taskStop); if (t) { t.state = "gestopt"; save(); rerender(); } });
+  document.querySelectorAll("[data-task-stop]").forEach(b => b.onclick = () => { const t = find(b.dataset.taskStop); if (t) { t.state = "gestopt"; t.finishedAt = Date.now(); save(); rerender(); } });
   document.querySelectorAll("[data-task-retry]").forEach(b => b.onclick = () => { const t = find(b.dataset.taskRetry); if (t) { t.state = t.plan ? "goedgekeurd" : "nieuw"; t.error = ""; getData().selfWorkPaused = false; save(); rerender(); processTasks(ctx); } });
   processTasks(ctx);
 }
