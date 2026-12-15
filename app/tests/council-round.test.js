@@ -230,3 +230,39 @@ test("multi-wave reservebank-invallers, voorzitter-vangnet en foutdiagnose", asy
   assert.match(diag.summary, /404/);
 });
 
+test("volledige Council (20 leden per vraag) + strenge 2-critici kruiscontrole bij 4+ leden", async () => {
+  const { PER_ROUND_OPTIONS } = await import("../src/council-round.js");
+  assert.ok(PER_ROUND_OPTIONS.includes(20), "alle 20 leden moeten kiesbaar zijn");
+
+  // Alle 20 leden kunnen in één ronde worden ingezet.
+  const twenty = Array.from({ length: 20 }, (_, i) => ({ provider: i % 2 ? "groq" : "openrouter", model: i % 2 ? `llama-${i}` : `x/m${i}:free` }));
+  const data = { preferences: { perRound: 20, claudeRole: "uit", councilMembers: twenty } };
+  assert.equal(ensureCouncilPrefs(data).perRound, 20);
+  const picked = roundMembers(data, { keys: { groq: true, openrouter: true } });
+  assert.equal(picked.members.length, 20);
+
+  // Zelfs met 20 enorme antwoorden blijft elke prompt onder de Rust 12.000-tekenlimiet.
+  const huge = "a".repeat(30000);
+  const twentyAnswers = Array.from({ length: 20 }, () => ({ text: huge }));
+  for (const msgs of [critiqueMessages(huge, twentyAnswers), synthesisMessages(huge, twentyAnswers, huge, huge)]) {
+    for (const msg of msgs) assert.ok(msg.content.length <= 12000, msg.role + " " + msg.content.length);
+  }
+
+  // Bij 4+ antwoorden voeren 2 onafhankelijke critici (bij voorkeur andere aanbieders) kruiscontrole uit.
+  const r = await runCouncilRound({
+    question: "Controleer dit ontwerp op fouten",
+    members: [m("a", "groq"), m("b", "groq"), m("c", "mistral"), m("d", "gemini")],
+    ask: async (member, msgs) => {
+      if (msgs[0].content.includes("criticus")) return `Kritiek van ${member.provider}/${member.model}`;
+      if (msgs[0].content.includes("voorzitter")) return `Eindantwoord door ${member.provider}/${member.model}`;
+      return `Antwoord van ${member.provider}/${member.model}`;
+    },
+  });
+  assert.equal(r.critics.length, 2, "twee onafhankelijke critici bij 4+ antwoorden");
+  assert.notEqual(r.critics[0].provider, r.critics[1].provider, "tweede criticus bij voorkeur van andere aanbieder");
+  assert.match(r.critique, /Peer-review 1/);
+  assert.match(r.critique, /Peer-review 2/);
+  assert.ok(r.notes.some(n => n.includes("Strenge teamwork-controle")));
+});
+
+
