@@ -203,4 +203,109 @@ test("huis-pc naar laptop en gsm: toegevoegde Council-modellen, teams en zetels 
   assert.equal(laptop.candidates.length, 1);
 });
 
+import { SYNC_INTERVAL_MS, recordDeletion, bindSyncAutoTriggers, summarizeSyncDevices } from "../src/sync.js";
+
+test("snelle sync-interval (60s) + verwijder-tombstones (Issue #71): verwijderde apps, projecten en herinneringen keren niet terug op pc/laptop/gsm", () => {
+  assert.equal(SYNC_INTERVAL_MS, 60_000);
+
+  const pc = {
+    projects: [
+      { id: "p-keep", name: "Blijft", at: "2026-12-15T09:00:00Z" },
+      { id: "p-del", name: "Oud project", at: "2026-12-15T09:00:00Z" },
+    ],
+    apps: [{ id: "app-del", name: "Tijdelijke app", at: "2026-12-15T09:00:00Z", builds: [] }],
+    memory: [
+      { id: "mem-keep", text: "Behouden notitie", at: "2026-12-15T09:00:00Z" },
+      { id: "mem-del", text: "Verwijderde notitie", at: "2026-12-15T09:00:00Z" },
+    ],
+    activeProjectId: "p-del",
+    syncSavedAt: "2026-12-15T10:10:00Z", // PC sloeg later een los chatbericht op, maar de oude items zelf zijn van 09:00
+  };
+
+  const phone = structuredClone(pc);
+  phone.syncSavedAt = "2026-12-15T09:30:00Z";
+  assert.equal(recordDeletion(phone, "projects", "p-del", "2026-12-15T10:00:00Z"), true);
+  assert.equal(recordDeletion(phone, "apps", "app-del", "2026-12-15T10:00:00Z"), true);
+  assert.equal(recordDeletion(phone, "memory", "mem-del", "2026-12-15T10:00:00Z"), true);
+  assert.equal(phone.activeProjectId, "p-keep");
+
+  // PC haalt GSM-snapshot op: verwijderingen van 10:00 winnen van oude items van 09:00, ook al sloeg PC om 10:10 iets anders op!
+  mergeSnapshots(pc, [buildSnapshot(phone, "mob-gsm00001")], "pc-huis0001");
+  assert.deepEqual(pc.projects.map(p => p.id), ["p-keep"]);
+  assert.deepEqual(pc.apps, [], "laatste verwijderde app mag niet terugkeren");
+  assert.deepEqual(pc.memory.map(m => m.id), ["mem-keep"]);
+  assert.equal(pc.activeProjectId, "p-keep");
+
+  // Een oprecht nieuwere bewerking (10:30 > 10:00) wint netjes van de oudere tombstone.
+  const laptop = {
+    apps: [{ id: "app-del", name: "Herstelde app", updatedAt: "2026-12-15T10:30:00Z", builds: [] }],
+    syncSavedAt: "2026-12-15T10:30:00Z",
+  };
+  mergeSnapshots(pc, [buildSnapshot(laptop, "pc-laptop01")], "pc-huis0001");
+  assert.deepEqual(pc.apps.map(a => a.name), ["Herstelde app"]);
+});
+
+test("bindSyncAutoTriggers (online/visibilitychange) en summarizeSyncDevices voor 3 apparaten", async () => {
+  const winListeners = new Map();
+  const docListeners = new Map();
+  const fakeWin = {
+    addEventListener: (e, fn) => winListeners.set(e, fn),
+    removeEventListener: (e) => winListeners.delete(e),
+  };
+  const fakeDoc = {
+    visibilityState: "hidden",
+    addEventListener: (e, fn) => docListeners.set(e, fn),
+    removeEventListener: (e) => docListeners.delete(e),
+  };
+  let now = 100_000;
+  const reasons = [];
+  const cleanup = bindSyncAutoTriggers(async r => { reasons.push(r); }, { minGapMs: 15_000, win: fakeWin, doc: fakeDoc, nowFn: () => now });
+
+  // Hidden visibilitychange mag niets triggeren.
+  docListeners.get("visibilitychange")();
+  assert.deepEqual(reasons, []);
+
+  // Online event triggert direct.
+  winListeners.get("online")();
+  await Promise.resolve();
+  assert.deepEqual(reasons, ["online"]);
+
+  // Binnen minGapMs (15s) wordt een tweede trigger gedebounced.
+  now += 5_000;
+  fakeDoc.visibilityState = "visible";
+  docListeners.get("visibilitychange")();
+  await Promise.resolve();
+  assert.deepEqual(reasons, ["online"]);
+
+  // Na minGapMs triggert terugkeer op voorgrond weer netjes.
+  now += 20_000;
+  docListeners.get("visibilitychange")();
+  await Promise.resolve();
+  assert.deepEqual(reasons, ["online", "visible"]);
+
+  cleanup();
+  assert.equal(winListeners.size, 0);
+  assert.equal(docListeners.size, 0);
+
+  // Samenvatting voor 3 apparaten (huis-pc, laptop, gsm).
+  const info = summarizeSyncDevices({
+    preferences: {
+      sync: {
+        enabled: true,
+        pendingPush: false,
+        lastSync: "2026-12-15T12:00:00Z",
+        knownDevices: [
+          { device: "pc-laptop01", platform: "pc/laptop", savedAt: "2026-12-15T11:55:00Z" },
+          { device: "mob-gsm00001", platform: "gsm", savedAt: "2026-12-15T11:58:00Z" },
+        ],
+      },
+    },
+  }, "pc-huis0001");
+  assert.equal(info.totalDevices, 3);
+  assert.equal(info.desktopCount, 2);
+  assert.equal(info.mobileCount, 1);
+  assert.match(info.summary, /3 apparaten gesynchroniseerd/);
+});
+
+
 

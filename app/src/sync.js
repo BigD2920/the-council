@@ -13,7 +13,9 @@ export const SYNC_FORMAT = "the-council-sync-v1";
 const UNION_LISTS = { chat: 2000, memory: 500, activity: 300 };
 const LOCAL_ONLY = new Set(["availableModels", "logs", "jobs", "metrics", "knowledge"]);
 const LOCAL_ONLY_PREFS = ["localModel", "contextFiles", "health", "rotation"];
-export const SYNC_INTERVAL_MS = 5 * 60 * 1000;
+export const SYNC_INTERVAL_MS = 60 * 1000;
+export const TOMBSTONE_KINDS = ["projects", "apps", "memory"];
+const MAX_TOMBSTONES_PER_KIND = 200;
 
 export function ensureSyncPrefs(data) {
   data.preferences ??= {};
@@ -25,6 +27,140 @@ export function ensureSyncPrefs(data) {
   p.sync.pendingPush = p.sync.pendingPush === true;
   if (!Array.isArray(p.sync.knownDevices)) p.sync.knownDevices = [];
   return p.sync;
+}
+
+/** Zorgt voor compacte verwijder-markeringen (tombstones) zodat verwijderde items niet terugkeren via andere apparaten. */
+export function ensureTombstones(data) {
+  if (!data.syncTombstones || typeof data.syncTombstones !== "object") data.syncTombstones = {};
+  const t = data.syncTombstones;
+  for (const kind of TOMBSTONE_KINDS) {
+    if (!t[kind] || typeof t[kind] !== "object" || Array.isArray(t[kind])) t[kind] = {};
+  }
+  return t;
+}
+
+function pruneTombstoneMap(map) {
+  const entries = Object.entries(map || {})
+    .filter(([id, ts]) => id && !Number.isNaN(Date.parse(String(ts || ""))))
+    .sort((a, b) => Date.parse(b[1]) - Date.parse(a[1]))
+    .slice(0, MAX_TOMBSTONES_PER_KIND);
+  return Object.fromEntries(entries);
+}
+
+/**
+ * Registreert een expliciete verwijdering van een project, app of herinnering (met tijdstempel)
+ * en verwijdert het item direct lokaal zodat andere apparaten (PC/laptop/GSM) dit overnemen.
+ */
+export function recordDeletion(data, kind, id, now = new Date().toISOString()) {
+  if (!data || !TOMBSTONE_KINDS.includes(kind) || !id) return false;
+  const key = String(id).trim();
+  if (!key) return false;
+  const tombstones = ensureTombstones(data);
+  tombstones[kind][key] = now;
+  tombstones[kind] = pruneTombstoneMap(tombstones[kind]);
+  if (Array.isArray(data[kind])) {
+    data[kind] = data[kind].filter(item => String(item?.id || "") !== key);
+  }
+  if (kind === "projects" && data.activeProjectId === key) {
+    data.activeProjectId = data.projects?.[0]?.id || "";
+  }
+  data.syncSavedAt = now;
+  return true;
+}
+
+/** Voegt verwijder-markeringen van alle apparaten samen (nieuwste tijdstempel per id wint). */
+export function mergeTombstones(all) {
+  const merged = { projects: {}, apps: {}, memory: {} };
+  for (const x of all) {
+    const src = x?.d?.syncTombstones;
+    if (!src || typeof src !== "object") continue;
+    for (const kind of TOMBSTONE_KINDS) {
+      const map = src[kind];
+      if (!map || typeof map !== "object") continue;
+      for (const [id, ts] of Object.entries(map)) {
+        const ms = Date.parse(String(ts || ""));
+        if (!id || Number.isNaN(ms)) continue;
+        const prevMs = Date.parse(merged[kind][id] || "") || 0;
+        if (ms > prevMs) merged[kind][id] = String(ts);
+      }
+    }
+  }
+  for (const kind of TOMBSTONE_KINDS) merged[kind] = pruneTombstoneMap(merged[kind]);
+  return merged;
+}
+
+/** Geeft een leesbare Nederlandse samenvatting van de verbonden apparaten (PC, laptop, GSM) en wachtende wijzigingen. */
+export function summarizeSyncDevices(data, myDevice = "") {
+  const s = ensureSyncPrefs(data);
+  const byId = new Map();
+  if (myDevice) {
+    byId.set(myDevice, {
+      device: myDevice,
+      platform: String(myDevice).startsWith("mob-") ? "gsm" : "pc/laptop",
+      savedAt: data?.syncSavedAt || s.lastSync || "",
+    });
+  }
+  for (const d of s.knownDevices || []) {
+    if (!d?.device) continue;
+    byId.set(d.device, {
+      device: d.device,
+      platform: d.platform || (String(d.device).startsWith("mob-") ? "gsm" : "pc/laptop"),
+      savedAt: d.savedAt || "",
+    });
+  }
+  const list = [...byId.values()];
+  const mobileCount = list.filter(d => d.platform === "gsm").length;
+  const desktopCount = list.length - mobileCount;
+  const totalDevices = list.length;
+  let summary;
+  if (s.pendingPush) {
+    summary = `Offline wijzigingen in wachtrij (${totalDevices || 1} apparaat/apparaten) — synchroniseert automatisch zodra er weer verbinding is.`;
+  } else if (totalDevices >= 2) {
+    summary = `${totalDevices} apparaten gesynchroniseerd (${desktopCount} pc/laptop, ${mobileCount} gsm).`;
+  } else if (totalDevices === 1) {
+    summary = "1 apparaat actief — open The Council op je andere pc, laptop of gsm om automatisch te koppelen.";
+  } else {
+    summary = "Nog geen gesynchroniseerde apparaten bekend.";
+  }
+  return {
+    totalDevices,
+    desktopCount,
+    mobileCount,
+    pendingPush: s.pendingPush,
+    lastSync: s.lastSync,
+    lastError: s.lastError,
+    summary,
+  };
+}
+
+/**
+ * Koppelt automatische synchronisatie bij netwerkherstel (`online`) en terugkeer op de voorgrond
+ * (`visibilitychange` -> `visible`), met debounce en overlap-beveiliging. Retourneert `cleanup()`.
+ */
+export function bindSyncAutoTriggers(runSync, { minGapMs = 15_000, win = globalThis.window, doc = globalThis.document, nowFn = () => Date.now() } = {}) {
+  if (typeof runSync !== "function") return () => {};
+  let lastTriggerAt = 0;
+  let inFlight = false;
+  const trigger = async reason => {
+    const now = nowFn();
+    if (inFlight || (lastTriggerAt && now - lastTriggerAt < minGapMs)) return false;
+    lastTriggerAt = now;
+    inFlight = true;
+    try {
+      await runSync(reason);
+      return true;
+    } finally {
+      inFlight = false;
+    }
+  };
+  const onOnline = () => { void trigger("online"); };
+  const onVisible = () => { if (doc?.visibilityState === "visible") void trigger("visible"); };
+  win?.addEventListener?.("online", onOnline);
+  doc?.addEventListener?.("visibilitychange", onVisible);
+  return () => {
+    win?.removeEventListener?.("online", onOnline);
+    doc?.removeEventListener?.("visibilitychange", onVisible);
+  };
 }
 
 /** Gedeeld modelprofiel (Issue #33): voorkeuren per taak, gescheiden van lokale gewichten/inventaris. */
@@ -102,19 +238,33 @@ function mergeSelfTasks(all) {
   return [...byId.values()].slice(0, 60);
 }
 
-/** Voegt apps en hun AI App Studio builds conflict-veilig samen per app-id en build-versie. */
-function mergeApps(all) {
+function itemTimestampMs(item, fallbackMs = 0) {
+  if (!item || typeof item !== "object") return fallbackMs;
+  const updated = Date.parse(String(item.updatedAt || ""));
+  if (!Number.isNaN(updated)) return updated;
+  const isoAt = Date.parse(String(item.at || ""));
+  if (!Number.isNaN(isoAt)) return isoAt;
+  const nlAt = parseNlDate(item.at);
+  if (!Number.isNaN(nlAt)) return nlAt;
+  return fallbackMs;
+}
+
+/** Voegt apps en hun AI App Studio builds conflict-veilig samen per app-id en build-versie, met tombstone-ondersteuning. */
+function mergeApps(all, appTombstones = {}) {
   const byId = new Map();
   for (const x of [...all].sort((a, b) => a.at - b.at)) {
     for (const a of Array.isArray(x.d.apps) ? x.d.apps : []) {
       if (!a || typeof a !== "object" || !a.id) continue;
+      const buildTimes = (Array.isArray(a.builds) ? a.builds : []).map(b => itemTimestampMs(b, 0)).filter(Boolean);
+      const ownAt = Math.max(itemTimestampMs(a, 0), ...buildTimes);
+      const appAt = ownAt || (x.at || 0);
       const prev = byId.get(a.id);
       if (!prev) {
-        byId.set(a.id, { ...a, builds: Array.isArray(a.builds) ? [...a.builds] : [] });
+        byId.set(a.id, { item: { ...a, builds: Array.isArray(a.builds) ? [...a.builds] : [] }, at: appAt });
         continue;
       }
       const buildMap = new Map();
-      for (const b of [...(prev.builds || []), ...(Array.isArray(a.builds) ? a.builds : [])]) {
+      for (const b of [...(prev.item.builds || []), ...(Array.isArray(a.builds) ? a.builds : [])]) {
         if (!b || !b.html) continue;
         const bKey = `${b.version || 0}|${b.at || ""}`;
         buildMap.set(bKey, b);
@@ -123,13 +273,22 @@ function mergeApps(all) {
         .sort((b1, b2) => (Number(b2.version) || 0) - (Number(b1.version) || 0))
         .slice(0, 6);
       byId.set(a.id, {
-        ...prev,
-        ...a,
-        builds: mergedBuilds,
+        item: {
+          ...prev.item,
+          ...a,
+          builds: mergedBuilds,
+        },
+        at: Math.max(prev.at, appAt),
       });
     }
   }
-  return [...byId.values()];
+  const out = [];
+  for (const [id, entry] of byId.entries()) {
+    const deletedAt = Date.parse(appTombstones[id] || "") || 0;
+    if (deletedAt > entry.at) continue;
+    out.push(entry.item);
+  }
+  return out;
 }
 
 /** Voegt Leercentrum & AI Radar bladwijzers, gelezen status en briefings samen (unie). */
@@ -350,18 +509,48 @@ export function mergeSnapshots(data, snapshots, myDevice) {
     ...others.map(s => ({ at: Date.parse(s.savedAt) || 0, d: s.data, device: s.device, localInventory: s.localInventory })),
   ];
   const newest = all.reduce((a, b) => (b.at > a.at ? b : a));
-  // 1. lijsten samenvoegen
+  const tombstones = mergeTombstones(all);
+  const hasTombstones = TOMBSTONE_KINDS.some(k => Object.keys(tombstones[k]).length > 0);
+  // 1. lijsten samenvoegen (+ tombstone-filtering voor verwijderde herinneringen)
+  const memLatestAt = new Map();
+  for (const x of all) {
+    for (const m of Array.isArray(x.d.memory) ? x.d.memory : []) {
+      if (!m || typeof m !== "object" || !m.id) continue;
+      const mAt = itemTimestampMs(m, x.at || 0);
+      if (mAt > (memLatestAt.get(m.id) || 0)) memLatestAt.set(m.id, mAt);
+    }
+  }
   for (const [k, cap] of Object.entries(UNION_LISTS)) data[k] = unionList(all.map(x => x.d[k]), cap, k === "chat");
-  // 2. projecten op id
+  if (Object.keys(tombstones.memory).length && Array.isArray(data.memory)) {
+    data.memory = data.memory.filter(m => {
+      if (!m || typeof m !== "object" || !m.id) return true;
+      const deletedAt = Date.parse(tombstones.memory[m.id] || "") || 0;
+      return !(deletedAt > (memLatestAt.get(m.id) || 0));
+    });
+  }
+  // 2. projecten op id (+ tombstone-filtering zodat verwijderde projecten niet terugkeren)
   const byId = new Map();
-  for (const x of [...all].sort((a, b) => a.at - b.at)) for (const p of Array.isArray(x.d.projects) ? x.d.projects : []) if (p?.id) byId.set(p.id, p);
-  if (byId.size) data.projects = [...byId.values()];
+  for (const x of [...all].sort((a, b) => a.at - b.at)) {
+    for (const p of Array.isArray(x.d.projects) ? x.d.projects : []) {
+      if (!p?.id) continue;
+      const pAt = itemTimestampMs(p, x.at || 0);
+      const prev = byId.get(p.id);
+      byId.set(p.id, { item: p, at: prev ? Math.max(prev.at, pAt) : pAt });
+    }
+  }
+  const mergedProjects = [];
+  for (const [id, entry] of byId.entries()) {
+    const deletedAt = Date.parse(tombstones.projects[id] || "") || 0;
+    if (deletedAt > entry.at) continue;
+    mergedProjects.push(entry.item);
+  }
+  if (byId.size || Object.keys(tombstones.projects).length) data.projects = mergedProjects;
   // 2b. zelfwerk-taken samenvoegen op id (hoogste voortgang wint; gsm kan taken indienen voor pc)
   const mergedTasks = mergeSelfTasks(all);
   if (mergedTasks.length) data.selfTasks = mergedTasks;
-  // 2c. apps en AI App Studio builds conflict-veilig samenvoegen op id + versie
-  const mergedApps = mergeApps(all);
-  if (mergedApps.length) data.apps = mergedApps;
+  // 2c. apps en AI App Studio builds conflict-veilig samenvoegen op id + versie (+ tombstones)
+  const mergedApps = mergeApps(all, tombstones.apps);
+  if (mergedApps.length || Object.keys(tombstones.apps).length) data.apps = mergedApps;
   // 2d. Leercentrum & AI Radar bladwijzers + briefings samenvoegen
   const mergedRadar = mergeLearningRadar(all);
   if (mergedRadar) data.learningRadar = mergedRadar;
@@ -375,7 +564,7 @@ export function mergeSnapshots(data, snapshots, myDevice) {
   const mergedCandidates = mergeCandidates(all);
   const mergedSeats = mergeSeats(all, newest);
   // 3. overige gedeelde velden van het laatst bewaarde apparaat
-  const handledKeys = new Set(["projects", "selfTasks", "apps", "learningRadar", "deviceInventories", "specialistTeams", "candidates", "seats", "activeProjectId", "syncSavedAt"]);
+  const handledKeys = new Set(["projects", "selfTasks", "apps", "learningRadar", "deviceInventories", "specialistTeams", "candidates", "seats", "activeProjectId", "syncSavedAt", "syncTombstones"]);
   if (!newest.local) {
     for (const [k, v] of Object.entries(newest.d)) {
       if (LOCAL_ONLY.has(k) || k in UNION_LISTS || handledKeys.has(k)) continue;
@@ -399,6 +588,7 @@ export function mergeSnapshots(data, snapshots, myDevice) {
   if (mergedTeams) data.specialistTeams = mergedTeams;
   if (mergedCandidates) data.candidates = mergedCandidates;
   if (mergedSeats) data.seats = mergedSeats;
+  if (hasTombstones) data.syncTombstones = tombstones;
   const knownDevices = others.map(s => ({
     device: s.device,
     platform: String(s.device || "").startsWith("mob-") ? "gsm" : "pc/laptop",
