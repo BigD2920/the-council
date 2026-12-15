@@ -1,6 +1,6 @@
 ## Security hardening (pending PR; not yet released)
 - The updater verifies an Ed25519 signature over SHA256SUMS.txt before trusting installer hashes; missing keys/signatures fail closed. Release artifacts are staged as a prerelease for manual bootstrap before stable auto-updates are enabled.
-- Public code releases no longer reuse the private data-sync PAT. The PAT is scoped to the-council-data only.
+- Because BigD2920/the-council is private, release metadata and assets are fetched with the owner's fine-grained read-only GitHub token from Windows Credential Manager. The same token is never exposed to the frontend or written to Git/SQLite; data-sync access remains separately scoped.
 - Update installation uses a PowerShell helper that waits for the app to exit, checks installer exit status and restarts only after success.
 - Self-work checks GitHub CLI authentication and repository write access, works on isolated council/* branches; Claude only edits files, while the app scans sensitive paths, stages/commits with hooks disabled, validates the branch/worktree and then pushes/opens the PR. Local agent builds and tests are disabled.
 
