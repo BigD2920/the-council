@@ -160,8 +160,13 @@ pub fn migrate_legacy_mobile_secrets(app_data_dir: &Path) -> std::result::Result
     let decoded = parse_legacy_file(&bytes)?;
     let store = native_store(SERVICE);
     for (account, secret) in decoded {
-        store.set_bytes(&account, &secret)
-            .map_err(|error| format!("Migratie van mobiele sleutels is niet voltooid; oud bestand blijft behouden: {error}"))?;
+        let existing = store.get_bytes(&account)
+            .map_err(|error| format!("Native sleutelopslag kon niet worden gecontroleerd; oud bestand blijft behouden: {error}"))?;
+        // Never overwrite a credential the user may have changed after an earlier partial migration.
+        if existing.is_none() {
+            store.set_bytes(&account, &secret)
+                .map_err(|error| format!("Migratie van mobiele sleutels is niet voltooid; oud bestand blijft behouden: {error}"))?;
+        }
     }
     fs::remove_file(&path)
         .map_err(|error| format!("Sleutels zijn gemigreerd, maar het oude plaintext-bestand kon niet worden verwijderd: {error}"))?;
