@@ -705,7 +705,9 @@ export function parsePeerReviewVerdict(rawText) {
   const m = text.match(/VERDICT\s*:\s*(GOEDGEKEURD|AANPASSEN|AFGEWEZEN)/i);
   const verdict = m ? m[1].toUpperCase() : "AANPASSEN";
   const body = text.replace(/^.*VERDICT\s*:\s*(?:GOEDGEKEURD|AANPASSEN|AFGEWEZEN).*$/im, "").trim() || text;
-  const blockingSecurity = verdict !== "GOEDGEKEURD" && SECURITY_BLOCKER_RE.test(body);
+  // Security signals are independent of the model verdict: an approval must never
+  // suppress a disclosed secret, privacy, protected-path or prompt-injection concern.
+  const blockingSecurity = SECURITY_BLOCKER_RE.test(body);
   return { verdict, blockingSecurity, notes: body.slice(0, 1200) };
 }
 
