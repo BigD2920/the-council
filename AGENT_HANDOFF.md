@@ -1,6 +1,14 @@
 # AI contributor handoff — start here
 Last updated: 2026-12-14 | Project: The Council | Repository: BigD2920/the-council
 
+## Current active implementation — Issue #20
+- Product direction reaffirmed by the owner: continuous improvement of The Council itself is the top priority, using both the Council's specialist capability and the separate App Builder development team. Issue #20's coordination board is only a shared-work foundation; the next self-work milestone must connect Council planning/review with the dev team's approved implementation and verification flow. The current executor is still Claude Code, not an all-provider coding swarm.
+- Branch `ai/copilot/live-work-coordination`, based on `main` at `83979d3`; the work is not yet committed or in a PR.
+- Implementing the first GitHub-backed shared coordination board: claims, overlap checks, phase/status handoff and owner-input sound. It does not make providers execute tasks or share private conversations.
+- PR #18 currently claims `updater` and `selfwork`; do not edit those areas. This task uses `collaboration` and `rules`.
+- The owner approved `Contents: Read`, `Actions: Read and write`, `Issues: Read-only` and `Pull requests: Read-only` for a separate token limited to this repository. Do not configure or paste a token unless the owner does so.
+- `npm --prefix app test` passed 105/105 and `npm --prefix app run build` passed. Rust test was blocked because Linux `glib-2.0` development files are unavailable; run Windows CI for the supported target.
+
 **Universal AI onboarding:** read [AGENTS.md](AGENTS.md), [AI_CONTEXT_PACK.md](AI_CONTEXT_PACK.md) and [AI_COLLABORATION_PROTOCOL.md](AI_COLLABORATION_PROTOCOL.md) before taking a task. These are the canonical rules for ChatGPT, Claude, Copilot and other contributors.
 
 You are joining an existing project. Do not treat it as a blank-slate idea. Follow the onboarding order in AGENTS.md. At minimum read:

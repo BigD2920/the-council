@@ -23,6 +23,7 @@ The user wants The Council to become a genuinely useful Windows desktop AI works
 13. The user asked for a complete project record in GitHub, including enough context, decisions and logs that another AI can understand the project and contribute without restarting discovery.
 14. The user requested several distinct visual directions, including futuristic and old-school tribal/round-table aesthetics.
 15. The user expects the assistant to continue implementation, not merely provide advice, and intends to have another AI review the work.
+16. The central product priority is continuous optimization of The Council itself: the Council's specialist/member capability should work together with the separate App Builder development team to research, plan, build, test and improve the app, while preserving user approval gates. Shared coordination is foundational infrastructure, not the end goal.
 
 ## Conversation timeline (Council-specific)
 - Initial project: separate AI collaboration desktop app named The Council, with twenty geographically represented AI members.
@@ -32,6 +33,7 @@ The user wants The Council to become a genuinely useful Windows desktop AI works
 - User asked for the app and project documentation to be maintained in GitHub so multiple AI contributors can work from one source of truth.
 - User approved preparing a private GitHub repository and supplied https://github.com/BigD2920/the-council.
 - User later clarified that twenty AI members should actively help optimize The Council itself, with proposals presented for user approval.
+- 2026-12-15: The user emphasized that self-development is the most important goal: The Council must work on itself with the power of the Council plus the App Builder development team, and continuous optimization must remain central.
 - User requested a candidate-selection system where they can choose members, and emerging stronger models can be proposed as replacements for weaker members.
 - User reiterated the fixed 5/5/5/5 split and preference for low dependence on US/Israeli technology.
 - User approved beginning a runnable first version, placing work in the repository and making a real desktop app available.

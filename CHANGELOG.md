@@ -1,3 +1,11 @@
+## Unreleased — Live agent coordination (2026-12-15)
+- Adds a Dutch Samenwerking page backed by a shared GitHub claim registry, showing active claims, open PRs, progress, blockers and next actions.
+- Adds serialized claim/update/release workflow dispatch with conflict checks against existing claims and PR area claims. Stale claims are flagged, never automatically reassigned.
+- Stores a separate coordination token in the OS credential store; it cannot write code, alter PRs or merge. Claim workflow writes only labeled claim issues.
+- Adds status alerts when an agent requests owner input, with an explicit sound test and opt-out.
+- Documents the `collaboration` and `rules` claim areas and the requirement to check/confirm a claim before editing.
+- Limitation: this coordinates work but does not dispatch AI providers or share chat histories. Windows credential-store, workflow permissions and runtime behavior still require verification.
+
 ## 2026-12-15 — v0.21.0 Background tasks next to the chat (Claude)
 - Owner: "maak het dat de council aan iets kan werken maar dat ik toch nog vragen kan stellen, zoals threads". New "🛠️ Als taak" button under the chat box: the text becomes a task; Claude Code works on the repo in the background (plan → owner approves in the Taken panel → edits, tests, PR; never merges) while the chat stays free. Taken panel (coloured states) on Chat and Zelf verbeteren; one task at a time in the repo; resumes after restart.
 - Council members are told the app can work on its own repo via "Als taak" instead of answering that they have no access.

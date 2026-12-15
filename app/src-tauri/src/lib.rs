@@ -3,6 +3,7 @@ mod library;
 mod updater;
 mod sync;
 mod selfwork;
+mod collaboration;
 
 const COMPANION_LABEL: &str = "companion";
 
@@ -165,7 +166,10 @@ pub fn run() {
             library::library_trash, library::library_open_folder, library::claude_task,
             updater::update_status, updater::update_save_token, updater::update_delete_token, updater::update_check, updater::update_install,
             sync::sync_pull, sync::sync_push, sync::sync_knowledge,
-            selfwork::self_status, selfwork::self_prepare, selfwork::self_work])
+            selfwork::self_status, selfwork::self_prepare, selfwork::self_work,
+            collaboration::collaboration_status, collaboration::collaboration_save_token,
+            collaboration::collaboration_delete_token, collaboration::collaboration_list,
+            collaboration::collaboration_dispatch])
         .run(tauri::generate_context!())
         .expect("error while running The Council");
 }

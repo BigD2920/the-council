@@ -13,6 +13,7 @@ Build The Council, a genuinely usable Windows desktop AI workspace with projects
 - Dynamically discover and benchmark new models. The user manually approves permanent same-bloc seat replacement.
 - Temporary task failover does not change seat membership.
 - All twenty members should eventually contribute to self-improvement proposals and critiques; the user approves changes.
+- **Highest product priority: continuous self-optimization.** The Council's own members/specialists and the separate App Builder development team must cooperate to research, plan, implement, test and improve The Council itself. The GitHub coordination board is only enabling infrastructure, not the finished self-improvement system. Current self-work still uses Claude Code as the code executor; do not claim that all Council/App Builder agents are already orchestrated for repo edits.
 - Projects have their own instructions, files, tasks, conversations and progress, while relevant personal information is entered once and reused with consent.
 - Long-running work continues while the user opens other windows/projects; show trustworthy progress, phase, blockers and outputs.
 - Keep the system free-first: €0 paid-service budget by default. Free tiers may expire or change; do not promise unlimited free access.

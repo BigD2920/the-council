@@ -32,6 +32,7 @@ If the AI cannot access GitHub or run tests, say so plainly and provide a patch/
 
 ## 3. Task ownership and parallel work
 - **Area claims (enforced by the *Samenwerkingsbewaker* check):** open a (draft) PR to `main` as soon as you start, with one `claim: <area>` line per protected area you change (areas listed in AGENTS.md). A PR fails if it touches an unclaimed area or claims an area another open PR already claims. Release your claim by merging or closing the PR.
+- **Live shared claims:** before editing, register the task in the Council coordination board when it is configured. If unavailable, inspect open PRs/issues and follow the manual claim workflow in AGENTS.md; never treat an unconfirmed workflow dispatch as a claim.
 - **One version line:** only `.github/workflows/release.yml` sets version numbers.
 - One task = one owner = one dedicated branch = one PR.
 - Branch naming: ai/agent-name/short-task, e.g. ai/copilot/sqlite-migrations or ai/claude/voice-provider-contracts.
