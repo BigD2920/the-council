@@ -132,8 +132,65 @@ export function bindSelfWork({ rt, invoke, addLog, rerender }) {
 const TASK_STATES = {
   nieuw: ["In de rij", "tk-wait"], plannen: ["Maakt plan…", "tk-busy"], wacht: ["Wacht op jouw goedkeuring", "tk-ask"],
   goedgekeurd: ["Goedgekeurd, in de rij", "tk-wait"], bezig: ["Werkt eraan…", "tk-busy"], klaar: ["Klaar · pull request", "tk-done"],
+  overdracht: ["Gepauzeerd (limiet) · checkpoint bewaard", "tk-ask"],
   fout: ["Mislukt", "tk-err"], gestopt: ["Gestopt", "tk-wait"],
 };
+
+const USAGE_LIMIT_RE = /usage|rate[_ ]?limit|quota|\b429\b|limit reached|credit|overloaded|capacity|duurde langer dan|timed? ?out|try again later|exhausted|too many requests/i;
+
+export function isUsageLimitError(msg) {
+  return USAGE_LIMIT_RE.test(String(msg || ""));
+}
+
+/** Leest het automatische `[COUNCIL_CHECKPOINT]`-blok uit een onderbroken zelfwerk-fout. */
+export function parseCheckpointError(rawError) {
+  const text = String(rawError || "");
+  const m = text.match(/\[COUNCIL_CHECKPOINT\]([\s\S]*?)\[\/COUNCIL_CHECKPOINT\]/);
+  const cleanMessage = text.replace(/\[COUNCIL_CHECKPOINT\][\s\S]*?\[\/COUNCIL_CHECKPOINT\]/g, "").trim();
+  if (!m) {
+    return { hasCheckpoint: false, branch: "", commit: "", draftPr: "", files: [], reason: cleanMessage, cleanMessage };
+  }
+  const fields = {};
+  for (const line of m[1].split(/\r?\n/)) {
+    const idx = line.indexOf("=");
+    if (idx > 0) fields[line.slice(0, idx).trim()] = line.slice(idx + 1).trim();
+  }
+  const files = fields.FILES ? fields.FILES.split(",").map(s => s.trim()).filter(Boolean) : [];
+  return {
+    hasCheckpoint: !!(fields.BRANCH && (fields.COMMIT || fields.DRAFT_PR)),
+    branch: fields.BRANCH || "",
+    commit: fields.COMMIT || "",
+    draftPr: fields.DRAFT_PR || "",
+    files,
+    reason: fields.REASON || cleanMessage,
+    cleanMessage: cleanMessage || fields.REASON || "Taak onderbroken; checkpoint bewaard.",
+  };
+}
+
+/** Genereert een complete overdrachtsprompt zodat een andere AI (Antigravity, ChatGPT, Copilot of Claude later) naadloos verderwerkt. */
+export function buildHandoffPrompt(task) {
+  const lines = [
+    "Ga verder met deze onderbroken The Council-taak (de vorige AI viel uit door usage/limiet; het werk is veilig opgeslagen).",
+    "Lees eerst AGENTS.md en behoud alle bestaande commits op de branch.",
+    "",
+    `Taak: ${String(task?.text || "").trim()}`,
+  ];
+  if (task?.checkpointBranch) {
+    lines.push(`Checkpoint-branch: ${task.checkpointBranch}`);
+    lines.push(`Git-commando om direct verder te werken: git fetch origin ${task.checkpointBranch} && git checkout ${task.checkpointBranch}`);
+  }
+  if (task?.checkpointCommit) lines.push(`Laatste checkpoint-commit: ${task.checkpointCommit}`);
+  if (task?.draftPr) lines.push(`Draft / WIP Pull Request: ${task.draftPr}`);
+  if (Array.isArray(task?.changedFiles) && task.changedFiles.length) {
+    lines.push(`Al gewijzigde bestanden: ${task.changedFiles.join(", ")}`);
+  }
+  if (task?.error) lines.push(`Reden van onderbreking: ${task.error}`);
+  if (task?.plan) {
+    lines.push("", "Goedgekeurd plan (werk af wat nog openstaat):", String(task.plan).trim().slice(0, 3500));
+  }
+  lines.push("", "Regels: gooi eerdere commits niet weg, force-push nooit, draai relevante tests, en merge nooit zelf.");
+  return lines.join("\n");
+}
 
 // Herstel onderbroken taken één keer per geladen workspace-object. Deze functie wordt
 // ook tijdens iedere render aangeroepen; statusmigratie mag lopende taken dus nooit
@@ -165,6 +222,10 @@ export function addTask(data, text, { track = "" } = {}) {
     plan: "",
     output: "",
     error: "",
+    checkpointBranch: "",
+    checkpointCommit: "",
+    draftPr: "",
+    changedFiles: [],
     at: new Date().toLocaleString("nl-BE"),
   };
   tasks.unshift(t);
@@ -206,7 +267,8 @@ const prLink = text => (String(text || "").match(/https:\/\/github\.com\/[\w.-]+
 export function tasksPanel(data, rt, esc, { open = false } = {}) {
   const tasks = ensureTasks(data);
   const paused = data.selfWorkPaused === true;
-  const active = tasks.filter(t => !["klaar", "fout", "gestopt"].includes(t.state)).length;
+  const active = tasks.filter(t => !["klaar", "fout", "gestopt", "overdracht"].includes(t.state)).length;
+  const handoffCount = tasks.filter(t => t.state === "overdracht").length;
   const doneCount = tasks.filter(t => t.state === "klaar").length;
   const waitingCount = tasks.filter(t => t.state === "wacht" && t.plan).length;
   const trackButtons = SELFWORK_TRACKS.map(tr =>
@@ -214,21 +276,25 @@ export function tasksPanel(data, rt, esc, { open = false } = {}) {
   ).join("");
   const rows = tasks.slice(0, 15).map(t => {
     const [label, cls] = TASK_STATES[t.state] || TASK_STATES.nieuw;
-    const pr = prLink(t.output);
+    const pr = prLink(t.output) || t.draftPr || "";
+    const handoffBlock = (t.state === "overdracht" || t.checkpointBranch)
+      ? `<div class="conn-result ok"><small>🛟 Werk niet verloren — bewaard voor overdracht${t.checkpointBranch ? ` op branch <code>${esc(t.checkpointBranch)}</code>` : ""}${t.checkpointCommit ? ` (commit <code>${esc(t.checkpointCommit)}</code>)` : ""}${t.changedFiles?.length ? ` · ${t.changedFiles.length} bestand(en)` : ""}</small>${t.error ? `<p>${esc(t.error)}</p>` : ""}<div class="backup-actions"><button class="primary" data-task-resume="${t.id}">▶ Verderwerken vanaf checkpoint</button><button data-task-copy-handoff="${t.id}">📋 Kopieer overdrachtsprompt voor andere AI</button>${t.draftPr ? `<a class="obs-get-link" href="${esc(t.draftPr)}" target="_blank" rel="noopener noreferrer">Draft PR bekijken ↗</a>` : ""}</div><details><summary>Overdrachtsprompt bekijken (voor Antigravity / ChatGPT / Copilot / andere pc)</summary><pre class="sw-pre">${esc(buildHandoffPrompt(t))}</pre></details></div>`
+      : "";
     return `<li class="tk ${cls}"><div class="tk-head"><i></i><b>${esc(t.text.split("\n")[0].slice(0, 120))}</b><span>${label}</span></div>
-<small class="obs-muted">${esc(t.at)}${t.track ? ` · spoor: ${esc(t.track)}` : ""}${pr ? ` · <a href="${esc(pr)}" target="_blank" rel="noopener noreferrer">pull request ↗</a>` : ""}</small>
+<small class="obs-muted">${esc(t.at)}${t.track ? ` · spoor: ${esc(t.track)}` : ""}${pr ? ` · <a href="${esc(pr)}" target="_blank" rel="noopener noreferrer">${t.state === "overdracht" ? "draft PR ↗" : "pull request ↗"}</a>` : ""}</small>
 ${t.state === "wacht" ? `<details open><summary>Plan</summary><pre class="sw-pre">${esc(t.plan)}</pre></details><div class="backup-actions"><button class="primary" data-task-ok="${t.id}">✓ Goedkeuren en uitvoeren</button><button class="reject" data-task-stop="${t.id}">Niet doen</button></div>` : ""}
+${t.state === "overdracht" ? handoffBlock : ""}
 ${t.state === "klaar" && t.output ? `<details><summary>Resultaat</summary><pre class="sw-pre">${esc(t.output)}</pre></details>` : ""}
-${t.state === "fout" ? `<small class="obs-err">${esc(t.error)}</small> <button data-task-retry="${t.id}">Opnieuw</button>` : ""}
+${t.state === "fout" ? `<small class="obs-err">${esc(t.error)}</small> <button data-task-retry="${t.id}">Opnieuw</button>${t.checkpointBranch ? handoffBlock : ""}` : ""}
 ${["nieuw", "goedgekeurd"].includes(t.state) ? `<button class="reject" data-task-stop="${t.id}">Stoppen</button>` : ""}</li>`;
   }).join("");
-  return `<details class="panel tk-panel" ${open || active ? "open" : ""}><summary><b>🛠️ Doorlopende takenrij</b> <span class="pill ${active && !paused ? "st-busy" : ""}">${paused ? "gepauzeerd" : `${active} actief`} · ${doneCount} klaar · ${tasks.length} totaal</span></summary>
-<p class="obs-muted">Laat The Council stap voor stap aan de repo werken (bijv. Voicechat-functies of roadmap-stappen). Elke stap krijgt eerst een plan; zodra je 1 of meerdere plannen goedkeurt, werkt The Council ze <b>doorlopend één voor één</b> af en opent per stap een pull request. De chat blijft altijd vrij.</p>
+  return `<details class="panel tk-panel" ${open || active || handoffCount ? "open" : ""}><summary><b>🛠️ Doorlopende takenrij</b> <span class="pill ${active && !paused ? "st-busy" : ""}">${paused ? "gepauzeerd" : `${active} actief`}${handoffCount ? ` · 🛟 ${handoffCount} overdracht` : ""} · ${doneCount} klaar · ${tasks.length} totaal</span></summary>
+<p class="obs-muted">Laat The Council stap voor stap aan de repo werken (bijv. Voicechat-functies of roadmap-stappen). Valt een AI uit door usage-limiet of timeout? Dan wordt het tussenwerk automatisch als <b>WIP-checkpoint + Draft PR</b> opgeslagen zodat niets verloren gaat en een andere AI (of dezelfde AI later) direct kan verderwerken.</p>
 <div class="backup-actions">${trackButtons}${waitingCount > 1 ? `<button class="primary" id="tk-approve-all">✓ Alle ${waitingCount} geplande stappen goedkeuren</button>` : ""}<button id="tk-toggle-pause">${paused ? "▶ Hervat takenrij" : "⏸ Pauzeer takenrij"}</button></div>
 ${rows ? `<ul class="tk-list">${rows}</ul>` : `<p class="obs-muted">Nog geen taken. Kies hierboven een doorlopend ontwikkelspoor (bijv. 🎙️ Voicechat) of stuur een bericht met <b>🛠️ Als taak</b> in de chat.</p>`}</details>`;
 }
 
-/** Werkt de takenrij doorlopend af op de achtergrond (respecteert pauze). Veilig om vaak aan te roepen. */
+/** Werkt de takenrij doorlopend af op de achtergrond (respecteert pauze en bewaart checkpoints bij limiet/uitval). */
 export async function processTasks({ getData, rt, invoke, save, addLog, rerender }) {
   if (rt.running) return;
   if (getData()?.selfWorkPaused === true) return;
@@ -257,10 +323,34 @@ export async function processTasks({ getData, rt, invoke, save, addLog, rerender
           t.plan = await invoke("self_work", { prompt: planPrompt(t.text), mode: "plan", taskTitle });
           t.state = "wacht"; addLog("Taak: plan klaar, wacht op goedkeuring");
         } else {
-          t.output = await invoke("self_work", { prompt: runPrompt(t.text, t.plan), mode: "uitvoeren", taskTitle });
-          t.state = "klaar"; addLog("Taak klaar" + (prLink(t.output) ? ": " + prLink(t.output) : ""));
+          const payload = { prompt: runPrompt(t.text, t.plan), mode: "uitvoeren", taskTitle };
+          if (t.checkpointBranch) payload.resumeBranch = t.checkpointBranch;
+          t.output = await invoke("self_work", { ...payload });
+          t.state = "klaar";
+          t.error = "";
+          addLog("Taak klaar" + (prLink(t.output) ? ": " + prLink(t.output) : ""));
         }
-      } catch (e) { t.state = "fout"; t.error = String(e?.message ?? e).slice(0, 600); addLog("Taak mislukt"); }
+      } catch (e) {
+        const parsed = parseCheckpointError(e?.message ?? e);
+        if (parsed.branch) t.checkpointBranch = parsed.branch;
+        if (parsed.commit) t.checkpointCommit = parsed.commit;
+        if (parsed.draftPr) t.draftPr = parsed.draftPr;
+        if (parsed.files.length) t.changedFiles = parsed.files;
+        t.error = parsed.cleanMessage.slice(0, 600);
+        const limitHit = isUsageLimitError(parsed.reason) || isUsageLimitError(parsed.cleanMessage);
+        if (parsed.hasCheckpoint || limitHit) {
+          t.state = "overdracht";
+          if (limitHit) getData().selfWorkPaused = true;
+          addLog(
+            parsed.hasCheckpoint
+              ? `Taak gepauzeerd: checkpoint bewaard op ${parsed.branch}${parsed.draftPr ? " (" + parsed.draftPr + ")" : ""}`
+              : "Taak gepauzeerd door usage-limiet (plan & voortgang bewaard voor overdracht)"
+          );
+        } else {
+          t.state = "fout";
+          addLog("Taak mislukt");
+        }
+      }
       save(); rerender();
       t = next();
     }
@@ -292,6 +382,27 @@ export function bindTasks(ctx) {
     if (!d.selfWorkPaused) processTasks(ctx);
   };
   document.querySelectorAll("[data-task-ok]").forEach(b => b.onclick = () => { const t = find(b.dataset.taskOk); if (t) { t.state = "goedgekeurd"; getData().selfWorkPaused = false; save(); rerender(); processTasks(ctx); } });
+  document.querySelectorAll("[data-task-resume]").forEach(b => b.onclick = () => {
+    const t = find(b.dataset.taskResume);
+    if (!t) return;
+    t.state = t.plan ? "goedgekeurd" : "nieuw";
+    t.error = "";
+    getData().selfWorkPaused = false;
+    addLog?.(`Taak hervat vanaf checkpoint${t.checkpointBranch ? " (" + t.checkpointBranch + ")" : ""}`);
+    save(); rerender(); processTasks(ctx);
+  });
+  document.querySelectorAll("[data-task-copy-handoff]").forEach(b => b.onclick = async () => {
+    const t = find(b.dataset.taskCopyHandoff);
+    if (!t) return;
+    const text = buildHandoffPrompt(t);
+    try {
+      await globalThis.navigator?.clipboard?.writeText?.(text);
+      b.textContent = "✓ Gekopieerd!";
+      setTimeout(() => rerender(), 1500);
+    } catch {
+      b.textContent = "Open het vak hieronder om te kopiëren";
+    }
+  });
   document.querySelectorAll("[data-task-stop]").forEach(b => b.onclick = () => { const t = find(b.dataset.taskStop); if (t) { t.state = "gestopt"; save(); rerender(); } });
   document.querySelectorAll("[data-task-retry]").forEach(b => b.onclick = () => { const t = find(b.dataset.taskRetry); if (t) { t.state = t.plan ? "goedgekeurd" : "nieuw"; t.error = ""; getData().selfWorkPaused = false; save(); rerender(); processTasks(ctx); } });
   processTasks(ctx);

@@ -56,6 +56,8 @@ struct OpenPrSummary {
     number: u64,
     #[serde(default)]
     body: String,
+    #[serde(default, rename = "headRefName")]
+    head_ref_name: String,
 }
 
 fn clone_dir(app: &tauri::AppHandle) -> Result<PathBuf, String> {
@@ -225,13 +227,18 @@ pub fn extract_claims_from_body(body: &str) -> Vec<String> {
     claims.into_iter().collect()
 }
 
-/// Lists `(pr_number, area)` for all currently open PRs on GitHub.
-fn list_open_pr_claims() -> Result<Vec<(u64, String)>, String> {
-    let json = run_gh(&["pr", "list", "--repo", REPO_SLUG, "--state", "open", "--limit", "50", "--json", "number,body"])?;
+/// Lists `(pr_number, area)` for all currently open PRs on GitHub, optionally ignoring `ignore_head`.
+fn list_open_pr_claims(ignore_head: Option<&str>) -> Result<Vec<(u64, String)>, String> {
+    let json = run_gh(&["pr", "list", "--repo", REPO_SLUG, "--state", "open", "--limit", "50", "--json", "number,body,headRefName"])?;
     let prs: Vec<OpenPrSummary> = serde_json::from_str(&json)
         .map_err(|e| format!("Open PR's konden niet gelezen worden: {e}"))?;
     let mut out = Vec::new();
     for pr in prs {
+        if let Some(head) = ignore_head {
+            if pr.head_ref_name == head {
+                continue;
+            }
+        }
         for area in extract_claims_from_body(&pr.body) {
             out.push((pr.number, area));
         }
@@ -355,6 +362,102 @@ pub fn build_pr_body(task_title: &str, claims: &[String], changed_files: &[Strin
     lines.join("\n")
 }
 
+pub fn is_usage_or_limit_error(msg: &str) -> bool {
+    let lower = msg.to_ascii_lowercase();
+    [
+        "usage",
+        "rate limit",
+        "rate_limit",
+        "quota",
+        "429",
+        "limit reached",
+        "credit",
+        "overloaded",
+        "capacity",
+        "duurde langer dan",
+        "timeout",
+        "timed out",
+        "try again later",
+        "exhausted",
+        "too many requests",
+    ]
+    .iter()
+    .any(|needle| lower.contains(needle))
+}
+
+pub fn is_valid_council_branch(branch: &str) -> bool {
+    let b = branch.trim();
+    b.starts_with("council/")
+        && b.len() >= 9
+        && b.len() <= 96
+        && !b.contains("..")
+        && b.chars().all(|c| c.is_ascii_lowercase() || c.is_ascii_digit() || matches!(c, '/' | '-' | '_' | '.'))
+}
+
+pub fn build_wip_handoff_pr_body(
+    task_title: &str,
+    branch: &str,
+    commit_sha: &str,
+    reason: &str,
+    claims: &[String],
+    changed_files: &[String],
+    diff_stat: &str,
+) -> String {
+    let mut lines = Vec::new();
+    lines.push(format!(
+        "ACTIE VOOR JOU: de vorige AI viel uit (limiet/fout) — het tussenwerk is veilig opgeslagen op branch `{branch}`. Niet mergen; laat dezelfde AI later of een andere AI verderwerken op deze branch."
+    ));
+    lines.push(String::new());
+    for area in claims {
+        lines.push(format!("claim: {area}"));
+    }
+    if !claims.is_empty() {
+        lines.push(String::new());
+    }
+    lines.push("## 🛟 Automatisch WIP-checkpoint (overdracht zonder werkverlies)".to_string());
+    if !task_title.trim().is_empty() {
+        lines.push(format!("- **Taak:** {}", task_title.trim().chars().take(240).collect::<String>()));
+    }
+    lines.push(format!("- **Branch:** `{branch}`"));
+    lines.push(format!("- **Laatste checkpoint-commit:** `{commit_sha}`"));
+    lines.push(format!("- **Reden van onderbreking:** {}", reason.trim().chars().take(300).collect::<String>()));
+    if !changed_files.is_empty() {
+        lines.push("- **Al gewijzigde bestanden (bewaard):**".to_string());
+        for f in changed_files.iter().take(25) {
+            lines.push(format!("  - `{f}`"));
+        }
+    }
+    if !diff_stat.trim().is_empty() {
+        lines.push(String::new());
+        lines.push("### Diff-overzicht tot nu toe".to_string());
+        lines.push("```".to_string());
+        lines.push(diff_stat.trim().chars().take(1200).collect::<String>());
+        lines.push("```".to_string());
+    }
+    lines.push(String::new());
+    lines.push("### Verderwerken (door een andere AI of later)".to_string());
+    lines.push("```bash".to_string());
+    lines.push(format!("git fetch origin {branch} && git checkout {branch}"));
+    lines.push("```".to_string());
+    lines.push("Gooi bestaande commits op deze branch NIET weg; werk verder vanaf dit checkpoint en zet deze Draft PR op Ready for Review zodra de taak en tests klaar zijn.".to_string());
+    lines.join("\n")
+}
+
+pub fn format_checkpoint_marker(
+    branch: &str,
+    commit_sha: &str,
+    draft_pr: &str,
+    changed_files: &[String],
+    reason: &str,
+) -> String {
+    let clean_reason = reason.replace('\n', " ").replace('\r', " ");
+    let short_reason: String = clean_reason.trim().chars().take(280).collect();
+    let files = changed_files.iter().take(20).cloned().collect::<Vec<_>>().join(",");
+    format!(
+        "[COUNCIL_CHECKPOINT]\nBRANCH={branch}\nCOMMIT={commit_sha}\nDRAFT_PR={draft_pr}\nFILES={files}\nREASON={short_reason}\n[/COUNCIL_CHECKPOINT]"
+    )
+}
+
 fn git_safe(dir: &Path, args: &[&str]) -> Result<String, String> {
     let mut cmd = command_for_tool("git")?;
     let empty_global = dir.join(".git").join("council-empty-global-config");
@@ -397,7 +500,7 @@ pub async fn self_status(app: tauri::AppHandle) -> Result<SelfStatus, String> {
         let cloned = dir.join(".git").is_dir();
         let gh_user = if gh_auth { gh_login_user() } else { String::new() };
         let open_claims = if gh_auth {
-            list_open_pr_claims()
+            list_open_pr_claims(None)
                 .unwrap_or_default()
                 .into_iter()
                 .map(|(n, area)| format!("{area} (PR #{n})"))
@@ -567,25 +670,54 @@ fn is_sensitive_repo_path(path: &str) -> bool {
         || path.ends_with("credentials.json") || path.ends_with("token.json")
 }
 
-fn prepare_task_branch(dir: &Path, task_title: &str) -> Result<String, String> {
+fn prepare_task_branch(dir: &Path, task_title: &str, resume_branch: Option<&str>) -> Result<(String, String), String> {
     set_git_config_readonly(dir, false)?;
-    let result = (|| -> Result<String, String> {
+    let result = (|| -> Result<(String, String), String> {
         let remote = git(dir, &["remote", "get-url", "origin"])?;
         if !matches!(remote.trim(), "https://github.com/BigD2920/the-council.git" | "git@github.com:BigD2920/the-council.git") {
             return Err("Zelfwerk gestopt: origin is niet de officiële The Council-repository.".into());
         }
         let status = git(dir, &["status", "--porcelain"])?;
-        let branch = git(dir, &["branch", "--show-current"])?;
-        if branch.trim().starts_with("council/") {
-            // Resume an approved task after an app restart; never discard its working tree.
-            if !status.trim().is_empty() {
-                return Ok(branch.trim().to_string());
+        let current_branch = git(dir, &["branch", "--show-current"])?;
+        // 1. Expliciet hervatten vanaf een eerder opgeslagen checkpoint-branch (ook vanaf andere pc/AI!).
+        if let Some(target) = resume_branch.map(str::trim).filter(|s| !s.is_empty()) {
+            if !is_valid_council_branch(target) {
+                return Err("Ongeldige checkpoint-branch om te hervatten.".into());
             }
-            let existing = run_gh(&["pr", "list", "--repo", REPO_SLUG, "--head", branch.trim(), "--json", "url", "--jq", ".[0].url"]);
+            if !status.trim().is_empty() && current_branch.trim() != target {
+                return Err("De lokale repo bevat niet-opgeslagen wijzigingen op een andere branch. Bewaar of herstel ze eerst.".into());
+            }
+            git(dir, &["fetch", "origin", "main", "--prune"])?;
+            let _ = git(dir, &["fetch", "origin", target]);
+            if current_branch.trim() != target {
+                // Switch naar origin/<target> als die remote bestaat, anders naar lokale branch.
+                let remote_ref = format!("origin/{target}");
+                if git(dir, &["rev-parse", "--verify", &remote_ref]).is_ok() {
+                    git(dir, &["switch", "--no-track", "-C", target, &remote_ref])?;
+                } else {
+                    git(dir, &["switch", target])?;
+                }
+            }
+            let log = git(dir, &["log", "--oneline", "origin/main..HEAD"]).unwrap_or_default();
+            let stat = git(dir, &["diff", "--stat", "origin/main..HEAD"]).unwrap_or_default();
+            let note = format!(
+                "\n\n## HERVATTING VANAF CHECKPOINT ({target})\nDe vorige AI is onderbroken (bijv. door usage-limiet). Alle eerdere voortgang staat al op deze branch `{target}`.\nGooi goed eerder werk NIET weg; bouw er rechtstreeks op verder tot het plan helemaal af is.\nEerdere commits:\n{}\nGewijzigde bestanden tot nu toe:\n{}\n",
+                if log.trim().is_empty() { "(nog geen commits)" } else { log.trim() },
+                if stat.trim().is_empty() { "(nog geen diff)" } else { stat.trim() }
+            );
+            return Ok((target.to_string(), note));
+        }
+
+        // 2. Normale start (of hervatting van onafgeronde lokale werkboom na app-herstart).
+        if current_branch.trim().starts_with("council/") {
+            if !status.trim().is_empty() {
+                return Ok((current_branch.trim().to_string(), String::new()));
+            }
+            let existing = run_gh(&["pr", "list", "--repo", REPO_SLUG, "--head", current_branch.trim(), "--json", "url", "--jq", ".[0].url"]);
             if existing.as_ref().map(|url| !url.is_empty()).unwrap_or(false) {
                 git(dir, &["switch", "--detach", "origin/main"])?;
             } else {
-                return Ok(branch.trim().to_string());
+                return Ok((current_branch.trim().to_string(), String::new()));
             }
         }
         if !status.trim().is_empty() {
@@ -597,11 +729,101 @@ fn prepare_task_branch(dir: &Path, task_title: &str) -> Result<String, String> {
         let slug = sanitize_branch_slug(task_title);
         let branch = format!("council/{slug}-{stamp}");
         git(dir, &["switch", "--no-track", "--create", &branch, "origin/main"])?;
-        Ok(branch)
+        Ok((branch, String::new()))
     })();
     // Always re-lock .git/config before returning control to Claude Code.
     let _ = set_git_config_readonly(dir, true);
     result
+}
+
+/// Saves any partial edits made before an AI drops out (usage limit, timeout, crash) into a safe
+/// WIP checkpoint commit + remote branch + Draft Handoff PR so zero work is ever lost and another AI
+/// (or the same AI later, or another PC) can resume seamlessly.
+fn save_wip_checkpoint(dir: &Path, expected_branch: &str, task_title: &str, reason: &str) -> String {
+    let fallback = || format_checkpoint_marker(expected_branch, "", "", &[], reason);
+    let Ok(remote) = git(dir, &["remote", "get-url", "origin"]) else { return fallback(); };
+    if !matches!(remote.trim(), "https://github.com/BigD2920/the-council.git" | "git@github.com:BigD2920/the-council.git") {
+        return fallback();
+    }
+    let Ok(branch) = git(dir, &["branch", "--show-current"]) else { return fallback(); };
+    if branch.trim() != expected_branch || !branch.trim().starts_with("council/") {
+        return fallback();
+    }
+    let short_title: String = task_title.trim().lines().next().unwrap_or("zelfverbetering").chars().take(64).collect();
+    let status = git(dir, &["status", "--porcelain"]).unwrap_or_default();
+    if !status.trim().is_empty() {
+        let tracked = git(dir, &["diff", "--name-only"]).unwrap_or_default();
+        let staged = git(dir, &["diff", "--cached", "--name-only"]).unwrap_or_default();
+        let untracked = git(dir, &["ls-files", "--others", "--exclude-standard"]).unwrap_or_default();
+        if tracked.lines().chain(staged.lines()).chain(untracked.lines()).any(is_sensitive_repo_path) {
+            return format!(
+                "{}\nWaarschuwing: gevoelige bestanden gedetecteerd in werkboom; checkpoint niet automatisch gepusht.",
+                fallback()
+            );
+        }
+        if git_safe(dir, &["add", "-A"]).is_ok() {
+            let staged_paths = git(dir, &["diff", "--cached", "--name-only"]).unwrap_or_default();
+            if !staged_paths.lines().any(is_sensitive_repo_path) {
+                let msg = format!(
+                    "wip(council): checkpoint voor overdracht ({})",
+                    if short_title.is_empty() { "taak" } else { &short_title }
+                );
+                let _ = git_safe(dir, &["commit", "-m", &msg]);
+            }
+        }
+    }
+    let count = git(dir, &["rev-list", "--count", "origin/main..HEAD"])
+        .ok()
+        .and_then(|s| s.trim().parse::<u32>().ok())
+        .unwrap_or(0);
+    if count == 0 {
+        let _ = set_git_config_readonly(dir, false);
+        let _ = git(dir, &["switch", "--detach", "origin/main"]);
+        let _ = set_git_config_readonly(dir, true);
+        return fallback();
+    }
+    let commit_sha = git(dir, &["rev-parse", "--short", "HEAD"]).unwrap_or_default().trim().to_string();
+    let changed_raw = git(dir, &["log", "--format=", "--name-only", "origin/main..HEAD"]).unwrap_or_default();
+    let changed_files: Vec<String> = changed_raw
+        .lines()
+        .map(str::trim)
+        .filter(|l| !l.is_empty())
+        .collect::<BTreeSet<_>>()
+        .into_iter()
+        .map(str::to_string)
+        .collect();
+    if changed_files.iter().any(|p| is_sensitive_repo_path(p)) {
+        return format!("{}\nWaarschuwing: gevoelig pad in commitgeschiedenis; checkpoint blijft alleen lokaal.", fallback());
+    }
+    let diff_stat = git(dir, &["diff", "--stat", "origin/main..HEAD"]).unwrap_or_default();
+    let claims = detect_claim_areas(changed_files.iter().map(String::as_str));
+    let mut draft_pr = String::new();
+    let has_claim_clash = if !claims.is_empty() {
+        list_open_pr_claims(Some(expected_branch))
+            .map(|open| claims.iter().any(|area| open.iter().any(|(_, a)| a == area)))
+            .unwrap_or(false)
+    } else {
+        false
+    };
+    if git(dir, &["push", "origin", expected_branch]).is_ok() && !has_claim_clash {
+        let existing = run_gh(&["pr", "list", "--repo", REPO_SLUG, "--head", expected_branch, "--json", "url", "--jq", ".[0].url"]);
+        let body = build_wip_handoff_pr_body(&short_title, expected_branch, &commit_sha, reason, &claims, &changed_files, &diff_stat);
+        draft_pr = match existing {
+            Ok(url) if !url.is_empty() => {
+                let _ = run_gh(&["pr", "edit", &url, "--body", &body]);
+                url
+            }
+            _ => {
+                let pr_title = format!("WIP checkpoint: {}", if short_title.is_empty() { "zelfverbetering" } else { &short_title });
+                run_gh(&["pr", "create", "--draft", "--repo", REPO_SLUG, "--base", "main", "--head", expected_branch, "--title", &pr_title, "--body", &body])
+                    .unwrap_or_default()
+            }
+        };
+    }
+    let _ = set_git_config_readonly(dir, false);
+    let _ = git(dir, &["switch", "--detach", "origin/main"]);
+    let _ = set_git_config_readonly(dir, true);
+    format_checkpoint_marker(expected_branch, &commit_sha, &draft_pr, &changed_files, reason)
 }
 
 fn publish_task_pr(dir: &Path, expected_branch: &str, task_title: &str) -> Result<String, String> {
@@ -614,30 +836,29 @@ fn publish_task_pr(dir: &Path, expected_branch: &str, task_title: &str) -> Resul
         return Err("Zelfwerk heeft de gecontroleerde taakbranch verlaten. Er wordt niets gepusht.".into());
     }
     let status = git(dir, &["status", "--porcelain"])?;
-    if status.trim().is_empty() {
-        return Err("Claude heeft geen codewijzigingen achtergelaten; er wordt geen lege PR geopend.".into());
-    }
-    let tracked = git(dir, &["diff", "--name-only"])?;
-    let staged = git(dir, &["diff", "--cached", "--name-only"])?;
-    let untracked = git(dir, &["ls-files", "--others", "--exclude-standard"])?;
-    if tracked.lines().chain(staged.lines()).chain(untracked.lines()).any(is_sensitive_repo_path) {
-        return Err("Zelfwerk gestopt: er zijn wijzigingen aan bestanden met secrets, credentials of private keys. Er wordt niets gepusht.".into());
-    }
-    git_safe(dir, &["add", "-A"])?;
-    let staged_paths = git(dir, &["diff", "--cached", "--name-only"])?;
-    if staged_paths.lines().any(is_sensitive_repo_path) {
-        return Err("Zelfwerk gestopt: een gevoelig bestand is gestaged. Er wordt niets gepusht.".into());
-    }
     let short_title: String = task_title.trim().lines().next().unwrap_or("gecontroleerde zelfverbetering").chars().take(72).collect();
-    let commit_msg = format!("The Council: {}", if short_title.is_empty() { "gecontroleerde zelfverbetering" } else { &short_title });
-    git_safe(dir, &["commit", "-m", &commit_msg])?;
-    let status_after_commit = git(dir, &["status", "--porcelain"])?;
-    if !status_after_commit.trim().is_empty() {
-        return Err("De app kon de werkboom niet volledig vastleggen. Er wordt niets gepusht.".into());
+    if !status.trim().is_empty() {
+        let tracked = git(dir, &["diff", "--name-only"])?;
+        let staged = git(dir, &["diff", "--cached", "--name-only"])?;
+        let untracked = git(dir, &["ls-files", "--others", "--exclude-standard"])?;
+        if tracked.lines().chain(staged.lines()).chain(untracked.lines()).any(is_sensitive_repo_path) {
+            return Err("Zelfwerk gestopt: er zijn wijzigingen aan bestanden met secrets, credentials of private keys. Er wordt niets gepusht.".into());
+        }
+        git_safe(dir, &["add", "-A"])?;
+        let staged_paths = git(dir, &["diff", "--cached", "--name-only"])?;
+        if staged_paths.lines().any(is_sensitive_repo_path) {
+            return Err("Zelfwerk gestopt: een gevoelig bestand is gestaged. Er wordt niets gepusht.".into());
+        }
+        let commit_msg = format!("The Council: {}", if short_title.is_empty() { "gecontroleerde zelfverbetering" } else { &short_title });
+        git_safe(dir, &["commit", "-m", &commit_msg])?;
+        let status_after_commit = git(dir, &["status", "--porcelain"])?;
+        if !status_after_commit.trim().is_empty() {
+            return Err("De app kon de werkboom niet volledig vastleggen. Er wordt niets gepusht.".into());
+        }
     }
     let count = git(dir, &["rev-list", "--count", "origin/main..HEAD"])?;
     if count.trim().parse::<u32>().unwrap_or(0) == 0 {
-        return Err("Er is geen nieuwe commit ten opzichte van main. Er wordt geen lege PR geopend.".into());
+        return Err("Claude heeft geen codewijzigingen achtergelaten; er wordt geen lege PR geopend.".into());
     }
     let changed_paths_raw = git(dir, &["log", "--format=", "--name-only", "origin/main..HEAD"])?;
     let changed_files: Vec<String> = changed_paths_raw
@@ -653,7 +874,7 @@ fn publish_task_pr(dir: &Path, expected_branch: &str, task_title: &str) -> Resul
     }
     let claims = detect_claim_areas(changed_files.iter().map(String::as_str));
     if !claims.is_empty() {
-        let open_claims = list_open_pr_claims()?;
+        let open_claims = list_open_pr_claims(Some(expected_branch))?;
         let clashes: Vec<String> = claims
             .iter()
             .filter_map(|area| {
@@ -674,11 +895,15 @@ fn publish_task_pr(dir: &Path, expected_branch: &str, task_title: &str) -> Resul
     }
     git(dir, &["push", "origin", expected_branch])?;
     let existing = run_gh(&["pr", "list", "--repo", REPO_SLUG, "--head", expected_branch, "--json", "url", "--jq", ".[0].url"]);
+    let pr_title = format!("The Council: {}", if short_title.is_empty() { "gecontroleerde zelfverbetering" } else { &short_title });
+    let body = build_pr_body(&short_title, &claims, &changed_files);
     let url = match existing {
-        Ok(url) if !url.is_empty() => url,
+        Ok(url) if !url.is_empty() => {
+            let _ = run_gh(&["pr", "edit", &url, "--title", &pr_title, "--body", &body]);
+            let _ = run_gh(&["pr", "ready", &url]);
+            url
+        }
         _ => {
-            let pr_title = format!("The Council: {}", if short_title.is_empty() { "gecontroleerde zelfverbetering" } else { &short_title });
-            let body = build_pr_body(&short_title, &claims, &changed_files);
             run_gh(&["pr", "create", "--repo", REPO_SLUG, "--base", "main", "--head", expected_branch, "--title", &pr_title, "--body", &body])?
         }
     };
@@ -690,10 +915,17 @@ fn publish_task_pr(dir: &Path, expected_branch: &str, task_title: &str) -> Resul
 }
 
 /// Plan is read-only. Execution edits only an isolated council/* branch.
-/// The app, not the agent, validates, generates AGENTS.md `claim:` headers, checks open PR collisions,
-/// and performs the commit, push and PR creation.
+/// If the AI hits a usage limit, timeout, or crash mid-task, all edits are automatically saved into
+/// a WIP checkpoint commit + remote branch + Draft Handoff PR so zero work is lost and another AI
+/// (or the same AI later via `resume_branch`) can pick up right where it stopped.
 #[tauri::command]
-pub async fn self_work(app: tauri::AppHandle, prompt: String, mode: String, task_title: Option<String>) -> Result<String, String> {
+pub async fn self_work(
+    app: tauri::AppHandle,
+    prompt: String,
+    mode: String,
+    task_title: Option<String>,
+    resume_branch: Option<String>,
+) -> Result<String, String> {
     let dir = clone_dir(&app)?;
     if !dir.join(".git").is_dir() { return Err("Haal eerst de repo op (knop Repo ophalen).".into()); }
     let length = prompt.chars().count();
@@ -708,8 +940,9 @@ pub async fn self_work(app: tauri::AppHandle, prompt: String, mode: String, task
     }
     let title = task_title.unwrap_or_default();
     tauri::async_runtime::spawn_blocking(move || {
+        let ignore = resume_branch.as_deref().map(str::trim).filter(|s| !s.is_empty());
         // Inject active open-PR claims into prompt so Claude avoids editing areas currently owned by another AI.
-        let open_claims_note = if let Ok(open) = list_open_pr_claims() {
+        let open_claims_note = if let Ok(open) = list_open_pr_claims(ignore) {
             if !open.is_empty() {
                 let list: Vec<String> = open.into_iter().map(|(n, a)| format!("`{a}` (PR #{n})")).collect();
                 format!("\n\nLet op (Samenwerkingsbewaker): deze gebieden zijn momenteel geclaimd door open PR's — raak ze NIET aan tenzij expliciet gevraagd: {}. Vermijd ook CHANGELOG.md als `rules` al bezet is.\n", list.join(", "))
@@ -719,14 +952,31 @@ pub async fn self_work(app: tauri::AppHandle, prompt: String, mode: String, task
         } else {
             String::new()
         };
-        let full_prompt = if open_claims_note.is_empty() { prompt } else { format!("{prompt}{open_claims_note}") };
-        let branch = if mode == "uitvoeren" { Some(prepare_task_branch(&dir, &title)?) } else { None };
-        let output = run_claude_process(&args, &full_prompt, &dir, timeout)?;
-        if let Some(branch) = branch {
-            let pr = publish_task_pr(&dir, &branch, &title)?;
-            Ok(format!("{output}\n\nPull request: {pr}"))
+        let (branch, resume_note) = if mode == "uitvoeren" {
+            let (b, note) = prepare_task_branch(&dir, &title, resume_branch.as_deref())?;
+            (Some(b), note)
         } else {
-            Ok(output)
+            (None, String::new())
+        };
+        let full_prompt = format!("{prompt}{open_claims_note}{resume_note}");
+        match run_claude_process(&args, &full_prompt, &dir, timeout) {
+            Ok(output) => {
+                if let Some(branch) = branch {
+                    let pr = publish_task_pr(&dir, &branch, &title)?;
+                    Ok(format!("{output}\n\nPull request: {pr}"))
+                } else {
+                    Ok(output)
+                }
+            }
+            Err(err) => {
+                if let Some(branch) = branch {
+                    // Bewaar alle gedeeltelijke codewijzigingen veilig als WIP-checkpoint + Draft PR!
+                    let marker = save_wip_checkpoint(&dir, &branch, &title, &err);
+                    Err(format!("{err}\n\n{marker}"))
+                } else {
+                    Err(err)
+                }
+            }
         }
     }).await.map_err(|e| format!("Achtergrondtaak mislukt: {e}"))?
 }
@@ -785,5 +1035,44 @@ mod tests {
         assert_eq!(claims, vec!["council", "selfwork"]);
         assert_eq!(sanitize_branch_slug("🎙️ Voicechat: ruis & stilte-detectie!"), "voicechat-ruis-stilte-detect");
         assert_eq!(sanitize_branch_slug("!!!"), "task");
+    }
+
+    #[test]
+    fn usage_limit_detection_and_wip_checkpoint_handoff_work() {
+        assert!(is_usage_or_limit_error("Error: Claude usage limit reached (429)"));
+        assert!(is_usage_or_limit_error("Claude Code duurde langer dan 45 minuten en is gestopt."));
+        assert!(is_usage_or_limit_error("Rate limit exceeded, please try again later"));
+        assert!(!is_usage_or_limit_error("SyntaxError: unexpected token"));
+
+        assert!(is_valid_council_branch("council/voicechat-stap-1-1765001234"));
+        assert!(!is_valid_council_branch("main"));
+        assert!(!is_valid_council_branch("council/../evil"));
+        assert!(!is_valid_council_branch("council/has space"));
+
+        let wip = build_wip_handoff_pr_body(
+            "Voicechat ruisfilter",
+            "council/voicechat-123",
+            "abc1234",
+            "Claude usage limit reached",
+            &["selfwork".into()],
+            &["app/src/voice.js".into()],
+            "app/src/voice.js | 42 +++",
+        );
+        assert!(wip.starts_with("ACTIE VOOR JOU:"));
+        assert!(wip.contains("claim: selfwork"));
+        assert!(wip.contains("git fetch origin council/voicechat-123 && git checkout council/voicechat-123"));
+        assert!(wip.contains("abc1234"));
+
+        let marker = format_checkpoint_marker(
+            "council/voicechat-123",
+            "abc1234",
+            "https://github.com/BigD2920/the-council/pull/99",
+            &["app/src/voice.js".into()],
+            "usage limit",
+        );
+        assert!(marker.contains("[COUNCIL_CHECKPOINT]"));
+        assert!(marker.contains("BRANCH=council/voicechat-123"));
+        assert!(marker.contains("COMMIT=abc1234"));
+        assert!(marker.contains("DRAFT_PR=https://github.com/BigD2920/the-council/pull/99"));
     }
 }
