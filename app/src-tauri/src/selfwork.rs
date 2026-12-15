@@ -306,6 +306,7 @@ pub async fn self_work(app: tauri::AppHandle, prompt: String, mode: String) -> R
 
 #[cfg(test)]
 mod tests {
+    use super::is_sensitive_repo_path;
     #[test]
     fn settings_are_valid_json_and_never_allow_merge() {
         let v: serde_json::Value = serde_json::from_str(super::SETTINGS).unwrap();
