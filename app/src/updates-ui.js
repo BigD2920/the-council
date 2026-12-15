@@ -17,7 +17,7 @@ export function updatesCard(data, rt, esc) {
   const st = rt.status;
   const when = iso => iso ? new Date(iso).toLocaleString("nl-BE") : "nog nooit";
   return `<div class="panel upd-card">
-  <div class="paneltitle"><h3>🔄 Updates en synchronisatie</h3><span class="pill ${st?.has_token ? "conn-ok" : ""}">${st ? `Versie ${esc(st.current)} · ${st.has_token ? "sleutel bewaard" : "geen sleutel"}` : "…"}</span></div>
+  <div class="paneltitle"><h3>🔄 Updates en synchronisatie</h3><span class="pill ${st?.has_token ? "conn-ok" : ""}">${st ? `Versie ${esc(st.current)} · ${st.has_token ? "datasleutel bewaard" : "geen datasleutel"}` : "…"}</span></div>
   <p>The Council controleert bij elke start op een nieuwe, cryptografisch ondertekende Windows-release. Voor installatie worden de Ed25519-handtekening én SHA-256-controlegetallen gecontroleerd en wordt eerst een databaseback-up gemaakt. De GitHub-sleutel hieronder is alleen voor optionele synchronisatie, niet voor updates.</p>
   <details class="upd-help"><summary>Eenmalig instellen (±3 minuten)</summary><ol>
     <li>Maak de privé-repo <b>the-council-data</b>: <a href="${DATA_REPO_NEW_URL}" target="_blank" rel="noopener noreferrer">github.com/new</a> (Private aanvinken, verder niets).</li>
