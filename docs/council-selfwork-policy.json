@@ -1,0 +1,27 @@
+{
+  "_doc": "Machineleesbare grenzen voor The Council die aan haar eigen code werkt. Zie docs/COUNCIL_SELF_WORK.md. Wordt nog niet door de app afgedwongen (roadmap R1/R2).",
+  "agent": "council",
+  "branch_prefixes": ["council/", "ai/council/"],
+  "base_branch": "main",
+  "may_merge": false,
+  "may_approve_own_work": false,
+  "requires_owner_plan_approval": true,
+  "requires_checks": ["guard"],
+  "allowed_path_prefixes": ["app/src/", "app/tests/", "docs/"],
+  "forbidden_paths": [
+    "app/src-tauri/src/updater.rs",
+    "app/src-tauri/src/secret_store.rs",
+    "app/src-tauri/src/selfwork.rs",
+    "app/src/selfwork-ui.js",
+    "app/src/updates-ui.js",
+    "app/scripts/",
+    ".github/",
+    "scripts/guard-check.sh",
+    "AGENTS.md",
+    "AI_COLLABORATION_PROTOCOL.md",
+    "docs/COUNCIL_SELF_WORK.md",
+    "docs/council-selfwork-policy.json"
+  ],
+  "forbidden_changes": ["version fields", "secrets", "personal data"],
+  "roadmap_pick_status": "klaar-voor-council"
+}

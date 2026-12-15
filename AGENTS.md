@@ -26,8 +26,11 @@ Meerdere AI's (Claude, ChatGPT, Copilot, Antigravity, lokale agents) werken tege
 | `library` | `app/src-tauri/src/library.rs`, `app/src/library.js` |
 | `collaboration` | `app/src/collaboration.js`, `app/src-tauri/src/task_registry.rs`, `app/src-tauri/src/lib.rs`, `app/src/main.js`, `app/src/style.css`, `app/tests/task-registry-ui.test.js`, `docs/COORDINATION_PROTOCOL.md` |
 | `rules` | `AGENTS.md`, `AI_COLLABORATION_PROTOCOL.md`, `AGENT_HANDOFF.md`, `CHANGELOG.md`, `.github/workflows/guard.yml`, `.github/workflows/windows-build.yml`, `scripts/guard-check.sh` |
+| `council-self` | `docs/COUNCIL_SELF_WORK.md`, `docs/council-selfwork-policy.json` |
 
 De workflow `.github/workflows/guard.yml` (*Samenwerkingsbewaker*) controleert punten 3, 6 en "geen dubbele onafhankelijke claims" automatisch bij elke PR. Een PR die direct op de branch van haar open parent-PR is gebaseerd, mag bewust dezelfde area claimen; andere overlappende claims blijven geblokkeerd. Andere bestanden zijn vrij, maar kijk wel naar open PR's die dezelfde bestanden wijzigen.
+
+**The Council zelf is ook een bijdrager.** De app mag aan haar eigen code werken via *Zelf verbeteren*, volgens exact deze checklist (eigen branch `council/<taak>`, claim, PR, bewaker groen, alleen de eigenaar merget). Bedoelingen, verboden paden (o.a. `updater.rs`, `secret_store.rs`, `selfwork.rs`, workflows, deze regels) en de zelfwerk-roadmap: `docs/COUNCIL_SELF_WORK.md`.
 
 **Wat dit niet kan afdwingen:** de bewaker ziet alleen PR's. Een AI die rechtstreeks naar `main` pusht of zonder PR werkt, wordt niet tegengehouden, tenzij `main` beschermd is (zie `docs/BRANCH_PROTECTION.md`). Twee AI's die tegelijk een gedeeld bestand zoals `main.js` wijzigen, kunnen nog een mergeconflict krijgen: los dat op door de nieuwste `main` in je eigen branch te mergen, nooit door andermans werk weg te gooien. Of de app echt werkt op Windows, bewijst geen enkele check.
 

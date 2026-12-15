@@ -1,3 +1,8 @@
+## 2026-12-15 — The Council werkt aan zichzelf (docs)
+- Nieuw `docs/COUNCIL_SELF_WORK.md` + `docs/council-selfwork-policy.json`: bedoelingen, vaste PR-werkwijze, verboden paden (updater, secret_store, selfwork, workflows, regels) en zelfwerk-roadmap R1–R4.
+- AGENTS.md: The Council als bijdrager + nieuw claimgebied `council-self`; `scripts/guard-check.sh` kent dat gebied.
+- Geen codewijziging; de app dwingt de policy nog niet af (roadmap R1/R2).
+
 ## Unreleased — native mobile credential storage (pending PR #58)
 - Replaces the mobile plaintext JSON credential file with Android Keystore-backed storage and iOS Data Protection Keychain using the device-only AfterFirstUnlock policy through `tauri-plugin-keyring-store`.
 - Keeps existing `keyring::Entry` call sites intact through a mobile-only adapter; desktop credential backends are unchanged.
