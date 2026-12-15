@@ -45,12 +45,23 @@ fn credential(account: &str) -> Result<keyring::Entry, String> {
         .map_err(|error| format!("Beveiligde sleutelopslag is niet beschikbaar: {error}"))
 }
 
-#[derive(Debug, Clone, Serialize, Deserialize)]
+#[derive(Clone, Serialize, Deserialize)]
 struct OAuthSession {
     access_token: String,
     refresh_token: String,
     access_expires_at: u64,
     refresh_expires_at: u64,
+}
+
+impl std::fmt::Debug for OAuthSession {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.debug_struct("OAuthSession")
+            .field("access_token", &"<redacted>")
+            .field("refresh_token", &"<redacted>")
+            .field("access_expires_at", &self.access_expires_at)
+            .field("refresh_expires_at", &self.refresh_expires_at)
+            .finish()
+    }
 }
 
 #[derive(Deserialize)]
