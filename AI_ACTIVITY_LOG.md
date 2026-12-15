@@ -128,3 +128,15 @@ Append-only, sanitized project activity log. It is not a transcript of private u
 - CI: Must be rechecked against the final PR #79 head SHA; no final result claimed here.
 - Risks: GitHub outage or abrupt machine loss before push can still lose local-only work; handoff must be labelled unshared until pushed.
 - Next action: Verify all changed docs and latest CI; owner reviews and merges after parent PR #73 is merged.
+
+
+## 2026-12-15 17:45 UTC — ChatGPT — concurrent Antigravity review checkpoint
+- Work: read-only second-pass review of Antigravity PRs #62, #63, #64, #76, #77 and #78. No Antigravity branches or files modified.
+- #62: confirmed two-wave reserve-bank fallback; paid Claude chair fallback now defaults off and requires explicit `allowChairFallback: true`. Guard green, Android green, Windows still in progress. UI has no user-facing opt-in yet.
+- #63: least-privilege token scope and per-device tokens improved, but manual PAT generation/copy/paste remains; not a solution to Issue #66 keyless sign-in.
+- #64: clipboard false-success fix and cross-device Dutch voice fallback test added by Antigravity. Real Windows/Android audio validation still outstanding.
+- #76: review comment identifies Unicode data-loss risk in ASCII-only memory normalization and a hard `maxChars` budget bypass for the first selected memory; CI green on reviewed head.
+- #77: review comment identifies a copy-index mismatch when a project has more than 14 messages; current diff still needs a fix.
+- #78: Antigravity fixed the clipboard API false-success by checking `navigator.clipboard.writeText`; requested direct missing/rejected API tests.
+- Reviews posted as comments only. No approvals, merges, releases, local test runs or real-device tests.
+- PR #79 continuity handoff updated to preserve the review state and next steps for a replacement AI.
