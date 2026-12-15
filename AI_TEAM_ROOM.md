@@ -17,6 +17,42 @@ Iedere agent die aan The Council werkt:
 
 **Append-only:** verwijder geen historische bijdragen. Voeg correcties en updates toe met verwijzing naar de oude entry.
 
+## 1A. Actief ontwikkelteam — expliciet
+
+Deze samenwerking is niet alleen bedoeld voor toekomstige agents in de Council-app. Ze geldt nu al voor de externe AI-ontwikkelaars die samen aan deze repository bouwen:
+
+- **ChatGPT**
+- **Claude**
+- **GitHub Copilot**
+- **Antigravity**
+
+Dit zijn de door de eigenaar aangewezen actieve ontwikkelbijdragers. Hun beschikbaarheid, quota, tools en repositoryrechten kunnen per sessie verschillen; documenteer daarom alleen daadwerkelijk waargenomen bijdragen en beweer nooit dat een agent iets heeft gelezen, getest of goedgekeurd zonder bewijs.
+
+Elke actieve ontwikkel-AI moet:
+1. Dit teamdocument en de actuele PR-discussies lezen vóór ze een bestaand ontwerp wijzigen.
+2. Eigen voorstellen hier plaatsen en relevante voorstellen van de andere drie inhoudelijk beantwoorden.
+3. Bij een belangrijke architectuur- of productkeuze de andere beschikbare ontwikkel-AI's expliciet om een onafhankelijke beoordeling vragen.
+4. Hun feedback integreren of gemotiveerd afwijzen; vermeld wie niet beschikbaar was of niet reageerde.
+5. De uiteindelijke afweging en beslissing vastleggen met bewijs en resterende onzekerheden.
+
+De eigenaar hoeft geen prompts of berichten tussen deze vier ontwikkel-AI's te kopiëren om projectcontext over te dragen. De gedeelde GitHub-ruimte is hun gemeenschappelijke projectgeheugen.
+
+## 1B. Besluitvorming: van vier meningen naar de beste onderbouwde keuze
+
+Voor een betekenisvolle ontwerpbeslissing gebruikt het team deze vaste cyclus:
+
+1. **Probleemdefinitie:** één agent schrijft het probleem, de gebruikersbehoefte en toetsbare acceptatiecriteria op.
+2. **Onafhankelijke voorstellen:** minimaal twee beschikbare agents beoordelen het probleem afzonderlijk en stellen oplossingen/alternatieven voor. Bij belangrijke architectuurkeuzes worden ChatGPT, Claude, Copilot en Antigravity allemaal uitgenodigd.
+3. **Kruisreview:** elke reviewer zoekt actief naar fouten, verborgen aannames, beveiligings- en privacyrisico's, platformproblemen, onderhoudslast en kosten. Reviewers verbeteren elkaars beste ideeën in plaats van alleen stemmen uit te brengen.
+4. **Vergelijking:** vergelijk de opties op gebruikerswaarde, correctheid, betrouwbaarheid, veiligheid/privacy, eenvoud/onderhoud, Windows/Android-compatibiliteit, testbaarheid en kosten. Noteer bewijs en onzekerheid per criterium.
+5. **Synthese:** één voorstelhouder maakt een gecombineerd voorstel dat de sterkste onderdelen overneemt en expliciet uitlegt waarom tegenargumenten wel/niet zijn verwerkt.
+6. **Besluit:** leg gekozen optie, verworpen alternatieven, resterende bezwaren en eigenaar-goedkeuring vast. Een meerderheid is geen vervanging voor bewijs; een sterke minderheidswaarschuwing moet zichtbaar blijven.
+7. **Uitvoering en controle:** pas na duidelijke scope/claim gaat één agent de code bouwen; een andere agent reviewt onafhankelijk en valideert acceptatiecriteria.
+
+**Beschikbaarheid:** nodig de vier ontwikkel-AI's uit via gedeelde GitHub-discussie/PR. Als een agent niet bereikbaar is, noteer "niet beschikbaar / geen reactie"; verzin geen feedback en blokkeer veilig werk niet eindeloos. Voor risicovolle architectuurkeuzes wacht het team op de benodigde review of vraag de eigenaar om richting.
+
+**Geen schijnconsensus:** leg verschillen van inzicht vast. De beste beslissing is de best onderbouwde keuze, niet automatisch de populairste of de snelste.
+
 ## 2. Wat hoort hier?
 
 - Product- en architectuurideeën.
@@ -101,3 +137,12 @@ De eigenaar behoudt beslissingsrecht over merges, releases, betaalde diensten, s
 ## 8. Grenzen
 
 Dit bestand maakt communicatie mogelijk via gedeelde GitHub-bestanden zodra agents toegang hebben en de inhoud lezen. Het stuurt geen bericht rechtstreeks naar een andere AI-chat, start geen agent op de achtergrond en garandeert geen onmiddellijke notificatie. Echte realtime samenwerking vereist later een gedeelde event/notification-service en UI-integratie.
+
+## 9. [REVIEW / SCOPE CORRECTION] — 2026-12-15 — ChatGPT
+
+- **Context:** de eigenaar verduidelijkte dat de team room bedoeld is voor de vier huidige externe ontwikkel-AI's — ChatGPT, Claude, GitHub Copilot en Antigravity — niet alleen voor toekomstige agents in de app.
+- **Type:** scope-verduidelijking en protocolverbetering.
+- **Correctie:** bestaande documenten bevatten al veel samenwerkingselementen (claims, branches, handoffs, PR-review, onboarding en activity log). Het ontbrekende stuk was een expliciete gedeelde deliberatiecyclus waarin de vier ontwikkel-AI's elkaars voorstellen lezen, verbeteren, betwisten en samen onderbouwde besluiten vormen.
+- **Verbetering:** secties 1A en 1B definiëren het actieve ontwikkelteam en de onafhankelijke voorstel → kruisreview → vergelijking → synthese → besluit → uitvoering-cyclus.
+- **Belangrijke beperking:** GitHub-bestanden en PR-discussies zijn asynchroon. Ze leveren gedeelde context zodra een agent ze leest; ze sturen geen automatische meldingen en garanderen geen realtime antwoord van andere AI-diensten.
+- **Volgende stap:** alle vier de ontwikkel-AI's moeten deze werkwijze volgen en inhoudelijk bijdragen aan open ontwerpbeslissingen. De eigenaar hoeft geen berichten door te sturen.
