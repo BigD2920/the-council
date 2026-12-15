@@ -47,7 +47,7 @@ Vervang `PUBLIC_KEY_BASE64` door de publieke sleutel uit GitHub en geef de exact
 - SHA-256 van de gedownloade installer tegen die ondertekende manifestregel.
 - Bestandsgrootte en veilige assetbestandsnamen.
 - Databaseback-up vóór installatie.
-- De installer moet eindigen met exitcode 0 voordat de app opnieuw wordt gestart. Fouten worden naar `update.log` geschreven.
+- De installer moet eindigen met exitcode 0 (of 3010: succesvol, herstart vereist) voordat de app opnieuw wordt gestart. Fouten worden naar `update.log` geschreven.
 
 De synchronisatiesleutel staat hier los van: die is alleen nodig voor de private datarepository `the-council-data`. Geef die sleutel uitsluitend toegang tot die ene repository, met Contents Read and write. De updater gebruikt geen PAT.
 
@@ -55,7 +55,7 @@ De synchronisatiesleutel staat hier los van: die is alleen nodig voor de private
 
 De app controleert GitHub CLI-aanmelding én schrijfrechten op exact `BigD2920/the-council`. Voor uitvoeren moet `gh auth login` voltooid zijn. De app maakt zelf een verse `council/*`-branch vanaf `origin/main`, controleert de remote, branch en werkboom en voert daarna pas de push en PR-aanmaak uit. Claude Code krijgt geen toestemming om zelf te pushen of PR's te openen. De app weigert publicatie als Claude de gecontroleerde branch verlaat of niet-gecommitte wijzigingen achterlaat. Er wordt nooit automatisch gemerged.
 
-De lokale Claude-permissies blokkeren ook toegang tot lokale signing keys, SSH/AWS-configuratie en Git-credentials. Een PR blijft altijd ter beoordeling van de eigenaar.
+De lokale Claude-permissies blokkeren ook toegang tot .git, lokale signing keys, SSH/AWS-configuratie en Git-credentials. Git-hooks worden uitgeschakeld en .git/config wordt tijdens zelfwerk alleen-lezen gemaakt. Een PR blijft altijd ter beoordeling van de eigenaar.
 
 ## Nog steeds handmatig te valideren
 
