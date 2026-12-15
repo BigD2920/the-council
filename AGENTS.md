@@ -94,3 +94,32 @@ Regels voor opname:
 6. De tabel is een advies/statusoverzicht, geen merge-opdracht. Alleen de eigenaar mergeert; voer nooit zelf een merge uit.
 
 Dit overzicht vervangt niet de bestaande verplichte regel `ACTIE VOOR JOU:`; beide moeten aanwezig blijven.
+
+
+## Verplicht protocol — alles wat de eigenaar aan een AI meegeeft, duurzaam vastleggen
+
+De repository is het gedeelde projectgeheugen. Dit geldt voor **iedere AI-agent en iedere ontwikkelsessie** (ChatGPT, OpenHands, Copilot, Antigravity, Claude wanneer expliciet toegestaan, en toekomstige agents).
+
+Wanneer de eigenaar informatie, instructies, voorkeuren, ideeën, correcties, besluiten, eisen, feedback of taakcontext geeft:
+1. **Bepaal of het projectrelevant of blijvend is.** Alles wat huidige of toekomstige werking, architectuur, UX, prioriteiten, veiligheidsregels, samenwerking, projectdata of acceptatiecriteria beïnvloedt, moet worden vastgelegd. Negeer het niet omdat het in een chat, spraakbericht, screenshot of losse prompt stond.
+2. **Vat het getrouw en controleerbaar samen** — geen ruwe chattranscripten. Behoud betekenis, expliciete voorwaarden, prioriteit, datum en eventuele onzekerheid. Verzin geen ontbrekende details.
+3. **Schrijf het naar de juiste canonieke plek voordat je de taak/sessie afrondt:**
+   - blijvende gebruikersvereisten, voorkeuren en besluiten → `USER_REQUIREMENTS_AND_DECISIONS.md`;
+   - agentwerkwijze en bindende projectregels → `AGENTS.md` en/of `AI_COLLABORATION_PROTOCOL.md`;
+   - product-/architectuurcontext en actuele projectstatus → `AI_CONTEXT_PACK.md` of relevante architectuurdocumentatie;
+   - ideeën, kritiek, technische ontdekkingen en gezamenlijke afwegingen → `AI_TEAM_ROOM.md`;
+   - concrete taak, eigenaar, scope en acceptatiecriteria → bestaande GitHub Issue / task registry en PR;
+   - voortgang, overdracht en hervatstap → `AGENT_HANDOFF.md` en `AI_ACTIVITY_LOG.md`.
+4. **Bij twijfel over de juiste categorie:** bewaar een korte verwijzing/voorstel in `AI_TEAM_ROOM.md` en vraag de eigenaar alleen wanneer de betekenis, scope of gewenste permanentie onduidelijk is.
+5. **Bevestig eerlijk wat is opgeslagen.** Noem bestand en commit/PR. Als je geen schrijf-/pushrechten hebt, zeg dat expliciet en lever de exacte voorgestelde tekst; beweer nooit dat het gedeelde geheugen is bijgewerkt als het alleen in je chat of lokale sessie staat.
+6. **Lees bestaande beslissingen eerst.** Bij tegenspraak: overschrijf geen eerdere beslissing stilzwijgend. Leg de nieuwe instructie met datum vast als correctie/vervanging, behoud historische context en markeer welke regel nu geldt.
+7. **Synchroniseer naar de gedeelde remote repository** via de eigen branch en PR volgens dit protocol. Lokale niet-gepushte notities tellen niet als gedeeld geheugen.
+
+### Privacy- en veiligheidsgrens
+Dit betekent **niet** dat alle ruwe gebruikersdata naar de publieke code-repository mag:
+- `BigD2920/the-council` is PUBLIC. Nooit daarin opslaan: echte persoonsgegevens, privéchatlogs, screenshots/audio, vertrouwelijke documenten, credentials, API-sleutels of tokens.
+- Projectrelevante maar persoonlijke/vertrouwelijke data hoort uitsluitend in de PRIVATE `BigD2920/the-council-data`-repository of lokale beveiligde opslag, volgens de bestaande toegangs- en toestemmingsregels. Als de agent daar geen toegang toe heeft, meldt hij dit en vraagt hij om een veilige route; kopieer het niet naar de publieke repo.
+- Sla alleen de noodzakelijke samenvatting op; minimaliseer gegevens en respecteer doelbinding.
+- Geheimen worden nooit opgeslagen als geheugen, ook niet op verzoek in gewone projectdocumentatie. Gebruik de daarvoor bedoelde secret store.
+
+**Definition of done:** een relevante eigenaarinstructie is pas duurzaam overgedragen wanneer ze op de juiste gedeelde opslag staat en de agent de locatie/status kan aanwijzen. Een antwoord "ik zal het onthouden" is geen opslag.
