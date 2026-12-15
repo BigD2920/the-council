@@ -21,7 +21,7 @@ The Client ID is a public identifier, so it belongs in an Actions **variable**, 
 1. Open The Council → Settings → GitHub-account → **Aanmelden met GitHub**.
 2. The app opens the GitHub device verification page and shows a short one-time user code. Enter that code on GitHub and approve the app.
 3. The app polls at GitHub's required interval, verifies access to `the-council-data`, and stores the access/refresh tokens in the device's OS-backed secure credential store.
-4. Enable synchronization under **Updates en synchronisatie**.
+4. After authorization, The Council automatically enables workspace synchronization on that device. You can inspect its status under **Updates en synchronisatie** and switch it off there if desired.
 
 The short verification code is part of GitHub's standard Device Flow. It is not a PAT, API key, or a code used to pair devices. GitHub requires this confirmation for headless/desktop sign-in; eliminating even this step would require a hosted OAuth callback/broker and its hosting, privacy, and operational trade-offs. No broker or paid service is enabled here.
 
