@@ -171,7 +171,15 @@ fn prepare_task_branch(dir: &std::path::Path) -> Result<String, String> {
     let branch = git(dir, &["branch", "--show-current"])?;
     if branch.trim().starts_with("council/") {
         // Resume an approved task after an app restart; never discard its working tree.
-        return Ok(branch.trim().to_string());
+        if !status.trim().is_empty() {
+            return Ok(branch.trim().to_string());
+        }
+        let existing = run_gh(&["pr", "list", "--repo", "BigD2920/the-council", "--head", branch.trim(), "--json", "url", "--jq", ".[0].url"]);
+        if existing.as_ref().map(|url| !url.is_empty()).unwrap_or(false) {
+            git(dir, &["switch", "--detach", "origin/main"])?;
+        } else {
+            return Ok(branch.trim().to_string());
+        }
     }
     if !status.trim().is_empty() {
         return Err("De lokale repo bevat niet-opgeslagen wijzigingen. Zelfwerk stopt om ze niet te overschrijven. Bewaar of herstel ze eerst.".into());
@@ -212,7 +220,7 @@ fn publish_task_pr(dir: &std::path::Path, expected_branch: &str, task: &str, out
             run_gh(&["pr", "create", "--repo", "BigD2920/the-council", "--base", "main", "--head", expected_branch, "--title", "The Council: gecontroleerde zelfverbetering", "--body", &body])?
         }
     };
-    let _ = git(dir, &["switch", "--detach", "origin/main"]);
+    git(dir, &["switch", "--detach", "origin/main"])?;
     Ok(url)
 }
 
