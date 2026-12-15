@@ -1,9 +1,3 @@
-## Unreleased — native Tauri owner confirmation (PR #70)
-- Replaces browser `window.confirm()` with the native `@tauri-apps/plugin-dialog` confirmation API for self-work cloud disclosure and execution approval.
-- Registers the Tauri dialog plugin and grants only the message-dialog permission; a missing plugin/permission or dialog error fails closed before repository context is sent or code execution starts.
-- Adds async regression tests for missing dialog support, deny/approve outcomes and dialog invocation failure.
-- Windows/Android runtime dialog visibility still requires validation in the packaged app; CI compilation and unit tests do not prove a real native window appeared.
-
 ## Unreleased — native mobile credential storage (pending PR #58)
 - Replaces the mobile plaintext JSON credential file with Android Keystore-backed storage and iOS Data Protection Keychain using the device-only AfterFirstUnlock policy through `tauri-plugin-keyring-store`.
 - Keeps existing `keyring::Entry` call sites intact through a mobile-only adapter; desktop credential backends are unchanged.
