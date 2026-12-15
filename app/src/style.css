@@ -300,3 +300,113 @@ nav button.nav-sub{padding-left:34px;font-size:.92em;opacity:.95}
 .coord-card .backup-actions{flex-wrap:wrap}
 .coord-pr a{width:max-content}
 @media(max-width:700px){.coord-form{grid-template-columns:1fr}.coord-form .coord-wide{grid-column:auto}.coord-card .backup-actions button{flex:1 1 42%}}
+
+
+/* Mobile shell: responsive phone layout with an accessible, horizontally scrollable
+   bottom navigation. Desktop layout above remains unchanged. */
+@media (max-width: 700px) {
+  html, body { min-width: 0; width: 100%; overflow-x: hidden; }
+  body { min-width: 0; }
+  #app { display: block; min-height: 100dvh; }
+  aside {
+    position: fixed;
+    z-index: 1000;
+    inset: auto 0 0;
+    width: 100%;
+    max-width: 100%;
+    height: auto;
+    min-height: 0;
+    padding: 7px 8px calc(7px + env(safe-area-inset-bottom, 0px));
+    border: 0;
+    border-top: 1px solid #343b50;
+    background: rgba(16, 20, 30, .97);
+    backdrop-filter: blur(18px);
+    display: block;
+  }
+  .brand, aside > .muted, .sidefoot { display: none !important; }
+  aside nav {
+    display: flex;
+    align-items: stretch;
+    gap: 5px;
+    margin: 0;
+    width: 100%;
+    overflow-x: auto;
+    overflow-y: hidden;
+    overscroll-behavior-x: contain;
+    scrollbar-width: thin;
+    -webkit-overflow-scrolling: touch;
+  }
+  aside nav button {
+    flex: 0 0 auto;
+    min-width: 66px;
+    min-height: 48px;
+    padding: 8px 10px;
+    border-radius: 9px;
+    text-align: center;
+    white-space: nowrap;
+    font-size: 11px;
+    touch-action: manipulation;
+  }
+  aside nav button.sel { background: #343253; color: #fff; }
+  main { width: 100%; min-width: 0; padding-bottom: calc(76px + env(safe-area-inset-bottom, 0px)); }
+  header {
+    position: sticky;
+    top: 0;
+    z-index: 20;
+    min-height: 66px;
+    height: auto;
+    gap: 10px;
+    padding: 10px 14px;
+    background: rgba(13, 16, 23, .96);
+    backdrop-filter: blur(14px);
+  }
+  header h1 { font-size: 19px; }
+  header small { font-size: 8px; }
+  .header-actions { gap: 6px; }
+  .header-actions .pill { display: none; }
+  #open-companion { display: none; }
+  #view { width: 100%; max-width: 100%; padding: 16px 13px 24px; }
+  #view > * { min-width: 0; max-width: 100%; }
+  .hero { min-height: 0; padding: 22px 18px; gap: 12px; }
+  .hero h2 { font-size: clamp(24px, 7vw, 31px); }
+  .hero p { font-size: 13px; }
+  .orb { display: none; }
+  .stats { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+  .stats article { padding: 12px; min-width: 0; }
+  .stats b { font-size: 21px; }
+  .panel, .settings article, .seats article { padding: 13px; }
+  .settings, .obs-roster-cols { grid-template-columns: minmax(0, 1fr); }
+  .seats { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .learning-grid, .obs-bars { grid-template-columns: minmax(0, 1fr); }
+  .balance { grid-template-columns: minmax(72px, .8fr) minmax(50px, 1fr) 34px; gap: 7px; }
+  .balance small { display: none; }
+  .project-grid, .conn-grid, .cov-grid, .obs-grid, .apps-grid, .dev-roles,
+  .ms-grid, .role-grid, .vision-results, .rec-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .chat-wrap { grid-template-columns: minmax(0, 1fr); }
+  .chat-msg, .chat-msg.assistant { max-width: 100%; }
+  .profile-form, .coord-form { grid-template-columns: minmax(0, 1fr); }
+  .profile-form label, .coord-form .coord-wide { grid-column: auto; }
+  .intro, .paneltitle { align-items: flex-start; gap: 10px; flex-wrap: wrap; }
+  .intro > *, .paneltitle > * { min-width: 0; }
+  input, select, textarea, button { max-width: 100%; }
+  input, select, textarea { font-size: 16px; }
+  button, [role="button"], a { touch-action: manipulation; }
+  #view table { display: block; max-width: 100%; overflow-x: auto; -webkit-overflow-scrolling: touch; }
+  pre, code { max-width: 100%; overflow-x: auto; }
+  img, video, canvas, svg { max-width: 100%; }
+  footer { padding: 12px 14px; font-size: 9px; }
+}
+
+@media (max-width: 420px) {
+  #view { padding-inline: 10px; }
+  aside { padding-inline: 5px; }
+  aside nav button { min-width: 60px; padding-inline: 8px; font-size: 10px; }
+  .stats { gap: 6px; }
+  .stats article { padding: 10px; }
+  .stats b { font-size: 19px; }
+  .seats { grid-template-columns: minmax(0, 1fr); }
+  .hero { padding: 18px 15px; }
+  .paneltitle h3 { font-size: 12px; }
+}
