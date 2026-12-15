@@ -150,7 +150,7 @@ fn find_claim_conflict(tasks: &[TaskRecord], candidate: &TaskRecord) -> Option<(
 }
 
 async fn read_registry() -> Result<(TaskRegistry, Option<String>), String> {
-    let token = crate::updater::read_token()?;
+    let token = crate::github_auth::access_token().await?;
     let client = crate::updater::client()?;
     let response = client.get(api_url())
         .bearer_auth(&token)
@@ -165,7 +165,7 @@ async fn read_registry() -> Result<(TaskRegistry, Option<String>), String> {
         if repo_check.status().is_success() {
             return Ok((TaskRegistry::default(), None));
         }
-        return Err("De privé-datarepo 'the-council-data' ontbreekt of de GitHub-sleutel heeft er geen toegang toe.".into());
+        return Err("De privé-datarepo 'the-council-data' ontbreekt of je GitHub-account heeft er geen toegang toe.".into());
     }
     if !response.status().is_success() {
         return Err(format!("Taakregistratie ophalen mislukt (HTTP {}).", response.status().as_u16()));
