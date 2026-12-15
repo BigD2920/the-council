@@ -518,35 +518,35 @@ fn collect_cloud_plan_context(dir: &Path, task: &str) -> Result<String, String> 
     ];
     let add = |files: &mut Vec<(&str, usize)>, entries: &[(&str, usize)]| {
         for entry in entries {
-            if !files.iter().any(|(path, _)| path == &entry.0) {
+            if !files.iter().any(|(path, _)| *path == entry.0) {
                 files.push(*entry);
             }
         }
     };
-    if ["voice", "spraak", "microfoon", "tts", "stem"].iter().any(|w| lower.contains(w)) {
+    if ["voice", "spraak", "microfoon", "tts", "stem"].iter().any(|w| lower.contains(*w)) {
         add(&mut files, &[
             ("app/src/voice.js", 3_000),
             ("app/tests/screen-voice.test.js", 1_600),
             ("app/src/council-round.js", 1_200),
         ]);
-    } else if ["scherm", "screen", "vision", "screenshot"].iter().any(|w| lower.contains(w)) {
+    } else if ["scherm", "screen", "vision", "screenshot"].iter().any(|w| lower.contains(*w)) {
         add(&mut files, &[
             ("app/src/screen.js", 2_800),
             ("app/src-tauri/src/providers.rs", 2_600),
             ("app/src/council-round.js", 1_200),
         ]);
-    } else if ["provider", "verbinding", "quota", "gratis", "model"].iter().any(|w| lower.contains(w)) {
+    } else if ["provider", "verbinding", "quota", "gratis", "model"].iter().any(|w| lower.contains(*w)) {
         add(&mut files, &[
             ("app/src/connections.js", 2_600),
             ("app/src-tauri/src/providers.rs", 2_600),
             ("app/src/recommendations.js", 1_200),
         ]);
-    } else if ["sync", "synchron", "apparaat", "gsm", "laptop"].iter().any(|w| lower.contains(w)) {
+    } else if ["sync", "synchron", "apparaat", "gsm", "laptop"].iter().any(|w| lower.contains(*w)) {
         add(&mut files, &[
             ("app/src/sync.js", 2_800),
             ("app/src-tauri/src/sync.rs", 2_800),
         ]);
-    } else if ["chat", "wachtrij", "queue", "gesprek"].iter().any(|w| lower.contains(w)) {
+    } else if ["chat", "wachtrij", "queue", "gesprek"].iter().any(|w| lower.contains(*w)) {
         add(&mut files, &[
             ("app/src/council-chat.js", 2_500),
             ("app/src/chat-queue.js", 1_600),
