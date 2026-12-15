@@ -137,7 +137,7 @@ async fn validate_data_repository_access(token: &str) -> Result<(), String> {
     }
     let repository: RepositoryAccess = response.json().await
         .map_err(|_| "GitHub gaf geen geldig toegangsresultaat voor the-council-data terug.".to_string())?;
-    if repository.permissions.and_then(|permissions| permissions.push) == Some(false) {
+    if repository.permissions.and_then(|permissions| permissions.push) != Some(true) {
         return Err("De GitHub App heeft geen schrijfrecht op the-council-data. Stel Contents: Read and write in en installeer de app opnieuw.".into());
     }
     Ok(())
@@ -177,7 +177,7 @@ fn delete_account(account: &str) -> Result<(), String> {
 }
 
 pub fn has_token() -> bool {
-    read_session().ok().flatten().is_some()
+    read_session().ok().flatten().is_some_and(|session| session.refresh_expires_at > now_unix())
         || credential(LEGACY_PAT_ACCOUNT).and_then(|entry| entry.get_password().map_err(|e| e.to_string())).is_ok()
 }
 
@@ -192,6 +192,7 @@ pub async fn access_token() -> Result<String, String> {
             return Ok(session.access_token);
         }
         if session.refresh_expires_at <= now_unix() {
+            delete_account(SESSION_ACCOUNT)?;
             return Err("Je GitHub-aanmelding is verlopen. Meld opnieuw aan via GitHub.".into());
         }
         return refresh_session(session).await;
@@ -218,7 +219,10 @@ async fn refresh_session(old: OAuthSession) -> Result<String, String> {
         .map_err(|error| format!("GitHub stuurde een ongeldig vernieuwingsantwoord: {error}"))?;
     if let Some(error) = payload.error {
         return Err(match error.as_str() {
-            "bad_refresh_token" => "Je GitHub-vernieuwtoken is verlopen. Meld opnieuw aan.".into(),
+            "bad_refresh_token" => {
+                delete_account(SESSION_ACCOUNT)?;
+                "Je GitHub-vernieuwtoken is verlopen. Meld opnieuw aan.".into()
+            },
             _ => format!("GitHub kon de aanmelding niet vernieuwen: {}", payload.error_description.unwrap_or(error)),
         });
     }
@@ -358,7 +362,7 @@ pub fn github_login_cancel() -> Result<(), String> {
 
 #[tauri::command]
 pub fn github_auth_status() -> bool {
-    read_session().ok().flatten().is_some()
+    read_session().ok().flatten().is_some_and(|session| session.refresh_expires_at > now_unix())
 }
 
 #[tauri::command]
