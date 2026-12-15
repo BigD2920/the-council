@@ -32,12 +32,9 @@ test("zelfverbetering: één klik start een kritische, begrensde zelfanalyse", (
   assert.match(SELF_IMPROVEMENT_TASK, /precies één kleine/i);
   assert.match(SELF_IMPROVEMENT_TASK, /Wijzig niets/i);
   assert.match(SELF_IMPROVEMENT_TASK, /eigenaar-goedkeuring/i);
-  const html = selfWorkCard({
-    status: { git: true, gh: true, gh_authenticated: true, repo_write_access: true, claude: true, cloned: true },
-    cloudOptions: [],
-  }, s => String(s));
-  assert.match(html, /id="sw-discover"/);
-  assert.match(html, /Zoek zelf verbeterkansen/);
+  const queue = tasksPanel({}, {}, s => String(s));
+  assert.match(queue, /id="tk-self-improve"/);
+  assert.match(queue, /Zoek zelf verbeterkansen/);
 });
 
 test("zelfwerk-opdrachten: plan wijzigt niets, uitvoeren merget nooit", () => {
