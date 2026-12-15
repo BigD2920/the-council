@@ -90,8 +90,13 @@ export function chatModeBar(data, esc) {
 export function councilDetails(m, esc) {
   const c = m.council;
   if (!c || !Array.isArray(c.answers)) return "";
-  const answers = c.answers.map(a => `<div class="council-answer ${a.ok ? "" : "err"}"><small>${esc(a.label)}${a.ms ? " · " + (a.ms / 1000).toFixed(1) + " s" : ""}</small><p>${esc(a.ok ? a.text : "Geen antwoord: " + a.error)}</p></div>`).join("");
-  return `<details class="council-details"><summary>Bekijk het overleg · ${c.answers.filter(a => a.ok).length}/${c.answers.length} antwoorden · eindantwoord door ${esc(c.chair || "?")}</summary>${answers}${c.critique ? `<div class="council-answer"><small>Kritiek & foutencontrole door ${esc(c.critic || "?")}</small><p>${esc(c.critique)}</p></div>` : ""}${(c.notes || []).map(n => `<small class="council-note">${esc(n)}</small>`).join("")}</details>`;
+  const okAnswers = c.answers.filter(a => a.ok);
+  const contributors = okAnswers.map(a => a.label.split(" · ")[0]);
+  const contribHint = contributors.length > 1
+    ? ` · bijdragers: ${contributors.slice(0, 3).join(", ")}${contributors.length > 3 ? ` +${contributors.length - 3}` : ""}`
+    : "";
+  const answers = c.answers.map(a => `<div class="council-answer ${a.ok ? "" : "err"}"><small>${esc(a.label)}${a.ms ? " · " + (a.ms / 1000).toFixed(1) + " s" : ""}</small><p>${esc(a.ok ? a.text : "Afgewezen / geen geldig antwoord: " + a.error)}</p></div>`).join("");
+  return `<details class="council-details"><summary>Bekijk het overleg · ${okAnswers.length}/${c.answers.length} geldige antwoorden${esc(contribHint)} · synthese door ${esc(c.chair || "?")}</summary>${answers}${c.critique ? `<div class="council-answer"><small>Kritiek & foutencontrole door ${esc(c.critic || "?")}</small><p>${esc(c.critique)}</p></div>` : ""}${(c.notes || []).map(n => `<small class="council-note">${esc(n)}</small>`).join("")}</details>`;
 }
 
 export async function councilSubmit({ data, text, imageDataUrl = null, invoke, runtime, activeProject, logMessage, addLog, recordMetric, save, shell, setBusy }) {
@@ -178,9 +183,9 @@ export async function councilSubmit({ data, text, imageDataUrl = null, invoke, r
       }
     }
 
-    const { members, claudeChair, substitutes } = roundMembers(data, { keys, claudeAvailable });
+    const { members, claudeChair, substitutes, benchPool } = roundMembers(data, { keys, claudeAvailable });
     const result = await runCouncilRound({
-      question, context: combinedContext, history, members, claudeChair,
+      question, context: combinedContext, history, members, claudeChair, benchPool,
       ask: makeAsk(invoke),
       onProgress: t => { councilStatus.text = t; shell(); },
       onActivity: (label, state, text, bloc) => { recordActivity(councilStatus, label, state, text, bloc); shell(); },

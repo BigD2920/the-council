@@ -17,7 +17,7 @@ export const CLOUD_PROVIDERS = [
     hint: "Gratis account. Zeer snel; biedt o.a. Qwen (Azië), Llama en GPT-OSS.",
     preferred: ["qwen-3-235b-a22b-instruct-2507", "llama-3.3-70b"] },
   { id: "mistral", label: "Mistral (Europa, gratis Experiment-plan)", keyUrl: "console.mistral.ai/api-keys",
-    hint: "Europese AI (Frankrijk). Kies het gratis Experiment-plan; daarbij mag Mistral je invoer gebruiken om te verbeteren.",
+    hint: "Europese AI (Frankrijk) — vult meteen tot 5+ Europese modellen (Mistral, Codestral, Devstral, Pixtral, Magistral). Kies het gratis Experiment-plan (€0); daarbij mag Mistral je invoer gebruiken om te verbeteren.",
     preferred: ["mistral-small-latest", "mistral-large-latest"] },
   { id: "github", label: "GitHub Models (gratis met je GitHub-account)", keyUrl: "github.com/settings/personal-access-tokens/new",
     hint: "Maak een fine-grained token met alleen de rechten Models: Read. Biedt o.a. DeepSeek, Mistral, Llama, Phi en Cohere met lage dagelijkse limieten.",
@@ -40,7 +40,7 @@ export const CLI_TOOLS = [
 // Herkomst van een model op basis van de ontwikkelaar in de modelnaam (zelfde 4 blokken als de zetels).
 // Volgorde telt: "deepseek-r1-distill-llama" is van DeepSeek, dus Azië wordt vóór Amerika's gecontroleerd.
 export const BLOC_RULES = [
-  ["Europa", ["mistral", "mixtral", "codestral", "devstral", "magistral", "ministral", "pixtral", "apertus", "eurollm", "teuken", "aleph-alpha", "poro", "viking", "bielik", "salamandra"]],
+  ["Europa", ["mistral", "mixtral", "codestral", "devstral", "magistral", "ministral", "pixtral", "apertus", "eurollm", "teuken", "aleph-alpha", "pharia", "poro", "viking", "bielik", "salamandra"]],
   ["Azië", ["qwen", "qwq", "deepseek", "kimi", "moonshot", "glm", "zhipu", "z-ai", "minimax", "baichuan", "internlm", "hunyuan", "tencent", "ernie", "baidu", "sarvam", "exaone", "stepfun", "elyza", "swallow", "plamo", "llm-jp", "hyperclova", "clova", "solar", "kanana", "sea-lion", "sealion", "typhoon"]],
   ["Andere regio's", ["falcon", "tiiuae", "yandex", "gigachat", "jais", "jamba", "ai21", "allam", "t-pro", "t-lite", "tbank"]],
   ["Amerika's", ["llama", "meta", "gemini", "gemma", "claude", "anthropic", "gpt", "openai", "nemotron", "nvidia", "phi-", "microsoft", "cohere", "command-", "granite", "ibm", "hermes", "nous", "olmo", "allenai", "arcee", "grok", "xai"]],
@@ -84,8 +84,8 @@ export function ensureConnectionPrefs(data) {
   return prefs;
 }
 
-// Modellen die niet geschikt zijn als raadslid (testversies, lichte versies, beeld/spraak/robotica, oude builds).
-const NOT_USEFUL = /preview|exp|computer-use|lite|tts|image|embed|guard|whisper|robotics|transcribe|nano-banana|omni|native-audio|live|aqa|-\d{3}$|-\d{2}-\d{4}/i;
+// Modellen die niet geschikt zijn als raadslid (testversies, lichte versies, beeld/spraak/robotica, oude builds, niet-NL nichemodellen).
+const NOT_USEFUL = /preview|exp|computer-use|lite|tts|image|embed|guard|safeguard|whisper|robotics|transcribe|nano-banana|omni|native-audio|live|aqa|allam|playai|orpheus|compound|moderation|rerank|-\d{3}$|-\d{2}-\d{4}/i;
 export function isUsefulModel(id) {
   return typeof id === "string" && !NOT_USEFUL.test(id);
 }

@@ -107,6 +107,12 @@ export const LOCAL_PICKS = {
   qwen: "qwen3:8b", deepseek: "deepseek-r1:8b", llama: "llama3.1:8b", gemma: "gemma3:4b", mistral: "mistral:7b",
   phi: "phi4-mini", granite: "granite3.3:8b", falcon: "falcon3:7b", exaone: "exaone3.5:7.8b", glm: "glm4:9b",
   olmo: "olmo2:7b", command: "command-r7b", hermes: "hermes3:8b", internlm: "internlm2:7b", openai: "gpt-oss:20b",
+  // Europese open-weight GGUF-modellen (gratis en privé via Ollama, 6 Europese landen):
+  eurollm: "hf.co/bartowski/EuroLLM-9B-Instruct-GGUF:Q4_K_M",
+  apertus: "hf.co/unsloth/Apertus-8B-Instruct-2509-GGUF:UD-Q4_K_XL",
+  bielik: "hf.co/speakleash/Bielik-11B-v3.1-Instruct-GGUF:Q4_K_M",
+  salamandra: "hf.co/BSC-LT/salamandraTA-7B-instruct-GGUF:Q4_K_M",
+  teuken: "hf.co/mradermacher/Teuken-7B-instruct-commercial-v0.4-GGUF:Q4_K_M",
   yandex: "hf.co/yandex/YandexGPT-5-Lite-8B-instruct-GGUF",
   gigachat: "hf.co/ai-sage/GigaChat-20B-A3B-instruct-GGUF",
   elyza: "hf.co/elyza/Llama-3-ELYZA-JP-8B-GGUF",
@@ -302,7 +308,7 @@ export function councilNeeds(data, claudeAvailable = true) {
 export function autoArrange(data) {
   const o = ensureObservatory(data);
   const prefs = ensureCouncilPrefs(data);
-  const { map } = availability(o);
+  const { map } = availability(o, prefs);
   const ranked = fam => map[fam.id].filter(a => a.provider)
     .sort((a, b) => (/-latest$/.test(b.model) ? 1 : 0) - (/-latest$/.test(a.model) ? 1 : 0));
   const council = [], missing = {};
@@ -365,7 +371,7 @@ const GET_LINKS = {
 };
 const VIA_GROQ = new Set(["llama", "openai", "qwen", "kimi", "deepseek"]);
 const VIA_GEMINI = new Set(["gemini", "gemma"]);
-const LOCAL_OLLAMA = new Set(["gemma", "llama", "qwen", "mistral", "deepseek", "phi", "granite", "olmo", "falcon", "exaone", "glm", "internlm", "hermes", "command", "nemotron", "openai"]);
+const LOCAL_OLLAMA = new Set(["gemma", "llama", "qwen", "mistral", "deepseek", "phi", "granite", "olmo", "falcon", "exaone", "glm", "internlm", "hermes", "command", "nemotron", "openai", "eurollm", "apertus", "bielik", "salamandra", "teuken", "yandex", "gigachat", "elyza"]);
 
 export function getRoutes(familyId, familyName) {
   if (familyId === "claude") return [{ label: "Installeer Claude Code (je abonnement)", url: GET_LINKS.claude }];
@@ -441,13 +447,18 @@ export function observatoryView(data, runtime, esc) {
   const scanned = o.scannedAt ? `Laatste scan: ${new Date(o.scannedAt).toLocaleString("nl-BE")} · ${Object.values(o.models).reduce((n, l) => n + l.length, 0)} modellen${avail.unknown ? ` (${avail.unknown} zonder bekende familie)` : ""}` : "Nog niet gescand.";
   const regionRow = needs.regions.map(r => `<div class="obs-need ${r.need ? "todo" : "done"}"><b>${esc(r.region)}</b><span>${r.have}/${REGION_TARGET}</span><small>${r.need ? `nog ${r.need} nodig` : "✓ volledig"}</small></div>`).join("");
   const specRow = needs.specialists.map(s => `<div class="obs-need ${s.need ? "todo" : "done"}"><b>${s.icon} ${esc(s.label)}</b><span>${s.have}/${SPECIALIST_TARGET}</span><small>${s.need ? `nog ${s.need} specialist${s.need > 1 ? "en" : ""} nodig` : "✓ volledig"}${s.built ? "" : " · functie komt later"}</small></div>`).join("");
+  const euNeed = needs.regions.find(r => r.region === "Europa");
+  const euGuide = euNeed && euNeed.need > 0
+    ? `<div class="panel"><h3>🇪🇺 Meer Europese leden toevoegen (${euNeed.have}/${REGION_TARGET} in je raad — nog ${euNeed.need} vrij)</h3><p class="obs-sub">Groq en Gemini hebben geen Europese modellen, en OpenRouter gratis vaak maar 1 Mistral. Zo vul je gratis (€0) alle ${REGION_TARGET} Europese zetels én je reservebank (tot ${MAX_BENCH} modellen):</p><ol class="obs-sub"><li><b>Mistral gratis Experiment-plan (meteen 5+ EU-modellen):</b> maak gratis een sleutel op <a href="https://console.mistral.ai/api-keys" target="_blank" rel="noopener noreferrer">console.mistral.ai/api-keys ↗</a> en plak hem bij <button class="link-btn" data-page="AI-verbindingen">AI-verbindingen</button>. Daarmee krijg je meteen <i>Mistral Large, Small, Codestral, Devstral, Pixtral en Magistral</i>.</li><li><b>GitHub Models (gratis met GitHub-account):</b> maak een token (<i>Models: Read</i>) bij <button class="link-btn" data-page="AI-verbindingen">AI-verbindingen</button> voor extra Mistral-modellen.</li><li><b>6 Europese landen lokaal via Ollama (€0, privé op eigen pc):</b> klik hieronder op <b>🇪🇺 Toon alle Europese AI's</b> en klik per kaart op <b>⬇ Lokaal downloaden</b> bij <i>Mistral (🇫🇷), EuroLLM (🇵🇹), Apertus (🇨🇭), Bielik (🇵🇱), Salamandra (🇪🇸)</i> of <i>Teuken (🇩🇪)</i>.</li></ol><div class="obs-auto"><button class="primary" id="obs-filter-eu">🇪🇺 Toon alle Europese AI's (6 met 1-klik download)</button><button data-page="AI-verbindingen">🔑 Naar AI-verbindingen (Mistral / GitHub)</button></div></div>`
+    : "";
   return `<div class="obs">
   <div class="intro"><div><h2>AI-observatorium</h2><p>Scan je gratis sleutels: The Council zoekt zelf welke AI's je kunt gebruiken, met land, sterktes en zwaktes. Klik per AI op <b>＋ Aan raad</b> of wijs direct een <b>specialistenrol</b> toe (zoals Voicechat of Scherm delen).</p></div><button class="primary obs-scan" id="obs-scan" ${runtime.busy.obsScan ? "disabled" : ""}>${runtime.busy.obsScan ? "Scannen…" : "🔍 Scan naar AI's"}</button></div>
   ${runtime.results.obsScan ? `<div class="conn-result ${runtime.results.obsScan.ok ? "ok" : "err"}"><p>${esc(runtime.results.obsScan.text)}</p></div>` : ""}
   <div class="panel"><h3>Wat je raad nog nodig heeft</h3><p class="obs-sub">Per regio ${REGION_TARGET} leden en per taak minstens ${SPECIALIST_TARGET} samenwerkende specialisten die elkaar controleren op fouten. Claude telt mee als voorzitter.</p>
-  <div class="obs-auto"><button class="primary" id="obs-arrange" ${Object.keys(o.models).length ? "" : "disabled title=\"Scan eerst\""}>✨ Stel mijn raad automatisch samen</button><button id="obs-autofill-teams" ${Object.keys(o.models).length || prefs.councilMembers.length ? "" : "disabled title=\"Scan eerst\""}>🤝 Vul alle topteams automatisch</button><label class="obs-check">Teamgrootte per rol <select id="obs-teamsize">${TEAM_SIZES.map(n => `<option value="${n}" ${SPECIALIST_TEAM_SIZE === n ? "selected" : ""}>Top ${n}</option>`).join("")}</select></label><label class="obs-check"><input type="checkbox" id="obs-automanage" ${prefs.autoManage ? "checked" : ""}> Laat The Council de raad zelf regelen (dagelijks scannen en opnieuw samenstellen)</label><label class="obs-check">Per vraag antwoorden <select id="obs-perround">${PER_ROUND_OPTIONS.map(n => `<option ${prefs.perRound === n ? "selected" : ""}>${n}</option>`).join("")}</select> leden</label></div>
-  <p class="obs-sub">Raad: <b>${prefs.councilMembers.length}/${MAX_MEMBERS}</b> · Bank: <b>${prefs.bench.length}</b> · Elke vraag kiest om de beurt ${prefs.perRound} leden uit de raad, verdeeld over de regio's. Een lid dat zijn limiet haalt rust even en iemand van de bank valt in. Een model dat niet meer werkt gaat vanzelf naar de bank.</p>
+  <div class="obs-auto"><button class="primary" id="obs-arrange" ${Object.keys(o.models).length || prefs.councilMembers.length || prefs.bench.length ? "" : "disabled title=\"Scan eerst\""}>✨ Stel mijn raad automatisch samen</button><button id="obs-autofill-teams" ${Object.keys(o.models).length || prefs.councilMembers.length ? "" : "disabled title=\"Scan eerst\""}>🤝 Vul alle topteams automatisch</button><label class="obs-check">Teamgrootte per rol <select id="obs-teamsize">${TEAM_SIZES.map(n => `<option value="${n}" ${SPECIALIST_TEAM_SIZE === n ? "selected" : ""}>Top ${n}</option>`).join("")}</select></label><label class="obs-check"><input type="checkbox" id="obs-automanage" ${prefs.autoManage ? "checked" : ""}> Laat The Council de raad zelf regelen (dagelijks scannen en opnieuw samenstellen)</label><label class="obs-check">Per vraag antwoorden <select id="obs-perround">${PER_ROUND_OPTIONS.map(n => `<option ${prefs.perRound === n ? "selected" : ""}>${n}</option>`).join("")}</select> leden</label></div>
+  <p class="obs-sub">Raad: <b>${prefs.councilMembers.length}/${MAX_MEMBERS}</b> · Bank: <b>${prefs.bench.length}/${MAX_BENCH}</b> · Elke vraag kiest om de beurt ${prefs.perRound} leden uit de raad, verdeeld over de regio's. Een lid dat zijn limiet haalt rust even en iemand van de bank valt in. Een model dat niet meer werkt gaat vanzelf naar de bank.</p>
   ${rosterLists(prefs, esc)}<div class="obs-needs">${regionRow}</div><div class="obs-needs">${specRow}</div></div>
+  ${euGuide}
   <div class="obs-filters"><input id="obs-q" class="search" placeholder="Zoek model, maker of land…" value="${esc(o.filters.query)}"><select id="obs-region">${opt("", "Alle regio's", o.filters.region)}${REGIONS.map(r => opt(r, r, o.filters.region)).join("")}</select><select id="obs-country">${opt("", "Alle landen", o.filters.country)}${countries.map(c => opt(c, c, o.filters.country)).join("")}</select><select id="obs-task">${opt("", "Alle taken", o.filters.task)}${SPECIALTIES.map(s => opt(s.id, s.icon + " " + s.label, o.filters.task)).join("")}</select><select id="obs-sort">${opt("totaal", "Sorteer: totaalscore", o.filters.sort)}${SCORE_KEYS.map(k => opt(k.id, "Sorteer: " + k.label, o.filters.sort)).join("")}</select><select id="obs-min">${[0, 50, 60, 70, 80].map(v => opt(String(v), v ? "Min. score " + v : "Elke score", String(o.filters.minScore))).join("")}</select><label class="obs-check"><input type="checkbox" id="obs-avail" ${o.filters.onlyAvailable ? "checked" : ""}> Alleen beschikbaar</label></div>
   <small class="obs-muted">${esc(scanned)} · Scores en plus/minpunten: schatting van ${OBS_UPDATED} op basis van algemeen bekende eigenschappen, nog niet gemeten door The Council. Bij elke score staat hoe zeker die is (zeker / schatting / onzeker). Echte metingen doe je met de Live benchmarksuite bovenaan deze pagina.</small>
   <div class="obs-grid">${families.map(f => familyCard(f, avail.map[f.id], prefs, teams, esc, runtime)).join("") || `<p class="obs-muted">Geen AI's met deze filters.</p>`}</div>
@@ -502,6 +513,12 @@ export function bindObservatory({ getData, runtime, invoke, save, addLog, rerend
     runtime.busy.obsScan = false; rerender();
   };
   const setFilter = (key, value) => { o().filters[key] = value; save(); rerender(); };
+  const filterEu = $("#obs-filter-eu");
+  if (filterEu) filterEu.onclick = () => {
+    const f = o().filters;
+    f.region = "Europa"; f.country = ""; f.task = ""; f.query = ""; f.onlyAvailable = false; f.minScore = 0;
+    save(); rerender();
+  };
   const q = $("#obs-q");
   if (q) q.oninput = () => {
     o().filters.query = q.value; save();

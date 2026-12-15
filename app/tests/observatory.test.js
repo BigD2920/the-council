@@ -100,3 +100,55 @@ test("nieuwe families en lokale downloads", () => {
   assert.equal(confidenceOf("claude"), "hoog");
   assert.equal(confidenceOf("elyza"), "laag");
 });
+
+test("6 Europese families hebben geldige 1-klik Ollama-downloads die als Europa herkend worden", () => {
+  const euIds = ["mistral", "eurollm", "apertus", "bielik", "salamandra", "teuken"];
+  for (const id of euIds) {
+    const tag = LOCAL_PICKS[id];
+    assert.ok(tag, `LOCAL_PICKS mist Europese familie ${id}`);
+    assert.equal(validForNew("ollama", tag), true, `Ongeldige Ollama-tag: ${tag}`);
+    assert.ok(tag.length <= 128, `Tag te lang voor ollama_chat: ${tag}`);
+    assert.equal(familyOf(tag)?.id, id, `familyOf(${tag}) moet ${id} zijn`);
+    assert.equal(classifyForNew(tag), "Europa", `classifyModel(${tag}) moet Europa zijn`);
+    assert.ok(getRoutes(id, id).some(r => /ollama\.com/.test(r.url)), `getRoutes(${id}) mist Ollama`);
+  }
+  assert.equal(classifyForNew("Aleph-Alpha/Pharia-1-LLM-7B-control"), "Europa");
+});
+
+test("autoArrange behoudt bestaande lokale Europese leden en vult alle 5 Europa-zetels met 5 landen", async () => {
+  const { autoArrange, observatoryView } = await import("../src/observatory.js");
+  const { MAX_MEMBERS, MAX_BENCH } = await import("../src/council-round.js");
+  assert.equal(MAX_MEMBERS, 20);
+  assert.ok(MAX_BENCH >= 100);
+  const data = {
+    preferences: {
+      councilMembers: [
+        { provider: "ollama", model: LOCAL_PICKS.eurollm },
+        { provider: "ollama", model: LOCAL_PICKS.apertus },
+      ],
+      bench: [
+        { provider: "ollama", model: LOCAL_PICKS.bielik },
+      ],
+    },
+    observatory: {
+      models: {
+        mistral: ["mistral-large-latest", "codestral-latest"],
+        ollama: [LOCAL_PICKS.salamandra, LOCAL_PICKS.teuken],
+      },
+    },
+  };
+  const res = autoArrange(data);
+  const euMembers = data.preferences.councilMembers.filter(m => familyOf(m.model)?.region === "Europa");
+  assert.equal(euMembers.length, 5, "precies 5 Europese zetels gevuld");
+  assert.equal(res.missing["Europa"], undefined, "geen lege Europese zetels meer");
+  assert.equal(new Set(euMembers.map(m => familyOf(m.model).id)).size, 5, "5 verschillende Europese families/landen in de raad");
+  assert.ok(data.preferences.bench.length >= 2, "overige Europese modellen op de reservebank");
+
+  // Wanneer Europa < 5 heeft, toont observatoryView de Europa-hulpkaart met filterknop.
+  const partialHtml = observatoryView({ preferences: { councilMembers: [{ provider: "openrouter", model: "mistralai/mistral-small:free" }] } }, { providers: [], cli: [], models: {}, results: {}, busy: {} }, s => String(s ?? ""));
+  assert.match(partialHtml, /obs-filter-eu/);
+  assert.match(partialHtml, /1\/5 in je raad/);
+  const fullHtml = observatoryView(data, { providers: [], cli: [], models: {}, results: {}, busy: {} }, s => String(s ?? ""));
+  assert.doesNotMatch(fullHtml, /obs-filter-eu/);
+});
+
