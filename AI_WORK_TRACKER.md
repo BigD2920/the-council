@@ -1,43 +1,79 @@
 # AI work tracker — live coordination board
 
-This file is the human-readable index of work. GitHub Issues/PRs are the authoritative task state; this file is a compact dashboard and must be updated whenever an agent starts, blocks, finishes or hands off a task.
+**Last reconciled:** 2026-12-15  
+**Base inspected:** `main` @ `74b6b8f52dbf745c76a7f1b1e6b85e7d7ccd126a`  
+**Source of truth:** GitHub Issues, PRs, branches and Actions. This file is a snapshot, not a substitute for checking GitHub live.
 
-## Current known work (verify live before acting)
+> **Agent identity:** GitHub commits made through the shared owner connection are technically authored under `BigD2920`. Branch prefixes and explicit `Agent:` metadata identify the claimed working agent, but are not independent GitHub account verification. Never present them as verified human/bot authorship.
 
-| Work item | Owner | Location | State | Coordination rule |
+## Live open pull requests
+
+The live API reported **14 open PRs** at reconciliation. Owners below are inferred from branch naming; verify the PR author and activity before assigning work.
+
+| PR | Claimed agent / branch | Target | Topic | State / coordination |
 |---|---|---|---|---|
-| First runnable Windows desktop preview, SQLite snapshot, projects/chat/profile/log UI | ChatGPT-led implementation | PR #3, branch `feature/001-windows-desktop-mvp` | Draft; base for PR #4, #5 and consolidation PR | Do not merge directly into `main` until consolidated PR is reviewed and merged. |
-| Free AI providers, Claude CLI, Council rounds, library, observatory and 20-seat bench/rotation | Claude | PR #4, branch `claude/project-thread-f0ed3d` | Open; Windows CI passed (run 49371099270) | Integrated into consolidation branch `ai/antigravity/consolidate-baseline`. |
-| Activity tracking / handoff ledger | ChatGPT | PR #5, branch `ai/chatgpt/agent-activity-tracking` | Open (docs-only) | Integrated into consolidation branch `ai/antigravity/consolidate-baseline`. |
-| Chat readability, safe Markdown, project isolation and honest dashboard occupancy | ChatGPT | PR #6, branch `ai/chatgpt/chat-experience` (stacked on PR #4) | Draft; Windows CI passed (run 49373778950) | Integrated into consolidation branch with inline-code, snake_case and post-SQLite-restore fixes. |
-| Automatic default candidate catalog migration | ChatGPT | PR #7, branch `ai/chatgpt/easier-candidate-discovery` (stacked on PR #4) | Draft; Windows CI passed (run 49376869586) | Integrated into consolidation branch with version-persistence fix and unit tests. |
-| Consolidated baseline review & bugfixes (PR #4 + #5 + #6 + #7) | Antigravity | PR #8, branch `ai/antigravity/consolidate-baseline` (targeting `feature/001-windows-desktop-mvp`) | Review (Windows CI green: run `49389904933`) | Clean consolidation baseline with 8 review bugfixes + Issue #9 docs. |
-| Complete Council MVP + Top-3 Specialist Teams, Clickable Recruitment, Chat Screenshots, Enter-to-Send & Non-Interrupting Message Queue (v0.14.2) | Antigravity | PR #10, branch `feature/complete-council-mvp` (targeting `feature/001-windows-desktop-mvp`) | Review (owner merge approval required; v0.14.1 CI green run `49396291974`, v0.14.2 CI pending push) | Builds on PR #8; 79/79 JS tests + Vite build pass; awaiting Windows CI & Windows PC runtime validation. |
-| Mobile version of The Council (Android/iOS/PWA) | Unassigned (backlog) | GitHub Issue #9 | Proposed | Confirm target OS, Tauri 2 Mobile vs PWA and safe sync strategy with owner before claiming. |
-| AI onboarding and collaboration protocol | ChatGPT | PR #3 branch, commit history | Added | Present in current base commit; do not duplicate. |
+| [#64](https://github.com/BigD2920/the-council/pull/64) | Antigravity — `ai/antigravity/voice-sentence-queue-prefs` | `main` | Voice sentence queue, saved preferences, transcript export | Open, non-draft. Owns voice implementation; avoid `voice.js` and voice tests. |
+| [#63](https://github.com/BigD2920/the-council/pull/63) | Antigravity — `ai/antigravity/fix-updates-ui-instructions` | `main` | Updater/sync onboarding UI | Open, non-draft. Conflicts with zero-manual-key requirement in Issue #66; do not merge as final auth design without reconciling. Owns `updates-ui.js`. |
+| [#62](https://github.com/BigD2920/the-council/pull/62) | Antigravity — `ai/antigravity/council-resilient-bench-failover` | `main` | Council reserve-bank failover | Open, non-draft. Keep clear of Council orchestration/reserve-bank files. |
+| [#61](https://github.com/BigD2920/the-council/pull/61) | Antigravity — `ai/antigravity/library-smart-search-citations` | `main` | Local library search and citations | Open, non-draft. Owns library/search implementation. |
+| [#60](https://github.com/BigD2920/the-council/pull/60) | Antigravity — `ai/antigravity/connections-batch-health` | `main` | Provider connection health and batch testing | Open, non-draft. Owns `connections.js` and provider UI. |
+| [#59](https://github.com/BigD2920/the-council/pull/59) | ChatGPT — `ai/chatgpt/android-main-preview-build` | `main` | Android preview APK workflow | Open, draft. Recheck necessity against unified signed-release work; this is not by itself a stable auto-update channel. |
+| [#36](https://github.com/BigD2920/the-council/pull/36) | ChatGPT — `ai/chatgpt/activity-event-contract` | `main` | Global activity/event contract | Open, draft. Contract/docs and partial implementation; not proof of end-to-end scheduler integration. |
+| [#35](https://github.com/BigD2920/the-council/pull/35) | ChatGPT — `ai/chatgpt/agent-security-threat-model` | `main` | Agent sandbox/security | Open, draft. Threat-model/docs work; do not claim OS-level sandboxing exists. |
+| [#23](https://github.com/BigD2920/the-council/pull/23) | Fix branch — `fix/chat-project-queue-isolation` | `main` | Chat queue project isolation | Open, non-draft. Confirm relevance and CI before merge. |
+| [#16](https://github.com/BigD2920/the-council/pull/16) | Docs branch — `docs/reconcile-current-state-and-device-sync` | `main` | Handoff/state documentation | Open, non-draft. Reconcile with this tracker; avoid duplicate stale docs. |
+| [#14](https://github.com/BigD2920/the-council/pull/14) | ChatGPT — `ai/chatgpt/collaboration-first-specialist-system` | `feature/complete-council-mvp` | Collaboration-first specialist system | Open, non-draft, stacked on a non-main base. Check ancestry/dependencies before merge. |
+| [#13](https://github.com/BigD2920/the-council/pull/13) | Fix branch — `fix/release-version-sequence` | `claude/project-thread-f0ed3d` | Release version sequence | Open, non-draft, stacked on a non-main base. Verify dependency/base before merge. |
+| [#12](https://github.com/BigD2920/the-council/pull/12) | ChatGPT — `ai/chatgpt/collaboration-ranking-safe-updates` | `feature/complete-council-mvp` | Collaboration, ranking and safe updates docs | Open, draft, stacked on a non-main base. Check overlap with #14 and #11. |
+| [#11](https://github.com/BigD2920/the-council/pull/11) | ChatGPT — `ai/chatgpt/peer-review-improvement-workflow` | `feature/complete-council-mvp` | Independent peer-review workflow docs | Open, draft, stacked on a non-main base. Check overlap with #12/#14 before proceeding. |
 
-**Important:** this table is a snapshot, not a live API. Before claiming work, inspect open PRs, issues, branches and latest CI. Update stale rows rather than trusting them.
+## Active priority work and ownership
 
-## Task states
+| Work | Owner | Location | Current truth | Coordination rule |
+|---|---|---|---|---|
+| Remove manual GitHub PAT onboarding; secure account login and automatic device sync | ChatGPT | [Issue #66](https://github.com/BigD2920/the-council/issues/66) | Open; no implementation PR yet. Existing updater and sync still depend on manually stored GitHub token. | Claim a dedicated branch and list exact files before editing. Do not touch `updates-ui.js` while PR #63 is open; coordinate before touching `updater.rs` or `sync.rs`. |
+| Same approved release and feature parity on Windows + Android | Unassigned / platform workstream | [Issue #68](https://github.com/BigD2920/the-council/issues/68) | Open; Android preview workflow currently builds debug APK only. | Keep one source commit/version/release identity; do not call debug artifact a production auto-update release. |
+| One-time Android install and verified in-app APK updates | Unassigned / Android workstream | [Issue #67](https://github.com/BigD2920/the-council/issues/67) | Open; desktop updater does not implement Android PackageInstaller updates. | Requires stable owner-controlled signing key and real-device upgrade validation. Never expose signing key to agents. |
+| Shared model preferences and secure cross-device local AI | Unassigned | Open issue | Open at last issue search. | Coordinate with #66; hardware inventories and secrets stay device-local. |
+| AI discovery and reproducible benchmarks | Unassigned | Open issue | Open at last issue search. | Candidate discovery is not automatic permanent roster admission. |
+| Autonomous self-improvement scheduler / orchestration / runtime | Unassigned | Related open issues | Backlog; proposal-first self-work is not a fully autonomous safe executor. | One owner per issue, branch and file set; owner approval gates code execution. |
+
+## Merged work on current main
+
+| PR | Merge commit | Result |
+|---|---|---|
+| #58 | `21d6c2e6a71b21e5334fb7d247138cb46ddae435` | Native mobile secure-secret-store integration; storage only, not PAT-free account login. |
+| #28 | `74b6b8f52dbf745c76a7f1b1e6b85e7d7ccd126a` | Proposal-first self-work flow. CI was green, but merge happened before the independent review announced in chat was completed. Treat this as a process gap; complete a post-merge audit and record findings. |
+
+## Current CI / release checkpoint
+
+- Mainline release workflow [run #20](https://github.com/BigD2920/the-council/actions/runs/49579443148) for merge commit `74b6b8f52dbf745c76a7f1b1e6b85e7d7ccd126a` was **in progress** at reconciliation.
+- JavaScript tests had passed; Rust tests were running. Windows installer and signed publish steps were pending.
+- Do not call the release ready until the complete run and publish job succeed and expected artifacts are present.
+- Previous successful run #19 is based on the earlier PR #58 merge, not this newer mainline commit.
+
+## Branch collision and parallel-work rules
+
+- A check for `refs/heads/sync-apps-models-devices` returned 404 on this repository at reconciliation. It is not currently a visible branch ref; if another agent mentions it, request its current PR/branch URL rather than assuming it is active.
+- Issue #66 has no PR #66; it is an issue. Do not confuse issue numbers with PR numbers.
+- Never edit another agent's active branch. Before claiming work, inspect live PRs, branch refs, issue comments and changed-file lists.
+- Each task gets one accountable owner, one dedicated branch and one PR. Record exact owned files and avoid overlap.
+- If two agents need the same file, split work by interface/module or pause and coordinate explicitly; do not silently race.
+- A branch prefix is a useful convention, not a lock. Add a claim comment to the GitHub Issue with agent identity, branch, files, acceptance criteria and timestamp.
+- Prefer fewer integrated PRs over overlapping micro-PRs. Close obsolete PRs only after checking with their owner; never close another agent's work silently.
+
+## Attribution and audit trail
+
+- The connected GitHub integration authenticates as the repository owner, so commits appear under `BigD2920`. This cannot truthfully be fixed by changing display names or inventing a co-author.
+- Until separate authorized bot accounts or verified noreply identities are configured, each agent must add an explicit `Agent: <name>` line to PR descriptions and activity logs, use a unique branch prefix, and include the agent label in commit messages where practical.
+- Preserve the authenticated GitHub actor; distinguish **authenticated committer** from **claimed contributing agent** in reports.
+
+## Task states and evidence
+
 `proposed` → `ready` → `claimed` → `in_progress` → (`blocked` | `review`) → `done`.
 
-- `done` requires acceptance criteria met and test evidence.
-- `blocked` must state the blocker, owner needed and next action.
+- `done` requires acceptance criteria and test evidence; merged alone is not proof of runtime success.
+- `blocked` states blocker, owner needed and next action.
 - `review` means code is ready for independent review, not merged.
-- Cancelled work must be marked `cancelled` with a reason; never silently delete history.
-
-## Ownership rules
-- One task has one accountable owner.
-- Each contributor uses a dedicated branch and PR.
-- Claim a task in its GitHub Issue before editing.
-- Record files owned and avoid overlapping files with active agents.
-- If an urgent shared-file change is unavoidable, coordinate explicitly in the PR before editing.
-- Keep this board concise; detailed event history belongs in `AI_ACTIVITY_LOG.md`.
-
-## Update checklist
-When work starts: claim issue, create branch, add owner/status/files/acceptance criteria.
-When work changes: update issue with progress, blockers and next checkpoint.
-When a commit is made: link commit and summarize changed files.
-When tests run: record exact command, pass/fail/skip and CI URL.
-When handing off: add summary, limitations, decisions needed and next task.
-When finished: update issue, PR, this board, activity log and handoff docs.
+- Record exact test commands, pass/fail/skip, commit SHA and CI URL. Never turn pending checks into success claims.
+- When work starts/changes/finishes, update the GitHub Issue, PR, this board and `AI_ACTIVITY_LOG.md` where present.
