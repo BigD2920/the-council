@@ -3,8 +3,8 @@
 import { CLOUD_PROVIDERS, isValidModelName, classifyModel, SEAT_ORDER } from "./connections.js";
 import { sanitizeAndValidateResponse, chairPriority } from "./response-guard.js";
 
-export const MAX_MEMBERS = 20;      // 20 zetels (5/5/5/5)
-export const MAX_BENCH = 40;        // reservebank
+export const MAX_MEMBERS = 20;      // 20 zetels (5/5/5/5) — vaste geografische balans
+export const MAX_BENCH = 100;       // ruime reservebank (tot 100 modellen naast de 20 actieve zetels)
 export const PER_ROUND_OPTIONS = [3, 4, 5, 6, 8, 10];
 export const DEFAULT_PER_ROUND = 6; // per vraag antwoorden zoveel leden (gratis limieten sparen)
 export const MAX_QUESTION_CHARS = 6000;
