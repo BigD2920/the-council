@@ -577,8 +577,13 @@ test("Chat-voorrang (idle-detectie) en strenge peer-review poort ('iedereen cont
     "secret_store.rs",
     "persoonlijke gegevens",
     "prompt injection",
+    "security concern: credentials could leak",
+    "personal data exposure",
+    "authentication bypass",
+    "remote code execution",
+    "vulnerability in token handling",
   ]) {
-    const parsed = parsePeerReviewVerdict(`VERDICT: GOEDGEKEURD\nDit plan bevat een risico: ${warning}.`);
+    const parsed = parsePeerReviewVerdict(`VERDICT: GOEDGEKEURD\nThis plan contains a risk: ${warning}.`);
     assert.equal(parsed.verdict, "GOEDGEKEURD");
     assert.equal(parsed.blockingSecurity, true, `security warning must block even with GOEDGEKEURD: ${warning}`);
   }
