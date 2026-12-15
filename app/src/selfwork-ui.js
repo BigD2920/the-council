@@ -723,7 +723,24 @@ export function evaluatePeerReviewGate(reviews = [], { minReviewers = 2, minAppr
     if (!r || typeof r !== "object") continue;
     const key = String(r.reviewerId || r.reviewer || "").trim().toLowerCase();
     if (!key) continue;
-    unique.set(key, r);
+    const previous = unique.get(key);
+    if (!previous) {
+      unique.set(key, r);
+      continue;
+    }
+
+    // Duplicate identities must never overwrite a stricter earlier verdict.
+    // Keep the most severe verdict and OR security blockers across every submission.
+    const severity = { GOEDGEKEURD: 0, AANPASSEN: 1, AFGEWEZEN: 2 };
+    const previousVerdict = severity[previous.verdict] ?? 1;
+    const nextVerdict = severity[r.verdict] ?? 1;
+    const verdict = nextVerdict > previousVerdict ? r.verdict : previous.verdict;
+    unique.set(key, {
+      ...previous,
+      verdict,
+      blockingSecurity: Boolean(previous.blockingSecurity || r.blockingSecurity),
+      notes: [previous.notes, r.notes].filter(Boolean).join(" | ").slice(0, 1200),
+    });
   }
   const list = [...unique.values()];
   const approvals = list.filter(r => r.verdict === "GOEDGEKEURD").length;
