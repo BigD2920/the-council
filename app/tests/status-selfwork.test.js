@@ -448,14 +448,29 @@ test("zelfwerk: gratis Ollama-model kan werken zonder Claude/Gemini CLI", () => 
 });
 
 
-test("zelfwerk: eigenaarstoestemming faalt gesloten als confirm ontbreekt", () => {
-  assert.throws(
-    () => requireOwnerConfirmation("cloud delen?", undefined),
+test("zelfwerk: eigenaarstoestemming faalt gesloten als native dialoog ontbreekt", async () => {
+  await assert.rejects(
+    () => requireOwnerConfirmation("cloud delen?", null),
     /Veiligheidsbevestiging is niet beschikbaar/
   );
 });
 
-test("zelfwerk: eigenaarstoestemming respecteert weigeren en goedkeuren", () => {
-  assert.equal(requireOwnerConfirmation("cloud delen?", () => false), false);
-  assert.equal(requireOwnerConfirmation("cloud delen?", () => true), true);
+test("zelfwerk: native dialoog weigeren en goedkeuren wordt correct verwerkt", async () => {
+  const calls = [];
+  const deny = await requireOwnerConfirmation("cloud delen?", async (message, options) => {
+    calls.push({ message, options });
+    return false;
+  });
+  const approve = await requireOwnerConfirmation("cloud delen?", async () => true);
+  assert.equal(deny, false);
+  assert.equal(approve, true);
+  assert.equal(calls[0].message, "cloud delen?");
+  assert.deepEqual(calls[0].options, { title: "The Council", kind: "warning" });
+});
+
+test("zelfwerk: dialoogfout blokkeert verzending en uitvoering", async () => {
+  await assert.rejects(
+    () => requireOwnerConfirmation("cloud delen?", async () => { throw new Error("plugin unavailable"); }),
+    /Het bevestigingsvenster kon niet worden getoond/
+  );
 });
