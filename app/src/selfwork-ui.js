@@ -40,6 +40,18 @@ export const SELFWORK_TRACKS = [
     ],
   },
   {
+    id: "agent-recruitment",
+    icon: "🌍",
+    label: "AI-agenten ontdekken en rekruteren",
+    description: "Vier gecontroleerde stappen om nieuwe agents te vinden, te testen en als gast te laten samenwerken vóór een eventuele vaste zetel.",
+    steps: [
+      "Rekrutering stap 1/4: inventariseer actuele gratis en open AI-agenten, coding-CLI's en MCP-tools; noteer bron, licentie, land van oorsprong, privacy, quota en kostenstatus.",
+      "Rekrutering stap 2/4: definieer capability-contracten en een veilige gastmodus zodat kandidaat-agenten één afgebakende taak kunnen uitvoeren zonder vaste Council-zetel of extra rechten.",
+      "Rekrutering stap 3/4: bouw reproduceerbare benchmarks voor code, tests, Nederlands, samenwerking, latency en betrouwbaarheid; label gemeten, geschat en onbekend.",
+      "Rekrutering stap 4/4: laat bestaande leden kandidaten onafhankelijk beoordelen en maak een voorstel voor de eigenaar; behoud exact 20 vaste zetels en de 5/5/5/5-verdeling."
+    ],
+  },
+  {
     id: "voicechat",
     icon: "🎙️",
     label: "Voicechat doorlopend verbeteren",
@@ -50,18 +62,6 @@ export const SELFWORK_TRACKS = [
       "Voicechat stap 3/5: verbeter Vlaamse/Nederlandse stemkeuze, voeg spreektempo-regeling (0.85x–1.35x) en directe onderbreking (barge-in bij nieuw gesprek) toe in app/src/voice.js.",
       "Voicechat stap 4/5: maak in Voicechat-uitvoer compact zichtbaar welke 1 specialist sprak en welke 2 andere specialisten op fouten controleerden (Top-3 spraakteam-samenvatting).",
       "Voicechat stap 5/5: voeg duidelijke mobiele microfoon-permissie-afhandeling en tekst-fallback toe in app/src/voice.js wanneer Web Speech API op Android/iOS beperkt is.",
-    ],
-  },
-  {
-    id: "agent-recruitment",
-    icon: "🌍",
-    label: "AI-agenten ontdekken en rekruteren",
-    description: "Vier gecontroleerde stappen om nieuwe agents te vinden, te testen en als gast te laten samenwerken vóór een eventuele vaste zetel.",
-    steps: [
-      "Rekrutering stap 1/4: inventariseer actuele gratis en open AI-agenten, coding-CLI's en MCP-tools; noteer bron, licentie, land van oorsprong, privacy, quota en kostenstatus.",
-      "Rekrutering stap 2/4: definieer capability-contracten en een veilige gastmodus zodat kandidaat-agenten één afgebakende taak kunnen uitvoeren zonder vaste Council-zetel of extra rechten.",
-      "Rekrutering stap 3/4: bouw reproduceerbare benchmarks voor code, tests, Nederlands, samenwerking, latency en betrouwbaarheid; label gemeten, geschat en onbekend.",
-      "Rekrutering stap 4/4: laat bestaande leden kandidaten onafhankelijk beoordelen en maak een voorstel voor de eigenaar; behoud exact 20 vaste zetels en de 5/5/5/5-verdeling."
     ],
   },
   {
