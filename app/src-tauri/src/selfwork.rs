@@ -587,7 +587,7 @@ fn collect_cloud_plan_context(dir: &Path, task: &str) -> Result<String, String> 
 }
 
 fn is_supported_cloud_plan_provider(provider: &str) -> bool {
-    matches!(provider, "groq" | "gemini" | "openrouter" | "cerebras" | "mistral")
+    matches!(provider, "groq" | "gemini" | "openrouter" | "cerebras" | "mistral" | "ollama")
 }
 
 fn cloud_plan_system_prompt() -> &'static str {
@@ -1305,8 +1305,16 @@ pub async fn self_work(
                 crate::providers::ProviderMessage { role: "system".into(), content: cloud_plan_system_prompt().into(), image_data_url: None },
                 crate::providers::ProviderMessage { role: "user".into(), content: cloud_prompt, image_data_url: None },
             ];
-            let answer = crate::providers::cloud_chat(provider.clone(), model.clone(), messages).await?;
-            return Ok(format!("{answer}\n\nGepland door: {provider} / {model} (read-only; repo-code gedeeld met deze gekozen provider)."));
+            let answer = if provider == "ollama" {
+                crate::ollama_chat(model.clone(), vec![
+                    crate::ChatMessage { role: "system".into(), content: cloud_plan_system_prompt().into() },
+                    crate::ChatMessage { role: "user".into(), content: cloud_prompt },
+                ]).await?
+            } else {
+                crate::providers::cloud_chat(provider.clone(), model.clone(), messages).await?
+            };
+            let route = if provider == "ollama" { "lokaal op dit apparaat; er wordt geen repo-code extern gedeeld".to_string() } else { "read-only; repo-code gedeeld met deze gekozen provider".to_string() };
+            return Ok(format!("{answer}\n\nGepland door: {provider} / {model} ({route})."));
         }
         (Some(provider), Some(model)) if mode == "uitvoeren" => {
             if !is_supported_cloud_plan_provider(&provider) {
@@ -1337,7 +1345,15 @@ pub async fn self_work(
                 crate::providers::ProviderMessage { role: "system".into(), content: cloud_edit_system_prompt().into(), image_data_url: None },
                 crate::providers::ProviderMessage { role: "user".into(), content: cloud_prompt, image_data_url: None },
             ];
-            let raw_patch = match crate::providers::cloud_chat(provider.clone(), model.clone(), messages).await {
+            let raw_result = if provider == "ollama" {
+                crate::ollama_chat(model.clone(), vec![
+                    crate::ChatMessage { role: "system".into(), content: cloud_edit_system_prompt().into() },
+                    crate::ChatMessage { role: "user".into(), content: cloud_prompt },
+                ]).await
+            } else {
+                crate::providers::cloud_chat(provider.clone(), model.clone(), messages).await
+            };
+            let raw_patch = match raw_result {
                 Ok(value) => value,
                 Err(error) => return Err(format!("{error}\nTaakbranch bewaard voor opnieuw proberen: {task_branch}.")),
             };
@@ -1490,7 +1506,7 @@ mod tests {
         assert!(is_supported_cloud_plan_provider("cerebras"));
         assert!(is_supported_cloud_plan_provider("mistral"));
         assert!(!is_supported_cloud_plan_provider("github"));
-        assert!(!is_supported_cloud_plan_provider("ollama"));
+        assert!(is_supported_cloud_plan_provider("ollama"));
         let prompt = cloud_plan_system_prompt();
         assert!(prompt.contains("Wijzig niets"));
         assert!(prompt.contains("vraag nooit om geheimen"));
