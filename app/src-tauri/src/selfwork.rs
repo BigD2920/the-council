@@ -27,7 +27,7 @@ const SETTINGS: &str = r#"{
     ],
     "deny": [
       "Bash(gh pr merge:*)", "Bash(gh pr create:*)", "Bash(git push:*)", "Bash(git reset --hard:*)",
-      "Bash(git branch -D:*)", "Bash(rm:*)", "Bash(del:*)", "Read(.env*)"
+      "Bash(git branch -D:*)", "Bash(rm:*)", "Bash(del:*)", "Read(.env*)", "Read(app/.secrets/**)", "Read(**/.ssh/**)", "Read(**/.aws/**)", "Read(**/.git-credentials)"
     ]
   }
 }
