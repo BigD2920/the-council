@@ -13,6 +13,8 @@ concurrency:
 jobs:
   build:
     runs-on: windows-latest
+    env:
+      GITHUB_APP_CLIENT_ID: ${{ vars.COUNCIL_GITHUB_APP_CLIENT_ID }}
     permissions:
       contents: read
     steps:
