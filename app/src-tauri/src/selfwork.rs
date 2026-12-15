@@ -425,6 +425,10 @@ pub fn build_pr_body(task_title: &str, claims: &[String], changed_files: &[Strin
     lines.join("\n")
 }
 
+pub fn council_branch_name(task_title: &str, stamp: u64) -> String {
+    format!("ai/council/{}-{stamp}", sanitize_branch_slug(task_title))
+}
+
 pub fn is_usage_or_limit_error(msg: &str) -> bool {
     let lower = msg.to_ascii_lowercase();
     [
@@ -459,10 +463,11 @@ pub fn is_valid_council_branch(branch: &str) -> bool {
     } else {
         return false;
     };
-    b.len() > prefix.len()
+    let Some(suffix) = b.strip_prefix(prefix) else { return false };
+    !suffix.is_empty()
         && b.len() <= 96
-        && !b.contains("..")
-        && b.chars().all(|c| c.is_ascii_lowercase() || c.is_ascii_digit() || matches!(c, '/' | '-' | '_' | '.'))
+        && !suffix.contains("..")
+        && suffix.chars().all(|c| c.is_ascii_lowercase() || c.is_ascii_digit() || c == '-')
 }
 
 pub fn build_wip_handoff_pr_body(
@@ -1045,7 +1050,7 @@ fn prepare_task_branch(dir: &Path, task_title: &str, resume_branch: Option<&str>
         let stamp = std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH)
             .map(|d| d.as_secs()).unwrap_or(0);
         let slug = sanitize_branch_slug(task_title);
-        let branch = format!("ai/council/{slug}-{stamp}");
+        let branch = council_branch_name(task_title, stamp);
         git(dir, &["switch", "--no-track", "--create", &branch, "origin/main"])?;
         Ok((branch, String::new()))
     })();
@@ -1612,6 +1617,7 @@ mod tests {
         assert_eq!(claims, vec!["council", "selfwork"]);
         assert_eq!(sanitize_branch_slug("🎙️ Voicechat: ruis & stilte-detectie!"), "voicechat-ruis-stilte-detect");
         assert_eq!(sanitize_branch_slug("!!!"), "task");
+        assert_eq!(council_branch_name("Voicechat: ruis", 123), "ai/council/voicechat-ruis-123");
     }
 
     #[test]
@@ -1626,6 +1632,8 @@ mod tests {
         assert!(is_valid_council_branch("council/legacy-wip-123"), "oude WIP-checkpoints blijven hervatbaar");
         assert!(!is_valid_council_branch("ai/council/../evil"));
         assert!(!is_valid_council_branch("ai/council/has space"));
+        assert!(!is_valid_council_branch("ai/council//empty-segment"));
+        assert!(!is_valid_council_branch("ai/council/Uppercase"));
 
         let wip = build_wip_handoff_pr_body(
             "Voicechat ruisfilter",
