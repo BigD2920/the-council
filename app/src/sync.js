@@ -25,14 +25,44 @@ export function ensureSyncPrefs(data) {
   return p.sync;
 }
 
-export function deviceId(storage = globalThis.localStorage) {
+export function deviceId(storage = globalThis.localStorage, nav = globalThis.navigator) {
   let id = storage?.getItem?.("council-device-id");
   if (!id || !/^[a-z0-9-]{8,64}$/.test(id)) {
     const rnd = (globalThis.crypto?.randomUUID?.() || String(Math.random()).slice(2) + Date.now()).replace(/[^a-z0-9]/gi, "").toLowerCase().slice(0, 12);
-    id = "pc-" + rnd;
+    const ua = String(nav?.userAgent || "");
+    const prefix = /Android|iPhone|iPad|iPod|Mobile/i.test(ua) ? "mob-" : "pc-";
+    id = prefix + rnd;
     storage?.setItem?.("council-device-id", id);
   }
   return id;
+}
+
+const TASK_RANK = { nieuw: 1, plannen: 2, wacht: 3, goedgekeurd: 4, bezig: 5, overdracht: 5, fout: 5, klaar: 6, gestopt: 7 };
+
+function mergeSelfTasks(all) {
+  const byId = new Map();
+  for (const x of [...all].sort((a, b) => a.at - b.at)) {
+    for (const t of Array.isArray(x.d.selfTasks) ? x.d.selfTasks : []) {
+      if (!t || typeof t !== "object" || !t.id) continue;
+      const prev = byId.get(t.id);
+      if (!prev) { byId.set(t.id, { ...t }); continue; }
+      const rPrev = TASK_RANK[prev.state] || 0;
+      const rCur = TASK_RANK[t.state] || 0;
+      // Bewaar de verst gevorderde taakstatus én eventuele WIP-checkpoint velden (zodat gsm/laptop/pc altijd kunnen overnemen).
+      const winner = rCur >= rPrev ? t : prev;
+      byId.set(t.id, {
+        ...prev,
+        ...winner,
+        plan: winner.plan || prev.plan || "",
+        output: winner.output || prev.output || "",
+        checkpointBranch: winner.checkpointBranch || prev.checkpointBranch || "",
+        checkpointCommit: winner.checkpointCommit || prev.checkpointCommit || "",
+        draftPr: winner.draftPr || prev.draftPr || "",
+        changedFiles: (Array.isArray(winner.changedFiles) && winner.changedFiles.length) ? winner.changedFiles : (prev.changedFiles || []),
+      });
+    }
+  }
+  return [...byId.values()].slice(0, 60);
 }
 
 let counter = 0;
@@ -71,7 +101,7 @@ function unionList(lists, cap, sortByTime) {
   return out.map(x => x.item).slice(0, cap);
 }
 
-/** Wat deze pc doorstuurt. */
+/** Wat dit apparaat (pc, laptop of gsm) doorstuurt. */
 export function buildSnapshot(data, device, now = new Date().toISOString()) {
   stampIds(data);
   const shared = {};
@@ -85,7 +115,7 @@ export function buildSnapshot(data, device, now = new Date().toISOString()) {
 }
 
 /**
- * Voegt de bestanden van andere pc's samen met de lokale gegevens (muteert `data`).
+ * Voegt de bestanden van andere apparaten (pc, laptop, gsm) samen met de lokale gegevens (muteert `data`).
  * Geeft { changed, devices } terug.
  */
 export function mergeSnapshots(data, snapshots, myDevice) {
@@ -102,10 +132,13 @@ export function mergeSnapshots(data, snapshots, myDevice) {
   const byId = new Map();
   for (const x of [...all].sort((a, b) => a.at - b.at)) for (const p of Array.isArray(x.d.projects) ? x.d.projects : []) if (p?.id) byId.set(p.id, p);
   if (byId.size) data.projects = [...byId.values()];
+  // 2b. zelfwerk-taken samenvoegen op id (hoogste voortgang wint; gsm kan taken indienen voor pc)
+  const mergedTasks = mergeSelfTasks(all);
+  if (mergedTasks.length) data.selfTasks = mergedTasks;
   // 3. overige gedeelde velden van het laatst bewaarde apparaat
   if (!newest.local) {
     for (const [k, v] of Object.entries(newest.d)) {
-      if (LOCAL_ONLY.has(k) || k in UNION_LISTS || k === "projects" || k === "activeProjectId" || k === "syncSavedAt") continue;
+      if (LOCAL_ONLY.has(k) || k in UNION_LISTS || k === "projects" || k === "selfTasks" || k === "activeProjectId" || k === "syncSavedAt") continue;
       if (k === "preferences") {
         const keep = Object.fromEntries(LOCAL_ONLY_PREFS.filter(p => data.preferences && p in data.preferences).map(p => [p, data.preferences[p]]));
         const sync = data.preferences?.sync;
@@ -137,7 +170,7 @@ export async function syncNow({ data, invoke, save, addLog, storage }) {
     } catch { /* oudere app of geen map: niets doen */ }
     s.lastSync = new Date().toISOString(); s.lastError = "";
     save();
-    if (r.changed) addLog(`Synchronisatie: gegevens van ${r.devices} andere pc('s) samengevoegd`);
+    if (r.changed) addLog(`Synchronisatie: gegevens van ${r.devices} ander(e) apparaat/apparaten samengevoegd`);
     return { ok: true, ...r };
   } catch (e) {
     s.lastError = String(e?.message ?? e);

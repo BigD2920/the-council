@@ -10,7 +10,7 @@ use serde::{Deserialize, Serialize};
 
 const DATA_REPO: &str = "BigD2920/the-council-data";
 const MAX_FILE_BYTES: usize = 20 * 1024 * 1024;
-const MAX_DEVICES: usize = 10;
+const MAX_DEVICES: usize = 20;
 
 fn repo() -> String {
     DATA_REPO.to_string()
@@ -182,10 +182,12 @@ mod tests {
     #[test]
     fn device_ids_and_files() {
         assert!(validate_device_id("pc-3f2a9c1d").is_ok());
+        assert!(validate_device_id("mob-9a8b7c6d").is_ok());
         assert!(validate_device_id("../etc/passwd").is_err());
         assert!(validate_device_id("UPPER-case-id").is_err());
         assert!(validate_device_id("short").is_err());
         assert_eq!(device_from_file("pc-3f2a9c1d.json").as_deref(), Some("pc-3f2a9c1d"));
+        assert_eq!(device_from_file("mob-9a8b7c6d.json").as_deref(), Some("mob-9a8b7c6d"));
         assert_eq!(device_from_file("README.md"), None);
         assert_eq!(repo(), "BigD2920/the-council-data");
         assert!(is_knowledge_file("over-mij.md"));

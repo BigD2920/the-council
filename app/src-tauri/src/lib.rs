@@ -4,9 +4,12 @@ mod updater;
 mod sync;
 mod selfwork;
 mod task_registry;
+mod secret_store;
 
+#[cfg(desktop)]
 const COMPANION_LABEL: &str = "companion";
 
+#[cfg(desktop)]
 fn focus_main_impl(app: &tauri::AppHandle) -> Result<(), String> {
     if let Some(window) = app.get_webview_window("main") {
         let _ = window.unminimize();
@@ -16,6 +19,12 @@ fn focus_main_impl(app: &tauri::AppHandle) -> Result<(), String> {
     Ok(())
 }
 
+#[cfg(mobile)]
+fn focus_main_impl(_app: &tauri::AppHandle) -> Result<(), String> {
+    Ok(())
+}
+
+#[cfg(desktop)]
 fn open_companion_impl(app: &tauri::AppHandle) -> Result<(), String> {
     if let Some(window) = app.get_webview_window(COMPANION_LABEL) {
         let _ = window.unminimize();
@@ -39,6 +48,12 @@ fn open_companion_impl(app: &tauri::AppHandle) -> Result<(), String> {
         .map_err(|e| format!("Companion-venster kon niet worden geopend: {e}"))
 }
 
+#[cfg(mobile)]
+fn open_companion_impl(_app: &tauri::AppHandle) -> Result<(), String> {
+    Err("Het zwevende Companion-venster is alleen beschikbaar op desktop.".into())
+}
+
+#[cfg(desktop)]
 fn toggle_companion_impl(app: &tauri::AppHandle) -> Result<bool, String> {
     if let Some(window) = app.get_webview_window(COMPANION_LABEL) {
         if window.is_visible().unwrap_or(false) {
@@ -54,6 +69,11 @@ fn toggle_companion_impl(app: &tauri::AppHandle) -> Result<bool, String> {
     Ok(true)
 }
 
+#[cfg(mobile)]
+fn toggle_companion_impl(_app: &tauri::AppHandle) -> Result<bool, String> {
+    Err("Het zwevende Companion-venster is alleen beschikbaar op desktop.".into())
+}
+
 #[tauri::command]
 fn open_companion_window(app: tauri::AppHandle) -> Result<(), String> {
     open_companion_impl(&app)
@@ -66,11 +86,19 @@ fn toggle_companion_window(app: tauri::AppHandle) -> Result<bool, String> {
 
 #[tauri::command]
 fn set_companion_always_on_top(app: tauri::AppHandle, enabled: bool) -> Result<bool, String> {
-    let window = app.get_webview_window(COMPANION_LABEL)
-        .ok_or_else(|| "Companion-venster is niet geopend.".to_string())?;
-    window.set_always_on_top(enabled)
-        .map_err(|e| format!("Altijd-bovenop kon niet worden gewijzigd: {e}"))?;
-    Ok(enabled)
+    #[cfg(desktop)]
+    {
+        let window = app.get_webview_window(COMPANION_LABEL)
+            .ok_or_else(|| "Companion-venster is niet geopend.".to_string())?;
+        window.set_always_on_top(enabled)
+            .map_err(|e| format!("Altijd-bovenop kon niet worden gewijzigd: {e}"))?;
+        Ok(enabled)
+    }
+    #[cfg(mobile)]
+    {
+        let _ = (app, enabled);
+        Err("Altijd-bovenop is alleen beschikbaar op desktop.".into())
+    }
 }
 
 /// Opens an https link in the default browser (links in the app otherwise open inside the webview or not at all).
@@ -86,10 +114,16 @@ fn open_external(url: String) -> Result<(), String> {
         std::process::Command::new("rundll32").args(["url.dll,FileProtocolHandler", &url])
             .creation_flags(0x0800_0000).spawn().map_err(|e| format!("Link openen mislukt: {e}"))?;
     }
-    #[cfg(not(windows))]
+    #[cfg(all(not(windows), desktop))]
     {
         std::process::Command::new("xdg-open").arg(&url).spawn().map_err(|e| format!("Link openen mislukt: {e}"))?;
     }
+    #[cfg(mobile)]
+    {
+        let _ = url;
+        return Err("Externe browserlinks openen via de mobiele browser of tik lang op de link.".into());
+    }
+    #[allow(unreachable_code)]
     Ok(())
 }
 
@@ -102,6 +136,10 @@ fn focus_main_window(app: tauri::AppHandle) -> Result<(), String> {
 pub fn run() {
     tauri::Builder::default()
         .setup(|app| {
+            #[cfg(mobile)]
+            {
+                secret_store::install_mobile_secret_store(app);
+            }
             #[cfg(desktop)]
             {
                 use tauri::{
@@ -177,7 +215,9 @@ use std::time::Duration;
 use std::fs;
 use std::path::PathBuf;
 use rusqlite::{params, Connection, OptionalExtension, TransactionBehavior};
-use tauri::{Manager, WebviewUrl, WebviewWindowBuilder};
+use tauri::Manager;
+#[cfg(desktop)]
+use tauri::{WebviewUrl, WebviewWindowBuilder};
 
 const OLLAMA_BASE: &str = "http://127.0.0.1:11434";
 
@@ -341,23 +381,31 @@ fn open_project_window(app: tauri::AppHandle, project_id: String) -> Result<(), 
         !project_id.chars().all(|c| c.is_ascii_alphanumeric() || "-_".contains(c)) {
         return Err("Ongeldige projectidentificatie.".to_string());
     }
-    let label = format!("project-{project_id}");
-    if let Some(window) = app.get_webview_window(&label) {
-        window.set_focus().map_err(|e| format!("Projectvenster kon niet focussen: {e}"))?;
-        return Ok(());
+    #[cfg(desktop)]
+    {
+        let label = format!("project-{project_id}");
+        if let Some(window) = app.get_webview_window(&label) {
+            window.set_focus().map_err(|e| format!("Projectvenster kon niet focussen: {e}"))?;
+            return Ok(());
+        }
+        // project_id is validated above (ASCII letters, digits, - and _ only), so it is safe in the script.
+        let script = format!("window.__COUNCIL_PROJECT = '{project_id}';");
+        WebviewWindowBuilder::new(&app, &label, WebviewUrl::App("index.html".into()))
+            .initialization_script(&script)
+            .title("The Council — Project")
+            .inner_size(1180.0, 820.0)
+            .min_inner_size(850.0, 620.0)
+            .resizable(true)
+            .disable_drag_drop_handler()
+            .build()
+            .map(|_| ())
+            .map_err(|e| format!("Projectvenster kon niet worden geopend: {e}"))
     }
-    // project_id is validated above (ASCII letters, digits, - and _ only), so it is safe in the script.
-    let script = format!("window.__COUNCIL_PROJECT = '{project_id}';");
-    WebviewWindowBuilder::new(&app, &label, WebviewUrl::App("index.html".into()))
-        .initialization_script(&script)
-        .title("The Council — Project")
-        .inner_size(1180.0, 820.0)
-        .min_inner_size(850.0, 620.0)
-        .resizable(true)
-        .disable_drag_drop_handler()
-        .build()
-        .map(|_| ())
-        .map_err(|e| format!("Projectvenster kon niet worden geopend: {e}"))
+    #[cfg(mobile)]
+    {
+        let _ = app;
+        Err("Aparte projectvensters zijn alleen beschikbaar op desktop; wissel op gsm rechtstreeks van project in de app.".into())
+    }
 }
 
 #[derive(Serialize)]

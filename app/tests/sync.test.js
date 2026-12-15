@@ -39,3 +39,52 @@ test("eigen en kapotte bestanden worden genegeerd; device-id is geldig en vast",
   assert.equal(ensureSyncPrefs({}).enabled, false);
   assert.equal(buildSnapshot(d, id).format, SYNC_FORMAT);
 });
+
+test("drie apparaten (pc, laptop, gsm): mob-id, berichten en zelfwerk-taken netjes samengevoegd", () => {
+  const mobStore = new Map();
+  const mobStorage = { getItem: k => mobStore.get(k), setItem: (k, v) => mobStore.set(k, v) };
+  const mobId = deviceId(mobStorage, { userAgent: "Mozilla/5.0 (Linux; Android 15; Pixel 9)" });
+  assert.match(mobId, /^mob-[a-z0-9]{8,}$/);
+
+  const phone = {
+    chat: [msg("user", "bericht vanaf gsm", "15/12/2026, 08:15:00")],
+    memory: [{ text: "onderweg op gsm" }],
+    projects: [{ id: "p1", name: "Council" }],
+    selfTasks: [{ id: "t-voice-1", text: "Voicechat ruisfilter", state: "nieuw", plan: "", output: "" }],
+    syncSavedAt: "2026-12-15T08:15:05Z",
+  };
+  const laptop = {
+    chat: [msg("user", "bericht vanaf laptop", "15/12/2026, 08:10:00")],
+    memory: [{ text: "laptop-notitie" }],
+    projects: [{ id: "p1", name: "Council" }, { id: "p3", name: "Studie" }],
+    selfTasks: [{ id: "t-voice-1", text: "Voicechat ruisfilter", state: "wacht", plan: "Plan: filter", output: "" }],
+    syncSavedAt: "2026-12-15T08:20:00Z",
+  };
+  const pc = {
+    chat: [msg("user", "bericht vanaf pc", "15/12/2026, 08:25:00")],
+    memory: [{ text: "pc-notitie" }],
+    projects: [{ id: "p1", name: "Council" }],
+    selfTasks: [{ id: "t-voice-1", text: "Voicechat ruisfilter", state: "klaar", plan: "Plan: filter", output: "PR https://github.com/BigD2920/the-council/pull/88" }],
+    syncSavedAt: "2026-12-15T08:30:00Z",
+  };
+
+  // GSM haalt laptop + pc op: ziet alle 3 berichten in tijdsvolgorde én de voltooide PR-status van de pc!
+  const res = mergeSnapshots(phone, [buildSnapshot(laptop, "pc-laptop001"), buildSnapshot(pc, "pc-desktop01")], mobId);
+  assert.equal(res.devices, 2);
+  assert.ok(res.changed);
+  assert.deepEqual(phone.chat.map(m => m.text), ["bericht vanaf laptop", "bericht vanaf gsm", "bericht vanaf pc"]);
+  assert.equal(phone.memory.length, 3);
+  assert.equal(phone.selfTasks.length, 1);
+  assert.equal(phone.selfTasks[0].state, "klaar");
+  assert.match(phone.selfTasks[0].output, /pull\/88/);
+
+  // Ook een overdracht-checkpoint (wanneer een AI uitvalt door usage-limiet op pc) synct naar laptop & gsm.
+  const laptopFresh = { selfTasks: [{ id: "t-wip", text: "Audio VAD", state: "goedgekeurd", plan: "Plan VAD" }], syncSavedAt: "2026-12-15T09:00:00Z" };
+  const pcPaused = { selfTasks: [{ id: "t-wip", text: "Audio VAD", state: "overdracht", checkpointBranch: "council/audio-vad-1", checkpointCommit: "beef123", draftPr: "https://github.com/BigD2920/the-council/pull/91", changedFiles: ["app/src/voice.js"] }], syncSavedAt: "2026-12-15T09:05:00Z" };
+  mergeSnapshots(laptopFresh, [buildSnapshot(pcPaused, "pc-desktop01")], "pc-laptop001");
+  assert.equal(laptopFresh.selfTasks[0].state, "overdracht");
+  assert.equal(laptopFresh.selfTasks[0].checkpointBranch, "council/audio-vad-1");
+  assert.equal(laptopFresh.selfTasks[0].draftPr, "https://github.com/BigD2920/the-council/pull/91");
+  assert.equal(laptopFresh.selfTasks[0].plan, "Plan VAD");
+});
+
