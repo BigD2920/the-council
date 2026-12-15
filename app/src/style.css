@@ -434,4 +434,14 @@ nav button.nav-sub{padding-left:34px;font-size:.92em;opacity:.95}
 }
 @media (max-width: 640px) { .radar-grid { grid-template-columns: minmax(0, 1fr); } }
 
+.chat-history-wrap { position: relative; flex: 1; min-height: 0; display: flex; flex-direction: column; }
+.chat-scroll-btn { position: absolute; right: 16px; bottom: 14px; width: 38px; height: 38px; border-radius: 999px; border: 1px solid #49436f; background: #22263b; color: #eef0f7; font-size: 18px; line-height: 1; display: grid; place-items: center; cursor: pointer; box-shadow: 0 6px 20px rgba(0, 0, 0, 0.45); opacity: 0; pointer-events: none; transform: translateY(6px); transition: opacity 0.18s ease, transform 0.18s ease, background 0.15s ease; z-index: 4; }
+.chat-scroll-btn.show { opacity: 1; pointer-events: auto; transform: translateY(0); }
+.chat-scroll-btn:hover { background: #9286ec; color: #17152b; }
+.chat-msg-actions { margin-top: 8px; display: flex; gap: 6px; flex-wrap: wrap; }
+.chat-msg-actions button { background: rgba(146, 134, 236, 0.14); color: #c7bfff; border: 1px solid rgba(146, 134, 236, 0.35); border-radius: 6px; padding: 4px 8px; font-size: 10px; cursor: pointer; }
+.chat-msg-actions button:hover { background: #9286ec; color: #17152b; }
+.chat-selfwork-on { background: #22c55e !important; color: #0b1610 !important; border-color: #22c55e !important; font-weight: 700; }
+
+
 
