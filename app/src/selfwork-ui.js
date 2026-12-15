@@ -95,7 +95,7 @@ export const planPrompt = task => `Je werkt in de repository van The Council (de
 Maak ALLEEN een plan, wijzig niets. Opdracht van de eigenaar:
 ${task}
 
-Geef in het Nederlands: wat je gaat veranderen (bestanden), hoe je test, en risico's. Kort en concreet. Houd de wijziging klein en vermijd bestanden die door open PR's zijn geclaimd.`;
+Geef in het Nederlands: wat je gaat veranderen (bestanden), hoe je test, en risico's. Zet elk bestaand repo-bestandspad exact tussen backticks (bijv. app/src/voice.js), zodat een andere gratis AI de goedgekeurde bestanden veilig kan ophalen. Kort en concreet. Houd de wijziging klein en vermijd bestanden die door open PR's zijn geclaimd.`;
 
 export const runPrompt = (task, plan) => `Je werkt in de repository van The Council (deze map). Volg AGENTS.md strikt.
 Voer deze goedgekeurde opdracht uit:
