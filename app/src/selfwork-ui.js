@@ -560,7 +560,7 @@ export function approveAllPlannedTasks(data) {
   const tasks = ensureTasks(data);
   let count = 0;
   for (const t of tasks) {
-    if (t.state === "wacht" && t.plan) {
+    if (t.state === "wacht" && t.plan && t.track !== "self-improvement-proposal") {
       t.state = "goedgekeurd";
       count++;
     }
