@@ -1303,7 +1303,7 @@ pub async fn self_work(
             }
             let messages = vec![
                 crate::providers::ProviderMessage { role: "system".into(), content: cloud_plan_system_prompt().into(), image_data_url: None },
-                crate::providers::ProviderMessage { role: "user".into(), content: cloud_prompt, image_data_url: None },
+                crate::providers::ProviderMessage { role: "user".into(), content: cloud_prompt.clone(), image_data_url: None },
             ];
             let answer = if provider == "ollama" {
                 crate::ollama_chat(model.clone(), vec![
@@ -1343,7 +1343,7 @@ pub async fn self_work(
             }
             let messages = vec![
                 crate::providers::ProviderMessage { role: "system".into(), content: cloud_edit_system_prompt().into(), image_data_url: None },
-                crate::providers::ProviderMessage { role: "user".into(), content: cloud_prompt, image_data_url: None },
+                crate::providers::ProviderMessage { role: "user".into(), content: cloud_prompt.clone(), image_data_url: None },
             ];
             let raw_result = if provider == "ollama" {
                 crate::ollama_chat(model.clone(), vec![
