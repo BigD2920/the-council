@@ -606,7 +606,7 @@ fn validate_cloud_patch(raw: &str, allowed_paths: &[String]) -> Result<String, S
     if patch.starts_with(&fence) {
         let mut lines = patch.lines();
         let first = lines.next().unwrap_or("");
-        if first != format!("{fence}diff") && first != format!("{fence}patch") && first != fence {
+        if first != format!("{fence}diff") && first != format!("{fence}patch") && first != fence.as_str() {
             return Err("Het cloudmodel gaf geen zuiver unified diff terug.".into());
         }
         let rest: Vec<&str> = lines.collect();
@@ -615,7 +615,7 @@ fn validate_cloud_patch(raw: &str, allowed_paths: &[String]) -> Result<String, S
         }
         patch = rest[..rest.len() - 1].join("\n");
     }
-    if patch.is_empty() || patch.chars().count() > MAX_CLOUD_PATCH_CHARS || patch.contains(&fence) {
+    if patch.is_empty() || patch.chars().count() > MAX_CLOUD_PATCH_CHARS || patch.contains(fence.as_str()) {
         return Err("De patch is leeg, te groot of bevat extra opmaak.".into());
     }
     let mut old_path: Option<String> = None;
@@ -1242,6 +1242,9 @@ pub async fn self_work(
                 return Err("Kies een ondersteunde gratis cloudprovider (Groq, Gemini, OpenRouter, Cerebras of Mistral).".into());
             }
             if model.trim().is_empty() { return Err("Kies eerst een model.".into()); }
+            if prompt.chars().count() > 2_500 {
+                return Err("Maak de opdracht voor de gratis cloudanalyse korter (maximaal 2.500 tekens).".into());
+            }
             let context_dir = dir.clone();
             let context = tauri::async_runtime::spawn_blocking(move || collect_cloud_plan_context(&context_dir))
                 .await.map_err(|e| format!("Repo-context ophalen mislukt: {e}"))??;
@@ -1249,8 +1252,8 @@ pub async fn self_work(
                 "Opdracht van de eigenaar:\n{}\n\nVeilige repositorycontext (alleen lezen):\n{}\n\nGeef een verbeterplan. Geef geen codepatch en beweer niet dat je iets hebt gewijzigd.",
                 prompt, context
             );
-            if cloud_prompt.chars().count() > 47_000 {
-                return Err("De repo-context plus opdracht is te groot voor één aanvraag. Maak de opdracht korter.".into());
+            if cloud_prompt.chars().count() > 11_800 {
+                return Err("De veilige repo-context plus opdracht is te groot voor de limiet van deze provider. Maak de opdracht korter.".into());
             }
             let messages = vec![
                 crate::providers::ProviderMessage { role: "system".into(), content: cloud_plan_system_prompt().into(), image_data_url: None },
