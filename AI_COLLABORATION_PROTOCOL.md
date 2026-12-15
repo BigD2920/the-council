@@ -229,3 +229,24 @@ Known limitations:
 Rollback:
 Next task:
 User decision required:
+
+
+## 12. Council als multi-agent systeem en gecontroleerde zelfverbetering
+
+The Council-app moet uiteindelijk een samenhangend team vormen dat aantoonbaar betere resultaten kan leveren dan één AI alleen. Dit is een meetbaar productdoel, geen aanname. Volg de volledige ontwerp- en kwaliteitsregels in `AI_TEAM_ROOM.md` sectie 13.
+
+### Verplichte runtime-regels
+- Gebruik provider-neutrale agentcontracten: capabilities, contextbehoefte, tools, permissions, availability, quota-status indien bekend, kostenklasse en timeout/cancellation.
+- Voer capability/permission/cost preflight uit vóór taakdispatch. Ontbrekende vereisten leveren `blocked_dependency` of `waiting_capacity` op, nooit een misleidende `failed` taak.
+- Eén uitvoerende eigenaar per taak/branch; andere rollen zijn expliciet reviewer, tester, researcher of backup. Claims voorkomen conflicterende edits.
+- Deel alleen taakrelevante context via een provenance-aware contextpakket. Geen automatische verspreiding van volledig persoonlijk geheugen of private bestanden.
+- Ondersteun eventlog, job-ID, heartbeat, checkpoints, retries met idempotency, cancellation, resumable handoff en herstel na app-herstart.
+- Onafhankelijke review en tests moeten op de exacte commit-SHA zijn gekoppeld. Auteur kan zijn eigen werk niet als onafhankelijke review markeren.
+- Quota-/provideruitval is een capaciteitstoestand, geen codefout. Respecteer gratis-tiervoorwaarden en de €0-default; Claude blijft gereserveerd voor eigenaar werk/school/real-life tenzij de eigenaar expliciet anders beslist.
+- Als er geen geschikte agent beschikbaar is, queue/pauzeer en communiceer eerlijk. Geen nep-agentstatus, fictieve voortgang of automatische betaalde fallback.
+
+### Zelfverbetering
+The Council mag voorstellen, benchmarks uitvoeren binnen goedgekeurde grenzen en patches voorbereiden. Het mag niet zelfstandig approval gates, permissions, secrets, kostenlimieten, vaste roster of releasebevoegdheden wijzigen. Merge, release, gevoelige data-/providerwijzigingen en destructieve acties blijven eigenaar-goedkeuring vereisen.
+
+### Kwaliteitsbewijs
+Elke multi-agent feature moet tests hebben voor single-agent fallback, agent-uitval, quota-limiet, ontbrekende tool/permission, stale handoff, dubbele dispatch, claimconflict, reviewer-onbeschikbaarheid en app-herstart. Vergelijk multi-agent met single-agent baseline op taakscore, defecten, latency, menselijke correcties en kosten. Maak multi-agent niet standaard wanneer het geen aantoonbare netto winst oplevert.
