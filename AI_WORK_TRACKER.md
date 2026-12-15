@@ -1,18 +1,18 @@
 # AI work tracker — live coordination board
 
-**Last reconciled:** 2026-12-15 16:18 UTC  
+**Last reconciled:** 2026-12-15 16:35 UTC  
 **Main inspected:** `main` @ `74b6b8f52dbf745c76a7f1b1e6b85e7d7ccd126a`  
 **Source of truth:** GitHub Issues, PRs, branch refs and Actions. This table is a timestamped snapshot; check GitHub live before acting.
 
 > **Attribution:** the connected GitHub integration authenticates as `BigD2920`, so commits and PR authors display that account. The “claimed agent” column is inferred from branch prefixes/PR claims and is not separate verified GitHub authorship.
 
-## All open pull requests (18 at inspection)
+## All open pull requests (18 at inspection, refreshed 16:35 UTC)
 
 | PR | Claimed agent / branch | Base | State | CI on inspected head | Ownership / next action |
 |---|---|---|---|---|---|
-| [#72](https://github.com/BigD2920/the-council/pull/72) | ChatGPT — `ai/chatgpt/coderabbit-review-config` | main | Open | No check runs registered yet; YAML syntax parsed locally | CodeRabbit configuration; guard ✓ and YAML syntax parsed. Ready for owner merge; CodeRabbit review starts only after app installation. Repo has <10 stars, so first review may need `@coderabbitai review`. |
-| [#73](https://github.com/BigD2920/the-council/pull/73) | Claude — `claude/project-thread-sbk5lf` | main | Open | Guard ✓ | Review comment posted: correct branch namespace and distinguish docs intent from runtime implementation. **Not merge-ready until author updates docs**; R1/R2 remain follow-up work. Claims `rules`, `council-self`. |
-| [#70](https://github.com/BigD2920/the-council/pull/70) | ChatGPT — `ai/chatgpt/fail-closed-selfwork-consent` | main | Open | Guard ✓ · Windows ✓ · Android ✓ on head `6aacf836d51a520b98c0be41eed6bf4950d90758`; no independent review or real Windows runtime test | Replaces `window.confirm()` with Tauri native dialog plugin; claims `selfwork`, `collaboration`. Not merge-ready until all current checks pass and review is complete. |
+| [#72](https://github.com/BigD2920/the-council/pull/72) | ChatGPT — `ai/chatgpt/coderabbit-review-config` | main | Open | Samenwerkingsbewaker ✓ on head `992c2f51753ca3502b0e292145e925adefad702f` | YAML syntax parsed locally; CodeRabbit itself not active until owner installs/enables the GitHub App. No independent review yet; do not mark merge-ready. |
+| [#73](https://github.com/BigD2920/the-council/pull/73) | Claude — `claude/project-thread-sbk5lf` | main | Open | Samenwerkingsbewaker ✓ on updated head `1ff7121c4e54a42211182c146584136d3a36f66a` | Claude corrected docs/policy to require `ai/council/<task>` and explicitly marked runtime R1 unimplemented. Docs-only; independent review still needed. R1/R2 remain follow-up work. Claims `rules`, `council-self`. |
+| [#70](https://github.com/BigD2920/the-council/pull/70) | ChatGPT — `ai/chatgpt/fail-closed-selfwork-consent` | main | Open | Samenwerkingsbewaker ✓ · Windows ✓ · Android ✓ on exact head `6aacf836d51a520b98c0be41eed6bf4950d90758` | Native Tauri confirmation; failures/deny stop before disclosure or execution. No independent review and no packaged Windows runtime smoke test. CI green is not enough: keep open pending independent review + real PC validation. Claims `selfwork`, `collaboration`. |
 | [#69](https://github.com/BigD2920/the-council/pull/69) | ChatGPT — `ai/chatgpt/live-work-tracker-refresh` | main | Open | Guard ✓ (docs-only; two green guard runs) | This PR is being updated with current tracker + activity log. No app tests required. |
 | [#64](https://github.com/BigD2920/the-council/pull/64) | Antigravity — `ai/antigravity/voice-sentence-queue-prefs` | main | Open | Guard ✓ · Windows ✓ · Android ✓ | Reviewed; fix clipboard false-success and perform real Windows/Android audio validation. |
 | [#63](https://github.com/BigD2920/the-council/pull/63) | Antigravity — `ai/antigravity/fix-updates-ui-instructions` | main | Open | Guard ✓ · Windows ✓ · Android ✓ | Reviewed; manual PAT onboarding and broad Contents RW permissions conflict with Issue #66. Do not treat as final auth design. |
@@ -96,4 +96,4 @@ CI symbols are only the check-run conclusions observed for the listed head SHA; 
 
 ## PRs ready to merge
 
-**None currently confirmed ready to merge.** PR #70 has green guard/Windows/Android CI, but the author cannot provide independent peer review and no real Windows runtime dialog test has been performed. PR #73 has a requested documentation correction and is not ready.
+**None currently confirmed ready to merge.** #70 has green guard/Windows/Android CI but still needs independent review and a real Windows dialog smoke test. #72 has green guard/YAML validation but no independent review and CodeRabbit is not installed. #73's branch-name documentation correction is now committed and its guard is green, but it still needs independent review. The owner alone merges.
