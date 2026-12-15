@@ -165,9 +165,9 @@ pub(crate) fn client() -> Result<reqwest::Client, String> {
 
 pub(crate) fn status_message(status: u16) -> String {
     match status {
-        401 => "De update-sleutel is ongeldig of verlopen. Maak een nieuwe en bewaar die bij AI-verbindingen.".into(),
-        403 => "GitHub weigert de update-sleutel (rechten of limiet). Controleer: alleen the-council, Contents: Read-only.".into(),
-        404 => "Nog geen release gevonden. Die verschijnt zodra er iets in main is samengevoegd.".into(),
+        401 => "GitHub heeft de openbare release-aanvraag geweigerd. Probeer later opnieuw.".into(),
+        403 => "GitHub beperkt de openbare release-aanvraag. Probeer later opnieuw.".into(),
+        404 => "Er is nog geen stabiele release beschikbaar. De beveiligde eerste versie moet eerst handmatig worden geïnstalleerd.".into(),
         other => format!("GitHub gaf foutcode {other}."),
     }
 }
