@@ -1,8 +1,7 @@
 //! Automatic updates with authenticated release manifests.
 //!
 //! * The private BigD2920/the-council releases and assets are read using the
-//!   owner's fine-grained, read-only GitHub token stored in the OS credential store
-//!   (Windows Credential Manager, Android Keystore or iOS Keychain).
+//!   owner's fine-grained, read-only GitHub token stored in Windows Credential Manager.
 //! * The separate private data repository uses its explicitly scoped sync permissions;
 //!   the token is never copied into SQLite, the frontend, Git or release artifacts.
 //! * The release workflow signs SHA256SUMS.txt with Ed25519; the public key is embedded at build time.
@@ -15,7 +14,7 @@ use serde::{Deserialize, Serialize};
 use std::time::Duration;
 
 const REPO: &str = "BigD2920/the-council";
-use crate::secret_store;
+const KEYRING_SERVICE: &str = "the-council";
 const KEYRING_USER: &str = "github-token";
 const MAX_INSTALLER_BYTES: usize = 400 * 1024 * 1024;
 const SIGNATURE_ASSET: &str = "SHA256SUMS.txt.sig";
@@ -148,9 +147,15 @@ fn safe_asset_name(name: &str) -> bool {
         && !name.contains("..")
 }
 
+fn entry() -> Result<keyring::Entry, String> {
+    keyring::Entry::new(KEYRING_SERVICE, KEYRING_USER)
+        .map_err(|error| format!("Windows Referentiebeheer is niet beschikbaar: {error}"))
+}
+
 pub(crate) fn read_token() -> Result<String, String> {
-    secret_store::get_password(KEYRING_USER)?
-        .ok_or_else(|| "Nog geen GitHub-sleutel bewaard (Instellingen → Updates en synchronisatie).".to_string())
+    entry()?
+        .get_password()
+        .map_err(|_| "Nog geen GitHub-sleutel bewaard (Instellingen → Updates en synchronisatie).".to_string())
 }
 
 pub(crate) fn client() -> Result<reqwest::Client, String> {
@@ -233,12 +238,15 @@ pub fn update_status(app: tauri::AppHandle) -> UpdateStatus {
 #[tauri::command]
 pub fn update_save_token(token: String) -> Result<(), String> {
     let token = validate_token(&token)?;
-    secret_store::set_password(KEYRING_USER, &token)
+    entry()?.set_password(&token).map_err(|error| format!("Bewaren mislukt: {error}"))
 }
 
 #[tauri::command]
 pub fn update_delete_token() -> Result<(), String> {
-    secret_store::delete_password(KEYRING_USER)
+    match entry()?.delete_credential() {
+        Ok(()) | Err(keyring::Error::NoEntry) => Ok(()),
+        Err(error) => Err(format!("Verwijderen mislukt: {error}")),
+    }
 }
 
 #[tauri::command]

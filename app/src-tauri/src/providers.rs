@@ -3,9 +3,9 @@
 //! Two kinds of connection:
 //! * Cloud providers with a free tier and an OpenAI-compatible endpoint
 //!   (Groq, Google Gemini via AI Studio, OpenRouter `:free` models).
-//!   API keys are stored in the operating system credential store:
-//!   Windows Credential Manager on Windows, Android Keystore on Android,
-//!   and iOS Keychain on iOS. They never enter SQLite, logs or device sync.
+//!   API keys are stored in the operating system credential store
+//!   (Windows Credential Manager) through the `keyring` crate. They never
+//!   enter SQLite, the WebView state, logs or backups.
 //! * Programs on the user's PC that are already signed in with the user's own
 //!   account: Claude Code (`claude -p`) and Gemini CLI (`gemini`). The prompt
 //!   is sent over stdin, never as a command-line argument.
@@ -15,7 +15,7 @@ use std::io::{Read, Write};
 use std::process::{Command, Stdio};
 use std::time::{Duration, Instant};
 
-use crate::secret_store;
+const KEYRING_SERVICE: &str = "the-council";
 const MAX_MESSAGES: usize = 24;
 const MAX_MESSAGE_CHARS: usize = 12_000;
 const MAX_TOTAL_CHARS: usize = 48_000;
@@ -247,9 +247,15 @@ pub fn http_error_message(provider: &CloudProvider, status: u16) -> String {
     }
 }
 
+fn key_entry(provider_id: &str) -> Result<keyring::Entry, String> {
+    keyring::Entry::new(KEYRING_SERVICE, &format!("api-key:{provider_id}"))
+        .map_err(|error| format!("Windows Referentiebeheer is niet beschikbaar: {error}"))
+}
+
 fn read_key(provider_id: &str) -> Result<String, String> {
-    secret_store::get_password(&format!("api-key:{provider_id}"))?
-        .ok_or_else(|| "Er is nog geen sleutel bewaard voor deze aanbieder.".to_string())
+    key_entry(provider_id)?
+        .get_password()
+        .map_err(|_| "Er is nog geen sleutel bewaard voor deze aanbieder.".to_string())
 }
 
 fn http_client(timeout: Duration) -> Result<reqwest::Client, String> {
@@ -281,13 +287,18 @@ pub async fn provider_list() -> Vec<ProviderStatus> {
 pub fn provider_save_key(provider: String, key: String) -> Result<(), String> {
     let provider = find_provider(&provider)?;
     validate_key(&key)?;
-    secret_store::set_password(&format!("api-key:{}", provider.id), key.trim())
+    key_entry(provider.id)?
+        .set_password(key.trim())
+        .map_err(|error| format!("Sleutel kon niet worden bewaard: {error}"))
 }
 
 #[tauri::command]
 pub fn provider_delete_key(provider: String) -> Result<(), String> {
     let provider = find_provider(&provider)?;
-    secret_store::delete_password(&format!("api-key:{}", provider.id))
+    match key_entry(provider.id)?.delete_credential() {
+        Ok(()) | Err(keyring::Error::NoEntry) => Ok(()),
+        Err(error) => Err(format!("Sleutel kon niet worden verwijderd: {error}")),
+    }
 }
 
 #[tauri::command]

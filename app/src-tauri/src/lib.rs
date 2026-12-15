@@ -138,6 +138,7 @@ pub fn run() {
         .setup(|app| {
             #[cfg(mobile)]
             {
+                secret_store::install_mobile_secret_store();
                 if let Ok(dir) = app.path().app_data_dir() {
                     if let Err(error) = secret_store::migrate_legacy_mobile_secrets(&dir) {
                         eprintln!("Mobiele sleutel-migratie vereist aandacht: {error}");
