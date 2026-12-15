@@ -615,13 +615,25 @@ fn validate_cloud_patch(raw: &str, allowed_paths: &[String]) -> Result<String, S
         }
         patch = rest[..rest.len() - 1].join("\n");
     }
-    if patch.is_empty() || patch.chars().count() > MAX_CLOUD_PATCH_CHARS || patch.contains(char::from(96)) {
+    if patch.is_empty() || patch.chars().count() > MAX_CLOUD_PATCH_CHARS || patch.contains(&fence) {
         return Err("De patch is leeg, te groot of bevat extra opmaak.".into());
     }
     let mut old_path: Option<String> = None;
     let mut files = BTreeSet::new();
     for line in patch.lines() {
+        if let Some(header) = line.strip_prefix("diff --git ") {
+            let parts: Vec<&str> = header.split_whitespace().collect();
+            if parts.len() != 2 {
+                return Err("Ongeldige diff-bestandheader.".into());
+            }
+            let old = parts[0].strip_prefix("a/").unwrap_or("");
+            let new = parts[1].strip_prefix("b/").unwrap_or("");
+            if old.is_empty() || old != new || !allowed_paths.iter().any(|allowed| allowed == old) {
+                return Err("Diff-header verwijst naar een niet-goedgekeurd bestand.".into());
+            }
+        }
         if line.starts_with("new file mode ") || line.starts_with("deleted file mode ")
+            || line.starts_with("old mode ") || line.starts_with("new mode ")
             || line.starts_with("rename from ") || line.starts_with("rename to ")
             || line.starts_with("copy from ") || line.starts_with("copy to ")
             || line == "GIT binary patch" || line.starts_with("Binary files ")
