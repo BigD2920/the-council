@@ -5,8 +5,8 @@ import { sanitizeAndValidateResponse, chairPriority } from "./response-guard.js"
 
 export const MAX_MEMBERS = 20;      // 20 zetels (5/5/5/5) — vaste geografische balans
 export const MAX_BENCH = 100;       // ruime reservebank (tot 100 modellen naast de 20 actieve zetels)
-export const PER_ROUND_OPTIONS = [3, 4, 5, 6, 8, 10, 15, 20];
-export const DEFAULT_PER_ROUND = 6; // per vraag antwoorden zoveel leden (tot 20 = volledige Council)
+export const PER_ROUND_OPTIONS = [MAX_MEMBERS];
+export const DEFAULT_PER_ROUND = MAX_MEMBERS; // volledige Council (alle 20 leden) werkt altijd samen
 export const MAX_QUESTION_CHARS = 6000;
 export const CLAUDE_ROLES = ["uit", "eindantwoord", "lid"];
 const PER_MESSAGE_LIMIT = 11000; // Rust weigert berichten > 12.000 tekens
@@ -36,7 +36,8 @@ export function ensureCouncilPrefs(data) {
   prefs.bench = cleanList(prefs.bench, MAX_BENCH, new Set(prefs.councilMembers.map(memberKey)));
   if (!CLAUDE_ROLES.includes(prefs.claudeRole)) prefs.claudeRole = "eindantwoord";
   if (!["council", "local"].includes(prefs.chatMode)) prefs.chatMode = "council";
-  if (!PER_ROUND_OPTIONS.includes(prefs.perRound)) prefs.perRound = DEFAULT_PER_ROUND;
+  // Eigenaar-beslissing 2026-12-15: geen 6/10-beperking meer — de volledige Council (alle 20 leden) werkt altijd samen.
+  prefs.perRound = MAX_MEMBERS;
   if (!Number.isInteger(prefs.rotation) || prefs.rotation < 0) prefs.rotation = 0;
   if (!prefs.health || typeof prefs.health !== "object" || Array.isArray(prefs.health)) prefs.health = {};
   prefs.autoManage = prefs.autoManage === true;
@@ -87,18 +88,19 @@ export function removeMember(data, provider, model) {
 export const memberLabel = m => m.kind === "cli" ? m.label : `${m.model} · ${CLOUD_PROVIDERS.find(p => p.id === m.provider)?.label.split(" (")[0] || m.provider}`;
 
 /**
- * Leden voor één vraag: maximaal `perRound` uit de raad, verdeeld over de regio's en om de beurt (rotatie).
- * Leden die rusten (limiet bereikt) worden overgeslagen; lege plekken worden aangevuld vanaf de bank.
+ * Leden voor één vraag: standaard de volledige Council (alle 20 leden, verdeeld over de regio's).
+ * Leden die rusten (limiet bereikt) worden overgeslagen; lege plekken worden direct aangevuld vanaf de bank.
  * Claude doet alleen mee als lid bij rol "lid" en als Claude Code gevonden is.
  */
-export function roundMembers(data, { keys = {}, claudeAvailable = false, now = Date.now() } = {}) {
+export function roundMembers(data, { keys = {}, claudeAvailable = false, now = Date.now(), limit = null } = {}) {
   const prefs = ensureCouncilPrefs(data);
+  const target = Number.isInteger(limit) && limit > 0 ? Math.min(limit, MAX_MEMBERS) : prefs.perRound;
   const usable = m => keys[m.provider] && !isResting(prefs, m, now);
   const toMember = (m, substitute = false) => ({ kind: "cloud", provider: m.provider, model: m.model, bloc: classifyModel(m.model), ...(substitute ? { substitute: true } : {}) });
   const usableCouncil = rotateByRegion(prefs.councilMembers.filter(usable), prefs.rotation);
   const usableBench = rotateByRegion(prefs.bench.filter(usable), prefs.rotation);
-  const picked = usableCouncil.slice(0, prefs.perRound).map(m => toMember(m));
-  const subs = picked.length < prefs.perRound ? usableBench.slice(0, prefs.perRound - picked.length).map(m => toMember(m, true)) : [];
+  const picked = usableCouncil.slice(0, target).map(m => toMember(m));
+  const subs = picked.length < target ? usableBench.slice(0, target - picked.length).map(m => toMember(m, true)) : [];
   const members = [...picked, ...subs];
   const chosenKeys = new Set(members.map(memberKey));
   const benchPool = [...usableCouncil, ...usableBench]

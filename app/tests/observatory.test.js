@@ -201,6 +201,8 @@ test("recruitCompleteCouncil vult 5/5/5/5 + alle Top-3 specialistenteams + regio
   assert.match(html, /data-obs-quick-region="Europa"/);
   assert.match(html, /id="obs-quick-avail"/);
   assert.match(html, /Nog sneller naar 20\/20 leden/);
+  assert.match(html, /Volledige Council actief: alle 20 leden/);
+  assert.doesNotMatch(html, /id="obs-perround"/, "geen 10-leden beperking-dropdown meer");
 });
 
 

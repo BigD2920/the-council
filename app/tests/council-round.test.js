@@ -114,25 +114,27 @@ test("a throwing activity callback never breaks the round", async () => {
   assert.equal(r.final, "ok");
 });
 
-test("20 zetels: per vraag een deel, rotatie, bank valt in, zelfregeling", async () => {
+test("20 zetels: rotatie, bank valt in, zelfregeling en altijd volledige Council (20 leden)", async () => {
   const { applyRoundHealth, benchMember } = await import("../src/council-round.js");
   const m = (provider, model) => ({ provider, model });
-  const data = { preferences: { claudeRole: "uit", perRound: 3, councilMembers: [
+  const data = { preferences: { claudeRole: "uit", perRound: 10, councilMembers: [
     m("openrouter", "mistralai/a:free"), m("openrouter", "mistralai/b:free"), m("groq", "qwen/qwen3-32b"), m("groq", "moonshotai/kimi-k2-instruct"), m("groq", "llama-3.3-70b-versatile")],
     bench: [m("openrouter", "deepseek/deepseek-r1:free")] } };
   const keys = { groq: true, openrouter: true };
-  let r = roundMembers(data, { keys });
+  // Oude beperking (bv. 10) wordt automatisch naar alle 20 leden opgewaardeerd.
+  assert.equal(ensureCouncilPrefs(data).perRound, 20);
+  // Met optionele interne limit kunnen we rotatie over regio's blijven testen.
+  let r = roundMembers(data, { keys, limit: 3 });
   assert.equal(r.members.length, 3);
   assert.deepEqual(r.members.map(x => x.bloc).sort(), ["Amerika's", "Azië", "Europa"]);
   const first = r.members.map(x => x.model);
   applyRoundHealth(data, r.members.map(member => ({ member, ok: true, text: "ok" })));
-  r = roundMembers(data, { keys });
+  r = roundMembers(data, { keys, limit: 3 });
   assert.notDeepEqual(r.members.map(x => x.model), first, "rotatie wisselt leden");
   // limiet: rust 15 min
   const now = Date.now();
   const notes = applyRoundHealth(data, [{ member: { kind: "cloud", provider: "groq", model: "qwen/qwen3-32b" }, ok: false, error: "Gratis limiet bereikt (429)" }], now);
   assert.match(notes[0], /rust 15 minuten/);
-  data.preferences.perRound = 5;
   r = roundMembers(data, { keys, now: now + 1000 });
   assert.ok(!r.members.some(x => x.model === "qwen/qwen3-32b"));
   assert.equal(r.substitutes, 1);
