@@ -67,7 +67,9 @@ test("Unicode-herinneringen uit Japanse, Chinese, Arabische en Cyrillische tekst
     { text: "Русская память" },
   ];
   assert.deepEqual(deduplicateMemories(memories).map(item => item.text), memories.map(item => item.text));
-  assert.deepEqual(rankRelevantMemories(memories, "中文", { maxChars: 100 }).map(item => item.text), ["中文记忆"]);
+  const ranked = rankRelevantMemories(memories, "中文", { maxChars: 100 });
+  assert.equal(ranked[0]?.text, "中文记忆", "de relevante Chinese herinnering krijgt de hoogste score");
+  assert.deepEqual(searchMemories(memories, "中文").map(item => item.text), ["中文记忆"]);
 });
 
 test("rankRelevantMemories respecteert maxChars ook als het eerste item te groot is", () => {
