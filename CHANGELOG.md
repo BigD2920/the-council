@@ -1,3 +1,10 @@
+## Unreleased — native mobile credential storage (pending PR #58)
+- Replaces the mobile plaintext JSON credential file with Android Keystore-backed storage and iOS Data Protection Keychain through `tauri-plugin-keyring-store`.
+- Keeps existing `keyring::Entry` call sites intact through a mobile-only adapter; desktop credential backends are unchanged.
+- Migrates existing mobile API keys and the GitHub token before deleting the legacy plaintext file. The source remains in place if validation or any destination write fails.
+- Adds parser regression tests for supported legacy account names and rejects unknown entries rather than silently dropping them.
+- Validation is pending GitHub Windows and Android CI. iOS signed-device validation is not yet available in repository CI.
+
 ## 2026-12-15 — self-work task state recovery
 - Recover interrupted `plannen`/`bezig` tasks once per loaded workspace object instead of on every render. Re-rendering the task panel can no longer silently reset a live task's status.
 - Added regression coverage for one-time recovery and stable in-flight states.

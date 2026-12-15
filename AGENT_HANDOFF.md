@@ -1,3 +1,30 @@
+# Latest verified handoff — 2026-12-15
+
+The sections below this heading contain older historical handoff notes and may be stale. Use current GitHub PRs and workflow runs as the source of truth.
+
+## Current repository snapshot
+- Mobile responsive shell: PR #42 merged.
+- Android native entrypoint, ARM64 debug APK workflow and PC/laptop/mobile sync: PR #45 merged. This is Android build evidence only; no iOS build or real-device runtime test has been completed.
+- App Studio/model/device sync additions: PR #56 merged.
+- Optional usage-limit auto-resume watchdog: PR #57 merged; the 24-hour live reliability behavior is not yet proven.
+- Android APK-on-main workflow: PR #59 open as draft. It adds a main-branch push trigger and SHA-specific artifact names; the Android and guard checks were still running at last verification.
+- Mobile native credential migration: PR #58 open as draft. It replaces the custom plaintext mobile JSON store with an Android Keystore / iOS Keychain-backed keyring adapter and migrates legacy credentials. Windows/Android CI must pass before review; signed iOS device verification remains outstanding.
+- Security follow-up: issue #58 is represented by PR #58. No merge or release has been performed by this contributor.
+
+## Current task ownership
+- ChatGPT: PR #58 native mobile credential adapter/migration; PR #59 Android preview build on merged main.
+- Antigravity: PR #60 provider connection health/bench and reserve-bank UX; do not edit its branch or files.
+- Existing draft PRs #35/#36/#23 and older documentation PRs require rebase/review against current main before any merge decision.
+
+## Immediate next steps
+1. Inspect PR #58 Android/Windows build logs; fix compile or migration-test failures before requesting review.
+2. Confirm PR #59 checks, then let the owner decide whether to merge it. After merge, verify a push-triggered Android artifact for the exact resulting main SHA.
+3. Add signed iOS build/test lane and test on a real device.
+4. Test PC/laptop/Android synchronization and native key storage on actual devices; CI compilation is not runtime proof.
+5. Keep owner approval mandatory for merge, release, paid services, permission changes and permanent roster changes.
+
+---
+
 # AI contributor handoff — start here
 Last updated: 2026-12-15 | Project: The Council | Repository: BigD2920/the-council
 
