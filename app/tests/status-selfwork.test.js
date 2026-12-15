@@ -598,6 +598,26 @@ test("Chat-voorrang (idle-detectie) en strenge peer-review poort ('iedereen cont
   assert.equal(dupGate.passed, false);
   assert.equal(dupGate.status, "pending");
 
+  // A duplicate identity cannot erase its own earlier rejection with a later approval.
+  const conflictingDuplicateGate = evaluatePeerReviewGate([
+    { reviewerId: "groq|same-reviewer", verdict: "AFGEWEZEN", blockingSecurity: false, notes: "eerste oordeel: risico" },
+    { reviewerId: "groq|same-reviewer", verdict: "GOEDGEKEURD", blockingSecurity: false, notes: "tweede oordeel: toch akkoord" },
+    { reviewerId: "mistral|independent", verdict: "GOEDGEKEURD", blockingSecurity: false, notes: "onafhankelijk akkoord" },
+  ]);
+  assert.equal(conflictingDuplicateGate.passed, false);
+  assert.equal(conflictingDuplicateGate.status, "rejected");
+  assert.equal(conflictingDuplicateGate.rejections, 1);
+
+  // A blocker from any duplicate submission must remain attached to that reviewer.
+  const duplicateBlockerGate = evaluatePeerReviewGate([
+    { reviewerId: "groq|same-reviewer", verdict: "GOEDGEKEURD", blockingSecurity: true, notes: "prompt injection" },
+    { reviewerId: "groq|same-reviewer", verdict: "GOEDGEKEURD", blockingSecurity: false, notes: "later clean vote" },
+    { reviewerId: "mistral|independent", verdict: "GOEDGEKEURD", blockingSecurity: false, notes: "ok" },
+  ]);
+  assert.equal(duplicateBlockerGate.passed, false);
+  assert.equal(duplicateBlockerGate.status, "rejected");
+  assert.equal(duplicateBlockerGate.blockingIssues.length, 1);
+
   // Volledige sequentiële kruiscontrole: reviewer 2 ziet en controleert ook reviewer 1!
   const task = picked.task;
   task.plan = "Plan: verbeter `app/src/voice.js` met unit tests in `app/tests/screen-voice.test.js`.";
