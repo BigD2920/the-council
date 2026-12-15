@@ -101,7 +101,7 @@ test("noise models are hidden from lists", () => {
     assert.equal(isUsefulModel(id), true, id);
 });
 
-import { refreshConnections as refreshForTimeout } from "../src/connections.js";
+import { refreshConnections as refreshForTimeout, summarizeConnectionHealth, pruneUnavailableCouncilMembers, testAllConnectedProviders } from "../src/connections.js";
 test("refreshConnections blijft niet hangen als een controle nooit antwoordt", async () => {
   const rt = {};
   const invoke = cmd => cmd === "cli_status" ? new Promise(() => {}) : Promise.resolve([{ id: "gemini", has_key: true }]);
@@ -110,3 +110,74 @@ test("refreshConnections blijft niet hangen als een controle nooit antwoordt", a
   assert.equal(rt.providers[0].has_key, true);
   assert.match(rt.loadError, /CLI zoeken/);
 });
+
+test("summarizeConnectionHealth & pruneUnavailableCouncilMembers verplaatsen onbereikbare leden veilig naar de reservebank", () => {
+  const data = {
+    preferences: {
+      councilMembers: [
+        { provider: "groq", model: "llama-3.3-70b-versatile" },
+        { provider: "mistral", model: "mistral-small-latest" },
+        { provider: "groq", model: "old-removed-model" },
+      ],
+      bench: [],
+    },
+  };
+  const rt = createRuntime();
+  rt.loaded = true;
+  rt.providers = [{ id: "groq", has_key: true }, { id: "mistral", has_key: false }];
+  rt.models = { groq: ["llama-3.3-70b-versatile"] };
+  rt.cli = [{ tool: "claude", available: true }, { tool: "gemini", available: true }];
+
+  const health = summarizeConnectionHealth(data, rt);
+  assert.equal(health.connectedProviders, 1);
+  assert.equal(health.totalModels, 1);
+  assert.deepEqual(health.cliReady, ["Claude Code", "Gemini CLI"]);
+  assert.equal(health.unavailableMembers.length, 2);
+
+  const html = connectionsView(data, rt, esc);
+  assert.match(html, /conn-test-all/);
+  assert.match(html, /conn-prune-dead/);
+  assert.match(html, /Claude Code ↔ Gemini CLI/);
+
+  const res = pruneUnavailableCouncilMembers(data, rt);
+  assert.equal(res.moved.length, 2);
+  assert.equal(res.kept, 1);
+  assert.deepEqual(data.preferences.councilMembers, [{ provider: "groq", model: "llama-3.3-70b-versatile" }]);
+  assert.equal(data.preferences.bench.length, 2, "verplaatste leden blijven bewaard op de reservebank");
+
+  // Succesvol geladen maar lege lijst moet een overgebleven oud model ook als onbereikbaar detecteren.
+  rt.models.groq = [];
+  rt.loadedProviders.groq = true;
+  assert.equal(summarizeConnectionHealth(data, rt).unavailableMembers.length, 1);
+});
+
+test("testAllConnectedProviders test alleen aanbieders met sleutel en rapporteert samenvatting", async () => {
+  const data = { preferences: {} };
+  const rt = createRuntime();
+  rt.loaded = true;
+  rt.providers = [
+    { id: "groq", has_key: true },
+    { id: "mistral", has_key: true },
+    { id: "openrouter", has_key: false },
+  ];
+  const called = [];
+  const invoke = async (cmd, args) => {
+    called.push(`${cmd}:${args.provider}`);
+    if (cmd === "cloud_list_models" && args.provider === "groq") return ["llama-3.3-70b-versatile", "whisper-large-v3"];
+    if (cmd === "cloud_list_models" && args.provider === "mistral") throw new Error("401 ongeldige sleutel");
+    if (cmd === "cloud_chat") return "Ik ben Llama 3.3.";
+    return [];
+  };
+  let saved = 0;
+  const r = await testAllConnectedProviders({ getData: () => data, runtime: rt, invoke, save: () => { saved++; }, addLog() {}, rerender() {} });
+  assert.equal(r.total, 2);
+  assert.equal(r.ok, 1);
+  assert.equal(r.failed, 1);
+  assert.equal(saved, 1);
+  assert.equal(called.some(c => c.includes("openrouter")), false, "aanbieders zonder sleutel worden nooit aangeroepen");
+  assert.equal(rt.results.groq.ok, true);
+  assert.equal(rt.results.mistral.ok, false);
+  assert.equal(rt.batchSummary.ok, false);
+  assert.match(rt.batchSummary.text, /1\/2 aanbieders geslaagd/);
+});
+
