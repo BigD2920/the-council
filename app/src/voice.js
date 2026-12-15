@@ -1,11 +1,26 @@
 // Council Voice — Nederlandse spraakchat met Top-3 samenwerkende Voice-specialisten
 // (1 actieve sprekende stem + constante onderlinge foutencontrole en verbetering op de achtergrond,
-// barge-in/onderbreken, microfoonkeuze, mute, live transcript). Microfoon blijft strikt UIT tot klik.
+// Hands-free met stilte-pauze óf Push-to-Talk voor pc & gsm, barge-in/onderbreken,
+// spreektempo, auto-voorlezen, microfoonkeuze, mute, live transcript). Microfoon blijft strikt UIT tot klik.
 import { ensureCouncilPrefs } from "./council-round.js";
 import { renderMarkdown } from "./chat-render.js";
 import { makeAsk } from "./council-chat.js";
 import { refreshConnections } from "./connections.js";
 import { ensureSpecialistTeams, runSpecialistCollaboration, entryLabel, SLOT_ROLES } from "./specialist-teams.js";
+
+export const VOICE_RATES = [
+  { value: 0.85, label: "0,85× (rustig)" },
+  { value: 1.0, label: "1,0× (normaal)" },
+  { value: 1.15, label: "1,15× (vlot)" },
+  { value: 1.3, label: "1,3× (snel)" },
+];
+
+export const PAUSE_OPTIONS = [
+  { value: 0, label: "Direct versturen" },
+  { value: 700, label: "0,7 s pauze (vlot)" },
+  { value: 1200, label: "1,2 s pauze (natuurlijk)" },
+  { value: 1800, label: "1,8 s pauze (rustig nadenken)" },
+];
 
 export function markdownToSpeechText(markdown) {
   return String(markdown ?? "")
@@ -31,12 +46,42 @@ export function pickDutchVoice(voices, preferredName = "") {
   );
 }
 
+/** Voegt opeenvolgende spraakfragmenten netjes samen voordat de stilte-timer ze verstuurt. */
+export function mergeUtteranceBuffer(pending, next) {
+  const a = String(pending || "").trim();
+  const b = String(next || "").trim();
+  if (!a) return b;
+  if (!b) return a;
+  return `${a} ${b}`.replace(/\s+/g, " ").trim();
+}
+
+/** Vertaalt Web Speech API foutcodes naar duidelijke Nederlandse actie-uitleg (pc & gsm). */
+export function formatVoiceError(code) {
+  switch (String(code || "")) {
+    case "not-allowed":
+    case "service-not-allowed":
+      return "Microfoontoegang geweigerd. Sta de microfoon toe in Windows/Android-instellingen of gebruik het tekstvak hieronder.";
+    case "audio-capture":
+      return "Geen werkende microfoon gevonden. Controleer of je headset of gsm-microfoon actief is.";
+    case "network":
+      return "Spraakherkenning kon de spraakdienst niet bereiken. Controleer je internetverbinding of typ je bericht hieronder.";
+    default:
+      return "Microfoon/spraakfout: " + String(code || "onbekend");
+  }
+}
+
 export function createVoiceRuntime() {
   return {
     active: false,
     listening: false,
     speaking: false,
     muted: false,
+    mode: "handsfree", // "handsfree" | "ptt"
+    pttHeld: false,
+    autoSpeak: true,
+    pauseMs: 700,
+    pendingUtterance: "",
+    pauseTimer: null,
     lang: "nl-BE",
     voiceName: "",
     deviceId: "",
@@ -46,6 +91,7 @@ export function createVoiceRuntime() {
     status: "Microfoon staat uit.",
     error: "",
     transcript: [],
+    lastReply: "",
     recognition: null,
     draftText: "",
     busy: false,
@@ -57,10 +103,20 @@ export function cancelSpeech(rt) {
   rt.speaking = false;
 }
 
+export function clearPauseTimer(rt) {
+  if (rt.pauseTimer) {
+    clearTimeout(rt.pauseTimer);
+    rt.pauseTimer = null;
+  }
+}
+
 export function stopVoiceSession(rt) {
   rt.active = false;
   rt.listening = false;
+  rt.pttHeld = false;
   rt.interim = "";
+  rt.pendingUtterance = "";
+  clearPauseTimer(rt);
   if (rt.recognition) {
     try { rt.recognition.onend = null; rt.recognition.stop(); } catch { /* noop */ }
     rt.recognition = null;
@@ -70,7 +126,7 @@ export function stopVoiceSession(rt) {
 }
 
 export function speakText(rt, text, onStateChange = () => {}) {
-  if (!window.speechSynthesis || !text) return;
+  if (typeof window === "undefined" || !window.speechSynthesis || !text) return;
   cancelSpeech(rt); // Nooit twee stemmen tegelijk laten spreken
   const spoken = markdownToSpeechText(text).slice(0, 2500);
   if (!spoken) return;
@@ -98,6 +154,7 @@ export function voiceView({ data, rt, esc }) {
   const voices = hasTts ? (globalThis.speechSynthesis.getVoices?.() || []) : [];
   const dutchVoices = voices.filter(v => /^nl/i.test(v.lang));
   const shownVoices = dutchVoices.length ? dutchVoices : voices.slice(0, 12);
+  const livePreview = mergeUtteranceBuffer(rt.pendingUtterance, rt.interim);
 
   const teamHtml = voiceTeam.length
     ? `<div class="role-slots">${voiceTeam.map((m, i) => `<span class="pill conn-ok">${esc(SLOT_ROLES[i] || `#${i + 1}`)}: <b>${esc(entryLabel(m))}</b></span>`).join("")}</div>`
@@ -105,7 +162,7 @@ export function voiceView({ data, rt, esc }) {
 
   return `<div class="intro">
   <div><h2>Council Voice (Top-3 team · Nederlands)</h2><p>Één consistente Nederlandse stem spreekt het antwoord uit (met Engelse vaktermen), terwijl je Top-3 Voice-specialisten elkaar op de achtergrond controleren op fouten en verbeteren.</p></div>
-  <b class="pill ${rt.active ? (rt.muted ? "st-chair" : "st-busy") : ""}">${rt.active ? (rt.muted ? "● Gedempt" : rt.speaking ? "🔊 Spreekt" : "🎙️ Luistert") : "○ Uitgeschakeld"}</b>
+  <b class="pill ${rt.active ? (rt.muted ? "st-chair" : "st-busy") : ""}">${rt.active ? (rt.muted ? "● Gedempt" : rt.speaking ? "🔊 Spreekt" : rt.mode === "ptt" ? (rt.pttHeld ? "🎙️ Push-to-Talk actief" : "🎙️ Push-to-Talk klaar") : "🎙️ Luistert") : "○ Uitgeschakeld"}</b>
 </div>
 ${rt.error ? `<div class="conn-result err"><p>${esc(rt.error)}</p></div>` : ""}
 <div class="panel">
@@ -117,17 +174,39 @@ ${rt.error ? `<div class="conn-result err"><p>${esc(rt.error)}</p></div>` : ""}
     <div class="voice-orb small-voice-orb ${rt.active && !rt.muted ? "live" : ""}">${rt.speaking ? "🔊" : "◖"}</div>
     <div class="voice-meta">
       <b>${esc(rt.status)}</b>
-      ${rt.interim ? `<p class="voice-interim">“${esc(rt.interim)}”</p>` : `<small>${hasStt ? "Spraakherkenning beschikbaar (Web Speech API, €0)." : "Spraakherkenning niet ondersteund in deze WebView; spraakuitvoer + typen werken wel. Realtime providers (Gemini Live / OpenAI Realtime) passen later in dezelfde adapter."}</small>`}
+      ${livePreview ? `<p class="voice-interim">“${esc(livePreview)}”</p>` : `<small>${hasStt ? "Spraakherkenning beschikbaar (Web Speech API, €0). Kies Hands-free met spraakpauze of Push-to-Talk (ook fijn op gsm)." : "Spraakherkenning niet ondersteund in deze WebView; spraakuitvoer + typen werken wel. Realtime providers (Gemini Live / OpenAI Realtime) passen later in dezelfde adapter."}</small>`}
       <div class="conn-row" style="margin-top:10px">
-        ${!rt.active
-          ? `<button class="primary" id="voice-start" ${!hasStt ? "disabled title=\"Spraakherkenning niet beschikbaar\"" : ""}>● Start voicechat</button>`
-          : `<button class="reject" id="voice-stop">■ Stop voicechat</button><button id="voice-mute">${rt.muted ? "🎙️ Dempen opheffen" : "🔇 Dempen"}</button>`}
+        ${rt.mode === "ptt"
+          ? `<button class="primary" id="voice-ptt" ${!hasStt || rt.busy ? "disabled" : ""}>${rt.pttHeld ? "🎙️ Spreek nu… (loslaten om te versturen)" : "🎙️ Houd in om te spreken"}</button>`
+          : !rt.active
+            ? `<button class="primary" id="voice-start" ${!hasStt ? "disabled title=\"Spraakherkenning niet beschikbaar\"" : ""}>● Start hands-free</button>`
+            : `<button class="reject" id="voice-stop">■ Stop voicechat</button><button id="voice-mute">${rt.muted ? "🎙️ Dempen opheffen" : "🔇 Dempen"}</button>`}
         <button id="voice-interrupt" ${rt.speaking ? "" : "disabled"}>✋ Onderbreken (barge-in)</button>
+        <button id="voice-replay" ${rt.lastReply && hasTts ? "" : "disabled"}>🔊 Herhaal antwoord</button>
         <button id="voice-devices-refresh">Microfoons zoeken</button>
       </div>
     </div>
   </div>
   <div class="conn-row" style="margin-top:14px">
+    <label class="obs-check">Modus:
+      <select id="voice-mode">
+        <option value="handsfree" ${rt.mode === "handsfree" ? "selected" : ""}>Hands-free (automatische pauze)</option>
+        <option value="ptt" ${rt.mode === "ptt" ? "selected" : ""}>Push-to-Talk (ingedrukt houden)</option>
+      </select>
+    </label>
+    <label class="obs-check">Spraakpauze:
+      <select id="voice-pause" ${rt.mode === "ptt" ? "disabled" : ""}>
+        ${PAUSE_OPTIONS.map(p => `<option value="${p.value}" ${Number(rt.pauseMs) === p.value ? "selected" : ""}>${esc(p.label)}</option>`).join("")}
+      </select>
+    </label>
+    <label class="obs-check">Tempo:
+      <select id="voice-rate">
+        ${VOICE_RATES.map(r => `<option value="${r.value}" ${Math.abs(Number(rt.rate) - r.value) < 0.01 ? "selected" : ""}>${esc(r.label)}</option>`).join("")}
+      </select>
+    </label>
+    <label class="obs-check"><input type="checkbox" id="voice-autospeak" ${rt.autoSpeak !== false ? "checked" : ""}> Antwoorden automatisch voorlezen</label>
+  </div>
+  <div class="conn-row" style="margin-top:10px">
     <label class="obs-check">Taal:
       <select id="voice-lang">
         <option value="nl-BE" ${rt.lang === "nl-BE" ? "selected" : ""}>Nederlands (België)</option>
@@ -173,6 +252,9 @@ export function bindVoice({ getData, rt, connectionRuntime, invoke, askAssistant
   const sendUtterance = async text => {
     const clean = String(text || "").trim();
     if (!clean || rt.busy) return;
+    clearPauseTimer(rt);
+    rt.pendingUtterance = "";
+    rt.interim = "";
     cancelSpeech(rt); // Barge-in
     rt.busy = true;
     rt.error = "";
@@ -201,25 +283,31 @@ export function bindVoice({ getData, rt, connectionRuntime, invoke, askAssistant
           reply = res.final;
           critique = res.critique;
           checker = res.checker;
-          meta = `Top-3 Voice (${res.answers.filter(a => a.ok).length}/${res.answers.length} · ${res.synthesizer})`;
+          const okCount = res.answers.filter(a => a.ok).length;
+          meta = `Top-3 Voice (${okCount}/${res.answers.length} · 1 stem: ${res.synthesizer}${checker ? ` · controle: ${checker}` : ""})`;
           for (const a of res.answers) {
             recordMetric?.({ kind: "voice", provider: a.member.provider || "cli", model: a.member.model || "claude", ok: a.ok, ms: a.ms, error: a.error });
           }
           logMessage?.("user", `[Voice] ${clean}`);
           logMessage?.("assistant", reply);
-          addLog?.(`Council Voice Top-3: ${res.answers.filter(a => a.ok).length}/${res.answers.length} specialisten + foutencontrole`);
+          addLog?.(`Council Voice Top-3: ${okCount}/${res.answers.length} specialisten + foutencontrole`);
         }
       }
       if (!reply) {
         reply = await askAssistant(clean);
       }
       if (reply) {
+        rt.lastReply = reply;
         rt.transcript.unshift({ at: new Date().toLocaleTimeString("nl-BE"), who: "The Council", text: reply, critique, checker, meta });
-        rt.status = rt.active ? (rt.muted ? "Gedempt" : "Spreekt antwoord voor…") : "Antwoord voorgelezen.";
-        speakText(rt, reply, () => {
-          if (!rt.speaking && rt.active) rt.status = rt.muted ? "Gedempt" : "Luistert…";
-          rerender();
-        });
+        if (rt.autoSpeak !== false) {
+          rt.status = rt.active ? (rt.muted ? "Gedempt" : "Spreekt antwoord voor…") : "Antwoord voorgelezen.";
+          speakText(rt, reply, () => {
+            if (!rt.speaking && rt.active) rt.status = rt.muted ? "Gedempt" : "Luistert…";
+            rerender();
+          });
+        } else {
+          rt.status = rt.active ? "Antwoord klaar (voorlezen staat uit)." : "Antwoord ontvangen.";
+        }
       }
     } catch (e) {
       rt.error = String(e?.message ?? e);
@@ -230,14 +318,33 @@ export function bindVoice({ getData, rt, connectionRuntime, invoke, askAssistant
     }
   };
 
-  const startRecognition = () => {
+  const scheduleSendBuffered = () => {
+    clearPauseTimer(rt);
+    const delay = Math.max(0, Number(rt.pauseMs) || 0);
+    if (delay === 0) {
+      const text = rt.pendingUtterance;
+      if (text) sendUtterance(text);
+      return;
+    }
+    rt.pauseTimer = setTimeout(() => {
+      rt.pauseTimer = null;
+      const text = rt.pendingUtterance;
+      if (text && !rt.pttHeld) sendUtterance(text);
+    }, delay);
+  };
+
+  const startRecognition = ({ ptt = false } = {}) => {
     const Ctor = recognitionCtor();
     if (!Ctor) { rt.error = "Spraakherkenning wordt niet ondersteund door deze WebView."; rerender(); return; }
+    if (rt.recognition) {
+      try { rt.recognition.onend = null; rt.recognition.stop(); } catch { /* noop */ }
+      rt.recognition = null;
+    }
     const rec = new Ctor();
     rec.lang = rt.lang || "nl-BE";
-    rec.continuous = true;
+    rec.continuous = !ptt;
     rec.interimResults = true;
-    rec.onstart = () => { rt.listening = true; rt.status = "Luistert in " + rec.lang + "…"; rerender(); };
+    rec.onstart = () => { rt.listening = true; rt.status = ptt ? "Push-to-Talk: spreek nu…" : "Luistert in " + rec.lang + "…"; rerender(); };
     rec.onspeechstart = () => { if (rt.speaking) { cancelSpeech(rt); rt.status = "Onderbroken — ik luister…"; rerender(); } };
     rec.onresult = event => {
       if (rt.muted) return;
@@ -249,19 +356,27 @@ export function bindVoice({ getData, rt, connectionRuntime, invoke, askAssistant
       }
       rt.interim = interim.trim();
       if (finalText.trim()) {
+        rt.pendingUtterance = mergeUtteranceBuffer(rt.pendingUtterance, finalText.trim());
         rt.interim = "";
-        sendUtterance(finalText.trim());
-      } else {
-        rerender();
+        if (!ptt) scheduleSendBuffered();
       }
+      rerender();
     };
     rec.onerror = event => {
       if (event.error === "no-speech" || event.error === "aborted") return;
-      rt.error = "Microfoon/spraakfout: " + event.error;
+      rt.error = formatVoiceError(event.error);
       rerender();
     };
     rec.onend = () => {
       rt.listening = false;
+      if (ptt) {
+        const spoken = mergeUtteranceBuffer(rt.pendingUtterance, rt.interim);
+        rt.active = false;
+        rt.pttHeld = false;
+        if (spoken) sendUtterance(spoken);
+        else { rt.status = "Push-to-Talk klaar."; rerender(); }
+        return;
+      }
       if (rt.active && !rt.muted) {
         setTimeout(() => { if (rt.active && !rt.muted) try { rec.start(); } catch { /* noop */ } }, 350);
       }
@@ -269,21 +384,38 @@ export function bindVoice({ getData, rt, connectionRuntime, invoke, askAssistant
     rt.recognition = rec;
     rt.active = true;
     rt.muted = false;
+    rt.pttHeld = ptt;
+    rt.pendingUtterance = "";
+    rt.interim = "";
     rt.error = "";
-    try { rec.start(); addLog("Council Voice gestart (" + rec.lang + ")"); }
+    try { rec.start(); addLog(ptt ? "Council Voice Push-to-Talk gestart" : "Council Voice gestart (" + rec.lang + ")"); }
     catch (e) { stopVoiceSession(rt); rt.error = "Kon microfoon niet starten: " + String(e); }
     rerender();
   };
 
   const start = $("#voice-start");
-  if (start) start.onclick = startRecognition;
+  if (start) start.onclick = () => startRecognition({ ptt: false });
   const stop = $("#voice-stop");
   if (stop) stop.onclick = () => { stopVoiceSession(rt); addLog("Council Voice gestopt"); rerender(); };
+  const pttBtn = $("#voice-ptt");
+  if (pttBtn) {
+    const releasePtt = () => {
+      if (!rt.pttHeld) return;
+      rt.pttHeld = false;
+      try { rt.recognition?.stop(); } catch { /* noop */ }
+      rerender();
+    };
+    pttBtn.onpointerdown = e => { e.preventDefault(); if (!rt.busy) startRecognition({ ptt: true }); };
+    pttBtn.onpointerup = releasePtt;
+    pttBtn.onpointercancel = releasePtt;
+    pttBtn.onpointerleave = releasePtt;
+  }
   const mute = $("#voice-mute");
   if (mute) mute.onclick = () => {
     rt.muted = !rt.muted;
     if (rt.muted) {
       rt.interim = "";
+      clearPauseTimer(rt);
       rt.status = "Microfoon gedempt.";
       try { rt.recognition?.stop(); } catch { /* noop */ }
     } else {
@@ -294,6 +426,16 @@ export function bindVoice({ getData, rt, connectionRuntime, invoke, askAssistant
   };
   const interrupt = $("#voice-interrupt");
   if (interrupt) interrupt.onclick = () => { cancelSpeech(rt); rt.status = rt.active ? "Onderbroken — ik luister…" : "Voorlezen gestopt."; rerender(); };
+  const replay = $("#voice-replay");
+  if (replay) replay.onclick = () => {
+    if (!rt.lastReply) return;
+    rt.status = "Herhaalt laatste antwoord…";
+    speakText(rt, rt.lastReply, () => {
+      if (!rt.speaking) rt.status = rt.active ? (rt.muted ? "Gedempt" : "Luistert…") : "Voorlezen klaar.";
+      rerender();
+    });
+    rerender();
+  };
 
   const devBtn = $("#voice-devices-refresh");
   if (devBtn) devBtn.onclick = async () => {
@@ -306,8 +448,16 @@ export function bindVoice({ getData, rt, connectionRuntime, invoke, askAssistant
     } catch (e) { rt.error = "Microfoons ophalen mislukt: " + String(e); }
     rerender();
   };
+  const modeSel = $("#voice-mode");
+  if (modeSel) modeSel.onchange = () => { stopVoiceSession(rt); rt.mode = modeSel.value === "ptt" ? "ptt" : "handsfree"; rt.status = rt.mode === "ptt" ? "Push-to-Talk klaar." : "Microfoon staat uit."; rerender(); };
+  const pauseSel = $("#voice-pause");
+  if (pauseSel) pauseSel.onchange = () => { rt.pauseMs = Number(pauseSel.value) || 0; rerender(); };
+  const rateSel = $("#voice-rate");
+  if (rateSel) rateSel.onchange = () => { rt.rate = Number(rateSel.value) || 1.0; rerender(); };
+  const autoSpeak = $("#voice-autospeak");
+  if (autoSpeak) autoSpeak.onchange = () => { rt.autoSpeak = autoSpeak.checked; if (!rt.autoSpeak) cancelSpeech(rt); rerender(); };
   const lang = $("#voice-lang");
-  if (lang) lang.onchange = () => { rt.lang = lang.value; if (rt.active) { stopVoiceSession(rt); startRecognition(); } else rerender(); };
+  if (lang) lang.onchange = () => { rt.lang = lang.value; if (rt.active && rt.mode === "handsfree") { stopVoiceSession(rt); startRecognition({ ptt: false }); } else rerender(); };
   const vSel = $("#voice-select");
   if (vSel) vSel.onchange = () => { rt.voiceName = vSel.value; };
   const dSel = $("#voice-device");

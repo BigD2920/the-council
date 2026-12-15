@@ -56,3 +56,24 @@ test("voice helpers strip markdown cleanly and prefer Belgian/Dutch voices", () 
   assert.equal(rt.listening, false);
   assert.equal(rt.speaking, false);
 });
+
+import { mergeUtteranceBuffer, formatVoiceError, voiceView } from "../src/voice.js";
+
+test("voice upgrades: spraakpauze-buffer, Nederlandse microfoonfouten en Push-to-Talk weergave", () => {
+  assert.equal(mergeUtteranceBuffer("Hallo Council", "help mij met C#"), "Hallo Council help mij met C#");
+  assert.equal(mergeUtteranceBuffer("", "  test  "), "test");
+  assert.match(formatVoiceError("not-allowed"), /Microfoontoegang geweigerd/i);
+  assert.match(formatVoiceError("audio-capture"), /Geen werkende microfoon/i);
+  assert.match(formatVoiceError("network"), /internetverbinding/i);
+
+  const rt = createVoiceRuntime();
+  rt.mode = "ptt";
+  rt.lastReply = "Test antwoord";
+  const html = voiceView({ data: {}, rt, esc });
+  assert.match(html, /voice-ptt/);
+  assert.match(html, /voice-rate/);
+  assert.match(html, /voice-pause/);
+  assert.match(html, /voice-autospeak/);
+  assert.match(html, /voice-replay/);
+});
+
