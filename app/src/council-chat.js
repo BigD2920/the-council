@@ -178,9 +178,9 @@ export async function councilSubmit({ data, text, imageDataUrl = null, invoke, r
       }
     }
 
-    const { members, claudeChair, substitutes } = roundMembers(data, { keys, claudeAvailable });
+    const { members, claudeChair, substitutes, alternates } = roundMembers(data, { keys, claudeAvailable });
     const result = await runCouncilRound({
-      question, context: combinedContext, history, members, claudeChair,
+      question, context: combinedContext, history, members, claudeChair, alternates,
       ask: makeAsk(invoke),
       onProgress: t => { councilStatus.text = t; shell(); },
       onActivity: (label, state, text, bloc) => { recordActivity(councilStatus, label, state, text, bloc); shell(); },

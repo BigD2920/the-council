@@ -99,7 +99,9 @@ export function roundMembers(data, { keys = {}, claudeAvailable = false, now = D
   const members = [...picked, ...subs];
   const claude = claudeAvailable && prefs.claudeRole !== "uit" ? { kind: "cli", tool: "claude", label: "Claude (premium)", bloc: "Amerika's" } : null;
   if (claude && prefs.claudeRole === "lid") members.push(claude);
-  return { members, claudeChair: claude && ["eindantwoord", "lid"].includes(prefs.claudeRole) ? claude : null, substitutes: subs.length };
+  const chosen = new Set(members.filter(m => m.kind === "cloud").map(memberKey));
+  const alternates = [...prefs.councilMembers, ...prefs.bench].filter(m => usable(m) && !chosen.has(memberKey(m))).map(m => toMember(m, true));
+  return { members, claudeChair: claude && ["eindantwoord", "lid"].includes(prefs.claudeRole) ? claude : null, substitutes: subs.length, alternates };
 }
 
 /**
@@ -179,6 +181,20 @@ async function mapLimited(items, limit, fn) {
   return results;
 }
 
+/** Grootte in miljard parameters uit de modelnaam ("qwen3-32b" → 32), of null als onbekend. */
+export function modelSizeB(model) {
+  const m = String(model || "").toLowerCase().match(/(?:^|[^a-z0-9.])(\d+(?:\.\d+)?)b(?![a-z0-9])/);
+  return m ? Number(m[1]) : null;
+}
+/** Kleine modellen (< 20B) mogen meedenken en kritiek geven, maar nooit het eindantwoord schrijven. */
+export const MIN_CHAIR_SIZE_B = 20;
+export const isWeakModel = m => m?.kind === "cloud" && modelSizeB(m.model) !== null && modelSizeB(m.model) < MIN_CHAIR_SIZE_B;
+const strength = m => m?.kind === "cli" ? 1e6 : (modelSizeB(m?.model) ?? 500); // onbekende grootte = groot cloudmodel
+/** Basismodel zonder aanbieder/varianten, om hetzelfde model bij een andere aanbieder te vinden. */
+export const baseModel = model => String(model || "").toLowerCase().split("/").pop().replace(/:free$|:latest$/, "").replace(/-(instruct|it|chat|preview|versatile|latest)\b/g, "").replace(/[^a-z0-9.]/g, "");
+/** Fout waarbij een andere aanbieder of een ander model zinvol is (limiet, overbelast, storing). */
+export const isRetryableError = e => /limiet|limit|429|503|502|500|overbelast|overloaded|storing|unavailable|quota|rate|timeout|time-out|niet gevonden|404/i.test(String(e || ""));
+
 const timed = async (fn) => {
   const t = Date.now();
   try { return { ok: true, text: String(await fn()).trim(), ms: Date.now() - t }; }
@@ -190,7 +206,7 @@ const timed = async (fn) => {
  * ask(member, messages) => Promise<string>
  * Geeft { final, chair, answers, critique, critic, notes } terug; gooit alleen als niemand kon antwoorden.
  */
-export async function runCouncilRound({ question, context = "", history = [], members, claudeChair = null, ask, onProgress = () => {}, onActivity = () => {}, parallel = 3 }) {
+export async function runCouncilRound({ question, context = "", history = [], members, claudeChair = null, alternates = [], ask, onProgress = () => {}, onActivity = () => {}, parallel = 3 }) {
   const act = (m, state, text) => { try { onActivity(memberLabel(m), state, text, m.bloc || ""); } catch { /* weergave mag de ronde nooit breken */ } };
   const secs = ms => (ms / 1000).toFixed(1) + " s";
   if (!String(question ?? "").trim()) throw new Error("Lege vraag.");
@@ -200,12 +216,32 @@ export async function runCouncilRound({ question, context = "", history = [], me
   onProgress(`Raad denkt na (${answerers.length} ${answerers.length === 1 ? "lid" : "leden"})…`);
   const msgs = memberMessages(question, { context, history });
   answerers.forEach(m => act(m, "wacht", "Wacht op zijn beurt"));
+  // Reserves: eerst hetzelfde model bij een andere aanbieder, daarna het sterkste andere model.
+  const used = new Set(answerers.filter(m => m.kind === "cloud").map(memberKey));
+  const pool = alternates.filter(a => !used.has(memberKey(a)));
+  const takeReserve = m => {
+    const same = pool.filter(a => baseModel(a.model) === baseModel(m.model) && a.provider !== m.provider);
+    const rest = pool.filter(a => !same.includes(a)).sort((x, y) => strength(y) - strength(x));
+    const pick = same[0] || rest[0];
+    if (pick) pool.splice(pool.indexOf(pick), 1);
+    return pick;
+  };
   const answers = await mapLimited(answerers, parallel, async m => {
     act(m, "bezig", "Schrijft een eigen antwoord…");
     const r = await timed(() => ask(m, msgs));
     act(m, r.ok && r.text ? "klaar" : "fout", r.ok && r.text ? `Antwoord klaar (${secs(r.ms)})` : clip(r.error || "Leeg antwoord", 140));
-    return { member: m, ...r };
-  });
+    const out = [{ member: m, ...r }];
+    for (let tries = 0; !(out.at(-1).ok && out.at(-1).text) && m.kind === "cloud" && isRetryableError(out.at(-1).error) && tries < 2; tries++) {
+      const alt = takeReserve(m);
+      if (!alt) break;
+      act(alt, "bezig", `Invaller voor ${memberLabel(m)}…`);
+      const r2 = await timed(() => ask(alt, msgs));
+      act(alt, r2.ok && r2.text ? "klaar" : "fout", r2.ok && r2.text ? `Antwoord klaar als invaller (${secs(r2.ms)})` : clip(r2.error || "Leeg antwoord", 140));
+      out.push({ member: alt, ...r2 });
+      if (r2.ok && r2.text) notes.push(`${memberLabel(alt)} viel in voor ${memberLabel(m)}.`);
+    }
+    return out;
+  }).then(list => list.flat());
   const good = answers.filter(a => a.ok && a.text);
   if (!good.length) {
     const reasons = answers.map(a => `${memberLabel(a.member)}: ${a.error || "leeg antwoord"}`).join("\n");
@@ -228,18 +264,35 @@ export async function runCouncilRound({ question, context = "", history = [], me
     if (!critique) notes.push("Kritiekronde mislukt; eindantwoord zonder kritiek.");
   }
 
+  const byStrength = [...good].sort((x, y) => strength(y.member) - strength(x.member));
+  const best = byStrength.find(a => !isWeakModel(a.member)) || byStrength[0];
   if (good.length === 1 && !(claudeChair && good[0].member !== claudeChair)) {
     return { final: good[0].text, chair: good[0].member, answers, critique, critic, notes };
   }
+  // Controle op onzin: een ander sterk lid beoordeelt het eindantwoord (gratis modellen, Claude wordt gespaard).
+  const judges = byStrength.map(a => a.member).filter(m => m.kind === "cloud" && !isWeakModel(m));
+  const coherent = async (text, author) => {
+    const judge = judges.find(m => m !== author);
+    if (!judge) return true;
+    const r = await timed(() => ask(judge, [{ role: "system", content: "Je controleert alleen de taal. Antwoord met precies één woord: JA of NEE." }, { role: "user", content: "Is de volgende tekst samenhangend, begrijpelijk Nederlands of Engels (geen verzonnen woorden of wartaal)?\n\n" + clip(text, 3000) }]));
+    return !(r.ok && /^\W*nee\b/i.test(r.text));
+  };
   onProgress(claudeChair ? "Claude schrijft het eindantwoord…" : "Voorzitter schrijft het eindantwoord…");
-  const chairs = [...(claudeChair ? [claudeChair] : []), ...freeGood.map(a => a.member).filter(m => m !== critic), ...(critic ? [critic] : [])];
+  const free = byStrength.map(a => a.member).filter(m => m.kind === "cloud" && !isWeakModel(m));
+  const chairs = [...(claudeChair ? [claudeChair] : []), ...free.filter(m => m !== critic), ...(critic && free.includes(critic) ? [critic] : [])];
+  if (good.some(a => isWeakModel(a.member))) notes.push(`Kleine modellen (< ${MIN_CHAIR_SIZE_B}B) dachten mee maar schrijven nooit het eindantwoord.`);
   for (const chair of chairs) {
     act(chair, "voorzitter", "Schrijft het eindantwoord…");
     const r = await timed(() => ask(chair, synthesisMessages(question, good, critique, context)));
     act(chair, r.ok && r.text ? "klaar" : "fout", r.ok && r.text ? `Eindantwoord geschreven (${secs(r.ms)})` : "Eindantwoord mislukt: " + clip(r.error || "leeg", 120));
-    if (r.ok && r.text) return { final: r.text, chair, answers, critique, critic, notes };
+    if (r.ok && r.text) {
+      if (chair.kind === "cli" || await coherent(r.text, chair)) return { final: r.text, chair, answers, critique, critic, notes };
+      act(chair, "fout", "Eindantwoord afgekeurd: onsamenhangende tekst");
+      notes.push(`Eindantwoord van ${memberLabel(chair)} afgekeurd (onsamenhangend); volgende voorzitter.`);
+      continue;
+    }
     notes.push(`${memberLabel(chair)} kon geen eindantwoord geven: ${r.error || "leeg"}`);
   }
-  notes.push("Geen voorzitter beschikbaar; het eerste antwoord wordt getoond.");
-  return { final: good[0].text, chair: good[0].member, answers, critique, critic, notes };
+  notes.push("Geen voorzitter beschikbaar; het antwoord van het sterkste lid wordt getoond.");
+  return { final: best.text, chair: best.member, answers, critique, critic, notes };
 }
