@@ -49,10 +49,10 @@ The live API reported **16 open PRs** after the two ChatGPT PRs in this work ses
 
 ## Current CI / release checkpoint
 
-- Mainline release workflow [run #20](https://github.com/BigD2920/the-council/actions/runs/49579443148) for merge commit `74b6b8f52dbf745c76a7f1b1e6b85e7d7ccd126a` was **in progress** at last check.
-- JavaScript tests, Rust tests and updater public-key verification had passed; Windows installer build was running. Artifact collection and signed publish were pending.
-- Do not call the release ready until the complete run and publish job succeed and expected artifacts are present.
-- Previous successful run #19 is based on the earlier PR #58 merge, not this newer mainline commit.
+- Mainline release workflow [run #20](https://github.com/BigD2920/the-council/actions/runs/49579443148) for merge commit `74b6b8f52dbf745c76a7f1b1e6b85e7d7ccd126a` completed successfully.
+- Published signed stable release: [v0.2.20](https://github.com/BigD2920/the-council/releases/tag/v0.2.20). Windows NSIS and MSI installers plus Ed25519 signature/checksum assets are present.
+- The Actions artifact bundle is temporary (expires 2026-12-18); use the stable GitHub Release assets instead.
+- PR #70: the collaboration guard initially failed because its PR body lacked `claim: selfwork`; after adding the required claim and rerunning, the guard passed. Windows Rust tests and Android debug APK build were still in progress at last check.
 
 ## Branch collision and parallel-work rules
 
