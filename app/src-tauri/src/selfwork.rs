@@ -110,7 +110,16 @@ pub async fn self_prepare(app: tauri::AppHandle) -> Result<String, String> {
         }
         let claude_dir = dir.join(".claude");
         std::fs::create_dir_all(&claude_dir).map_err(|e| format!("Map maken mislukt: {e}"))?;
-        std::fs::write(claude_dir.join("settings.local.json"), SETTINGS).map_err(|e| format!("Instellingen schrijven mislukt: {e}"))?;
+        let settings_path = claude_dir.join("settings.local.json");
+        if settings_path.exists() {
+            let mut permissions = std::fs::metadata(&settings_path).map_err(|e| format!("Instellingen lezen mislukt: {e}"))?.permissions();
+            permissions.set_readonly(false);
+            std::fs::set_permissions(&settings_path, permissions).map_err(|e| format!("Instellingen ontgrendelen mislukt: {e}"))?;
+        }
+        std::fs::write(&settings_path, SETTINGS).map_err(|e| format!("Instellingen schrijven mislukt: {e}"))?;
+        let mut permissions = std::fs::metadata(&settings_path).map_err(|e| format!("Instellingen controleren mislukt: {e}"))?.permissions();
+        permissions.set_readonly(true);
+        std::fs::set_permissions(&settings_path, permissions).map_err(|e| format!("Beveiligingsinstellingen vergrendelen mislukt: {e}"))?;
         // Keep the local permissions file out of commits.
         let exclude = dir.join(".git").join("info").join("exclude");
         let current = std::fs::read_to_string(&exclude).unwrap_or_default();
@@ -220,6 +229,11 @@ mod tests {
         let v: serde_json::Value = serde_json::from_str(super::SETTINGS).unwrap();
         let allow = v["permissions"]["allow"].as_array().unwrap();
         assert!(allow.iter().all(|a| !a.as_str().unwrap().contains("merge")));
-        assert!(v["permissions"]["deny"].as_array().unwrap().iter().any(|a| a.as_str().unwrap().contains("gh pr merge")));
+        let deny = v["permissions"]["deny"].as_array().unwrap();
+        assert!(deny.iter().any(|a| a.as_str().unwrap() == "Bash(gh pr merge:*)"));
+        assert!(deny.iter().any(|a| a.as_str().unwrap() == "Bash(git push:*)"));
+        assert!(deny.iter().any(|a| a.as_str().unwrap() == "Bash(gh pr create:*)"));
+        assert!(!allow.iter().any(|a| a.as_str().unwrap().contains("git push")));
+        assert!(!allow.iter().any(|a| a.as_str().unwrap().contains("gh pr create")));
     }
 }
