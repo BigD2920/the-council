@@ -1,0 +1,10 @@
+{
+  "name": "The Council",
+  "short_name": "The Council",
+  "description": "Jouw gesynchroniseerde persoonlijke AI-raad voor pc, laptop en gsm.",
+  "lang": "nl",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#10131b",
+  "theme_color": "#10131b"
+}
