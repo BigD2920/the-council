@@ -8,10 +8,13 @@
 // Nooit bewaren: wachtwoorden, sleutels, rijksregister- of rekeningnummers (filter hieronder).
 
 const SECRET_PATTERNS = [
-  /\b(sk|gsk|ghp|github_pat|xox[bp]|AIza)[-_A-Za-z0-9]{10,}/i,
+  /\b(sk|gsk|ghp|github_pat|xox[bp]|AIza|hf_)[-_A-Za-z0-9]{10,}/i,
   /\bBE\d{2}\s?\d{4}\s?\d{4}\s?\d{4}\b/i,          // Belgisch rekeningnummer
+  /\b[A-Z]{2}\d{2}\s?[A-Z0-9]{4}(?:\s?[A-Z0-9]{4}){2,5}\b/, // algemeen IBAN
   /\b\d{2}[.\s]?\d{2}[.\s]?\d{2}[-\s]?\d{3}[.\s]?\d{2}\b/, // rijksregisternummer
-  /\b(wachtwoord|password|pincode|pin)\b\s*[:=]/i,
+  /-----BEGIN [A-Z ]*PRIVATE KEY-----/,
+  /\beyJ[A-Za-z0-9_-]{12,}\.[A-Za-z0-9_-]{12,}\.[A-Za-z0-9_-]{8,}\b/, // JWT
+  /\b(wachtwoord|password|pincode|pin|secret|api[_-]?key|token)\b\s*[:=]\s*\S+/i,
 ];
 
 export function looksSecret(text) {
@@ -56,7 +59,69 @@ export function parseFacts(reply, existing = []) {
 }
 
 function norm(s) {
-  return String(s || "").toLowerCase().replace(/[^a-z0-9à-ü]+/g, " ").trim();
+  return String(s || "").normalize("NFKD").replace(/[\u0300-\u036f]/g, "").toLowerCase().replace(/[^a-z0-9]+/g, " ").trim();
+}
+
+/** Verwijdert genormaliseerde duplicaten en eventuele per ongeluk opgeslagen geheimen uit het geheugen. */
+export function deduplicateMemories(memory = []) {
+  const seen = new Map();
+  for (const item of Array.isArray(memory) ? memory : []) {
+    if (!item || typeof item !== "object") continue;
+    const text = String(item.text || "").trim();
+    if (!text || looksSecret(text)) continue;
+    const key = norm(text);
+    if (!key) continue;
+    const prev = seen.get(key);
+    if (!prev || (item.pinned && !prev.pinned) || text.length > String(prev.text || "").length) {
+      seen.set(key, { ...item, text });
+    }
+  }
+  return [...seen.values()];
+}
+
+/** Lokale zoek- en categoriefilter voor Mijn geheugen (€0). */
+export function searchMemories(memory = [], query = "", category = "") {
+  const q = norm(query);
+  const cat = String(category || "").trim().toLowerCase();
+  return (Array.isArray(memory) ? memory : []).filter(item => {
+    if (!item || typeof item !== "object" || !item.text) return false;
+    if (cat && String(item.category || "").toLowerCase() !== cat) return false;
+    if (!q) return true;
+    const hay = norm(`${item.text} ${item.category || ""}`);
+    return q.split(" ").every(term => hay.includes(term));
+  });
+}
+
+/**
+ * Slimme geheugen-selectie voor een specifieke vraag (€0 lokaal):
+ * kiest vastgezette feiten + de meest relevante feiten op trefwoordoverlap binnen het tekenbudget,
+ * en filtert altijd op geheimen via looksSecret.
+ */
+export function rankRelevantMemories(memory = [], question = "", { maxItems = 12, maxChars = 1800 } = {}) {
+  const clean = deduplicateMemories(memory);
+  if (!clean.length) return [];
+  const qTerms = [...new Set(norm(question).split(" ").filter(t => t.length >= 2))];
+  const scored = clean.map((item, idx) => {
+    const textNorm = norm(`${item.text} ${item.category || ""}`);
+    let score = item.pinned ? 10 : 0;
+    for (const t of qTerms) {
+      if (textNorm.includes(t)) score += 3;
+    }
+    // Recente feiten (vooraan in de lijst) krijgen een kleine voorsprong bij gelijke score.
+    score += Math.max(0, 1 - idx * 0.01);
+    return { item, score };
+  });
+  scored.sort((a, b) => b.score - a.score);
+  const picked = [];
+  let used = 0;
+  for (const { item } of scored) {
+    if (picked.length >= maxItems) break;
+    const len = String(item.text).length + 4;
+    if (used + len > maxChars && picked.length > 0) continue;
+    picked.push(item);
+    used += len;
+  }
+  return picked;
 }
 
 /** Na een antwoord: feiten uit de vraag halen met het eerste verbonden gratis model. */

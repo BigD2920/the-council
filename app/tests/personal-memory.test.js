@@ -1,35 +1,59 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { parseFacts, looksSecret, knowledgeContext, rememberFromMessage } from "../src/personal-memory.js";
+import { parseFacts, looksSecret, knowledgeContext, rememberFromMessage, deduplicateMemories, searchMemories, rankRelevantMemories } from "../src/personal-memory.js";
 import { personalContext } from "../src/council-chat.js";
 
 test("parseFacts haalt max 3 feiten, zonder dubbels en geheimen", () => {
-  const facts = parseFacts("- Woont in Kalmthout\n- Heeft een hond Lola\n- wachtwoord: abc123\n- woont in kalmthout\n- Werkt in ploegen\n- Studeert graduaat programmeren", [{ text: "Werkt in ploegen" }]);
-  assert.deepEqual(facts, ["Woont in Kalmthout", "Heeft een hond Lola", "Studeert graduaat programmeren"]);
+  const facts = parseFacts("- Woont in Voorbeeldstad\n- Heeft een huisdier Rex\n- wachtwoord: abc123\n- woont in voorbeeldstad\n- Werkt op afstand\n- Studeert informatica", [{ text: "Werkt op afstand" }]);
+  assert.deepEqual(facts, ["Woont in Voorbeeldstad", "Heeft een huisdier Rex", "Studeert informatica"]);
   assert.deepEqual(parseFacts("GEEN"), []);
 });
 
-test("looksSecret herkent sleutels en nummers", () => {
+test("looksSecret herkent sleutels, IBANs, JWTs en private keys", () => {
   assert.ok(looksSecret("mijn key is gsk_abcdefghijklmnop123"));
   assert.ok(looksSecret("BE68 5390 0754 7034"));
-  assert.ok(!looksSecret("Ik wil 2200 euro netto verdienen"));
+  assert.ok(looksSecret("-----BEGIN OPENSSH PRIVATE KEY-----"));
+  assert.ok(looksSecret("eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJzdWIiOiIxMjM0NTY3ODkwIn0.abcdef123456"));
+  assert.ok(!looksSecret("Ik wil 2200 euro budget plannen"));
 });
 
 test("kennisbestanden komen mee in de persoonlijke context", () => {
-  const data = { profile: { sharing: "relevant" }, memory: [], knowledge: [{ name: "over-mij.md", text: "Hond: Lola" }] };
-  assert.match(knowledgeContext(data), /over-mij\.md[\s\S]*Lola/);
-  assert.match(personalContext(data), /Kennisbestanden[\s\S]*Lola/);
+  const data = { profile: { sharing: "relevant" }, memory: [], knowledge: [{ name: "over-mij.md", text: "Huisdier: Rex" }] };
+  assert.match(knowledgeContext(data), /over-mij\.md[\s\S]*Rex/);
+  assert.match(personalContext(data), /Kennisbestanden[\s\S]*Rex/);
   assert.equal(personalContext({ ...data, profile: { sharing: "none" } }), "");
 });
 
 test("rememberFromMessage bewaart feiten en respecteert uitzetten", async () => {
   const data = { profile: { sharing: "relevant" }, preferences: {}, memory: [] };
   let saved = 0;
-  const ask = async () => "- Wil snel extra geld verdienen";
-  const f = await rememberFromMessage({ data, question: "Ik wil snel wat geld bijverdienen naast mijn werk", members: [{ provider: "groq", model: "x" }], ask, save: () => saved++ });
-  assert.deepEqual(f, ["Wil snel extra geld verdienen"]);
+  const ask = async () => "- Wil een eigen softwareproject lanceren";
+  const f = await rememberFromMessage({ data, question: "Ik wil dit jaar een eigen softwareproject opzetten", members: [{ provider: "groq", model: "x" }], ask, save: () => saved++ });
+  assert.deepEqual(f, ["Wil een eigen softwareproject lanceren"]);
   assert.equal(data.memory[0].category, "Automatisch");
   assert.equal(saved, 1);
   data.preferences.autoRemember = false;
-  assert.deepEqual(await rememberFromMessage({ data, question: "Ik verhuis volgende maand naar Antwerpen", members: [{ provider: "groq", model: "x" }], ask, save() {} }), []);
+  assert.deepEqual(await rememberFromMessage({ data, question: "Ik verhuis volgende maand naar een andere stad", members: [{ provider: "groq", model: "x" }], ask, save() {} }), []);
 });
+
+test("deduplicateMemories, searchMemories en rankRelevantMemories werken lokaal en veilig", () => {
+  const mems = [
+    { text: "Gebruikt TypeScript en Rust", category: "Werk" },
+    { text: "gebruikt typescript en rust", category: "Automatisch", pinned: true },
+    { text: "token: github_pat_11ABCDEFGHIJKLMNOPQRSTUVWX", category: "Automatisch" },
+    { text: "Wil betere Nederlandse voicechat", category: "Project" },
+    { text: "Houdt van koken op zondag", category: "Persoonlijk" },
+  ];
+  const deduped = deduplicateMemories(mems);
+  assert.equal(deduped.length, 3, "dubbel en geheim worden verwijderd");
+  assert.equal(deduped[0].pinned, true, "vastgezette versie blijft bewaard");
+
+  assert.equal(searchMemories(deduped, "voicechat").length, 1);
+  assert.equal(searchMemories(deduped, "", "Persoonlijk").length, 1);
+
+  const ranked = rankRelevantMemories(deduped, "Hoe verbeter ik mijn Nederlandse voicechat?", { maxItems: 2 });
+  assert.equal(ranked.length, 2);
+  assert.ok(ranked.some(m => m.text.includes("voicechat")), "relevante herinnering moet bovenaan staan");
+  assert.ok(ranked.some(m => m.pinned), "vastgezette kernherinnering blijft altijd behouden");
+});
+
