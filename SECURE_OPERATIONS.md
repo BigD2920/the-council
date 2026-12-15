@@ -60,3 +60,7 @@ De lokale Claude-permissies blokkeren ook toegang tot .git, lokale signing keys,
 ## Nog steeds handmatig te valideren
 
 CI bewijst dat de code compileert en tests slagen; het bewijst niet dat de installer op elke echte Windows-machine probleemloos installeert, herstart of terugvalt. Test de eerste bootstrap op één pc, controleer versie en data, en installeer daarna op de tweede pc. Bewaar de databaseback-up totdat beide apparaten goed werken.
+
+## Bescherm de hoofdbranch
+
+Schakel in GitHub bij **Settings → Branches** voor `main` een branch protection rule in: wijzigingen alleen via pull requests, vereiste statuscheck van **Windows desktop build** (job `build`), geen force-pushes en geen branchverwijdering. Schakel bypass voor beheerders uit als GitHub dat in deze repository-instelling aanbiedt. Dit moet in GitHub zelf worden ingesteld; het maakt geen deel uit van een code-commit.
