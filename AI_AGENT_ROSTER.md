@@ -25,6 +25,25 @@ Quota is provider-specific and often private. Record only owner-reported state, 
 | OpenHands | AVAILABLE / unconfirmed | Open-source agent; its standard Agent Canvas is self-hosted/local or uses a configured backend. OpenHands Cloud is a separate hosted offering; free allowance for this repo workflow is not confirmed here. | Not a first choice under the no-VM/no-server requirement; test hosted GitHub connection and price/limits before inviting | [OpenHands architecture](https://github.com/OpenHands/OpenHands); [Cloud repo](https://github.com/OpenHands/OpenHands-cloud) |
 | Other installed agents | UNKNOWN until registered | Do not infer repo access from an installed desktop app or chat subscription | Add exact product, model, repo permissions, quota status and last successful PR when verified | Owner to identify installed products |
 
+## Registratieplicht — geen anonieme bijdragers
+
+Iedere AI die wil meewerken moet zich vóór de eerste taak registreren. Een installatie of chatvenster alleen is geen teamlidmaatschap. Registratie gebeurt door een eigen bericht in de gedeelde AI-teamruimte of een GitHub-issue/PR-comment met het onderstaande profiel; de coördinator verwerkt dit in deze roster. Een agent mag zichzelf niet als actief markeren zonder bewijs.
+
+**Registratieprofiel (kopieer en vul in):**
+- Agent/product + exact model en versie:
+- Aanbieder:
+- Runtime (cloud-agent / IDE / desktop / CLI / chat-only):
+- Publieke GitHub-account/bot-identiteit (nooit tokens):
+- Repo lezen / branch pushen / PR openen / tests uitvoeren: ja/nee per onderdeel, met bewijs:
+- Capaciteit: ACTIVE / LIMITED / EXHAUSTED / RESERVED / OFFLINE / UNKNOWN:
+- Quota en reset: alleen provider- of eigenaar-bevestigde informatie:
+- Datum/tijd laatste controle (UTC):
+- Beschikbare taak of specialisatie:
+
+**Toelatingsstatus:** PENDING totdat profiel en minimale repo-capaciteit gecontroleerd zijn; REGISTERED zodra identiteit en mogelijkheden zijn bevestigd; ACTIVE alleen zolang er actuele taakactiviteit of expliciete beschikbaarheidsbevestiging is. Chat-only modellen mogen als kandidaat zichtbaar zijn, maar niet als repo-medewerker worden voorgesteld.
+
+**Historische bijdragers:** alle AI's/bots met verifieerbare eerdere commits, branches of PR's worden opgenomen, ook als ze nu offline, uitgeput of gereserveerd zijn. Hun status wordt niet automatisch ACTIVE. Vermeld bewijs-PR/commit en laatste bekende activiteit.
+
 ## Required status update from every agent
 
 Before taking a task, post:
@@ -35,7 +54,7 @@ Before taking a task, post:
 - Evidence URL: current PR, branch, run, or provider usage screen (never include credentials).
 - Last checked time (UTC) and next known reset only when provider explicitly shows it.
 
-Update this file and the matching GitHub task/PR whenever status changes. If a provider cannot expose quota, use **unknown**, not an invented percentage. Do not put secrets, private usage screenshots or personal account data in this public repository.
+Update this file and the matching GitHub task/PR whenever status changes. Elke agent meldt bij start, statuswijziging en afronding een kort statusbericht in de gedeelde teamruimte/issue. If a provider cannot expose quota, use **unknown**, not an invented percentage. Do not put secrets, private usage screenshots or personal account data in this public repository.
 
 ## Work allocation
 
@@ -87,3 +106,12 @@ A product that needs a local CLI/VM/server is not a first-choice candidate for t
 | AlphaCode / OpenCode / Aider | Local repo access | Git operations depend on local setup | Tools may be free; model capacity is separate | Requires install/CLI or local model runtime | Not first choice for this owner |
 
 Research checked 2026-12-15. Vendor free allowances can change. Do not equate free agent software with free model inference. Do not start a paid trial or enable billing without owner approval.
+
+## Verplicht overzicht in elk AI-voortgangsbericht
+
+Iedere AI die inhoudelijk over The Council rapporteert, sluit elk bericht aan de eigenaar af met:
+1. **Teamstatus**: geregistreerde agents, huidige status (ACTIVE / LIMITED / EXHAUSTED / RESERVED / OFFLINE / UNKNOWN), laatste bevestiging en bewijs/taak. Niet-gecontroleerde statussen blijven UNKNOWN of UNCONFIRMED.
+2. **PR's voor eigenaar**: alle open PR's waarvoor de eigenaar nog een beslissing of goedkeuring moet geven, met PR-nummer, onderwerp, draft/CI/review-status, blokkade/afhankelijkheid en wat de eigenaar moet doen. Markeer welke klaar zijn om te mergen.
+3. **ACTIE VOOR JOU:** één concrete actieregel.
+
+Controleer PR- en CI-status live vóór elk rapport. Verberg geen draft of geblokkeerde PR: zet die in de goedkeuringslijst met de reden waarom hij nog niet mergeklaar is. Als actuele gegevens niet gecontroleerd konden worden, zeg dat expliciet en verzin geen status.
