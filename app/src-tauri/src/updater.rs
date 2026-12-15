@@ -9,6 +9,8 @@
 //!   calls `update_install`: download, verify SHA-256, start the matching
 //!   installer silently after the app has closed, then start the app again.
 
+use base64::Engine;
+use ed25519_dalek::{Signature, VerifyingKey};
 use serde::{Deserialize, Serialize};
 use std::time::Duration;
 
@@ -16,6 +18,7 @@ const REPO: &str = "BigD2920/the-council";
 const KEYRING_SERVICE: &str = "the-council";
 const KEYRING_USER: &str = "github-token";
 const MAX_INSTALLER_BYTES: usize = 400 * 1024 * 1024;
+const SIGNATURE_ASSET: &str = "SHA256SUMS.txt.sig";
 
 #[derive(Serialize)]
 pub struct UpdateStatus {
@@ -109,6 +112,35 @@ pub fn sha256_hex(bytes: &[u8]) -> String {
     Sha256::digest(bytes).iter().map(|b| format!("{b:02x}")).collect()
 }
 
+/// Verify the manifest with the Ed25519 public key embedded at build time.
+/// Missing or malformed configuration is a hard failure: no unsigned update is installed.
+fn verify_manifest_signature_with_key(manifest: &[u8], signature_b64: &str, public_key_b64: &str) -> Result<(), String> {
+    let key = base64::engine::general_purpose::STANDARD.decode(public_key_b64.trim())
+        .map_err(|_| "De publieke updatesleutel is ongeldig.".to_string())?;
+    let key_bytes: [u8; 32] = key.try_into()
+        .map_err(|_| "De publieke updatesleutel moet 32 bytes bevatten.".to_string())?;
+    let verifying_key = VerifyingKey::from_bytes(&key_bytes)
+        .map_err(|_| "De publieke updatesleutel kon niet worden gelezen.".to_string())?;
+    let signature_bytes = base64::engine::general_purpose::STANDARD.decode(signature_b64.trim())
+        .map_err(|_| "De releasehandtekening is ongeldig gecodeerd.".to_string())?;
+    let signature = Signature::from_slice(&signature_bytes)
+        .map_err(|_| "De releasehandtekening heeft een ongeldige lengte.".to_string())?;
+    verifying_key.verify_strict(manifest, &signature)
+        .map_err(|_| "De releasehandtekening klopt niet. Er wordt niets geïnstalleerd.".to_string())
+}
+
+fn verify_manifest_signature(manifest: &[u8], signature_b64: &str) -> Result<(), String> {
+    let public_key = option_env!("UPDATE_SIGNING_PUBLIC_KEY")
+        .ok_or_else(|| "Beveiligde updates zijn nog niet geconfigureerd. Installeer voorlopig geen update; de beheerder moet eerst de ondertekeningssleutel instellen.".to_string())?;
+    verify_manifest_signature_with_key(manifest, signature_b64, public_key)
+}
+
+fn safe_asset_name(name: &str) -> bool {
+    !name.is_empty() && name.len() <= 180
+        && name.chars().all(|c| c.is_ascii_alphanumeric() || matches!(c, '.' | '_' | '-'))
+        && !name.contains("..")
+}
+
 fn entry() -> Result<keyring::Entry, String> {
     keyring::Entry::new(KEYRING_SERVICE, KEYRING_USER)
         .map_err(|error| format!("Windows Referentiebeheer is niet beschikbaar: {error}"))
@@ -140,10 +172,10 @@ pub(crate) fn status_message(status: u16) -> String {
     }
 }
 
-async fn latest_release(token: &str) -> Result<Release, String> {
+async fn latest_release() -> Result<Release, String> {
+    // The code repository is public. Do not reuse the data-sync token for updates.
     let response = client()?
         .get(format!("https://api.github.com/repos/{REPO}/releases/latest"))
-        .bearer_auth(token)
         .header("Accept", "application/vnd.github+json")
         .header("X-GitHub-Api-Version", "2022-11-28")
         .send()
@@ -152,22 +184,31 @@ async fn latest_release(token: &str) -> Result<Release, String> {
     if !response.status().is_success() {
         return Err(status_message(response.status().as_u16()));
     }
-    response.json::<Release>().await.map_err(|error| format!("Onverwacht antwoord van GitHub: {error}"))
+    let release = response.json::<Release>().await.map_err(|error| format!("Onverwacht antwoord van GitHub: {error}"))?;
+    if !release.tag_name.starts_with('v') || parse_version(&release.tag_name).is_none() {
+        return Err("GitHub-release heeft een ongeldig versienummer; update geweigerd.".into());
+    }
+    Ok(release)
 }
 
-async fn download_asset(token: &str, asset: &Asset) -> Result<Vec<u8>, String> {
+async fn download_asset(asset: &Asset) -> Result<Vec<u8>, String> {
     if asset.size as usize > MAX_INSTALLER_BYTES {
         return Err(format!("{} is te groot.", asset.name));
     }
+    if !safe_asset_name(&asset.name) {
+        return Err("De release bevat een onveilige bestandsnaam; update geweigerd.".into());
+    }
     let response = client()?
         .get(format!("https://api.github.com/repos/{REPO}/releases/assets/{}", asset.id))
-        .bearer_auth(token)
         .header("Accept", "application/octet-stream")
         .send()
         .await
         .map_err(|error| format!("Download van {} mislukt: {error}", asset.name))?;
     if !response.status().is_success() {
         return Err(status_message(response.status().as_u16()));
+    }
+    if response.content_length().is_some_and(|length| length > MAX_INSTALLER_BYTES as u64) {
+        return Err(format!("{} is te groot.", asset.name));
     }
     let bytes = response.bytes().await.map_err(|error| format!("Download van {} mislukt: {error}", asset.name))?;
     if bytes.len() > MAX_INSTALLER_BYTES {
@@ -201,8 +242,7 @@ pub fn update_delete_token() -> Result<(), String> {
 
 #[tauri::command]
 pub async fn update_check(app: tauri::AppHandle) -> Result<UpdateInfo, String> {
-    let token = read_token()?;
-    let release = latest_release(&token).await?;
+    let release = latest_release().await?;
     let current = current_version(&app);
     Ok(UpdateInfo {
         available: is_newer(&release.tag_name, &current),
@@ -216,8 +256,7 @@ pub async fn update_check(app: tauri::AppHandle) -> Result<UpdateInfo, String> {
 /// has closed and then restarts The Council. Exits the app on success.
 #[tauri::command]
 pub async fn update_install(app: tauri::AppHandle) -> Result<String, String> {
-    let token = read_token()?;
-    let release = latest_release(&token).await?;
+    let release = latest_release().await?;
     let current = current_version(&app);
     if !is_newer(&release.tag_name, &current) {
         return Ok(format!("Je hebt al de nieuwste versie ({current})."));
@@ -225,39 +264,56 @@ pub async fn update_install(app: tauri::AppHandle) -> Result<String, String> {
     let exe = std::env::current_exe().map_err(|error| format!("Programmapad onbekend: {error}"))?;
     let kind = installer_kind(&exe.to_string_lossy());
     let names: Vec<&str> = release.assets.iter().map(|a| a.name.as_str()).collect();
+    let matching: Vec<&str> = names.iter().copied().filter(|n| {
+        if kind == "msi" { n.to_ascii_lowercase().ends_with(".msi") } else { n.to_ascii_lowercase().ends_with("-setup.exe") }
+    }).collect();
+    if matching.len() != 1 {
+        return Err("De release moet precies één passend installatiebestand bevatten; update geweigerd.".into());
+    }
     let name = pick_asset_name(&names, kind).ok_or("De release bevat geen passend installatiebestand.")?.to_string();
     let installer = release.assets.iter().find(|a| a.name == name).cloned().ok_or("Installatiebestand ontbreekt.")?;
     let sums_asset = release.assets.iter().find(|a| a.name == "SHA256SUMS.txt").cloned().ok_or("De release mist SHA256SUMS.txt; update geweigerd.")?;
-    let sums = String::from_utf8(download_asset(&token, &sums_asset).await?).map_err(|_| "SHA256SUMS.txt is ongeldig.")?;
+    let sig_asset = release.assets.iter().find(|a| a.name == SIGNATURE_ASSET).cloned().ok_or("De release mist de cryptografische handtekening; update geweigerd.")?;
+    let sums_bytes = download_asset(&sums_asset).await?;
+    let signature = String::from_utf8(download_asset(&sig_asset).await?).map_err(|_| "Releasehandtekening is ongeldig.")?;
+    verify_manifest_signature(&sums_bytes, &signature)?;
+    let sums = String::from_utf8(sums_bytes).map_err(|_| "SHA256SUMS.txt is ongeldig.")?;
     let expected = checksum_for(&sums, &name).ok_or("Geen controlegetal voor het installatiebestand; update geweigerd.")?;
-    let bytes = download_asset(&token, &installer).await?;
+    let bytes = download_asset(&installer).await?;
     if sha256_hex(&bytes) != expected {
         return Err("Controlegetal klopt niet; het bestand is niet geïnstalleerd.".into());
     }
     let backup = crate::backup_state_database(&app, &format!("voor-update-{}", release.tag_name.trim_start_matches('v')))?;
-    let dir = std::env::temp_dir().join(format!("the-council-update-{}", release.tag_name.trim_start_matches('v')));
+    let version = release.tag_name.trim_start_matches('v');
+    let dir = std::env::temp_dir().join(format!("the-council-update-{version}"));
     std::fs::create_dir_all(&dir).map_err(|error| format!("Tijdelijke map mislukt: {error}"))?;
     let installer_path = dir.join(&name);
     std::fs::write(&installer_path, &bytes).map_err(|error| format!("Opslaan mislukt: {error}"))?;
-    let install_line = if kind == "msi" {
-        format!("msiexec /i \"{}\" /passive /norestart", installer_path.display())
+    let script_path = dir.join("update.ps1");
+    let ps_quote = |value: &str| format!("'{}'", value.replace('\'', "''"));
+    let log_path = dir.join("update.log");
+    let install_command = if kind == "msi" {
+        " $p = Start-Process -FilePath 'msiexec.exe' -ArgumentList @('/i', $installer, '/passive', '/norestart') -Wait -PassThru "
     } else {
-        format!("\"{}\" /S", installer_path.display())
+        " $p = Start-Process -FilePath $installer -ArgumentList '/S' -Wait -PassThru "
     };
     let script = format!(
-        "@echo off\r\ntimeout /t 3 /nobreak >nul\r\n{install_line}\r\nstart \"\" \"{}\"\r\n",
-        exe.display()
+        "$ErrorActionPreference = 'Stop'\n$processId = {}\n$installer = {}\n$exe = {}\n$log = {}\ntry {{\n  Wait-Process -Id $processId -ErrorAction SilentlyContinue\n  {}\n  if ($p.ExitCode -ne 0) {{ throw ('Installer exitcode: ' + $p.ExitCode) }}\n  Start-Process -FilePath $exe\n}} catch {{ Add-Content -LiteralPath $log -Value $_; exit 1 }}\n",
+        std::process::id(), ps_quote(&installer_path.to_string_lossy()), ps_quote(&exe.to_string_lossy()),
+        ps_quote(&log_path.to_string_lossy()), install_command
     );
-    let script_path = dir.join("update.cmd");
     std::fs::write(&script_path, script).map_err(|error| format!("Updatescript mislukt: {error}"))?;
-    let mut command = std::process::Command::new("cmd");
-    command.args(["/D", "/C"]).arg(&script_path);
     #[cfg(windows)]
     {
         use std::os::windows::process::CommandExt;
-        command.creation_flags(0x0800_0000); // CREATE_NO_WINDOW
+        std::process::Command::new("powershell.exe")
+            .args(["-NoProfile", "-NonInteractive", "-ExecutionPolicy", "Bypass", "-File"])
+            .arg(&script_path)
+            .creation_flags(0x0800_0000)
+            .spawn().map_err(|error| format!("Installatie starten mislukt: {error}"))?;
     }
-    command.spawn().map_err(|error| format!("Installatie starten mislukt: {error}"))?;
+    #[cfg(not(windows))]
+    return Err("Automatische installatie is momenteel alleen beschikbaar op Windows.".into());
     let handle = app.clone();
     std::thread::spawn(move || {
         std::thread::sleep(Duration::from_millis(800));
@@ -291,6 +347,15 @@ mod tests {
     }
 
     #[test]
+    fn release_manifest_signature_is_verified_and_tampering_is_rejected() {
+        // RFC 8032 Ed25519 test vector: public key and signature for an empty message.
+        let public_key = "11qYAYKxCrfV1L7TyWQHOg7hcvPapiMlrwIaaPcHURw=";
+        let signature = "5WYzAMNgx3KQhvLMgG6CqKSHfx645dl02HPgZSIpAVVfuIIVmgM7rMYeOXBW+5S2v1FZVbviRlFBQ46KEQ==";
+        assert!(verify_manifest_signature_with_key(b"", signature, public_key).is_ok());
+        assert!(verify_manifest_signature_with_key(b"tampered", signature, public_key).is_err());
+    }
+
+    #[test]
     fn checksums_and_tokens() {
         let h = sha256_hex(b"abc");
         assert_eq!(h, "ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad");
@@ -299,6 +364,9 @@ mod tests {
         assert_eq!(checksum_for(&sums, "x.msi").as_deref(), Some(h.as_str()));
         assert_eq!(checksum_for(&sums, "other.exe"), None);
         assert_eq!(checksum_for(&sums, "The.Council_0.2.3_x64-setup.exe").as_deref(), Some(h.as_str()), "GitHub zet spaties om in punten");
+        assert!(safe_asset_name("The.Council_0.2.3_x64-setup.exe"));
+        assert!(!safe_asset_name("../evil.exe"));
+        assert!(!safe_asset_name("bad\\\"name.exe"));
         assert!(validate_token("github_pat_11ABCDEFG0123456789_abcdefghijklmnopqrstuvwxyz").is_ok());
         assert!(validate_token("sk-123").is_err());
         assert!(validate_token("github_pat_bad token with spaces 1234567890").is_err());
