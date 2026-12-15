@@ -631,4 +631,67 @@ test("Chat-voorrang (idle-detectie) en strenge peer-review poort ('iedereen cont
   assert.equal(riskyTask.state, "wacht", "afgewezen taak blijft geblokkeerd");
 });
 
+import { resolveSelfWorkModel, clearFailedTasks, retryFailedTasks } from "../src/selfwork-ui.js";
+
+test("selfwork 0s-crash fix: auto-selectie uit Council, standalone GSM-planning zonder Git/PC, pauze bij setup-fout en wis/herprobeer mislukte taken", async () => {
+  // 1) Auto-selectie kiest automatisch Ollama of eerstvolgend Council-lid wanneer rt.preferredCloud leeg is.
+  assert.equal(
+    resolveSelfWorkModel({ preferences: { councilMembers: [{ provider: "groq", model: "llama-3.3-70b-versatile" }] } }, {}).choice,
+    "groq|llama-3.3-70b-versatile"
+  );
+  assert.equal(
+    resolveSelfWorkModel({ preferences: { localModel: "qwen3:8b", councilMembers: [{ provider: "groq", model: "llama-3.3-70b-versatile" }] } }, {}).choice,
+    "ollama|qwen3:8b"
+  );
+
+  // 2) Standalone GSM/laptop zonder lokale Git (en zonder draaiende huis-pc): plant via cloud_chat na bevestiging!
+  const gsmData = {
+    preferences: { councilMembers: [{ provider: "groq", model: "llama-3.3-70b-versatile" }] },
+  };
+  const gsmTask = addTask(gsmData, "Voicechat stiltedetectie verbeteren");
+  const called = [];
+  await processTasks({
+    getData: () => gsmData,
+    rt: {},
+    confirmFn: async () => true,
+    invoke: async (cmd, payload) => {
+      called.push(cmd);
+      if (cmd === "self_status") return { git: false, gh: false, claude: false, gemini: false };
+      if (cmd === "cloud_chat") return `Plan via ${payload.provider}/${payload.model}: voeg drempel toe in \`app/src/voice.js\`.`;
+      throw new Error("Onverwachte aanroep: " + cmd);
+    },
+    save() {}, addLog() {}, rerender() {},
+  });
+  assert.equal(gsmTask.state, "wacht");
+  assert.match(gsmTask.plan, /standalone zonder lokale Git/);
+  assert.deepEqual(called, ["self_status", "cloud_chat"]);
+
+  // 3) Zonder enig model of CLI: taak 1 faalt met heldere uitleg EN pauzeert de rij direct (voorkomt 30 rode mislukkingen in 0s!).
+  const emptyData = {};
+  const t1 = addTask(emptyData, "Eerste taak");
+  const t2 = addTask(emptyData, "Tweede taak");
+  await processTasks({
+    getData: () => emptyData,
+    rt: {},
+    invoke: async () => ({ git: false, gh: false, claude: false, gemini: false }),
+    save() {}, addLog() {}, rerender() {},
+  });
+  assert.equal(t1.state, "fout");
+  assert.match(t1.error, /Geen AI-model gevonden/);
+  assert.equal(t2.state, "nieuw", "tweede taak mag niet ook direct falen bij setup-blokkade");
+  assert.equal(emptyData.selfWorkPaused, true);
+
+  // 4) UI toont Wis/Herprobeer knoppen en helpers werken schoon.
+  const panelHtml = tasksPanel(emptyData, {}, s => String(s));
+  assert.match(panelHtml, /id="tk-retry-failed"/);
+  assert.match(panelHtml, /id="tk-clear-failed"/);
+  assert.equal(retryFailedTasks(emptyData), 1);
+  assert.equal(t1.state, "nieuw");
+  assert.equal(emptyData.selfWorkPaused, false);
+  t1.state = "fout";
+  assert.equal(clearFailedTasks(emptyData), 1);
+  assert.equal(emptyData.selfTasks.length, 1);
+});
+
+
 

@@ -851,6 +851,70 @@ export function pickNextBackgroundWork(data, now = Date.now(), { force = false, 
   return null;
 }
 
+export const SUPPORTED_SELFWORK_PROVIDERS = ["ollama", "groq", "gemini", "openrouter", "cerebras", "mistral"];
+
+/**
+ * Kiest automatisch het beste reeds verbonden AI-model voor zelfwerk:
+ * 1) opgeslagen/gekozen zelfwerk-model (`rt.preferredCloud` of `data.selfWorkModel`)
+ * 2) lokaal Ollama-model (100% privé op dit apparaat)
+ * 3) eerstvolgende ondersteunde gratis Council-lid (Groq, Gemini, OpenRouter, Cerebras, Mistral).
+ * Voorkomt dat taken in 0s falen wanneer Claude/Gemini CLI niet geïnstalleerd zijn.
+ */
+export function resolveSelfWorkModel(data, rt = null, task = null) {
+  if (task?.cloudProvider && task?.cloudModel && SUPPORTED_SELFWORK_PROVIDERS.includes(task.cloudProvider)) {
+    return { choice: `${task.cloudProvider}|${task.cloudModel}`, provider: task.cloudProvider, model: task.cloudModel, autoSelected: false };
+  }
+  const explicit = String(rt?.preferredCloud || data?.selfWorkModel || "").trim();
+  if (explicit && explicit.includes("|")) {
+    const [provider, ...rest] = explicit.split("|");
+    const model = rest.join("|").trim();
+    if (SUPPORTED_SELFWORK_PROVIDERS.includes(provider) && model) {
+      return { choice: `${provider}|${model}`, provider, model, autoSelected: false };
+    }
+  }
+  const localModel = String(data?.preferences?.localModel || "").trim();
+  if (localModel && !/cloud/i.test(localModel)) {
+    return { choice: `ollama|${localModel}`, provider: "ollama", model: localModel, autoSelected: true };
+  }
+  const members = [
+    ...(Array.isArray(data?.preferences?.councilMembers) ? data.preferences.councilMembers : []),
+    ...(Array.isArray(data?.preferences?.bench) ? data.preferences.bench : []),
+  ];
+  const localMember = members.find(m => m?.provider === "ollama" && m?.model && !/cloud/i.test(m.model));
+  if (localMember) {
+    return { choice: `ollama|${localMember.model}`, provider: "ollama", model: localMember.model, autoSelected: true };
+  }
+  const cloudMember = members.find(m => SUPPORTED_SELFWORK_PROVIDERS.includes(m?.provider) && m?.model);
+  if (cloudMember) {
+    return { choice: `${cloudMember.provider}|${cloudMember.model}`, provider: cloudMember.provider, model: cloudMember.model, autoSelected: true };
+  }
+  return { choice: "", provider: "", model: "", autoSelected: false };
+}
+
+/** Verwijdert alle mislukte (`fout`) taken uit de takenrij. */
+export function clearFailedTasks(data) {
+  const tasks = ensureTasks(data);
+  const before = tasks.length;
+  data.selfTasks = tasks.filter(t => t.state !== "fout");
+  return before - data.selfTasks.length;
+}
+
+/** Zet alle mislukte (`fout`) taken terug klaar in de rij (op `goedgekeurd` als er al een plan is, anders `nieuw`). */
+export function retryFailedTasks(data) {
+  const tasks = ensureTasks(data);
+  let count = 0;
+  for (const t of tasks) {
+    if (t.state !== "fout") continue;
+    t.state = t.plan ? "goedgekeurd" : "nieuw";
+    t.error = "";
+    t.finishedAt = 0;
+    t.retryAfter = 0;
+    count++;
+  }
+  if (count) data.selfWorkPaused = false;
+  return count;
+}
+
 const prLink = text => (String(text || "").match(/https:\/\/github\.com\/[\w.-]+\/[\w.-]+\/pull\/\d+/) || [])[0] || "";
 
 function renderPeerReviewBlock(task, esc) {
@@ -871,6 +935,8 @@ export function tasksPanel(data, rt, esc, { open = false } = {}) {
   const active = tasks.filter(t => !["klaar", "fout", "gestopt", "overdracht"].includes(t.state)).length;
   const handoffCount = tasks.filter(t => t.state === "overdracht").length;
   const doneCount = tasks.filter(t => t.state === "klaar").length;
+  const failedCount = tasks.filter(t => t.state === "fout").length;
+  const resolvedModel = resolveSelfWorkModel(data, rt);
   const waitingCount = tasks.filter(t => t.state === "wacht" && t.plan && t.track !== "self-improvement-proposal" && (!t.peerReviewGate || t.peerReviewGate.passed)).length;
   const prefAgent = data.selfWorkAgent || rt?.preferredAgent || "auto";
   const agentOpts = AGENT_OPTIONS.map(([val, lbl]) => `<option value="${val}" ${prefAgent === val ? "selected" : ""}>${esc(lbl)}</option>`).join("");
@@ -879,7 +945,7 @@ export function tasksPanel(data, rt, esc, { open = false } = {}) {
   ).join("");
   const contTrackOpts = `<option value="auto" ${cont.trackId === "auto" ? "selected" : ""}>Alle sporen automatisch</option>` +
     SELFWORK_TRACKS.map(tr => `<option value="${esc(tr.id)}" ${cont.trackId === tr.id ? "selected" : ""}>${tr.icon} ${esc(tr.label)}</option>`).join("");
-  const soundControls = `<details style="margin:6px 0"><summary style="cursor:pointer;font-size:0.84rem">🔔 Geluidssignalen (${sounds.enabled ? `aan · ${Math.round(sounds.volume * 100)}%` : "uit / gedempt"}) · 🤖 AI-keuze · 🔁 Nonstop (${cont.enabled ? `aan · stil ≥ ${cont.idleAfterMin}m · elke ${cont.intervalMin}m` : "uit"}) · 🔄 Auto-hervat (${autoRes.enabled ? `${autoRes.cooldownMin}m` : "uit"})</summary>
+  const soundControls = `<details style="margin:6px 0"><summary style="cursor:pointer;font-size:0.84rem">🔔 Geluidssignalen (${sounds.enabled ? `aan · ${Math.round(sounds.volume * 100)}%` : "uit / gedempt"}) · 🤖 AI-keuze${resolvedModel.choice ? ` (${esc(resolvedModel.provider)}/${esc(resolvedModel.model.slice(0, 28))})` : ""} · 🔁 Nonstop (${cont.enabled ? `aan · stil ≥ ${cont.idleAfterMin}m · elke ${cont.intervalMin}m` : "uit"}) · 🔄 Auto-hervat (${autoRes.enabled ? `${autoRes.cooldownMin}m` : "uit"})</summary>
 <div style="display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin-top:6px;font-size:0.84rem">
   <label style="display:inline-flex;align-items:center;gap:4px"><input type="checkbox" id="tk-sound-enabled" ${sounds.enabled ? "checked" : ""}> Geluid bij taak-mijlpalen</label>
   <label style="display:inline-flex;align-items:center;gap:4px">Volume <input type="range" id="tk-sound-vol" min="0.1" max="1" step="0.05" value="${sounds.volume}"></label>
@@ -913,14 +979,27 @@ ${t.state === "fout" ? `<small class="obs-err">${esc(t.error)}</small> <button d
 ${["nieuw", "goedgekeurd"].includes(t.state) ? `<button class="reject" data-task-stop="${t.id}">Stoppen</button>` : ""}</li>`;
   }).join("");
   return `<details class="panel tk-panel" ${open || active || handoffCount ? "open" : ""}><summary><b>🛠️ Doorlopende takenrij</b> <span class="pill ${active && !paused ? "st-busy" : ""}">${paused ? "gepauzeerd" : `${active} actief`}${cont.enabled ? " · 🔁 nonstop" : ""}${handoffCount ? ` · 🛟 ${handoffCount} overdracht` : ""} · ${doneCount} klaar · ${tasks.length} totaal</span></summary>
-<p class="obs-muted">Zodra Chat stil is (≥ ${cont.idleAfterMin} min) werkt de volledige Council <b>🔁 nonstop in de achtergrond</b> aan zelfverbeteringsvoorstellen met <b>strenge onderlinge peer-review</b> (iedereen controleert iedereen). Zodra jij weer typt in Chat, krijgt Chat direct 100% voorrang. Codewijzigingen en PR-merges gebeuren pas na jouw goedkeuring.</p>
-<div class="backup-actions"><button class="${cont.enabled ? "primary" : ""}" id="tk-continuous-toggle">${cont.enabled ? "🔁 Nonstop achtergrond-zelfbouw: AAN" : "🔁 Zet nonstop achtergrond-zelfbouw AAN"}</button><button id="tk-self-improve">🔎 Zoek zelf verbeterkansen</button>${trackButtons}${waitingCount > 1 ? `<button class="primary" id="tk-approve-all">✓ Alle ${waitingCount} geplande stappen goedkeuren</button>` : ""}<button id="tk-toggle-pause">${paused ? "▶ Hervat takenrij" : "⏸ Pauzeer takenrij"}</button></div>
+<p class="obs-muted">Zodra Chat stil is (≥ ${cont.idleAfterMin} min) werkt de volledige Council <b>🔁 nonstop in de achtergrond</b> aan zelfverbeteringsvoorstellen met <b>strenge onderlinge peer-review</b> (iedereen controleert iedereen). Zodra jij weer typt in Chat, krijgt Chat direct 100% voorrang. Codewijzigingen en PR-merges gebeuren pas na jouw goedkeuring.${resolvedModel.choice ? ` <span>(Actief zelfwerk-model: <b>${esc(resolvedModel.provider)} / ${esc(resolvedModel.model)}</b>${resolvedModel.autoSelected ? " · automatisch uit je Council gekozen" : ""})</span>` : ""}</p>
+<div class="backup-actions"><button class="${cont.enabled ? "primary" : ""}" id="tk-continuous-toggle">${cont.enabled ? "🔁 Nonstop achtergrond-zelfbouw: AAN" : "🔁 Zet nonstop achtergrond-zelfbouw AAN"}</button><button id="tk-self-improve">🔎 Zoek zelf verbeterkansen</button>${trackButtons}${waitingCount > 1 ? `<button class="primary" id="tk-approve-all">✓ Alle ${waitingCount} geplande stappen goedkeuren</button>` : ""}${failedCount > 0 ? `<button id="tk-retry-failed">🔄 Probeer ${failedCount} mislukte opnieuw</button><button class="reject" id="tk-clear-failed">🧹 Wis ${failedCount} mislukte</button>` : ""}<button id="tk-toggle-pause">${paused ? "▶ Hervat takenrij" : "⏸ Pauzeer takenrij"}</button></div>
 ${soundControls}
 ${rows ? `<ul class="tk-list">${rows}</ul>` : `<p class="obs-muted">Nog geen taken. Zet <b>🔁 Nonstop achtergrond-zelfbouw</b> aan, kies een spoor hierboven of typ <code>/bouw …</code> in de chat.</p>`}</details>`;
 }
 
-/** Werkt de takenrij doorlopend af op de achtergrond (multi-AI, eerlijke voortgang, optionele geluiden en WIP-checkpoints). */
-export async function processTasks({ getData, rt, invoke, save, addLog, rerender, playSound = playTaskTone }) {
+async function confirmQueueCloudAction(message, confirmFn = null) {
+  if (typeof confirmFn === "function") return (await confirmFn(message)) === true;
+  if (typeof globalThis.window !== "undefined" && Boolean(globalThis.window.__TAURI_INTERNALS__)) {
+    return requireOwnerConfirmation(message);
+  }
+  if (typeof globalThis.confirm !== "function") {
+    throw new Error("Cloud-uitvoering geblokkeerd: expliciete bevestiging is niet beschikbaar.");
+  }
+  return globalThis.confirm(message) === true;
+}
+
+const SETUP_BLOCKER_RE = /ontbreekt|expliciete bevestiging|GitHub CLI is niet aangemeld|geen schrijfrechten|vereist Git op een pc\/laptop|Geen AI-model gevonden/i;
+
+/** Werkt de takenrij doorlopend af op de achtergrond (multi-AI, auto-modelkeuze uit Council, standalone GSM-planning zonder PC, eerlijke voortgang en WIP-checkpoints). */
+export async function processTasks({ getData, rt, invoke, save, addLog, rerender, playSound = playTaskTone, confirmFn = null }) {
   if (rt.running) return;
   if (getData()?.selfWorkPaused === true) return;
   const next = () => {
@@ -943,17 +1022,28 @@ export async function processTasks({ getData, rt, invoke, save, addLog, rerender
       t.updatedAt = new Date().toLocaleTimeString("nl-BE", { hour: "2-digit", minute: "2-digit" });
       save(); rerender();
       try {
-        const st = await invoke("self_status");
-        const cloudChoice = planning ? String(rt?.preferredCloud || "") : (t.cloudProvider && t.cloudModel ? `${t.cloudProvider}|${t.cloudModel}` : "");
-        const cloudParts = cloudChoice ? cloudChoice.split("|") : [];
-        const cloudProvider = cloudParts[0] || "";
-        const cloudModel = cloudParts.slice(1).join("|");
+        const st = await invoke("self_status").catch(() => ({ git: false, gh: false, claude: false, gemini: false }));
+        const hasCli = hasAnyAgent(st);
+        const resolved = resolveSelfWorkModel(dataRef, rt, planning ? null : t);
+        // Gebruik CLI als die er is én gebruiker geen expliciet cloud/Ollama-model koos; anders automatisch het verbonden Council/Ollama-model!
+        const useModelRoute = Boolean(resolved.choice && (!hasCli || !resolved.autoSelected));
+        const cloudProvider = useModelRoute ? resolved.provider : "";
+        const cloudModel = useModelRoute ? resolved.model : "";
         const cloudReady = Boolean(cloudProvider && cloudModel);
-        if (!st?.git || (!hasAnyAgent(st) && !cloudReady)) throw new Error("Git of een gekozen lokale/cloud-AI ontbreekt. Kies een model bij Zelf verbeteren.");
+
+        if (!hasCli && !cloudReady) {
+          throw new Error("Geen AI-model gevonden voor zelfwerk. Voeg een gratis API-sleutel of Council-lid toe bij AI-verbindingen / Kandidaten, of installeer Claude Code / Gemini CLI.");
+        }
+        if (!planning && !st?.git) {
+          throw new Error("Code-uitvoering & PR openen vereist Git op een pc/laptop (op GSM kun je wel plannen en goedkeuren; een pc/laptop pakt goedgekeurde taken op na synchronisatie).");
+        }
         if (planning && cloudReady) {
           if (cloudProvider !== "ollama") {
-            if (typeof globalThis.confirm !== "function") throw new Error("Cloud-uitvoering geblokkeerd: expliciete bevestiging is niet beschikbaar.");
-            if (!globalThis.confirm("Het gekozen cloudmodel ontvangt de opdracht en geselecteerde repo-context voor een read-only voorstel. Controleer dat het account gratis (€0) is. Er is geen betaalde fallback. Doorgaan?")) {
+            const approved = await confirmQueueCloudAction(
+              `Het gekozen cloudmodel (${cloudProvider} / ${cloudModel}) maakt een read-only verbeterplan${st?.git ? " met veilige repo-context" : " (standalone zonder lokale Git)"}. Controleer dat je account op een gratis (€0) plan staat. Er is geen betaalde fallback. Doorgaan?`,
+              confirmFn
+            );
+            if (!approved) {
               t.state = "nieuw"; dataRef.selfWorkPaused = true; save(); rerender(); return;
             }
           }
@@ -961,39 +1051,62 @@ export async function processTasks({ getData, rt, invoke, save, addLog, rerender
           t.cloudModel = cloudModel;
         }
         if (!planning && t.cloudProvider && t.cloudModel && t.cloudProvider !== "ollama") {
-          if (typeof globalThis.confirm !== "function") throw new Error("Cloud-uitvoering geblokkeerd: expliciete bevestiging is niet beschikbaar.");
-          if (!globalThis.confirm("Het goedgekeurde voorstel wordt uitgevoerd door het gekozen cloudmodel. Maximaal vier goedgekeurde bestanden en repo-context worden gedeeld. Controleer dat het account gratis (€0) is. Doorgaan?")) {
+          const approved = await confirmQueueCloudAction(
+            "Het goedgekeurde voorstel wordt uitgevoerd door het gekozen cloudmodel. Maximaal vier goedgekeurde bestanden en repo-context worden gedeeld. Controleer dat het account gratis (€0) is. Doorgaan?",
+            confirmFn
+          );
+          if (!approved) {
             t.state = "goedgekeurd"; dataRef.selfWorkPaused = true; save(); rerender(); return;
           }
         }
         if (!planning && st.gh_authenticated === false) throw new Error("GitHub CLI is niet aangemeld. Open een terminal en voer `gh auth login` uit.");
         if (!planning && st.repo_write_access === false) throw new Error("Je GitHub-account heeft geen schrijfrechten op BigD2920/the-council.");
-        await invoke("self_prepare");
+
         const taskTitle = t.text.split("\n")[0].slice(0, 120);
         const preferredAgent = dataRef?.selfWorkAgent || rt?.preferredAgent || "auto";
-        if (planning) {
-          t.plan = await invoke("self_work", { prompt: planPrompt(t.text), mode: "plan", taskTitle, preferredAgent, cloudProvider: t.cloudProvider || null, cloudModel: t.cloudModel || null });
-          const detected = extractAgentLabel(t.plan);
-          if (detected) t.agent = detected;
+
+        if (planning && !st?.git && cloudReady) {
+          // Standalone planning (bijv. op Android GSM of laptop zonder Git, zonder dat de huis-pc hoeft aan te staan!):
+          const promptText = planPrompt(t.text);
+          const answer = cloudProvider === "ollama"
+            ? await invoke("ollama_chat", { model: cloudModel, messages: [{ role: "user", content: promptText }] })
+            : await invoke("cloud_chat", { provider: cloudProvider, model: cloudModel, messages: [{ role: "user", content: promptText }] });
+          const cleanAnswer = String(answer || "").trim();
+          if (!cleanAnswer) throw new Error("Het gekozen model gaf een leeg plan terug.");
+          t.plan = `${cleanAnswer}\n\nGepland door: ${cloudProvider} / ${cloudModel} (standalone zonder lokale Git — werkt ook op GSM zonder draaiende pc).`;
+          t.agent = `${cloudProvider} / ${cloudModel}`;
           t.state = "wacht";
           t.transitionSeq = (t.transitionSeq || 0) + 1;
           t.updatedAt = new Date().toLocaleTimeString("nl-BE", { hour: "2-digit", minute: "2-digit" });
           notifyTaskTransition(dataRef, t, "wacht", playSound);
-          addLog("Taak: plan klaar, wacht op goedkeuring");
+          addLog("Taak: standalone plan klaar, wacht op goedkeuring");
         } else {
-          const payload = { prompt: runPrompt(t.text, t.plan), mode: "uitvoeren", taskTitle, preferredAgent, cloudProvider: t.cloudProvider || null, cloudModel: t.cloudModel || null };
-          if (t.checkpointBranch) payload.resumeBranch = t.checkpointBranch;
-          t.output = await invoke("self_work", { ...payload });
-          const detected = extractAgentLabel(t.output);
-          if (detected) t.agent = detected;
-          t.state = "klaar";
-          t.finishedAt = Date.now();
-          t.retryAfter = 0;
-          t.transitionSeq = (t.transitionSeq || 0) + 1;
-          t.updatedAt = new Date().toLocaleTimeString("nl-BE", { hour: "2-digit", minute: "2-digit" });
-          t.error = "";
-          notifyTaskTransition(dataRef, t, "klaar", playSound);
-          addLog("Taak klaar" + (prLink(t.output) ? ": " + prLink(t.output) : ""));
+          if (!st?.git) throw new Error("Git ontbreekt op dit apparaat. Installeer Git voor Windows (winget install Git.Git) of koppel een Council-model voor standalone planning.");
+          await invoke("self_prepare");
+          if (planning) {
+            t.plan = await invoke("self_work", { prompt: planPrompt(t.text), mode: "plan", taskTitle, preferredAgent, cloudProvider: t.cloudProvider || null, cloudModel: t.cloudModel || null });
+            const detected = extractAgentLabel(t.plan);
+            if (detected) t.agent = detected;
+            t.state = "wacht";
+            t.transitionSeq = (t.transitionSeq || 0) + 1;
+            t.updatedAt = new Date().toLocaleTimeString("nl-BE", { hour: "2-digit", minute: "2-digit" });
+            notifyTaskTransition(dataRef, t, "wacht", playSound);
+            addLog("Taak: plan klaar, wacht op goedkeuring");
+          } else {
+            const payload = { prompt: runPrompt(t.text, t.plan), mode: "uitvoeren", taskTitle, preferredAgent, cloudProvider: t.cloudProvider || null, cloudModel: t.cloudModel || null };
+            if (t.checkpointBranch) payload.resumeBranch = t.checkpointBranch;
+            t.output = await invoke("self_work", { ...payload });
+            const detected = extractAgentLabel(t.output);
+            if (detected) t.agent = detected;
+            t.state = "klaar";
+            t.finishedAt = Date.now();
+            t.retryAfter = 0;
+            t.transitionSeq = (t.transitionSeq || 0) + 1;
+            t.updatedAt = new Date().toLocaleTimeString("nl-BE", { hour: "2-digit", minute: "2-digit" });
+            t.error = "";
+            notifyTaskTransition(dataRef, t, "klaar", playSound);
+            addLog("Taak klaar" + (prLink(t.output) ? ": " + prLink(t.output) : ""));
+          }
         }
       } catch (e) {
         const parsed = parseCheckpointError(e?.message ?? e);
@@ -1023,8 +1136,10 @@ export async function processTasks({ getData, rt, invoke, save, addLog, rerender
           );
         } else {
           t.state = "fout";
+          // Voorkom een 0s-lawine van 30 rode mislukkingen bij een ontbrekende installatie/login: pauzeer de rij direct na de 1e blokkade.
+          if (SETUP_BLOCKER_RE.test(t.error)) dataRef.selfWorkPaused = true;
           notifyTaskTransition(dataRef, t, "fout", playSound);
-          addLog("Taak mislukt");
+          addLog("Taak mislukt: " + t.error.slice(0, 120));
         }
       }
       save(); rerender();
@@ -1038,6 +1153,17 @@ export function bindTasks(ctx) {
   const find = id => ensureTasks(getData()).find(t => t.id === id);
   const d0 = getData();
   if (d0?.selfWorkAgent && rt) rt.preferredAgent = d0.selfWorkAgent;
+  if (d0?.selfWorkModel && rt && !rt.preferredCloud) rt.preferredCloud = d0.selfWorkModel;
+  const cloudSel = document.querySelector("#sw-cloud-model");
+  if (cloudSel) {
+    const prevChange = cloudSel.onchange;
+    cloudSel.onchange = () => {
+      if (prevChange) prevChange();
+      getData().selfWorkModel = cloudSel.value || "";
+      if (rt) rt.preferredCloud = cloudSel.value || "";
+      save(); rerender();
+    };
+  }
 
   // Watchdog-timer voor automatisch hervatten na afkoelperiode én nonstop achtergrond-zelfbouw (max 1 timer per runtime).
   if (rt && !rt.watchdogTimer && typeof setInterval === "function") {
@@ -1135,6 +1261,18 @@ export function bindTasks(ctx) {
     if (n) addLog?.(`${n} geplande zelfwerk-stappen goedgekeurd voor doorlopende uitvoering`);
     getData().selfWorkPaused = false;
     save(); rerender(); processTasks(ctx);
+  };
+  const retryFailed = document.querySelector("#tk-retry-failed");
+  if (retryFailed) retryFailed.onclick = () => {
+    const n = retryFailedTasks(getData());
+    if (n) addLog?.(`${n} mislukte zelfwerk-taken opnieuw in de rij gezet`);
+    save(); rerender(); processTasks(ctx);
+  };
+  const clearFailed = document.querySelector("#tk-clear-failed");
+  if (clearFailed) clearFailed.onclick = () => {
+    const n = clearFailedTasks(getData());
+    if (n) addLog?.(`${n} mislukte zelfwerk-taken gewist`);
+    save(); rerender();
   };
   const pauseBtn = document.querySelector("#tk-toggle-pause");
   if (pauseBtn) pauseBtn.onclick = () => {
