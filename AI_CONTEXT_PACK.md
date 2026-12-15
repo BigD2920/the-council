@@ -77,3 +77,11 @@ First report: (a) what you inspected, (b) current branch/commit, (c) latest CI s
 - Security/privacy/cost implications:
 - Decisions needed from the user:
 - Best next task:
+
+
+## Council als één team — productdoel
+- The Council moet uiteindelijk krachtiger zijn dan één losse AI door gespecialiseerde agents, gedeelde projectkennis, taakorkestratie, onafhankelijke kritiek, tests en gecontroleerde zelfverbetering. Dit moet met benchmarks worden bewezen; meer agents is niet automatisch beter.
+- Raadpleeg `AI_TEAM_ROOM.md` sectie 13 voor de gewenste multi-agent architectuur, deliberatiecyclus, geheugen/provenance, quota-bescherming, benchmarkstrategie en gefaseerde roadmap.
+- Council-runtime is een afzonderlijk systeem van de vier externe ontwikkel-AI-chats. Beschikbaarheid van ChatGPT/Antigravity/Claude/Copilot mag nooit worden verward met beschikbaarheid van in-app agents.
+- Claude-capaciteit is door de eigenaar gereserveerd voor werk, school en real-life. Dispatch Council-werk naar Claude alleen na expliciete toestemming voor die concrete taak. ChatGPT en Antigravity zijn momenteel de beoogde actieve ontwikkelcapaciteit, maar hun beschikbaarheid moet per sessie worden bevestigd.
+- Bouw eerst betrouwbare orchestratie, taakstatus, claims, handoffs en bewijs; pas daarna complexe autonome zelfverbetering. Eigenaar behoudt merge-, release-, permissie- en kostencontrole.
