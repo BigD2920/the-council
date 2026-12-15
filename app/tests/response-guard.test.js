@@ -152,3 +152,33 @@ test("runSpecialistCollaboration rejects corrupted specialist output and synthes
   assert.equal(res.answers.filter(a => a.ok).length, 2);
   assert.equal(res.final, "Definitief, helder gecontroleerd antwoord.");
 });
+
+test("runCouncilRound pulls a substitute from another provider mid-round when a member hits rate/usage limit", async () => {
+  const groq1 = { kind: "cloud", provider: "groq", model: "llama-3.3-70b-versatile", bloc: "Amerika's" };
+  const gemini1 = { kind: "cloud", provider: "gemini", model: "gemini-2.5-flash", bloc: "Amerika's" };
+  const groqBackup = { kind: "cloud", provider: "groq", model: "qwen/qwen3-32b", bloc: "Azië", substitute: true };
+  const mistralBackup = { kind: "cloud", provider: "mistral", model: "mistral-large-latest", bloc: "Europa", substitute: true };
+
+  const asked = [];
+  const res = await runCouncilRound({
+    question: "Leg kort uit hoe sync werkt.",
+    members: [groq1, gemini1],
+    benchPool: [groqBackup, mistralBackup],
+    ask: async (member, msgs) => {
+      asked.push(`${member.provider}|${member.model}`);
+      if (member.provider === "groq") throw new Error("De gratis limiet van Groq is bereikt (HTTP 429).");
+      const sys = msgs[0]?.content || "";
+      if (sys.includes("criticus")) return "Beide overgebleven antwoorden zijn helder en correct.";
+      if (sys.includes("voorzitter")) return "Sync voegt per apparaat de bestanden samen zonder gegevensverlies.";
+      return `Helder antwoord van ${member.model}.`;
+    },
+  });
+
+  // Mistral (andere aanbieder) moet boven groqBackup gekozen zijn als directe invaller in dezelfde ronde!
+  assert.ok(asked.includes("mistral|mistral-large-latest"), "andere aanbieder neemt direct over");
+  assert.ok(!asked.includes("groq|qwen/qwen3-32b"), "uitgevallen provider wordt niet als eerste invaller gekozen");
+  assert.equal(res.answers.filter(a => a.ok).length, 2);
+  assert.ok(res.notes.some(n => /invaller\(s\)/.test(n)));
+  assert.match(res.final, /zonder gegevensverlies/);
+});
+

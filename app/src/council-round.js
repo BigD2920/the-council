@@ -95,12 +95,18 @@ export function roundMembers(data, { keys = {}, claudeAvailable = false, now = D
   const prefs = ensureCouncilPrefs(data);
   const usable = m => keys[m.provider] && !isResting(prefs, m, now);
   const toMember = (m, substitute = false) => ({ kind: "cloud", provider: m.provider, model: m.model, bloc: classifyModel(m.model), ...(substitute ? { substitute: true } : {}) });
-  const picked = rotateByRegion(prefs.councilMembers.filter(usable), prefs.rotation).slice(0, prefs.perRound).map(m => toMember(m));
-  const subs = picked.length < prefs.perRound ? rotateByRegion(prefs.bench.filter(usable), prefs.rotation).slice(0, prefs.perRound - picked.length).map(m => toMember(m, true)) : [];
+  const usableCouncil = rotateByRegion(prefs.councilMembers.filter(usable), prefs.rotation);
+  const usableBench = rotateByRegion(prefs.bench.filter(usable), prefs.rotation);
+  const picked = usableCouncil.slice(0, prefs.perRound).map(m => toMember(m));
+  const subs = picked.length < prefs.perRound ? usableBench.slice(0, prefs.perRound - picked.length).map(m => toMember(m, true)) : [];
   const members = [...picked, ...subs];
+  const chosenKeys = new Set(members.map(memberKey));
+  const benchPool = [...usableCouncil, ...usableBench]
+    .filter(m => !chosenKeys.has(memberKey(m)))
+    .map(m => toMember(m, true));
   const claude = claudeAvailable && prefs.claudeRole !== "uit" ? { kind: "cli", tool: "claude", label: "Claude (premium)", bloc: "Amerika's" } : null;
   if (claude && prefs.claudeRole === "lid") members.push(claude);
-  return { members, claudeChair: claude && ["eindantwoord", "lid"].includes(prefs.claudeRole) ? claude : null, substitutes: subs.length };
+  return { members, claudeChair: claude && ["eindantwoord", "lid"].includes(prefs.claudeRole) ? claude : null, substitutes: subs.length, benchPool };
 }
 
 /**
@@ -199,7 +205,7 @@ const timedValidated = async (fn, question = "") => {
  * ask(member, messages) => Promise<string>
  * Geeft { final, chair, answers, critique, critic, notes } terug; gooit alleen als niemand geldig kon antwoorden.
  */
-export async function runCouncilRound({ question, context = "", history = [], members, claudeChair = null, ask, onProgress = () => {}, onActivity = () => {}, parallel = 3 }) {
+export async function runCouncilRound({ question, context = "", history = [], members, claudeChair = null, benchPool = [], ask, onProgress = () => {}, onActivity = () => {}, parallel = 3 }) {
   const act = (m, state, text) => { try { onActivity(memberLabel(m), state, text, m.bloc || ""); } catch { /* weergave mag de ronde nooit breken */ } };
   const secs = ms => (ms / 1000).toFixed(1) + " s";
   if (!String(question ?? "").trim()) throw new Error("Lege vraag.");
@@ -215,6 +221,30 @@ export async function runCouncilRound({ question, context = "", history = [], me
     act(m, r.ok && r.text ? "klaar" : "fout", r.ok && r.text ? `Antwoord klaar (${secs(r.ms)})` : clip(r.error || "Leeg antwoord", 140));
     return { member: m, ...r };
   });
+
+  // Directe invallers in dezelfde ronde bij uitval/usage-limiet (bij voorkeur van een andere aanbieder).
+  const failedInitial = answers.filter(a => !(a.ok && a.text));
+  if (failedInitial.length && Array.isArray(benchPool) && benchPool.length) {
+    const failedProviders = new Set(failedInitial.map(a => a.member?.provider).filter(Boolean));
+    const pool = [
+      ...benchPool.filter(m => m?.provider && !failedProviders.has(m.provider)),
+      ...benchPool.filter(m => !m?.provider || failedProviders.has(m.provider)),
+    ];
+    const replacements = pool.slice(0, failedInitial.length);
+    if (replacements.length) {
+      onProgress(`Invaller(s) nemen over na uitval/limiet (${replacements.length})…`);
+      const extra = await mapLimited(replacements, parallel, async m => {
+        act(m, "bezig", "Invaller neemt over na uitval/limiet…");
+        const r = await timedValidated(() => ask(m, msgs), question);
+        act(m, r.ok && r.text ? "klaar" : "fout", r.ok && r.text ? `Invaller klaar (${secs(r.ms)})` : clip(r.error || "Leeg antwoord", 140));
+        return { member: m, ...r };
+      });
+      answers.push(...extra);
+      const okExtra = extra.filter(a => a.ok && a.text).length;
+      if (okExtra) notes.push(`🔄 ${okExtra} invaller(s) (andere aanbieder/reservebank) namen direct over na uitval of limiet.`);
+    }
+  }
+
   const good = answers.filter(a => a.ok && a.text);
   const rejected = answers.filter(a => !a.ok && a.code);
   if (rejected.length) {
