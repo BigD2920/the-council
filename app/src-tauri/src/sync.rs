@@ -48,7 +48,7 @@ fn device_from_file(name: &str) -> Option<String> {
 
 fn sync_status_message(status: u16) -> String {
     match status {
-        404 => "Datarepo the-council-data niet gevonden, of de GitHub-sleutel heeft er geen toegang toe (Contents: Read and write).".into(),
+        404 => "Datarepo the-council-data niet gevonden, of je GitHub-account heeft er geen toegang toe (Contents: Read and write).".into(),
         other => crate::updater::status_message(other),
     }
 }
@@ -60,7 +60,7 @@ fn api(path: &str) -> String {
 /// Reads every device file. Returns an empty list when nothing was synced yet.
 #[tauri::command]
 pub async fn sync_pull() -> Result<Vec<DeviceSnapshot>, String> {
-    let token = crate::updater::read_token()?;
+    let token = crate::github_auth::access_token().await?;
     let client = crate::updater::client()?;
     let response = client.get(api("devices"))
         .bearer_auth(&token)
@@ -104,7 +104,7 @@ pub async fn sync_push(device_id: String, content: String) -> Result<(), String>
         return Err("De gegevens zijn groter dan 20 MB; synchronisatie overgeslagen.".into());
     }
     serde_json::from_str::<serde_json::Value>(&content).map_err(|_| "Ongeldige gegevens (geen JSON).".to_string())?;
-    let token = crate::updater::read_token()?;
+    let token = crate::github_auth::access_token().await?;
     let client = crate::updater::client()?;
     let url = api(&format!("devices/{device_id}.json"));
     let existing = client.get(&url).bearer_auth(&token)
@@ -151,7 +151,7 @@ fn is_knowledge_file(name: &str) -> bool {
 /// Missing folder = empty list.
 #[tauri::command]
 pub async fn sync_knowledge() -> Result<Vec<KnowledgeFile>, String> {
-    let token = crate::updater::read_token()?;
+    let token = crate::github_auth::access_token().await?;
     let client = crate::updater::client()?;
     let response = client.get(api("kennis"))
         .bearer_auth(&token)
