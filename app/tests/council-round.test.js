@@ -163,3 +163,52 @@ test("404 zelfregeling vervangt nooit over geografische blokken heen", async () 
   assert.ok(data.preferences.bench.some(x => x.model === "llama-3.3-70b-versatile"));
   assert.match(notes[0], /blijft leeg/);
 });
+
+test("multi-wave reservebank-invallers, voorzitter-vangnet en foutdiagnose", async () => {
+  const { summarizeRoundFailures } = await import("../src/council-round.js");
+
+  // Wave 1 invaller (gemini) faalt ook op 429 → Wave 2 invaller (mistral) neemt alsnog over!
+  const asked = [];
+  const r1 = await runCouncilRound({
+    question: "Leg MCP kort uit",
+    members: [m("a", "groq")],
+    benchPool: [m("b", "gemini"), m("c", "mistral")],
+    ask: async (member) => {
+      asked.push(`${member.provider}|${member.model}`);
+      if (member.provider === "groq" || member.provider === "gemini") throw new Error("429 rate limit");
+      return "MCP is een open standaard voor AI-tools.";
+    },
+  });
+  assert.deepEqual(asked, ["groq|a", "gemini|b", "mistral|c"]);
+  assert.match(r1.final, /MCP/);
+  assert.ok(r1.notes.some(n => n.includes("invaller")));
+
+  // Als alle gratis leden + bank falen, vangt claudeChair de vraag op i.p.v. te crashen
+  const claude = { kind: "cli", tool: "claude", label: "Claude (premium)" };
+  const r2 = await runCouncilRound({
+    question: "Noodvraag",
+    members: [m("a", "groq")],
+    benchPool: [m("b", "gemini")],
+    claudeChair: claude,
+    ask: async (member) => {
+      if (member.kind === "cli") return "Opgevangen door voorzitter.";
+      throw new Error("429 quota exceeded");
+    },
+  });
+  assert.equal(r2.final, "Opgevangen door voorzitter.");
+  assert.ok(r2.notes.some(n => n.includes("voorzitter ving het antwoord op")));
+
+  // Gestructureerde foutdiagnose wanneer niemand antwoordt
+  const diag = summarizeRoundFailures([
+    { ok: false, error: "429 Too Many Requests" },
+    { ok: false, error: "401 ongeldige sleutel" },
+    { ok: false, error: "404 model not found" },
+  ]);
+  assert.equal(diag.counts.rateLimit, 1);
+  assert.equal(diag.counts.auth, 1);
+  assert.equal(diag.counts.notFound, 1);
+  assert.match(diag.summary, /429/);
+  assert.match(diag.summary, /API-sleutel/);
+  assert.match(diag.summary, /404/);
+});
+
