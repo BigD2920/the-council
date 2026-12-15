@@ -1148,7 +1148,7 @@ fn save_wip_checkpoint(dir: &Path, expected_branch: &str, task_title: &str, reas
 /// handoff to a backup AI CLI (e.g. Claude Code -> Gemini CLI) so zero edits are lost.
 fn commit_wip_local(dir: &Path, expected_branch: &str, task_title: &str, agent_label: &str) -> Result<Option<(String, String)>, String> {
     let branch = git(dir, &["branch", "--show-current"])?;
-    if branch.trim() != expected_branch || !branch.trim().starts_with("council/") {
+    if branch.trim() != expected_branch || !is_valid_council_branch(branch.trim()) {
         return Err("Zelfwerk heeft de taakbranch verlaten; automatische overdracht gestopt.".into());
     }
     let status = git(dir, &["status", "--porcelain"]).unwrap_or_default();
@@ -1184,7 +1184,7 @@ fn publish_task_pr(dir: &Path, expected_branch: &str, task_title: &str, agent_su
         return Err("Zelfwerk gestopt: de repository-origin is tijdens de taak gewijzigd.".into());
     }
     let branch = git(dir, &["branch", "--show-current"])?;
-    if branch.trim() != expected_branch || !branch.trim().starts_with("council/") {
+    if branch.trim() != expected_branch || !is_valid_council_branch(branch.trim()) {
         return Err("Zelfwerk heeft de gecontroleerde taakbranch verlaten. Er wordt niets gepusht.".into());
     }
     let status = git(dir, &["status", "--porcelain"])?;
@@ -1638,18 +1638,18 @@ mod tests {
         );
         assert!(wip.starts_with("ACTIE VOOR JOU:"));
         assert!(wip.contains("claim: selfwork"));
-        assert!(wip.contains("git fetch origin council/voicechat-123 && git checkout council/voicechat-123"));
+        assert!(wip.contains("git fetch origin ai/council/voicechat-123 && git checkout ai/council/voicechat-123"));
         assert!(wip.contains("abc1234"));
 
         let marker = format_checkpoint_marker(
-            "council/voicechat-123",
+            "ai/council/voicechat-123",
             "abc1234",
             "https://github.com/BigD2920/the-council/pull/99",
             &["app/src/voice.js".into()],
             "usage limit",
         );
         assert!(marker.contains("[COUNCIL_CHECKPOINT]"));
-        assert!(marker.contains("BRANCH=council/voicechat-123"));
+        assert!(marker.contains("BRANCH=ai/council/voicechat-123"));
         assert!(marker.contains("COMMIT=abc1234"));
         assert!(marker.contains("DRAFT_PR=https://github.com/BigD2920/the-council/pull/99"));
     }
