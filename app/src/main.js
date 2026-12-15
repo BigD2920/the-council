@@ -294,7 +294,7 @@ if(page==="AI-verbindingen")bindConnections({getData:()=>data,runtime:connection
 if(page==="Samenwerking")bindCollaboration({data,runtime:collaborationRuntime,invoke,save,addLog,rerender:shell});
 if((page==="Chat"||page==="Zelf verbeteren")&&!isCompanionMode&&!urlParams.get("project")&&!globalThis.__COUNCIL_PROJECT)bindTasks({getData:()=>data,rt:selfRuntime,invoke,save,addLog,rerender:shell});
 if(page==="Zelf verbeteren")bindSelfWork({rt:selfRuntime,invoke,addLog,rerender:shell});
-if(page==="Instellingen"){bindUpdates({getData:()=>data,rt:updateRuntime,invoke,save,addLog,rerender:shell});bindGithubAuth({rt:githubAuthRuntime,invoke,addLog,rerender:shell});}
+if(page==="Instellingen"){bindUpdates({getData:()=>data,rt:updateRuntime,invoke,save,addLog,rerender:shell});bindGithubAuth({rt:githubAuthRuntime,invoke,addLog,rerender:shell,onAuthChange:()=>refreshUpdateStatus(updateRuntime,invoke)});}
 if(page==="Kandidaten"){bindObservatory({getData:()=>data,runtime:connectionRuntime,invoke,save,addLog,rerender:shell});bindGovernanceControls({getData:()=>data,connRuntime:connectionRuntime,govRuntime,invoke,recordMetric,save,addLog,rerender:shell});}
 if(page==="Council-leden"||page==="Zelf verbeteren")bindGovernanceControls({getData:()=>data,connRuntime:connectionRuntime,govRuntime,invoke,recordMetric,save,addLog,rerender:shell});
 if(page==="Scherm delen")bindScreen({getData:()=>data,rt:screenRuntime,connectionRuntime,invoke,activeProject,recordMetric,logMessage,addLog,rerender:shell});
