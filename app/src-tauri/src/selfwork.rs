@@ -450,8 +450,16 @@ pub fn is_usage_or_limit_error(msg: &str) -> bool {
 
 pub fn is_valid_council_branch(branch: &str) -> bool {
     let b = branch.trim();
-    b.starts_with("council/")
-        && b.len() >= 9
+    let prefix = if b.starts_with("ai/council/") {
+        "ai/council/"
+    } else if b.starts_with("council/") {
+        // Backward compatibility: allow existing WIP branches to be resumed,
+        // but never create new branches in the legacy namespace.
+        "council/"
+    } else {
+        return false;
+    };
+    b.len() > prefix.len()
         && b.len() <= 96
         && !b.contains("..")
         && b.chars().all(|c| c.is_ascii_lowercase() || c.is_ascii_digit() || matches!(c, '/' | '-' | '_' | '.'))
@@ -1019,7 +1027,7 @@ fn prepare_task_branch(dir: &Path, task_title: &str, resume_branch: Option<&str>
         }
 
         // 2. Normale start (of hervatting van onafgeronde lokale werkboom na app-herstart).
-        if current_branch.trim().starts_with("council/") {
+        if is_valid_council_branch(current_branch.trim()) {
             if !status.trim().is_empty() {
                 return Ok((current_branch.trim().to_string(), String::new()));
             }
@@ -1037,7 +1045,7 @@ fn prepare_task_branch(dir: &Path, task_title: &str, resume_branch: Option<&str>
         let stamp = std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH)
             .map(|d| d.as_secs()).unwrap_or(0);
         let slug = sanitize_branch_slug(task_title);
-        let branch = format!("council/{slug}-{stamp}");
+        let branch = format!("ai/council/{slug}-{stamp}");
         git(dir, &["switch", "--no-track", "--create", &branch, "origin/main"])?;
         Ok((branch, String::new()))
     })();
@@ -1056,7 +1064,7 @@ fn save_wip_checkpoint(dir: &Path, expected_branch: &str, task_title: &str, reas
         return fallback();
     }
     let Ok(branch) = git(dir, &["branch", "--show-current"]) else { return fallback(); };
-    if branch.trim() != expected_branch || !branch.trim().starts_with("council/") {
+    if branch.trim() != expected_branch || !is_valid_council_branch(branch.trim()) {
         return fallback();
     }
     let short_title: String = task_title.trim().lines().next().unwrap_or("zelfverbetering").chars().take(64).collect();
@@ -1136,7 +1144,7 @@ fn save_wip_checkpoint(dir: &Path, expected_branch: &str, task_title: &str, reas
     format_checkpoint_marker(expected_branch, &commit_sha, &draft_pr, &changed_files, reason)
 }
 
-/// Commits partial worktree edits locally onto the active `council/*` branch before an in-flight
+/// Commits partial worktree edits locally onto the active `ai/council/*` branch before an in-flight
 /// handoff to a backup AI CLI (e.g. Claude Code -> Gemini CLI) so zero edits are lost.
 fn commit_wip_local(dir: &Path, expected_branch: &str, task_title: &str, agent_label: &str) -> Result<Option<(String, String)>, String> {
     let branch = git(dir, &["branch", "--show-current"])?;
@@ -1258,10 +1266,10 @@ fn publish_task_pr(dir: &Path, expected_branch: &str, task_title: &str, agent_su
     Ok(url)
 }
 
-/// Plan is read-only. Execution edits only an isolated council/* branch.
+/// Plan is read-only. Execution edits only an isolated `ai/council/*` branch.
 /// Supports multi-AI local execution (`claude` and `gemini`): when `"auto"` is active and the first
 /// AI hits a usage limit/timeout/error mid-task, all edits are committed locally and handed off
-/// automatically to the backup AI on the same `council/*` branch. If no backup AI can finish,
+/// automatically to the backup AI on the same `ai/council/*` branch. If no backup AI can finish,
 /// partial edits are pushed as a WIP checkpoint commit + Draft Handoff PR so zero work is lost.
 #[tauri::command]
 pub async fn self_work(
@@ -1613,14 +1621,15 @@ mod tests {
         assert!(is_usage_or_limit_error("Rate limit exceeded, please try again later"));
         assert!(!is_usage_or_limit_error("SyntaxError: unexpected token"));
 
-        assert!(is_valid_council_branch("council/voicechat-stap-1-1765001234"));
+        assert!(is_valid_council_branch("ai/council/voicechat-stap-1-1765001234"));
         assert!(!is_valid_council_branch("main"));
-        assert!(!is_valid_council_branch("council/../evil"));
-        assert!(!is_valid_council_branch("council/has space"));
+        assert!(is_valid_council_branch("council/legacy-wip-123"), "oude WIP-checkpoints blijven hervatbaar");
+        assert!(!is_valid_council_branch("ai/council/../evil"));
+        assert!(!is_valid_council_branch("ai/council/has space"));
 
         let wip = build_wip_handoff_pr_body(
             "Voicechat ruisfilter",
-            "council/voicechat-123",
+            "ai/council/voicechat-123",
             "abc1234",
             "Claude usage limit reached",
             &["selfwork".into()],
