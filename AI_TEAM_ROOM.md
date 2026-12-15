@@ -320,3 +320,16 @@ De gebruiker ziet één samenhangende Council, niet een wirwar van bots: wie wer
 7. Professionele UI voor leden, samenwerking, zelfverbetering, taakstatus en bewijs.
 
 Niet alles tegelijk bouwen. Iedere fase moet werkend, getest en overdraagbaar zijn voordat de volgende als gereed wordt gemarkeerd.
+
+
+## 2026-12-15 — [DECISION] Universeel vastleggen van eigenaarinstructies en projectkennis
+
+- **Context:** de eigenaar wil iedere AI (ongeacht provider of interface) kunnen voorzien van informatie/instructies zonder die later opnieuw te moeten geven.
+- **Type:** expliciete eigenaarbeslissing.
+- **Besluit:** projectrelevante en blijvende informatie die de eigenaar aan een AI geeft, moet getrouw worden samengevat en naar de juiste canonieke repositoryplek worden geschreven vóór de taak/sessie wordt afgerond. Chat-only geheugen telt niet als gedeeld geheugen.
+- **Bestemmingen:** vereisten/besluiten → `USER_REQUIREMENTS_AND_DECISIONS.md`; universele agentregels → `AGENTS.md` / `AI_COLLABORATION_PROTOCOL.md`; ideeën en reviews → dit document; concrete taken → task registry/issues/PR; voortgang en hervatinfo → `AGENT_HANDOFF.md` / `AI_ACTIVITY_LOG.md`.
+- **Conflicten:** nieuwe instructies worden gedateerd vastgelegd als correctie/vervanging; historische context blijft behouden. Vraag de eigenaar bij onduidelijke of tegenstrijdige betekenis.
+- **Privacy:** de code-repo is publiek. Geen privédata, ruwe gesprekken, screenshots/audio, credentials of geheimen daarin. Persoonlijke/vertrouwelijke context uitsluitend in de private data-repo of beveiligde lokale opslag met toestemming. Als toegang ontbreekt, meld dat; lek niets naar de publieke repo.
+- **Validatie:** iedere agent moet bestand + commit/PR noemen. Zonder remote commit/PR mag de agent niet beweren dat gedeeld geheugen is bijgewerkt.
+- **Volgende stap:** alle agent-entrypoints (waaronder OpenHands) verwijzen naar dit protocol; toekomstige runtime-implementatie kan capture/sync verder automatiseren.
+- **Eigenaar-goedkeuring nodig:** ja voor toegang tot private data of nieuwe externe gegevensdeling; nee voor deze documentatie-instructie.
