@@ -13,7 +13,8 @@ Meerdere AI's (Claude, ChatGPT, Copilot, Antigravity, lokale agents) werken tege
 6. **Eén versielijn:** versienummers zet alleen `.github/workflows/release.yml`. Verander `version` niet in `tauri.conf.json`, `package.json` of `Cargo.toml`.
 7. **Groen vóór merge:** *Samenwerkingsbewaker* moet groen zijn, en bij wijzigingen in `app/` ook *Windows desktop build*. Alleen de eigenaar merget.
 8. **Updater en release extra voorzichtig:** wijzigingen aan het gebied `updater` mogen de geïnstalleerde app nooit afsluiten van updates (de repo is privé: updates hebben de GitHub-sleutel van de eigenaar nodig). Beschrijf in de PR hoe een bestaande installatie naar deze versie én de volgende versie update.
-9. **Afronden:** tests draaien en resultaten in de PR zetten; CHANGELOG.md bijwerken; open punten eerlijk vermelden.
+9. **Zeg de eigenaar altijd duidelijk wat hij moet doen.** De eigenaar volgt PR's niet zelf op. Eindig elk antwoord aan de eigenaar met één regel `ACTIE VOOR JOU:` gevolgd door precies wat er moet gebeuren ("merge PR #17", "niets, wacht op build", "beslis X"), of `ACTIE VOOR JOU: niets`. Zet dezelfde regel bovenaan je PR-beschrijving. Werkt een andere AI op dezelfde zaak, zeg dan welke PR eerst gemerged moet worden.
+10. **Afronden:** tests draaien en resultaten in de PR zetten; CHANGELOG.md bijwerken; open punten eerlijk vermelden.
 
 | Gebied (`claim:`) | Bestanden |
 |---|---|
