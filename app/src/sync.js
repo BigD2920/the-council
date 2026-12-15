@@ -1,13 +1,13 @@
-// Synchronisatie tussen de pc's van de eigenaar (beslissing 2026-12-14: "eerst alleen 2 pc's").
-// Elke pc schrijft alleen zijn eigen bestand devices/<id>.json in de privé-repo the-council-data
+// Synchronisatie tussen de apparaten van de eigenaar (PC, laptop en GSM).
+// Elk apparaat schrijft alleen zijn eigen bestand devices/<id>.json in de privé-repo the-council-data
 // (zie src-tauri/src/sync.rs). Hier staat het samenvoegen: puur JavaScript, getest met node:test.
 //
 // Regels:
 // - Chatberichten, herinneringen en activiteit: samenvoegen (unie), niets gaat verloren.
-// - Projecten: unie op id; bij hetzelfde id wint het apparaat dat het laatst bewaarde.
-// - Overige gedeelde velden (profiel, raad, kandidaten, voorkeuren…): het laatst bewaarde apparaat wint.
-// - Apparaat-eigen velden (lokale modellen, gekozen contextbestanden, gezondheid van modellen) worden nooit overgenomen.
-// - Sleutels zitten nooit in deze gegevens (die staan in Windows Referentiebeheer).
+// - Projecten, Apps (incl. AI App Studio builds), Zelfwerk-taken en AI Radar: conflict-veilig per id samenvoegen.
+// - Gedeelde modelvoorkeuren (Issue #33) synchroniseren per taak, terwijl lokale apparaat-inventarissen
+//   (geïnstalleerde Ollama-modellen per apparaat) strikt gescheiden blijven — nooit modelgewichten syncen!
+// - Sleutels zitten nooit in deze gegevens (die staan in Windows Referentiebeheer / mobiele keystore).
 
 export const SYNC_FORMAT = "the-council-sync-v1";
 const UNION_LISTS = { chat: 2000, memory: 500, activity: 300 };
@@ -22,7 +22,43 @@ export function ensureSyncPrefs(data) {
   p.sync.enabled = p.sync.enabled === true;
   p.sync.lastSync ??= "";
   p.sync.lastError ??= "";
+  p.sync.pendingPush = p.sync.pendingPush === true;
+  if (!Array.isArray(p.sync.knownDevices)) p.sync.knownDevices = [];
   return p.sync;
+}
+
+/** Gedeeld modelprofiel (Issue #33): voorkeuren per taak, gescheiden van lokale gewichten/inventaris. */
+export function ensureSharedModelProfile(data) {
+  data.sharedModelProfile ??= {};
+  const mp = data.sharedModelProfile;
+  mp.preferredFamily = String(mp.preferredFamily || "");
+  mp.byTask ??= {};
+  for (const k of ["chat", "code", "vision", "voice"]) {
+    mp.byTask[k] = String(mp.byTask[k] || "");
+  }
+  mp.fallbackOrder = Array.isArray(mp.fallbackOrder) ? mp.fallbackOrder.map(String).filter(Boolean).slice(0, 10) : [];
+  mp.updatedAt = String(mp.updatedAt || "");
+  return mp;
+}
+
+/** Bepaalt welke voorkeursmodellen uit het gedeelde profiel nog niet lokaal op DIT apparaat staan. */
+export function missingPreferredModelsOnDevice(data, installedModels = []) {
+  const mp = ensureSharedModelProfile(data);
+  const installed = new Set((installedModels || []).map(m => String(typeof m === "string" ? m : m?.name || "").toLowerCase()).filter(Boolean));
+  const wanted = [
+    ...Object.entries(mp.byTask).filter(([, v]) => v).map(([task, model]) => ({ task, model })),
+    ...mp.fallbackOrder.map(model => ({ task: "fallback", model })),
+  ];
+  const seen = new Set();
+  const missing = [];
+  for (const item of wanted) {
+    const low = item.model.toLowerCase();
+    if (seen.has(low)) continue;
+    seen.add(low);
+    const hasMatch = [...installed].some(m => m === low || m.startsWith(low.split(":")[0]));
+    if (!hasMatch) missing.push(item);
+  }
+  return missing;
 }
 
 export function deviceId(storage = globalThis.localStorage, nav = globalThis.navigator) {
@@ -55,6 +91,7 @@ function mergeSelfTasks(all) {
         ...winner,
         plan: winner.plan || prev.plan || "",
         output: winner.output || prev.output || "",
+        agent: winner.agent || prev.agent || "",
         checkpointBranch: winner.checkpointBranch || prev.checkpointBranch || "",
         checkpointCommit: winner.checkpointCommit || prev.checkpointCommit || "",
         draftPr: winner.draftPr || prev.draftPr || "",
@@ -63,6 +100,88 @@ function mergeSelfTasks(all) {
     }
   }
   return [...byId.values()].slice(0, 60);
+}
+
+/** Voegt apps en hun AI App Studio builds conflict-veilig samen per app-id en build-versie. */
+function mergeApps(all) {
+  const byId = new Map();
+  for (const x of [...all].sort((a, b) => a.at - b.at)) {
+    for (const a of Array.isArray(x.d.apps) ? x.d.apps : []) {
+      if (!a || typeof a !== "object" || !a.id) continue;
+      const prev = byId.get(a.id);
+      if (!prev) {
+        byId.set(a.id, { ...a, builds: Array.isArray(a.builds) ? [...a.builds] : [] });
+        continue;
+      }
+      const buildMap = new Map();
+      for (const b of [...(prev.builds || []), ...(Array.isArray(a.builds) ? a.builds : [])]) {
+        if (!b || !b.html) continue;
+        const bKey = `${b.version || 0}|${b.at || ""}`;
+        buildMap.set(bKey, b);
+      }
+      const mergedBuilds = [...buildMap.values()]
+        .sort((b1, b2) => (Number(b2.version) || 0) - (Number(b1.version) || 0))
+        .slice(0, 6);
+      byId.set(a.id, {
+        ...prev,
+        ...a,
+        builds: mergedBuilds,
+      });
+    }
+  }
+  return [...byId.values()];
+}
+
+/** Voegt Leercentrum & AI Radar bladwijzers, gelezen status en briefings samen (unie). */
+function mergeLearningRadar(all) {
+  const bookmarks = new Set();
+  const readIds = new Set();
+  const briefingMap = new Map();
+  let found = false;
+  for (const x of [...all].sort((a, b) => a.at - b.at)) {
+    const lr = x.d.learningRadar;
+    if (!lr || typeof lr !== "object") continue;
+    found = true;
+    for (const id of Array.isArray(lr.bookmarks) ? lr.bookmarks : []) bookmarks.add(String(id));
+    for (const id of Array.isArray(lr.readIds) ? lr.readIds : []) readIds.add(String(id));
+    for (const b of Array.isArray(lr.briefings) ? lr.briefings : []) {
+      if (b?.id) briefingMap.set(b.id, b);
+    }
+  }
+  if (!found) return null;
+  return {
+    bookmarks: [...bookmarks],
+    readIds: [...readIds],
+    briefings: [...briefingMap.values()].slice(0, 30),
+  };
+}
+
+/** Voegt apparaat-inventarissen per device-id samen zonder ooit andermans apparaat te overschrijven. */
+function mergeDeviceInventories(all, myDevice, localData) {
+  const map = {};
+  for (const x of [...all].sort((a, b) => a.at - b.at)) {
+    const invs = x.d.deviceInventories;
+    if (invs && typeof invs === "object") {
+      for (const [dev, entry] of Object.entries(invs)) {
+        if (dev && entry && typeof entry === "object") map[dev] = { ...entry, device: dev };
+      }
+    }
+    if (x.device && x.localInventory && typeof x.localInventory === "object") {
+      map[x.device] = { ...x.localInventory, device: x.device };
+    }
+  }
+  if (myDevice && localData) {
+    const installed = Array.isArray(localData.availableModels)
+      ? localData.availableModels.map(m => String(typeof m === "string" ? m : m?.name || "")).filter(Boolean).slice(0, 80)
+      : [];
+    map[myDevice] = {
+      device: myDevice,
+      platform: myDevice.startsWith("mob-") ? "mobile" : "desktop",
+      installedModels: installed,
+      updatedAt: localData.syncSavedAt || new Date().toISOString(),
+    };
+  }
+  return map;
 }
 
 let counter = 0;
@@ -101,7 +220,7 @@ function unionList(lists, cap, sortByTime) {
   return out.map(x => x.item).slice(0, cap);
 }
 
-/** Wat dit apparaat (pc, laptop of gsm) doorstuurt. */
+/** Wat dit apparaat (pc, laptop of gsm) doorstuurt (nooit sleutels of grote modelbestanden). */
 export function buildSnapshot(data, device, now = new Date().toISOString()) {
   stampIds(data);
   const shared = {};
@@ -111,20 +230,37 @@ export function buildSnapshot(data, device, now = new Date().toISOString()) {
     for (const k of LOCAL_ONLY_PREFS) delete shared.preferences[k];
     if (shared.preferences.sync) shared.preferences.sync = { enabled: true };
   }
-  return { format: SYNC_FORMAT, device, savedAt: data.syncSavedAt || now, data: shared };
+  const installedModels = Array.isArray(data.availableModels)
+    ? data.availableModels.map(m => String(typeof m === "string" ? m : m?.name || "")).filter(Boolean).slice(0, 80)
+    : [];
+  return {
+    format: SYNC_FORMAT,
+    device,
+    savedAt: data.syncSavedAt || now,
+    localInventory: {
+      device,
+      platform: String(device || "").startsWith("mob-") ? "mobile" : "desktop",
+      installedModels,
+      updatedAt: data.syncSavedAt || now,
+    },
+    data: shared,
+  };
 }
 
 /**
  * Voegt de bestanden van andere apparaten (pc, laptop, gsm) samen met de lokale gegevens (muteert `data`).
- * Geeft { changed, devices } terug.
+ * Geeft { changed, devices, knownDevices } terug.
  */
 export function mergeSnapshots(data, snapshots, myDevice) {
   const others = snapshots.filter(s => s && s.format === SYNC_FORMAT && s.device !== myDevice && s.data && typeof s.data === "object");
-  if (!others.length) return { changed: false, devices: 0 };
+  if (!others.length) return { changed: false, devices: 0, knownDevices: [] };
   const before = JSON.stringify(data);
   stampIds(data);
   const mineAt = Date.parse(data.syncSavedAt || "") || 0;
-  const all = [{ at: mineAt, d: data, local: true }, ...others.map(s => ({ at: Date.parse(s.savedAt) || 0, d: s.data }))];
+  const all = [
+    { at: mineAt, d: data, local: true, device: myDevice },
+    ...others.map(s => ({ at: Date.parse(s.savedAt) || 0, d: s.data, device: s.device, localInventory: s.localInventory })),
+  ];
   const newest = all.reduce((a, b) => (b.at > a.at ? b : a));
   // 1. lijsten samenvoegen
   for (const [k, cap] of Object.entries(UNION_LISTS)) data[k] = unionList(all.map(x => x.d[k]), cap, k === "chat");
@@ -135,10 +271,20 @@ export function mergeSnapshots(data, snapshots, myDevice) {
   // 2b. zelfwerk-taken samenvoegen op id (hoogste voortgang wint; gsm kan taken indienen voor pc)
   const mergedTasks = mergeSelfTasks(all);
   if (mergedTasks.length) data.selfTasks = mergedTasks;
+  // 2c. apps en AI App Studio builds conflict-veilig samenvoegen op id + versie
+  const mergedApps = mergeApps(all);
+  if (mergedApps.length) data.apps = mergedApps;
+  // 2d. Leercentrum & AI Radar bladwijzers + briefings samenvoegen
+  const mergedRadar = mergeLearningRadar(all);
+  if (mergedRadar) data.learningRadar = mergedRadar;
+  // 2e. Gedeelde modelvoorkeuren (Issue #33): nieuwste tijdstempel wint, lokale inventarissen blijven strikt per apparaat gescheiden
+  const inventories = mergeDeviceInventories(all, myDevice, data);
+  if (Object.keys(inventories).length) data.deviceInventories = inventories;
   // 3. overige gedeelde velden van het laatst bewaarde apparaat
+  const handledKeys = new Set(["projects", "selfTasks", "apps", "learningRadar", "deviceInventories", "activeProjectId", "syncSavedAt"]);
   if (!newest.local) {
     for (const [k, v] of Object.entries(newest.d)) {
-      if (LOCAL_ONLY.has(k) || k in UNION_LISTS || k === "projects" || k === "selfTasks" || k === "activeProjectId" || k === "syncSavedAt") continue;
+      if (LOCAL_ONLY.has(k) || k in UNION_LISTS || handledKeys.has(k)) continue;
       if (k === "preferences") {
         const keep = Object.fromEntries(LOCAL_ONLY_PREFS.filter(p => data.preferences && p in data.preferences).map(p => [p, data.preferences[p]]));
         const sync = data.preferences?.sync;
@@ -148,11 +294,17 @@ export function mergeSnapshots(data, snapshots, myDevice) {
       data[k] = v;
     }
   }
+  const knownDevices = others.map(s => ({
+    device: s.device,
+    platform: String(s.device || "").startsWith("mob-") ? "gsm" : "pc/laptop",
+    savedAt: s.savedAt || "",
+  }));
+  if (data.preferences?.sync) data.preferences.sync.knownDevices = knownDevices;
   if (data.activeProjectId && !data.projects?.some(p => p.id === data.activeProjectId)) data.activeProjectId = data.projects?.[0]?.id || "";
-  return { changed: JSON.stringify(data) !== before, devices: others.length };
+  return { changed: JSON.stringify(data) !== before, devices: others.length, knownDevices };
 }
 
-/** Eén synchronisatieronde: ophalen + samenvoegen, daarna eigen bestand wegschrijven. */
+/** Eén synchronisatieronde: ophalen + samenvoegen, daarna eigen bestand wegschrijven (offline-vriendelijk). */
 export async function syncNow({ data, invoke, save, addLog, storage }) {
   const s = ensureSyncPrefs(data);
   const me = deviceId(storage);
@@ -168,13 +320,14 @@ export async function syncNow({ data, invoke, save, addLog, storage }) {
       const kn = await invoke("sync_knowledge");
       if (Array.isArray(kn)) data.knowledge = kn.map(f => ({ name: String(f.name), text: String(f.content || "") }));
     } catch { /* oudere app of geen map: niets doen */ }
-    s.lastSync = new Date().toISOString(); s.lastError = "";
+    s.lastSync = new Date().toISOString(); s.lastError = ""; s.pendingPush = false;
     save();
     if (r.changed) addLog(`Synchronisatie: gegevens van ${r.devices} ander(e) apparaat/apparaten samengevoegd`);
     return { ok: true, ...r };
   } catch (e) {
     s.lastError = String(e?.message ?? e);
+    s.pendingPush = true;
     save();
-    return { ok: false, error: s.lastError };
+    return { ok: false, error: s.lastError, pendingPush: true };
   }
 }

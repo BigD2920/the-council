@@ -88,3 +88,57 @@ test("drie apparaten (pc, laptop, gsm): mob-id, berichten en zelfwerk-taken netj
   assert.equal(laptopFresh.selfTasks[0].plan, "Plan VAD");
 });
 
+import { ensureSharedModelProfile, missingPreferredModelsOnDevice, syncNow } from "../src/sync.js";
+
+test("Issue #33 + App Studio + AI Radar sync: gescheiden apparaat-inventarissen, apps/builds merge en offline herstel", async () => {
+  const desktop = {
+    apps: [{ id: "focus", name: "FocusTimer", status: "Ontwikkeling", builds: [{ version: 2, at: "15/12/2026, 10:00", html: "<html>v2</html>" }] }],
+    learningRadar: { bookmarks: ["whisper-ai"], readIds: ["whisper-ai"], briefings: [{ id: "b1", title: "Whisper" }] },
+    sharedModelProfile: { preferredFamily: "mistral", byTask: { chat: "mistral:7b", code: "qwen3:8b", vision: "", voice: "" }, fallbackOrder: ["apertus:8b"], updatedAt: "2026-12-15T10:00:00Z" },
+    availableModels: [{ name: "mistral:7b" }, { name: "qwen3:8b" }],
+    syncSavedAt: "2026-12-15T10:00:00Z",
+  };
+  const phone = {
+    apps: [
+      { id: "focus", name: "FocusTimer", status: "Idee", builds: [{ version: 1, at: "15/12/2026, 09:00", html: "<html>v1</html>" }] },
+      { id: "gsm-idee", name: "GSM Notities", status: "Idee", builds: [] },
+    ],
+    learningRadar: { bookmarks: ["mcp-protocol"], readIds: [], briefings: [{ id: "b2", title: "MCP" }] },
+    availableModels: [],
+    syncSavedAt: "2026-12-15T09:50:00Z",
+  };
+
+  const res = mergeSnapshots(phone, [buildSnapshot(desktop, "pc-desktop01")], "mob-phone001");
+  assert.equal(res.devices, 1);
+  // Apps + builds van beide apparaten bewaard (geen overschrijving!).
+  assert.deepEqual(phone.apps.map(a => a.id).sort(), ["focus", "gsm-idee"]);
+  assert.deepEqual(phone.apps.find(a => a.id === "focus").builds.map(b => b.version), [2, 1]);
+  // AI Radar bladwijzers en briefings samengevoegd.
+  assert.deepEqual(phone.learningRadar.bookmarks.sort(), ["mcp-protocol", "whisper-ai"]);
+  assert.equal(phone.learningRadar.briefings.length, 2);
+  // Issue #33: gedeeld modelprofiel synct, maar inventarissen blijven gescheiden per apparaat!
+  assert.equal(ensureSharedModelProfile(phone).byTask.code, "qwen3:8b");
+  assert.deepEqual(phone.deviceInventories["pc-desktop01"].installedModels, ["mistral:7b", "qwen3:8b"]);
+  assert.deepEqual(phone.deviceInventories["mob-phone001"].installedModels, []);
+  const missingOnPhone = missingPreferredModelsOnDevice(phone, []);
+  assert.equal(missingOnPhone.length, 3, "gsm moet eerlijk melden dat desktop-modellen lokaal ontbreken");
+  const missingOnDesktop = missingPreferredModelsOnDevice(desktop, desktop.availableModels);
+  assert.deepEqual(missingOnDesktop.map(m => m.model), ["apertus:8b"]);
+
+  // Offline sync zet pendingPush=true en herstelt naar false bij volgende succesvolle sync.
+  let online = false;
+  const storage = { getItem: () => "mob-phone001", setItem() {} };
+  const invoke = async cmd => {
+    if (!online) throw new Error("Geen internetverbinding");
+    if (cmd === "sync_pull") return [];
+    return "ok";
+  };
+  const failRes = await syncNow({ data: phone, invoke, save() {}, addLog() {}, storage });
+  assert.equal(failRes.ok, false);
+  assert.equal(phone.preferences.sync.pendingPush, true);
+  online = true;
+  const okRes = await syncNow({ data: phone, invoke, save() {}, addLog() {}, storage });
+  assert.equal(okRes.ok, true);
+  assert.equal(phone.preferences.sync.pendingPush, false);
+});
+
