@@ -4,6 +4,15 @@
 - Update installation uses a PowerShell helper that waits for the app to exit, checks installer exit status and restarts only after success.
 - Self-work checks GitHub CLI authentication and repository write access, works on isolated council/* branches; Claude only edits files, while the app scans sensitive paths, stages/commits with hooks disabled, validates the branch/worktree and then pushes/opens the PR. Local agent builds and tests are disabled.
 
+## Unreleased — Live agent coordination (2026-12-15)
+- Adds a Dutch Samenwerking page that uses the atomic task registry from PR #21 as the shared source of truth.
+- Shows registered tasks, claimed paths, agent/provider, phase, blockers, heartbeat, next action and PR link; supports claim, progress, owner-input, blocked and release updates.
+- Uses the existing credential for the private `the-council-data` repo, as approved by the owner; no extra coordination token or workflow is introduced.
+- Adds an optional sound on a new `[owner-input]` blocker. Stale claims are flagged and never automatically reassigned.
+- Fixes the owner-input alert transition check so polling does not throw on an undefined variable or replay the sound on every refresh.
+- Removes the superseded GitHub-Issues/workflow coordinator in favor of PR #21's approved registry.
+- Limitation: task coordination does not dispatch providers. The app still has no Copilot chat/code agent integration; current repository self-work is executed by Claude Code.
+
 ## 2026-12-15 — v0.21.0 Background tasks next to the chat (Claude)
 - Owner: "maak het dat de council aan iets kan werken maar dat ik toch nog vragen kan stellen, zoals threads". New "🛠️ Als taak" button under the chat box: the text becomes a task; Claude Code works on the repo in the background (plan → owner approves in the Taken panel → edits, tests, PR; never merges) while the chat stays free. Taken panel (coloured states) on Chat and Zelf verbeteren; one task at a time in the repo; resumes after restart.
 - Council members are told the app can work on its own repo via "Als taak" instead of answering that they have no access.
