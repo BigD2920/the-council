@@ -187,3 +187,29 @@ Append-only, sanitized project activity log. It is not a transcript of private u
 - Real device/PC validation: NOT RUN. No live GitHub App authorization or Windows/Android secure-store test.
 - Blockers / risks: GitHub Device Flow requires entering a short one-time user code on GitHub; removing even that step would require an approved hosted OAuth broker. Owner must create the GitHub App and set the public Client ID variable. PR #74 is NOT ready to merge while CI or the ownership guard is red.
 - Next action + owner: ChatGPT — resolve any CI failures and keep Issue #66 scope separated from sync merge semantics. Owner — register the GitHub App and decide how to resolve active ownership conflicts: PR #63 (manual PAT updater), #70 (self-work collaboration) and #73 (rules/docs). Do not merge PR #74 until checks and independent review are complete.
+
+
+## 2026-12-15 16:13 UTC — ChatGPT — native consent dialog, R1 branch namespace and claim reconciliation
+- Task / issue / PR: owner request to finish PR #70, review PR #73, align self-work branch namespace (R1), and map open claims.
+- Status before → after:
+  - PR #70 previously used browser `window.confirm()`; a missing WebView confirmation API failed open.
+  - PR #70 now imports Tauri's native `@tauri-apps/plugin-dialog` confirm API, registers the Rust plugin, grants only `dialog:allow-message`, awaits the result before cloud context disclosure/execution, and fails closed on plugin/permission/runtime errors.
+  - Added async tests for missing dialog support, deny/approve outcomes, warning options and dialog invocation failure.
+  - PR #70 CI on latest head: guard rerun queued after ownership conflict; Windows and Android builds in progress. Previous guard failures were caused by PR #74's overlapping `collaboration` claim, not source/test failures. #74 was parked (PR closed, branch retained) to unblock #70. No actual Windows PC runtime dialog test has been performed.
+  - PR #73 reviewed: docs-only policy foundation, guard green on inspected head. Review comment says ready to merge if owner accepts; R1/R2 are still follow-up work.
+  - R1 branch namespace code updated on `ai/chatgpt/council-branch-namespace`: new branches use `ai/council/<task>-<timestamp>`; old `council/*` branches remain valid only for resuming existing WIP. Checkpoint, handoff, validation, publish and UI prompt updated; tests updated. PR #75 was opened stacked on #70, then parked/closed to avoid blocking the parent claim; branch and commits remain.
+  - PR #74 Issue #66 GitHub App Device Flow implementation was parked/closed because it overlaps active claims #63 (updater), #70 (collaboration) and #73 (rules); branch `ai/chatgpt/github-account-auth-core` and commits retained. No code deleted.
+  - Claim occupancy / closure advice posted to Issue #71. Active claims: #70 selfwork+collaboration; #73 rules+council-self; #63 updater; #62 council; #61 library; #60 providers. Sync remains an Antigravity branch without an open PR.
+- Files changed:
+  - PR #70 branch: `app/src-tauri/Cargo.toml`, `app/package.json`, `app/src-tauri/capabilities/default.json`, `app/src-tauri/src/lib.rs`, `app/src/selfwork-ui.js`, `app/tests/status-selfwork.test.js`. CHANGELOG was intentionally restored to main content because PR #73 owns the `rules` claim.
+  - R1 branch: `app/src-tauri/src/selfwork.rs`, `app/src/selfwork-ui.js`.
+  - Tracker branch: `AI_WORK_TRACKER.md`, `AI_ACTIVITY_LOG.md`.
+- Tests: NOT RUN locally; GitHub Actions only. R1 Rust/frontend tests pending on reopen of PR #75.
+- CI: PR #70 latest head `6aacf836d51a520b98c0be41eed6bf4950d90758`: Windows build in progress; Android build in progress; guard rerun queued after parking #74. Earlier guard failures explicitly named #74's `collaboration` claim. PR #73 guard ✓.
+- Real device/PC validation: NOT RUN. The native dialog plugin is the chosen implementation because browser `confirm()` is not relied on. Actual Windows WebView2/Tauri dialog visibility still needs a packaged-app smoke test.
+- Blockers / risks:
+  - PR #70 cannot be called merge-ready until its current guard, Windows and Android checks pass and review is complete.
+  - PR #75 depends on #70; reopen after #70 is merged.
+  - PR #74 remains parked until #63 is closed/handled, #70 is merged and #73's rules claim is released. Owner must register GitHub App and set the public `GITHUB_APP_CLIENT_ID` variable before sign-in can work.
+  - No CHANGELOG entry was added to #70/R1 while PR #73 owns the `rules` claim.
+- Next action + owner: ChatGPT — monitor PR #70 CI, perform final diff review and update status. Owner — PR #73 is ready to merge if accepted; do not merge #70 until current checks are green. Owner should decide whether to close obsolete manual-PAT PR #63 so the keyless auth branch can be reopened later.
