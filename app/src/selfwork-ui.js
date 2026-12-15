@@ -147,7 +147,7 @@ ${failoverHint ? `<small class="obs-muted">${esc(failoverHint)}</small>` : ""}
 ${st?.gh_authenticated && st?.gh_user ? `<small class="obs-muted">✓ Aangemeld op GitHub als <b>${esc(st.gh_user)}</b>${st.repo_write_access ? " (schrijfrechten ok)" : " (geen schrijfrechten op BigD2920/the-council)"}.</small>` : ""}
 ${blockers.length ? `<div class="conn-result err"><small>Wat nog nodig is op deze pc om zelfwerk te starten:</small><ul>${blockers.map(b => `<li><code>${esc(b)}</code></li>`).join("")}</ul></div>` : ""}
 ${openClaims.length ? `<small class="obs-muted">Actieve open PR-claims (worden automatisch ontweken): ${esc(openClaims.join(" · "))}</small>` : ""}
-<label>Gratis cloudmodel voor repo-analyse én code-uitvoering (optioneel; repo-code wordt naar deze provider gestuurd)
+<label>AI-model voor repo-analyse én code-uitvoering (optioneel; repo-code wordt naar deze provider gestuurd)
 <select id="sw-cloud-model"><option value="">Gebruik lokale AI-CLI voor het plan</option>${(rt.cloudOptions || []).map(o => `<option value="${esc(o.value)}" ${rt.preferredCloud === o.value ? "selected" : ""}>${esc(o.label)}</option>`).join("")}</select></label>
 ${rt.cloudError ? `<small class="obs-muted">Gratis modellen niet geladen: ${esc(rt.cloudError)}</small>` : ""}
 <label>Voorkeur lokale AI-agent voor code-uitvoering<select id="sw-agent">${agentOpts}</select></label>
@@ -172,6 +172,10 @@ export function bindSelfWork({ rt, invoke, addLog, rerender }) {
     rt.cloudLoaded = true;
     (async () => {
       try {
+        const localModels = await invoke("ollama_list_models").catch(() => []);
+        rt.cloudOptions = (Array.isArray(localModels) ? localModels : [])
+          .filter(m => m?.name && !/cloud/i.test(m.name))
+          .map(m => ({ value: "ollama|" + m.name, label: "Ollama lokaal · " + m.name }));
         const providers = await invoke("provider_list");
         const eligible = (Array.isArray(providers) ? providers : []).filter(p => p?.has_key && ["groq", "gemini", "openrouter", "cerebras", "mistral"].includes(p.id));
         const lists = await Promise.all(eligible.map(async p => {
@@ -180,7 +184,7 @@ export function bindSelfWork({ rt, invoke, addLog, rerender }) {
             return (Array.isArray(models) ? models : []).map(model => ({ value: p.id + "|" + model, label: p.label + " · " + model }));
           } catch { return []; }
         }));
-        rt.cloudOptions = lists.flat();
+        rt.cloudOptions = [...rt.cloudOptions, ...lists.flat()];
         if (rt.preferredCloud && !rt.cloudOptions.some(o => o.value === rt.preferredCloud)) rt.preferredCloud = "";
       } catch (e) { rt.cloudError = String(e?.message ?? e); }
       rerender();
@@ -199,7 +203,7 @@ export function bindSelfWork({ rt, invoke, addLog, rerender }) {
   });
   const plan = $("#sw-plan"); if (plan) plan.onclick = () => run("plan", async () => {
     if (!rt.task.trim()) throw new Error("Beschrijf eerst wat er moet veranderen.");
-    if (rt.preferredCloud && typeof globalThis.confirm === "function" && !globalThis.confirm("Het gekozen cloudmodel ontvangt de opdracht en geselecteerde repo-context. Controleer zelf dat het account van deze provider op een gratis (€0) plan staat; The Council kan facturering niet controleren. Er is geen betaalde fallback. Doorgaan?")) return;
+    if (rt.preferredCloud && !rt.preferredCloud.startsWith("ollama|") && typeof globalThis.confirm === "function" && !globalThis.confirm("Het gekozen cloudmodel ontvangt de opdracht en geselecteerde repo-context. Controleer zelf dat het account van deze provider op een gratis (€0) plan staat; The Council kan facturering niet controleren. Er is geen betaalde fallback. Doorgaan?")) return;
     rt.output = "";
     rt.plan = await invoke("self_work", {
       prompt: planPrompt(rt.task.trim()),
@@ -214,9 +218,12 @@ export function bindSelfWork({ rt, invoke, addLog, rerender }) {
   const go = $("#sw-run"); if (go) go.onclick = () => run("run", async () => {
     if (!hasAnyAgent(rt.status) && !rt.preferredCloud) throw new Error("Kies een lokale coding-CLI of een reeds verbonden gratis cloudmodel.");
     const cloudSelected = Boolean(rt.preferredCloud);
-    const approvalText = cloudSelected
-      ? "Het gekozen cloudmodel ontvangt de opdracht, het goedgekeurde plan en maximaal 4 geselecteerde repo-bestanden. Controleer zelf dat het account van deze provider op een gratis (€0) plan staat; The Council kan facturering niet controleren. De app controleert de patch, past alleen toegestane bestanden toe en opent een PR. Er wordt niets gemerged. Doorgaan?"
-      : "De lokale AI-agent past nu de code aan op een nieuwe branch en opent een pull request. Er wordt niets gemerged. Doorgaan?";
+    const localModelSelected = rt.preferredCloud.startsWith("ollama|");
+    const approvalText = localModelSelected
+      ? "Het gekozen Ollama-model draait lokaal op deze pc. Alleen de goedgekeurde bestanden worden lokaal gelezen en aangepast; er wordt geen repo-code naar een externe provider gestuurd. De app controleert de patch en opent een PR. Er wordt niets gemerged. Doorgaan?"
+      : cloudSelected
+        ? "Het gekozen cloudmodel ontvangt de opdracht, het goedgekeurde plan en maximaal 4 geselecteerde repo-bestanden. Controleer zelf dat het account van deze provider op een gratis (€0) plan staat; The Council kan facturering niet controleren. De app controleert de patch, past alleen toegestane bestanden toe en opent een PR. Er wordt niets gemerged. Doorgaan?"
+        : "De lokale AI-agent past nu de code aan op een nieuwe branch en opent een pull request. Er wordt niets gemerged. Doorgaan?";
     if (typeof globalThis.confirm === "function" && !globalThis.confirm(approvalText)) return;
     rt.output = await invoke("self_work", {
       prompt: runPrompt(rt.task.trim(), rt.plan),
