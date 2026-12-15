@@ -3,9 +3,9 @@
 //! Two kinds of connection:
 //! * Cloud providers with a free tier and an OpenAI-compatible endpoint
 //!   (Groq, Google Gemini via AI Studio, OpenRouter `:free` models).
-//!   API keys are stored in the operating system credential store
-//!   (Windows Credential Manager) through the `keyring` crate. They never
-//!   enter SQLite, the WebView state, logs or backups.
+//!   API keys are stored in the operating system credential store:
+//!   Windows Credential Manager on Windows, Android Keystore on Android,
+ //!   and iOS Keychain on iOS. They never enter SQLite, logs or device sync.
 //! * Programs on the user's PC that are already signed in with the user's own
 //!   account: Claude Code (`claude -p`) and Gemini CLI (`gemini`). The prompt
 //!   is sent over stdin, never as a command-line argument.
