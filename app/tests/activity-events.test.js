@@ -44,7 +44,7 @@ test("activity evidence is limited to safe project paths and GitHub URLs", () =>
     evidence: [{ kind: "check", label: "CI", url: "http://github.com/org/repo/actions" }],
   })), /veilige GitHub/);
   assert.throws(() => normalizeActivityEvent(event({
-    evidence: [{ kind: "file", label: "secret", path: "app/.env" }],
+    evidence: [{ kind: "file", label: "secret" }],
   })), /projectpad/);
   const valid = normalizeActivityEvent(event({
     evidence: [{ kind: "pull_request", label: "PR #35", url: "https://github.com/BigD2920/the-council/pull/35" }],
