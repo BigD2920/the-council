@@ -474,3 +474,68 @@ test("zelfwerk: dialoogfout blokkeert verzending en uitvoering", async () => {
     /Het bevestigingsvenster kon niet worden getoond/
   );
 });
+
+import { ensureContinuousSelfWork, pickNextBackgroundWork } from "../src/selfwork-ui.js";
+
+test("nonstop achtergrond-zelfbouw: opt-in, plant veilig zonder auto-goedkeuring, respecteert interval en maxPendingPlans", () => {
+  const data = {};
+  const cfg = ensureContinuousSelfWork(data);
+  assert.equal(cfg.enabled, false, "nonstop zelfbouw is standaard opt-in uit");
+  assert.equal(pickNextBackgroundWork(data, 100_000), null, "uitgeschakeld plant niets");
+
+  // Aanzetten voor specifiek spoor (app-studio heeft 4 stappen).
+  cfg.enabled = true;
+  cfg.trackId = "app-studio";
+  cfg.intervalMin = 15;
+  cfg.maxPendingPlans = 2;
+
+  // Gepauzeerde takenrij mag niets inplannen.
+  data.selfWorkPaused = true;
+  assert.equal(pickNextBackgroundWork(data, 100_000), null);
+  data.selfWorkPaused = false;
+
+  // Eerste achtergrondstap wordt als read-only plan ('nieuw') toegevoegd — nooit automatisch goedgekeurd!
+  const first = pickNextBackgroundWork(data, 100_000);
+  assert.ok(first);
+  assert.equal(first.source, "app-studio");
+  assert.equal(first.task.state, "nieuw");
+  assert.match(first.task.text, /App Studio stap 1\/4/);
+
+  // Zolang een taak actief ('nieuw'/'plannen'/'bezig') is, wordt er geen tweede bijgezet.
+  assert.equal(pickNextBackgroundWork(data, 2_000_000), null);
+
+  // Stap 1 wacht op goedkeuring, maar binnen interval (15 min) nog niet opnieuw plannen.
+  first.task.state = "wacht";
+  first.task.plan = "Plan voor stap 1";
+  assert.equal(pickNextBackgroundWork(data, 100_000 + 5 * 60_000), null);
+
+  // Na interval wordt stap 2 ingepland.
+  const second = pickNextBackgroundWork(data, 100_000 + 16 * 60_000);
+  assert.ok(second);
+  assert.match(second.task.text, /App Studio stap 2\/4/);
+  assert.equal(second.task.state, "nieuw");
+
+  // Met 2 plannen op 'wacht' is maxPendingPlans=2 bereikt -> wacht eerst op eigenaar.
+  second.task.state = "wacht";
+  second.task.plan = "Plan voor stap 2";
+  assert.equal(pickNextBackgroundWork(data, 100_000 + 40 * 60_000), null);
+
+  // Zodra alle 4 spoorstappen klaar zijn, valt nonstop veilig terug op één zelfverbeteringsvoorstel.
+  first.task.state = "klaar";
+  second.task.state = "klaar";
+  const track = SELFWORK_TRACKS.find(t => t.id === "app-studio");
+  addTask(data, track.steps[2], { track: "app-studio" }).state = "klaar";
+  addTask(data, track.steps[3], { track: "app-studio" }).state = "klaar";
+  const proposalPick = pickNextBackgroundWork(data, 100_000 + 60 * 60_000);
+  assert.ok(proposalPick);
+  assert.equal(proposalPick.source, "self-improvement-proposal");
+  assert.equal(proposalPick.task.state, "nieuw");
+
+  // UI toont 1-klik knop en nonstop-badge.
+  const html = tasksPanel(data, {}, s => String(s));
+  assert.match(html, /id="tk-continuous-toggle"/);
+  assert.match(html, /id="tk-continuous-track"/);
+  assert.match(html, /id="tk-continuous-min"/);
+  assert.match(html, /🔁 nonstop/);
+});
+

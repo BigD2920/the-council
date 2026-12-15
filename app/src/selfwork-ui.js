@@ -630,12 +630,77 @@ export function pickDueAutoResumeTask(data, now = Date.now()) {
   return due;
 }
 
+export const CONTINUOUS_INTERVAL_OPTIONS = [5, 15, 30, 60];
+
+/** Instellingen voor nonstop achtergrond-zelfbouw (standaard opt-in uit; plant automatisch door, voert pas uit na eigenaar-goedkeuring). */
+export function ensureContinuousSelfWork(data) {
+  if (!data || typeof data !== "object") {
+    return { enabled: false, trackId: "auto", intervalMin: 15, maxPendingPlans: 3, lastAutoQueuedAt: 0 };
+  }
+  if (!data.selfWorkContinuous || typeof data.selfWorkContinuous !== "object") {
+    data.selfWorkContinuous = { enabled: false, trackId: "auto", intervalMin: 15, maxPendingPlans: 3, lastAutoQueuedAt: 0 };
+  }
+  const c = data.selfWorkContinuous;
+  c.enabled = Boolean(c.enabled);
+  const validTrack = c.trackId === "auto" || SELFWORK_TRACKS.some(t => t.id === c.trackId);
+  c.trackId = validTrack ? c.trackId : "auto";
+  const iv = Number(c.intervalMin);
+  c.intervalMin = CONTINUOUS_INTERVAL_OPTIONS.includes(iv) ? iv : 15;
+  c.maxPendingPlans = Math.min(5, Math.max(1, Number(c.maxPendingPlans) || 3));
+  c.lastAutoQueuedAt = Number(c.lastAutoQueuedAt) || 0;
+  return c;
+}
+
+/**
+ * Kiest automatisch de volgende veilige achtergrondstap wanneer nonstop zelfbouw aan staat
+ * en de wachtrij vrij is. Nieuwe stappen starten altijd als read-only plan (`state: "nieuw"`);
+ * code-uitvoering en PR-merge blijven strikt aan eigenaar-goedkeuring gebonden.
+ */
+export function pickNextBackgroundWork(data, now = Date.now(), { force = false } = {}) {
+  const cfg = ensureContinuousSelfWork(data);
+  if (!cfg.enabled || data?.selfWorkPaused === true) return null;
+  const tasks = ensureTasks(data);
+  // Wacht zolang er nog een actieve of goedgekeurde taak loopt/klaarstaat.
+  if (tasks.some(t => ["nieuw", "plannen", "goedgekeurd", "bezig"].includes(t.state))) return null;
+  // Stapel nooit te veel ongelezen plannen op.
+  const pendingPlans = tasks.filter(t => t.state === "wacht").length;
+  if (pendingPlans >= cfg.maxPendingPlans) return null;
+  // Respecteer tussenpoos tenzij expliciet geforceerd (bv. bij aanzetten door eigenaar).
+  if (!force && cfg.lastAutoQueuedAt > 0 && now - cfg.lastAutoQueuedAt < cfg.intervalMin * 60_000) return null;
+
+  const existingTexts = new Set(tasks.filter(t => t.state !== "gestopt").map(t => t.text));
+  const candidateTracks = cfg.trackId === "auto"
+    ? SELFWORK_TRACKS
+    : SELFWORK_TRACKS.filter(t => t.id === cfg.trackId);
+
+  for (const track of candidateTracks) {
+    for (const step of track.steps) {
+      if (existingTexts.has(step)) continue;
+      const task = addTask(data, step, { track: track.id });
+      cfg.lastAutoQueuedAt = now;
+      return { task, source: track.id };
+    }
+  }
+
+  // Alle vaste spoorstappen al geweest: voeg maximaal één vers zelfverbeteringsvoorstel toe.
+  const hasOpenProposal = tasks.some(
+    t => t.track === "self-improvement-proposal" && !["klaar", "gestopt", "fout"].includes(t.state)
+  );
+  if (!hasOpenProposal) {
+    const task = enqueueSelfImprovementProposal(data);
+    cfg.lastAutoQueuedAt = now;
+    return { task, source: "self-improvement-proposal" };
+  }
+  return null;
+}
+
 const prLink = text => (String(text || "").match(/https:\/\/github\.com\/[\w.-]+\/[\w.-]+\/pull\/\d+/) || [])[0] || "";
 
 export function tasksPanel(data, rt, esc, { open = false } = {}) {
   const tasks = ensureTasks(data);
   const sounds = ensureSoundPrefs(data);
   const autoRes = ensureAutoResumePrefs(data);
+  const cont = ensureContinuousSelfWork(data);
   const paused = data.selfWorkPaused === true;
   const active = tasks.filter(t => !["klaar", "fout", "gestopt", "overdracht"].includes(t.state)).length;
   const handoffCount = tasks.filter(t => t.state === "overdracht").length;
@@ -646,7 +711,9 @@ export function tasksPanel(data, rt, esc, { open = false } = {}) {
   const trackButtons = SELFWORK_TRACKS.map(tr =>
     `<button data-task-track="${esc(tr.id)}" title="${esc(tr.description)}">${tr.icon} ${esc(tr.label)} (${tr.steps.length})</button>`
   ).join("");
-  const soundControls = `<details style="margin:6px 0"><summary style="cursor:pointer;font-size:0.84rem">🔔 Geluidssignalen (${sounds.enabled ? `aan · ${Math.round(sounds.volume * 100)}%` : "uit / gedempt"}) · 🤖 AI-keuze · 🔄 Auto-hervat (${autoRes.enabled ? `${autoRes.cooldownMin}m` : "uit"})</summary>
+  const contTrackOpts = `<option value="auto" ${cont.trackId === "auto" ? "selected" : ""}>Alle sporen automatisch</option>` +
+    SELFWORK_TRACKS.map(tr => `<option value="${esc(tr.id)}" ${cont.trackId === tr.id ? "selected" : ""}>${tr.icon} ${esc(tr.label)}</option>`).join("");
+  const soundControls = `<details style="margin:6px 0"><summary style="cursor:pointer;font-size:0.84rem">🔔 Geluidssignalen (${sounds.enabled ? `aan · ${Math.round(sounds.volume * 100)}%` : "uit / gedempt"}) · 🤖 AI-keuze · 🔁 Nonstop (${cont.enabled ? `aan · ${cont.intervalMin}m` : "uit"}) · 🔄 Auto-hervat (${autoRes.enabled ? `${autoRes.cooldownMin}m` : "uit"})</summary>
 <div style="display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin-top:6px;font-size:0.84rem">
   <label style="display:inline-flex;align-items:center;gap:4px"><input type="checkbox" id="tk-sound-enabled" ${sounds.enabled ? "checked" : ""}> Geluid bij taak-mijlpalen</label>
   <label style="display:inline-flex;align-items:center;gap:4px">Volume <input type="range" id="tk-sound-vol" min="0.1" max="1" step="0.05" value="${sounds.volume}"></label>
@@ -656,6 +723,8 @@ export function tasksPanel(data, rt, esc, { open = false } = {}) {
   <label style="display:inline-flex;align-items:center;gap:4px"><input type="checkbox" id="tk-sound-failed" ${sounds.onFailed ? "checked" : ""}> Fout</label>
   <button type="button" id="tk-sound-test">🔊 Test geluid</button>
   <label style="display:inline-flex;align-items:center;gap:4px">Lokale AI: <select id="tk-agent-select">${agentOpts}</select></label>
+  <label style="display:inline-flex;align-items:center;gap:4px">Nonstop-spoor: <select id="tk-continuous-track">${contTrackOpts}</select></label>
+  <label style="display:inline-flex;align-items:center;gap:4px">Interval: <select id="tk-continuous-min">${CONTINUOUS_INTERVAL_OPTIONS.map(m => `<option value="${m}" ${cont.intervalMin === m ? "selected" : ""}>${m} min</option>`).join("")}</select></label>
   <label style="display:inline-flex;align-items:center;gap:4px"><input type="checkbox" id="tk-autoresume-enabled" ${autoRes.enabled ? "checked" : ""}> 🔄 Automatisch hervatten na limiet</label>
   <label style="display:inline-flex;align-items:center;gap:4px">Wachttijd: <select id="tk-autoresume-min">${COOLDOWN_OPTIONS.map(m => `<option value="${m}" ${autoRes.cooldownMin === m ? "selected" : ""}>${m} min</option>`).join("")}</select></label>
 </div></details>`;
@@ -675,11 +744,11 @@ ${t.state === "klaar" && t.output ? `<details><summary>Resultaat</summary><pre c
 ${t.state === "fout" ? `<small class="obs-err">${esc(t.error)}</small> <button data-task-retry="${t.id}">Opnieuw</button>${t.checkpointBranch ? handoffBlock : ""}` : ""}
 ${["nieuw", "goedgekeurd"].includes(t.state) ? `<button class="reject" data-task-stop="${t.id}">Stoppen</button>` : ""}</li>`;
   }).join("");
-  return `<details class="panel tk-panel" ${open || active || handoffCount ? "open" : ""}><summary><b>🛠️ Doorlopende takenrij</b> <span class="pill ${active && !paused ? "st-busy" : ""}">${paused ? "gepauzeerd" : `${active} actief`}${handoffCount ? ` · 🛟 ${handoffCount} overdracht` : ""} · ${doneCount} klaar · ${tasks.length} totaal</span></summary>
-<p class="obs-muted">Laat The Council stap voor stap aan de repo werken (bijv. Voicechat-functies of roadmap-stappen). Bij <b>Automatisch</b> neemt een tweede lokale AI (Claude Code ↔ Gemini CLI) direct over bij usage-limiet; valt ook die uit, dan wordt het tussenwerk automatisch als <b>WIP-checkpoint + Draft PR</b> opgeslagen zodat niets verloren gaat.</p>
-<div class="backup-actions"><button id="tk-self-improve">🔎 Zoek zelf verbeterkansen</button>${trackButtons}${waitingCount > 1 ? `<button class="primary" id="tk-approve-all">✓ Alle ${waitingCount} geplande stappen goedkeuren</button>` : ""}<button id="tk-toggle-pause">${paused ? "▶ Hervat takenrij" : "⏸ Pauzeer takenrij"}</button></div>
+  return `<details class="panel tk-panel" ${open || active || handoffCount ? "open" : ""}><summary><b>🛠️ Doorlopende takenrij</b> <span class="pill ${active && !paused ? "st-busy" : ""}">${paused ? "gepauzeerd" : `${active} actief`}${cont.enabled ? " · 🔁 nonstop" : ""}${handoffCount ? ` · 🛟 ${handoffCount} overdracht` : ""} · ${doneCount} klaar · ${tasks.length} totaal</span></summary>
+<p class="obs-muted">Laat The Council stap voor stap (of <b>🔁 nonstop in de achtergrond</b>) aan de repo werken. Nieuwe achtergrondstappen maken altijd eerst een veilig plan; jij keurt goed vóór code wordt aangepast. Typ in Chat <code>/bouw …</code> of zet de Zelfbouw-knop aan om direct opdrachten in deze rij te plaatsen.</p>
+<div class="backup-actions"><button class="${cont.enabled ? "primary" : ""}" id="tk-continuous-toggle">${cont.enabled ? "🔁 Nonstop achtergrond-zelfbouw: AAN" : "🔁 Zet nonstop achtergrond-zelfbouw AAN"}</button><button id="tk-self-improve">🔎 Zoek zelf verbeterkansen</button>${trackButtons}${waitingCount > 1 ? `<button class="primary" id="tk-approve-all">✓ Alle ${waitingCount} geplande stappen goedkeuren</button>` : ""}<button id="tk-toggle-pause">${paused ? "▶ Hervat takenrij" : "⏸ Pauzeer takenrij"}</button></div>
 ${soundControls}
-${rows ? `<ul class="tk-list">${rows}</ul>` : `<p class="obs-muted">Nog geen taken. Kies hierboven een doorlopend ontwikkelspoor (bijv. 🎙️ Voicechat) of stuur een bericht met <b>🛠️ Als taak</b> in de chat.</p>`}</details>`;
+${rows ? `<ul class="tk-list">${rows}</ul>` : `<p class="obs-muted">Nog geen taken. Zet <b>🔁 Nonstop achtergrond-zelfbouw</b> aan, kies een spoor hierboven of typ <code>/bouw …</code> in de chat.</p>`}</details>`;
 }
 
 /** Werkt de takenrij doorlopend af op de achtergrond (multi-AI, eerlijke voortgang, optionele geluiden en WIP-checkpoints). */
@@ -802,17 +871,50 @@ export function bindTasks(ctx) {
   const d0 = getData();
   if (d0?.selfWorkAgent && rt) rt.preferredAgent = d0.selfWorkAgent;
 
-  // Watchdog-timer voor automatisch hervatten na afkoelperiode (max 1 timer per runtime).
+  // Watchdog-timer voor automatisch hervatten na afkoelperiode én nonstop achtergrond-zelfbouw (max 1 timer per runtime).
   if (rt && !rt.watchdogTimer && typeof setInterval === "function") {
     rt.watchdogTimer = setInterval(() => {
       if (rt.running) return;
-      const due = pickDueAutoResumeTask(getData());
+      const d = getData();
+      const due = pickDueAutoResumeTask(d);
       if (due) {
         addLog?.(`Watchdog hervat taak automatisch vanaf checkpoint na afkoelperiode (poging ${due.autoRetryCount})`);
+        save(); rerender(); processTasks(ctx);
+        return;
+      }
+      const nextBg = pickNextBackgroundWork(d);
+      if (nextBg) {
+        addLog?.(`Nonstop achtergrond-zelfbouw plant volgende stap (${nextBg.source})`);
         save(); rerender(); processTasks(ctx);
       }
     }, 30_000);
   }
+
+  const contToggle = document.querySelector("#tk-continuous-toggle");
+  if (contToggle) contToggle.onclick = () => {
+    const d = getData();
+    const cfg = ensureContinuousSelfWork(d);
+    cfg.enabled = !cfg.enabled;
+    if (cfg.enabled) {
+      d.selfWorkPaused = false;
+      const nextBg = pickNextBackgroundWork(d, Date.now(), { force: true });
+      addLog?.(nextBg ? `Nonstop achtergrond-zelfbouw aangezet (${nextBg.source} gestart)` : "Nonstop achtergrond-zelfbouw aangezet");
+      save(); rerender(); processTasks(ctx);
+    } else {
+      addLog?.("Nonstop achtergrond-zelfbouw uitgezet");
+      save(); rerender();
+    }
+  };
+  const contTrack = document.querySelector("#tk-continuous-track");
+  if (contTrack) contTrack.onchange = () => {
+    ensureContinuousSelfWork(getData()).trackId = contTrack.value || "auto";
+    save(); rerender();
+  };
+  const contMin = document.querySelector("#tk-continuous-min");
+  if (contMin) contMin.onchange = () => {
+    ensureContinuousSelfWork(getData()).intervalMin = Number(contMin.value) || 15;
+    save(); rerender();
+  };
 
   const soundOn = document.querySelector("#tk-sound-enabled");
   if (soundOn) soundOn.onchange = () => { ensureSoundPrefs(getData()).enabled = soundOn.checked; save(); rerender(); };
@@ -885,7 +987,10 @@ export function bindTasks(ctx) {
     if (!t) return;
     const text = buildHandoffPrompt(t);
     try {
-      await globalThis.navigator?.clipboard?.writeText?.(text);
+      if (typeof globalThis.navigator?.clipboard?.writeText !== "function") {
+        throw new Error("Klembord niet beschikbaar");
+      }
+      await globalThis.navigator.clipboard.writeText(text);
       b.textContent = "✓ Gekopieerd!";
       setTimeout(() => rerender(), 1500);
     } catch {

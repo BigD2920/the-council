@@ -32,4 +32,32 @@ test("parseChatSelfWorkIntent ondersteunt /bouw, /taak en Zelfbouw-modus in Chat
     asSelfWork: true,
     taskText: "maak het zodat ik screenshots kan uploaden",
   });
+  assert.deepEqual(parseChatSelfWorkIntent("/zelfbouw voeg snelfilter toe", false), {
+    asSelfWork: true,
+    taskText: "voeg snelfilter toe",
+  });
+  assert.deepEqual(parseChatSelfWorkIntent("/verbeter voicechat pauzedetectie", false), {
+    asSelfWork: true,
+    taskText: "voicechat pauzedetectie",
+  });
 });
+
+import { detectSelfWorkSuggestion, formatSelfWorkChatNotice } from "../src/chat-ux.js";
+
+test("detectSelfWorkSuggestion herkent natuurlijke zelfbouw-verzoeken zonder gewone vragen te kapen", () => {
+  const s1 = detectSelfWorkSuggestion("Werk aan jezelf en verbeter de voicechat stiltedetectie");
+  assert.equal(s1.suggested, true);
+  assert.match(s1.reason, /werk aan jezelf/i);
+
+  const s2 = detectSelfWorkSuggestion("Voeg een compacte timer toe aan de app");
+  assert.equal(s2.suggested, true);
+
+  // Gewone vragen of slash-commando's worden niet gekaapt.
+  assert.equal(detectSelfWorkSuggestion("Leg uit hoe Whisper AI werkt").suggested, false);
+  assert.equal(detectSelfWorkSuggestion("/bouw al expliciet").suggested, false);
+
+  const notice = formatSelfWorkChatNotice({ text: "Verbeter voicechat\nmet ruisfilter" });
+  assert.match(notice, /Verbeter voicechat/);
+  assert.match(notice, /goedkeuring/i);
+});
+
