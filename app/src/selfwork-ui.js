@@ -193,7 +193,7 @@ ${rt.output ? `<details open><summary>Resultaat</summary><pre class="sw-pre">${e
 </section>`;
 }
 
-export function bindSelfWork({ rt, invoke, addLog, rerender, getData, save }) {
+export function bindSelfWork({ rt, invoke, addLog, rerender }) {
   const $ = s => document.querySelector(s);
   const load = async () => { try { rt.status = await invoke("self_status"); } catch (e) { rt.message = String(e?.message ?? e); } rerender(); };
   if (!rt.status && !rt.loading) { rt.loading = true; load().finally(() => { rt.loading = false; }); }
@@ -233,15 +233,6 @@ export function bindSelfWork({ rt, invoke, addLog, rerender, getData, save }) {
     await invoke("self_prepare"); rt.status = await invoke("self_status");
     rt.message = "Repo staat klaar."; addLog("Zelfwerk: repo opgehaald/bijgewerkt");
   });
-  const discover = $("#sw-discover"); if (discover) discover.onclick = () => {
-    if (rt.busy || typeof getData !== "function" || typeof save !== "function") return;
-    enqueueSelfImprovementProposal(getData());
-    save();
-    addLog("Zelfverbeteringsvoorstel toegevoegd aan de goedkeuringswachtrij");
-    rerender();
-    // Planning creates a proposal only. The task queue waits for explicit owner approval.
-    processTasks({ getData, rt, invoke, save, addLog, rerender });
-  };
   const plan = $("#sw-plan"); if (plan) plan.onclick = () => run("plan", async () => {
     if (!rt.task.trim()) throw new Error("Beschrijf eerst wat er moet veranderen.");
     if (rt.preferredCloud && !rt.preferredCloud.startsWith("ollama|") && typeof globalThis.confirm === "function" && !globalThis.confirm("Het gekozen cloudmodel ontvangt de opdracht en geselecteerde repo-context. Controleer zelf dat het account van deze provider op een gratis (€0) plan staat; The Council kan facturering niet controleren. Er is geen betaalde fallback. Doorgaan?")) return;
@@ -670,7 +661,7 @@ ${["nieuw", "goedgekeurd"].includes(t.state) ? `<button class="reject" data-task
   }).join("");
   return `<details class="panel tk-panel" ${open || active || handoffCount ? "open" : ""}><summary><b>🛠️ Doorlopende takenrij</b> <span class="pill ${active && !paused ? "st-busy" : ""}">${paused ? "gepauzeerd" : `${active} actief`}${handoffCount ? ` · 🛟 ${handoffCount} overdracht` : ""} · ${doneCount} klaar · ${tasks.length} totaal</span></summary>
 <p class="obs-muted">Laat The Council stap voor stap aan de repo werken (bijv. Voicechat-functies of roadmap-stappen). Bij <b>Automatisch</b> neemt een tweede lokale AI (Claude Code ↔ Gemini CLI) direct over bij usage-limiet; valt ook die uit, dan wordt het tussenwerk automatisch als <b>WIP-checkpoint + Draft PR</b> opgeslagen zodat niets verloren gaat.</p>
-<div class="backup-actions">${trackButtons}${waitingCount > 1 ? `<button class="primary" id="tk-approve-all">✓ Alle ${waitingCount} geplande stappen goedkeuren</button>` : ""}<button id="tk-toggle-pause">${paused ? "▶ Hervat takenrij" : "⏸ Pauzeer takenrij"}</button></div>
+<div class="backup-actions"><button id="tk-self-improve">🔎 Zoek zelf verbeterkansen</button>${trackButtons}${waitingCount > 1 ? `<button class="primary" id="tk-approve-all">✓ Alle ${waitingCount} geplande stappen goedkeuren</button>` : ""}<button id="tk-toggle-pause">${paused ? "▶ Hervat takenrij" : "⏸ Pauzeer takenrij"}</button></div>
 ${soundControls}
 ${rows ? `<ul class="tk-list">${rows}</ul>` : `<p class="obs-muted">Nog geen taken. Kies hierboven een doorlopend ontwikkelspoor (bijv. 🎙️ Voicechat) of stuur een bericht met <b>🛠️ Als taak</b> in de chat.</p>`}</details>`;
 }
@@ -833,6 +824,14 @@ export function bindTasks(ctx) {
     getData().selfWorkPaused = false;
     save(); rerender(); processTasks(ctx);
   });
+  const discover = document.querySelector("#tk-self-improve");
+  if (discover) discover.onclick = () => {
+    if (rt?.running) return;
+    enqueueSelfImprovementProposal(getData());
+    getData().selfWorkPaused = false;
+    addLog?.("Zelfverbeteringsvoorstel toegevoegd aan de goedkeuringswachtrij");
+    save(); rerender(); processTasks(ctx);
+  };
   const approveAll = document.querySelector("#tk-approve-all");
   if (approveAll) approveAll.onclick = () => {
     const n = approveAllPlannedTasks(getData());
