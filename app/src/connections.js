@@ -110,7 +110,49 @@ export function looksLikeKey(key) {
 }
 
 export function createRuntime() {
-  return { loaded: false, providers: [], cli: [], models: {}, results: {}, busy: {} };
+  return { loaded: false, providers: [], cli: [], models: {}, results: {}, busy: {}, batchSummary: null };
+}
+
+/** Bepaalt welke actieve Council-leden op dit apparaat momenteel geen sleutel hebben of verdwenen zijn uit een geladen lijst. */
+export function summarizeConnectionHealth(data, runtime) {
+  const prefs = ensureCouncilPrefs(data);
+  const providers = Array.isArray(runtime?.providers) ? runtime.providers : [];
+  const modelsMap = runtime?.models && typeof runtime.models === "object" ? runtime.models : {};
+  const cliList = Array.isArray(runtime?.cli) ? runtime.cli : [];
+  const keySet = new Set(providers.filter(p => p?.has_key).map(p => p.id));
+  const connectedProviders = CLOUD_PROVIDERS.filter(p => !p.local && keySet.has(p.id)).length + (keySet.has("ollama") ? 1 : 0);
+  const totalModels = Object.values(modelsMap).reduce((sum, list) => sum + (Array.isArray(list) ? list.length : 0), 0);
+  const cliReady = CLI_TOOLS.filter(t => cliList.find(s => s.tool === t.id)?.available).map(t => t.label);
+  const unavailableMembers = prefs.councilMembers.filter(m => {
+    if (!keySet.has(m.provider)) return true;
+    const loaded = modelsMap[m.provider];
+    return Array.isArray(loaded) && loaded.length > 0 && !loaded.includes(m.model);
+  });
+  return { connectedProviders, totalModels, cliReady, unavailableMembers };
+}
+
+/**
+ * Verplaatst onbereikbare Council-leden (geen sleutel op dit apparaat of verdwenen model) veilig naar de reservebank
+ * in plaats van ze te wissen, zodat niets verloren gaat bij synchronisatie tussen PC, laptop en gsm.
+ */
+export function pruneUnavailableCouncilMembers(data, runtime) {
+  const prefs = ensureCouncilPrefs(data);
+  const { unavailableMembers } = summarizeConnectionHealth(data, runtime);
+  if (!unavailableMembers.length) return { moved: [], kept: prefs.councilMembers.length };
+  const badKeys = new Set(unavailableMembers.map(m => `${m.provider}|${m.model}`));
+  const benchKeys = new Set(prefs.bench.map(m => `${m.provider}|${m.model}`));
+  const moved = [];
+  prefs.councilMembers = prefs.councilMembers.filter(m => {
+    const k = `${m.provider}|${m.model}`;
+    if (!badKeys.has(k)) return true;
+    moved.push(m);
+    if (!benchKeys.has(k)) {
+      benchKeys.add(k);
+      prefs.bench.push({ provider: m.provider, model: m.model });
+    }
+    return false;
+  });
+  return { moved, kept: prefs.councilMembers.length };
 }
 
 const statusPill = (ok, yes, no) => `<span class="pill conn-${ok ? "ok" : "off"}">${ok ? "✓ " + yes : "○ " + no}</span>`;
@@ -124,9 +166,12 @@ export function connectionsView(data, runtime, esc) {
   const prefs = ensureConnectionPrefs(data);
   if (!runtime.loaded) return `<div class="panel">Verbindingen worden gecontroleerd…</div>`;
   const stars = recommendedSet(runtime.models);
+  const health = summarizeConnectionHealth(data, runtime);
+  const batchBusy = !!runtime.busy.batchAll;
+  const hasAnyKey = CLOUD_PROVIDERS.some(p => !p.local && runtime.providers.find(s => s.id === p.id)?.has_key);
   const cloud = CLOUD_PROVIDERS.filter(p => !p.local).map(p => {
     const status = runtime.providers.find(s => s.id === p.id);
-    const hasKey = !!status?.has_key, models = runtime.models[p.id] || [], busy = runtime.busy[p.id];
+    const hasKey = !!status?.has_key, models = runtime.models[p.id] || [], busy = runtime.busy[p.id] || batchBusy;
     return `<article class="conn-card"><div class="conn-head"><h3>${esc(p.label)}</h3>${statusPill(hasKey, "sleutel bewaard", "geen sleutel")}</div>
 <p>${esc(p.hint)}</p><small>Sleutel aanmaken: <a href="https://${esc(p.keyUrl)}" target="_blank" rel="noopener noreferrer">${esc(p.keyUrl)} ↗</a></small>
 <div class="conn-row"><input type="password" autocomplete="off" spellcheck="false" id="key-${p.id}" placeholder="${hasKey ? "Nieuwe sleutel plakken om te vervangen" : "Plak hier je API-sleutel"}"><button data-key-save="${p.id}" ${busy ? "disabled" : ""}>Bewaren</button>${hasKey ? `<button class="reject" data-key-delete="${p.id}" ${busy ? "disabled" : ""}>Verwijderen</button>` : ""}</div>
@@ -140,10 +185,16 @@ ${resultBlock(esc, runtime.results[p.id])}</article>`;
 <div class="conn-row"><button class="primary" data-cli-test="${t.id}" ${busy || !found ? "disabled" : ""}>${busy ? "Bezig… (kan tot 4 min duren)" : "Test"}</button></div>
 ${resultBlock(esc, runtime.results["cli-" + t.id])}</article>`;
   }).join("");
-  return `<div class="intro"><div><h2>AI-verbindingen</h2><p>Koppel gratis AI's aan The Council. Er wordt alleen iets verstuurd als jij op Test klikt.</p></div><button id="conn-refresh">Opnieuw controleren</button></div>${runtime.loadError ? `<div class="conn-result err"><small>Controle onvolledig</small><p>${esc(runtime.loadError)}. Klik op Opnieuw controleren. Je bewaarde sleutels staan in Windows Referentiebeheer en blijven bewaard.</p></div>` : ""}
-<div class="panel"><b>Privacy</b><p>Wat je naar een cloud-AI stuurt, gaat naar die aanbieder. Sleutels worden bewaard in Windows Referentiebeheer, niet in de app-database, back-ups of logboeken.</p></div>
+  const cliNote = health.cliReady.length >= 2
+    ? `Zelfwerk & automatische overdracht klaar: ${health.cliReady.join(" ↔ ")}`
+    : health.cliReady.length === 1
+      ? `Zelfwerk actief via ${health.cliReady[0]} (voeg de andere CLI toe voor automatische overdracht bij usage-limiet)`
+      : "Geen zelfwerk-CLI gevonden op deze pc (Claude Code of Gemini CLI nodig voor zelfontwikkeling)";
+  return `<div class="intro"><div><h2>AI-verbindingen</h2><p>Koppel gratis AI's aan The Council. Er wordt alleen iets verstuurd als jij op Test klikt.</p></div><div class="conn-row"><button class="primary" id="conn-test-all" ${batchBusy || !hasAnyKey ? "disabled" : ""}>${batchBusy ? "Alle AI's testen…" : "⚡ Laad & test alle verbonden AI's"}</button><button id="conn-refresh" ${batchBusy ? "disabled" : ""}>Opnieuw controleren</button></div></div>${runtime.loadError ? `<div class="conn-result err"><small>Controle onvolledig</small><p>${esc(runtime.loadError)}. Klik op Opnieuw controleren. Je bewaarde sleutels staan in Windows Referentiebeheer en blijven bewaard.</p></div>` : ""}
+${runtime.batchSummary ? resultBlock(esc, runtime.batchSummary) : ""}
+<div class="panel"><b>Status & Privacy</b><p>${health.connectedProviders} verbonden aanbieder(s) · ${health.totalModels} geladen bruikbare modellen · ${esc(cliNote)}.</p><small>Wat je naar een cloud-AI stuurt, gaat naar die aanbieder. Sleutels worden alleen op dit apparaat bewaard (Windows Referentiebeheer / keystore), niet in de database, sync of logboeken.</small></div>
 ${recommendView(data, runtime, esc)}
-${membersView(data, runtime, esc)}
+${membersView(data, runtime, esc, health)}
 ${coverageView(runtime, esc)}
 <h3 class="conn-section">Gratis cloud-AI's</h3><div class="conn-grid">${cloud}</div>
 <h3 class="conn-section">Programma's op deze pc</h3><div class="conn-grid">${cli}</div>`;
@@ -164,7 +215,7 @@ function recommendView(data, runtime, esc) {
   return `<h3 class="conn-section">Aanbevolen per taak (top 3)</h3><p class="cov-note">Gekozen uit de modellen die jouw sleutels echt aanbieden. ★ in de keuzelijsten = aanbevolen. Startlijst van ${UPDATED} op basis van bekende sterktes, nog zonder eigen testscores. Het automatische AI-observatorium komt later.</p><div class="cov-grid rec-grid">${cards}</div>`;
 }
 
-function membersView(data, runtime, esc) {
+function membersView(data, runtime, esc, health = summarizeConnectionHealth(data, runtime)) {
   const prefs = ensureCouncilPrefs(data);
   const keyOk = id => !!runtime.providers.find(s => s.id === id)?.has_key;
   const claudeFound = !!runtime.cli.find(s => s.tool === "claude")?.available;
@@ -174,8 +225,12 @@ function membersView(data, runtime, esc) {
     return `<article class="cov-card"><div class="conn-head"><b>${esc(bloc)}</b><span class="pill ${list.length ? "conn-ok" : "conn-off"}">${list.length} / 5</span></div>${list.length ? `<ul>${list.map(m => m.claude ? `<li>Claude (premium) <small>· ${m.chairOnly ? "voorzitter" : "lid + voorzitter"}</small></li>` : `<li>${esc(m.model)} <small>· ${esc(m.provider)}${keyOk(m.provider) ? "" : " · geen sleutel!"}</small> <button class="link-btn" data-remove-member="${esc(m.provider)}|${esc(m.model)}" title="Uit de raad halen">✕</button></li>`).join("")}</ul>` : `<p>Nog geen lid.</p>`}</article>`;
   }).join("");
   const unknown = prefs.councilMembers.filter(m => classifyModel(m.model) === "Onbekend");
+  const unavailableBanner = health.unavailableMembers.length
+    ? `<div class="conn-row" style="margin:6px 0"><small>${health.unavailableMembers.length} lid/leden hebben op dit apparaat geen sleutel of zijn verdwenen uit een aanbiederlijst.</small><button id="conn-prune-dead">🧹 Verplaats onbereikbare leden naar reservebank</button></div>`
+    : "";
   return `<h3 class="conn-section">Jouw raad (${prefs.councilMembers.length} gratis ${prefs.councilMembers.length === 1 ? "lid" : "leden"}, max ${MAX_MEMBERS})</h3>
 <p class="cov-note">Deze leden beantwoorden je vragen in Chat (modus Council-ronde). Kies per aanbieder een model en klik op ＋ Aan raad.${unknown.length ? ` Onbekende herkomst: ${unknown.map(m => esc(m.model)).join(", ")}.` : ""}</p>
+${unavailableBanner}
 <div class="cov-grid">${blocs}</div>
 <div class="conn-row claude-role"><label>Claude (premium) in de raad: <select id="claude-role" ${claudeFound ? "" : "disabled"}>
 <option value="uit" ${prefs.claudeRole === "uit" ? "selected" : ""}>Uit: alleen gratis AI's</option>
@@ -225,6 +280,55 @@ export async function refreshConnections(runtime, invoke, ms = 8000) {
   runtime.loaded = true;
 }
 
+/** Laadt modellen en voert de gezondheidstest uit voor elke gratis cloud-aanbieder met een bewaarde sleutel (€0). */
+export async function testAllConnectedProviders({ getData, runtime, invoke, save, addLog, rerender }) {
+  const targets = CLOUD_PROVIDERS.filter(p => !p.local && runtime.providers.find(s => s.id === p.id)?.has_key);
+  if (!targets.length) {
+    runtime.batchSummary = { ok: false, text: "Geen enkele cloud-aanbieder heeft op dit apparaat een bewaarde sleutel." };
+    rerender?.();
+    return { total: 0, ok: 0, failed: 0 };
+  }
+  let ok = 0, failed = 0, totalMs = 0;
+  const startedAll = performance.now();
+  for (const p of targets) {
+    const id = p.id;
+    const started = performance.now();
+    try {
+      const listed = await invoke("cloud_list_models", { provider: id });
+      const models = (Array.isArray(listed) ? listed : []).filter(isUsefulModel);
+      runtime.models[id] = models;
+      const entry = ensureConnectionPrefs(getData())[id];
+      entry.model = pickDefaultModel(id, models, entry.model);
+      if (!entry.model) {
+        failed++;
+        runtime.results[id] = { ok: false, text: "Geen bruikbare (gratis) modellen gevonden.", ms: performance.now() - started };
+      } else {
+        const text = await invoke("cloud_chat", { provider: id, model: entry.model, messages: [{ role: "user", content: TEST_PROMPT }] });
+        const ms = performance.now() - started;
+        totalMs += ms;
+        ok++;
+        runtime.results[id] = { ok: true, text, ms };
+      }
+    } catch (e) {
+      failed++;
+      runtime.results[id] = { ok: false, text: errText(e), ms: performance.now() - started };
+    }
+    rerender?.();
+  }
+  save?.();
+  const avgSec = ok ? ((totalMs / ok) / 1000).toFixed(1) : "0.0";
+  runtime.batchSummary = {
+    ok: failed === 0,
+    ms: performance.now() - startedAll,
+    text: failed === 0
+      ? `${ok}/${targets.length} verbonden AI's geladen en getest · gemiddeld ${avgSec} s.`
+      : `${ok}/${targets.length} aanbieders geslaagd, ${failed} met fout (zie kaarten hieronder).`,
+  };
+  addLog?.(`Batch-verbindingstest: ${ok}/${targets.length} geslaagd`);
+  rerender?.();
+  return { total: targets.length, ok, failed };
+}
+
 export function bindConnections({ getData, runtime, invoke, save, addLog, rerender }) {
   // main.js may replace its `data` object (cross-window sync, restore), so always read it fresh.
   const $ = sel => document.querySelector(sel);
@@ -238,6 +342,23 @@ export function bindConnections({ getData, runtime, invoke, save, addLog, rerend
   };
   const refresh = $("#conn-refresh");
   if (refresh) refresh.onclick = () => { runtime.loaded = false; rerender(); };
+
+  const testAllBtn = $("#conn-test-all");
+  if (testAllBtn) testAllBtn.onclick = () => run("batchAll", () => testAllConnectedProviders({ getData, runtime, invoke, save, addLog, rerender }));
+
+  const pruneBtn = $("#conn-prune-dead");
+  if (pruneBtn) pruneBtn.onclick = () => {
+    const res = pruneUnavailableCouncilMembers(getData(), runtime);
+    if (res.moved.length) {
+      runtime.batchSummary = {
+        ok: true,
+        text: `${res.moved.length} onbereikbaar/onbereikbare lid/leden veilig naar de reservebank verplaatst (${res.kept} actief in raad).`,
+      };
+      addLog(`Onbereikbare leden naar reservebank: ${res.moved.map(m => m.model).join(", ")}`);
+      save();
+    }
+    rerender();
+  };
 
   all("[data-key-save]").forEach(b => b.onclick = () => {
     const id = b.dataset.keySave, input = $("#key-" + id), key = input?.value.trim() ?? "";
