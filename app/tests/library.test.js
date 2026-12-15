@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { ensureLibraryData, parseTags, filterFiles, toggleContext, isContext, buildFileContext, formatSize, planPrompt, executePrompt, libraryView, createLibraryRuntime, MAX_CONTEXT_FILES, MAX_CONTEXT_CHARS } from "../src/library.js";
+import { ensureLibraryData, parseTags, filterFiles, toggleContext, isContext, buildFileContext, formatSize, planPrompt, executePrompt, libraryView, createLibraryRuntime, MAX_CONTEXT_FILES, MAX_CONTEXT_CHARS, scopeKey, readContextFiles } from "../src/library.js";
 
 const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
 
@@ -106,5 +106,37 @@ test("lokale BM25 snippet-ranking en bronvermelding met regelnummers (Hybride RA
   assert.equal(html.includes("<img src=x"), false, "treffer-citaten moeten HTML escapen");
   assert.match(html, /L1–L3/);
   assert.match(html, /lib-ctx-quick/);
+});
+
+test("scopeKey combineert scope en path uniek", () => {
+  assert.equal(scopeKey("algemeen", "a.md"), "algemeen|a.md");
+  assert.equal(scopeKey("project:p1", "b.md"), "project:p1|b.md");
+  assert.notEqual(scopeKey("algemeen", "a.md"), scopeKey("project:p1", "a.md"));
+});
+
+test("readContextFiles leest contextbestanden en vangt leesfouten per bestand op", async () => {
+  const d = ensureLibraryData({
+    preferences: {
+      contextFiles: [
+        { scope: "algemeen", path: "a.md" },
+        { scope: "algemeen", path: "b.md" },
+      ],
+    },
+  });
+  const reads = [];
+  const invoke = async (_cmd, args) => {
+    reads.push(args);
+    if (args.path === "b.md") throw new Error("niet gevonden");
+    return "inhoud van " + args.path;
+  };
+  const results = await readContextFiles(d, invoke);
+  assert.deepEqual(reads, [
+    { scope: "algemeen", path: "a.md" },
+    { scope: "algemeen", path: "b.md" },
+  ]);
+  assert.equal(results[0].path, "a.md");
+  assert.equal(results[0].text, "inhoud van a.md");
+  assert.equal(results[1].path, "b.md");
+  assert.equal(results[1].error, "Error: niet gevonden");
 });
 
