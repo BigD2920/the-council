@@ -571,6 +571,25 @@ test("Chat-voorrang (idle-detectie) en strenge peer-review poort ('iedereen cont
   const secFail = parsePeerReviewVerdict("VERDICT: AANPASSEN\nDit raakt updater.rs en persoonlijke gegevens!");
   assert.equal(secFail.blockingSecurity, true);
 
+  // A positive verdict must not hide a security warning in the review body.
+  for (const warning of [
+    "updater.rs",
+    "secret_store.rs",
+    "persoonlijke gegevens",
+    "prompt injection",
+  ]) {
+    const parsed = parsePeerReviewVerdict(`VERDICT: GOEDGEKEURD\\nDit plan bevat een risico: ${warning}.`);
+    assert.equal(parsed.verdict, "GOEDGEKEURD");
+    assert.equal(parsed.blockingSecurity, true, `security warning must block even with GOEDGEKEURD: ${warning}`);
+  }
+  const unsafeApprovalGate = evaluatePeerReviewGate([
+    { reviewerId: "reviewer-a", verdict: "GOEDGEKEURD", blockingSecurity: true, notes: "updater.rs" },
+    { reviewerId: "reviewer-b", verdict: "GOEDGEKEURD", blockingSecurity: false, notes: "ok" },
+  ]);
+  assert.equal(unsafeApprovalGate.passed, false);
+  assert.equal(unsafeApprovalGate.status, "rejected");
+
+
   // 1 reviewer die 2 keer stemt haalt de 2-reviewer poort niet.
   const dupGate = evaluatePeerReviewGate([
     { reviewerId: "groq|a", verdict: "GOEDGEKEURD", notes: "ok" },
