@@ -57,3 +57,28 @@ test("deduplicateMemories, searchMemories en rankRelevantMemories werken lokaal 
   assert.ok(ranked.some(m => m.pinned), "vastgezette kernherinnering blijft altijd behouden");
 });
 
+
+
+test("Unicode-herinneringen uit Japanse, Chinese, Arabische en Cyrillische tekst blijven behouden", () => {
+  const memories = [
+    { text: "日本語の記憶" },
+    { text: "中文记忆" },
+    { text: "ذكرى عربية" },
+    { text: "Русская память" },
+  ];
+  assert.deepEqual(deduplicateMemories(memories).map(item => item.text), memories.map(item => item.text));
+  const ranked = rankRelevantMemories(memories, "中文", { maxChars: 100 });
+  assert.equal(ranked[0]?.text, "中文记忆", "de relevante Chinese herinnering krijgt de hoogste score");
+  assert.deepEqual(searchMemories(memories, "中文").map(item => item.text), ["中文记忆"]);
+});
+
+test("rankRelevantMemories respecteert maxChars ook als het eerste item te groot is", () => {
+  const memories = [
+    { text: "Dit vastgezette geheugenitem is veel te groot voor het ingestelde budget", pinned: true },
+    { text: "Kort feit" },
+  ];
+  const picked = rankRelevantMemories(memories, "iets", { maxChars: 20 });
+  assert.deepEqual(picked.map(item => item.text), ["Kort feit"]);
+  assert.ok(picked.reduce((sum, item) => sum + item.text.length + 4, 0) <= 20);
+  assert.deepEqual(rankRelevantMemories([{ text: "Dit past niet" }], "", { maxChars: 3 }), []);
+});

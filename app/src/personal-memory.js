@@ -59,7 +59,7 @@ export function parseFacts(reply, existing = []) {
 }
 
 function norm(s) {
-  return String(s || "").normalize("NFKD").replace(/[\u0300-\u036f]/g, "").toLowerCase().replace(/[^a-z0-9]+/g, " ").trim();
+  return String(s || "").normalize("NFKD").replace(/\p{M}+/gu, "").toLowerCase().replace(/[^\p{L}\p{N}]+/gu, " ").trim();
 }
 
 /** Verwijdert genormaliseerde duplicaten en eventuele per ongeluk opgeslagen geheimen uit het geheugen. */
@@ -117,7 +117,8 @@ export function rankRelevantMemories(memory = [], question = "", { maxItems = 12
   for (const { item } of scored) {
     if (picked.length >= maxItems) break;
     const len = String(item.text).length + 4;
-    if (used + len > maxChars && picked.length > 0) continue;
+    // The budget is a hard ceiling: an oversized first (even pinned) item is skipped too.
+    if (used + len > maxChars) continue;
     picked.push(item);
     used += len;
   }
