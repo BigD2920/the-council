@@ -1,3 +1,8 @@
+## Unreleased — screen-share pause reliability
+- Screen-share pause/resume now ignores ended video tracks and safely rolls back partial changes if any live track rejects a toggle.
+- The UI only changes its paused state after all live capture tracks have been toggled successfully.
+- Added regression coverage for ended tracks, getTracks fallback and partial-toggle rollback.
+
 
 ## Unreleased — interruption-resilient AI collaboration
 - Every AI contributor must record a scoped plan and acceptance criteria before coding, then commit and push coherent checkpoints regularly.
