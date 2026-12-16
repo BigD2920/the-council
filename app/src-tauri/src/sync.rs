@@ -1,9 +1,10 @@
 //! Sync between the owner's PCs (owner decision 2026-12-14: "eerst alleen 2 pc's",
 //! via a private GitHub data repository). Each device writes only its own file
 //! `devices/<device-id>.json`, so two PCs never overwrite each other; the frontend
-//! merges all device files (see app/src/sync.js). The token is the same GitHub key
-//! as for updates (Windows Credential Manager). Code updates and data sync stay
-//! separate features: sync never touches the app binary, updates never touch data.
+//! merges all device files (see app/src/sync.js). Sign-in is keyless (GitHub App
+//! Device Flow, see below); a pasted fine-grained key stays supported as fallback.
+//! Code updates and data sync stay separate features: sync never touches the app
+//! binary, updates never touch data (and updates need no key at all).
 
 use base64::Engine;
 use serde::{Deserialize, Serialize};
@@ -48,6 +49,7 @@ fn device_from_file(name: &str) -> Option<String> {
 
 fn sync_status_message(status: u16) -> String {
     match status {
+        401 => "De GitHub-aanmelding is verlopen of ingetrokken. Meld opnieuw aan (Instellingen → Updates en synchronisatie).".into(),
         404 => "Datarepo the-council-data niet gevonden, of de GitHub-sleutel heeft er geen toegang toe (Contents: Read and write).".into(),
         other => crate::updater::status_message(other),
     }
@@ -57,10 +59,281 @@ fn api(path: &str) -> String {
     format!("https://api.github.com/repos/{}/contents/{path}", repo())
 }
 
+// ---------------------------------------------------------------------------
+// Keyless sign-in (GitHub App "Device Flow"). No key to create or paste: the
+// user opens github.com/login/device once, types a short code and approves.
+// The app only gets Contents read/write on the private data repository, and
+// the token (plus refresh token) lives in the OS keystore (Windows Credential
+// Manager / Android Keystore), never in SQLite, the frontend, Git or logs.
+// The client ID is public by design (no secret is needed for the device flow).
+// ---------------------------------------------------------------------------
+
+const DEFAULT_APP_CLIENT_ID: &str = "Iv23liScnUdy21dQy1f8";
+const KEYRING_SERVICE: &str = "the-council";
+const KEYRING_APP_USER: &str = "github-app-session";
+const DEVICE_CODE_URL: &str = "https://github.com/login/device/code";
+const ACCESS_TOKEN_URL: &str = "https://github.com/login/oauth/access_token";
+/// Refresh a little before the real expiry so a request never races the clock.
+const REFRESH_MARGIN_SECS: u64 = 120;
+
+fn app_client_id() -> &'static str {
+    match option_env!("COUNCIL_GITHUB_APP_CLIENT_ID") {
+        Some(id) if !id.trim().is_empty() => id,
+        _ => DEFAULT_APP_CLIENT_ID,
+    }
+}
+
+fn now_secs() -> u64 {
+    std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).map(|d| d.as_secs()).unwrap_or(0)
+}
+
+#[derive(Serialize, Deserialize, Clone, Debug, PartialEq)]
+pub struct AppSession {
+    pub access_token: String,
+    #[serde(default)]
+    pub refresh_token: Option<String>,
+    /// Unix seconds; None = token never expires.
+    #[serde(default)]
+    pub expires_at: Option<u64>,
+    #[serde(default)]
+    pub refresh_expires_at: Option<u64>,
+}
+
+#[derive(Serialize, Debug, PartialEq)]
+pub struct DeviceStart {
+    pub device_code: String,
+    pub user_code: String,
+    pub verification_uri: String,
+    pub expires_in: u64,
+    pub interval: u64,
+}
+
+#[derive(Deserialize)]
+struct DeviceStartRaw {
+    device_code: Option<String>,
+    user_code: Option<String>,
+    verification_uri: Option<String>,
+    expires_in: Option<u64>,
+    interval: Option<u64>,
+    error: Option<String>,
+    error_description: Option<String>,
+}
+
+pub fn parse_device_start(body: &str) -> Result<DeviceStart, String> {
+    let raw: DeviceStartRaw = serde_json::from_str(body).map_err(|_| "Onverwacht antwoord van GitHub bij het starten van de aanmelding.".to_string())?;
+    if let Some(error) = raw.error {
+        return Err(match error.as_str() {
+            "device_flow_disabled" => "Aanmelden met een code staat nog niet aan voor de GitHub App (zet 'Enable Device Flow' aan).".to_string(),
+            _ => format!("GitHub weigerde de aanmelding: {}", raw.error_description.unwrap_or(error)),
+        });
+    }
+    let (Some(device_code), Some(user_code)) = (raw.device_code, raw.user_code) else {
+        return Err("GitHub gaf geen aanmeldcode.".into());
+    };
+    let verification_uri = raw.verification_uri.unwrap_or_else(|| "https://github.com/login/device".to_string());
+    if !verification_uri.starts_with("https://github.com/") {
+        return Err("GitHub gaf een onverwacht aanmeldadres; geweigerd.".into());
+    }
+    Ok(DeviceStart {
+        device_code,
+        user_code,
+        verification_uri,
+        expires_in: raw.expires_in.unwrap_or(900).clamp(60, 1800),
+        interval: raw.interval.unwrap_or(5).clamp(1, 60),
+    })
+}
+
+#[derive(Debug, PartialEq)]
+pub enum PollOutcome {
+    Pending,
+    SlowDown(u64),
+    Expired,
+    Denied,
+    Done(AppSession),
+    Failed(String),
+}
+
+#[derive(Deserialize)]
+struct TokenRaw {
+    access_token: Option<String>,
+    refresh_token: Option<String>,
+    expires_in: Option<u64>,
+    refresh_token_expires_in: Option<u64>,
+    error: Option<String>,
+    error_description: Option<String>,
+    interval: Option<u64>,
+}
+
+fn session_from_raw(raw: &TokenRaw, now: u64) -> Option<AppSession> {
+    let access = raw.access_token.as_ref().filter(|t| !t.trim().is_empty())?;
+    Some(AppSession {
+        access_token: access.clone(),
+        refresh_token: raw.refresh_token.clone().filter(|t| !t.trim().is_empty()),
+        expires_at: raw.expires_in.map(|s| now + s),
+        refresh_expires_at: raw.refresh_token_expires_in.map(|s| now + s),
+    })
+}
+
+pub fn parse_poll(body: &str, now: u64) -> PollOutcome {
+    let Ok(raw) = serde_json::from_str::<TokenRaw>(body) else {
+        return PollOutcome::Failed("Onverwacht antwoord van GitHub tijdens het aanmelden.".into());
+    };
+    match raw.error.as_deref() {
+        Some("authorization_pending") => PollOutcome::Pending,
+        Some("slow_down") => PollOutcome::SlowDown(raw.interval.unwrap_or(10).clamp(5, 120)),
+        Some("expired_token") => PollOutcome::Expired,
+        Some("access_denied") => PollOutcome::Denied,
+        Some(other) => PollOutcome::Failed(raw.error_description.clone().unwrap_or_else(|| other.to_string())),
+        None => match session_from_raw(&raw, now) {
+            Some(session) => PollOutcome::Done(session),
+            None => PollOutcome::Failed("GitHub gaf geen toegangstoken.".into()),
+        },
+    }
+}
+
+/// True when the access token is (about to be) expired and must be refreshed first.
+pub fn needs_refresh(session: &AppSession, now: u64) -> bool {
+    session.expires_at.is_some_and(|at| at <= now + REFRESH_MARGIN_SECS)
+}
+
+/// True when a refresh token exists and has not itself expired.
+pub fn can_refresh(session: &AppSession, now: u64) -> bool {
+    session.refresh_token.is_some() && session.refresh_expires_at.map_or(true, |at| at > now)
+}
+
+fn app_entry() -> Result<keyring::Entry, String> {
+    keyring::Entry::new(KEYRING_SERVICE, KEYRING_APP_USER)
+        .map_err(|error| format!("De beveiligde sleutelopslag is niet beschikbaar: {error}"))
+}
+
+fn load_session() -> Option<AppSession> {
+    let raw = app_entry().ok()?.get_password().ok()?;
+    serde_json::from_str(&raw).ok()
+}
+
+fn store_session(session: &AppSession) -> Result<(), String> {
+    let raw = serde_json::to_string(session).map_err(|error| format!("Bewaren mislukt: {error}"))?;
+    app_entry()?.set_password(&raw).map_err(|error| format!("Bewaren mislukt: {error}"))
+}
+
+pub(crate) fn clear_app_session() -> Result<(), String> {
+    match app_entry()?.delete_credential() {
+        Ok(()) | Err(keyring::Error::NoEntry) => Ok(()),
+        Err(error) => Err(format!("Afmelden mislukt: {error}")),
+    }
+}
+
+/// "app" (keyless sign-in), "pat" (legacy pasted key) or "none".
+pub(crate) fn auth_kind() -> &'static str {
+    if load_session().is_some() { "app" } else if crate::updater::read_token().is_ok() { "pat" } else { "none" }
+}
+
+async fn token_request(body: serde_json::Value) -> Result<String, String> {
+    let response = crate::updater::client()?
+        .post(ACCESS_TOKEN_URL)
+        .header("Accept", "application/json")
+        .json(&body)
+        .send().await.map_err(|error| format!("Geen verbinding met GitHub: {error}"))?;
+    if !response.status().is_success() {
+        return Err(format!("GitHub gaf foutcode {} tijdens het aanmelden.", response.status().as_u16()));
+    }
+    response.text().await.map_err(|error| format!("Lezen mislukt: {error}"))
+}
+
+/// Starts the sign-in: returns the short code the user types at github.com/login/device.
+pub(crate) async fn device_start() -> Result<DeviceStart, String> {
+    let response = crate::updater::client()?
+        .post(DEVICE_CODE_URL)
+        .header("Accept", "application/json")
+        .json(&serde_json::json!({ "client_id": app_client_id() }))
+        .send().await.map_err(|error| format!("Geen verbinding met GitHub: {error}"))?;
+    let status = response.status().as_u16();
+    let body = response.text().await.map_err(|error| format!("Lezen mislukt: {error}"))?;
+    if status >= 500 { return Err(crate::updater::status_message(status)); }
+    parse_device_start(&body)
+}
+
+/// One poll step (the frontend repeats it at GitHub's interval). On success the session is
+/// stored in the keystore and access to the data repository is verified.
+pub(crate) async fn device_poll(device_code: &str) -> Result<serde_json::Value, String> {
+    if device_code.trim().len() < 8 || device_code.len() > 200 { return Err("Ongeldige aanmeldcode.".into()); }
+    let body = token_request(serde_json::json!({
+        "client_id": app_client_id(),
+        "device_code": device_code,
+        "grant_type": "urn:ietf:params:oauth:grant-type:device_code",
+    })).await?;
+    Ok(match parse_poll(&body, now_secs()) {
+        PollOutcome::Pending => serde_json::json!({ "state": "pending" }),
+        PollOutcome::SlowDown(interval) => serde_json::json!({ "state": "slow_down", "interval": interval }),
+        PollOutcome::Expired => serde_json::json!({ "state": "expired" }),
+        PollOutcome::Denied => serde_json::json!({ "state": "denied" }),
+        PollOutcome::Failed(message) => return Err(message),
+        PollOutcome::Done(session) => {
+            let access = check_data_repo_access(&session.access_token).await?;
+            store_session(&session)?;
+            serde_json::json!({ "state": "done", "access": access })
+        }
+    })
+}
+
+/// The new session must be able to reach the private data repo, otherwise say exactly what to fix.
+async fn check_data_repo_access(token: &str) -> Result<&'static str, String> {
+    let response = crate::updater::client()?
+        .get(format!("https://api.github.com/repos/{}", repo()))
+        .bearer_auth(token)
+        .header("Accept", "application/vnd.github+json")
+        .send().await.map_err(|error| format!("Geen verbinding met GitHub: {error}"))?;
+    match response.status().as_u16() {
+        200 => Ok("ok"),
+        403 | 404 => Err("Aangemeld, maar de GitHub App 'The Council Workspace' heeft geen toegang tot the-council-data. Installeer de app op die repo (GitHub → Settings → Applications → Installed GitHub Apps).".into()),
+        other => Err(crate::updater::status_message(other)),
+    }
+}
+
+async fn refresh_session(session: &AppSession) -> Result<AppSession, String> {
+    let refresh = session.refresh_token.clone().ok_or("Geen vernieuwingssleutel; meld opnieuw aan.")?;
+    let body = token_request(serde_json::json!({
+        "client_id": app_client_id(),
+        "grant_type": "refresh_token",
+        "refresh_token": refresh,
+    })).await?;
+    match parse_poll(&body, now_secs()) {
+        PollOutcome::Done(fresh) => Ok(fresh),
+        _ => Err("De GitHub-aanmelding kon niet worden vernieuwd. Meld opnieuw aan (Instellingen → Updates en synchronisatie).".into()),
+    }
+}
+
+/// Token for data sync: a refreshed app session when signed in keylessly, else the legacy PAT.
+pub(crate) async fn sync_token() -> Result<String, String> {
+    let Some(session) = load_session() else {
+        return crate::updater::read_token().map_err(|_| "Nog niet aangemeld bij GitHub (Instellingen → Updates en synchronisatie → Aanmelden met GitHub).".to_string());
+    };
+    let now = now_secs();
+    if !needs_refresh(&session, now) {
+        return Ok(session.access_token);
+    }
+    if !can_refresh(&session, now) {
+        return Err("De GitHub-aanmelding is verlopen. Meld opnieuw aan (Instellingen → Updates en synchronisatie).".into());
+    }
+    match refresh_session(&session).await {
+        Ok(fresh) => {
+            store_session(&fresh)?;
+            Ok(fresh.access_token)
+        }
+        Err(error) => {
+            // A parallel sync may have just rotated the (single-use) refresh token; use its result.
+            match load_session() {
+                Some(latest) if !needs_refresh(&latest, now_secs()) => Ok(latest.access_token),
+                _ => Err(error),
+            }
+        }
+    }
+}
+
 /// Reads every device file. Returns an empty list when nothing was synced yet.
 #[tauri::command]
 pub async fn sync_pull() -> Result<Vec<DeviceSnapshot>, String> {
-    let token = crate::updater::read_token()?;
+    let token = sync_token().await?;
     let client = crate::updater::client()?;
     let response = client.get(api("devices"))
         .bearer_auth(&token)
@@ -104,7 +377,7 @@ pub async fn sync_push(device_id: String, content: String) -> Result<(), String>
         return Err("De gegevens zijn groter dan 20 MB; synchronisatie overgeslagen.".into());
     }
     serde_json::from_str::<serde_json::Value>(&content).map_err(|_| "Ongeldige gegevens (geen JSON).".to_string())?;
-    let token = crate::updater::read_token()?;
+    let token = sync_token().await?;
     let client = crate::updater::client()?;
     let url = api(&format!("devices/{device_id}.json"));
     let existing = client.get(&url).bearer_auth(&token)
@@ -151,7 +424,7 @@ fn is_knowledge_file(name: &str) -> bool {
 /// Missing folder = empty list.
 #[tauri::command]
 pub async fn sync_knowledge() -> Result<Vec<KnowledgeFile>, String> {
-    let token = crate::updater::read_token()?;
+    let token = sync_token().await?;
     let client = crate::updater::client()?;
     let response = client.get(api("kennis"))
         .bearer_auth(&token)
@@ -178,6 +451,62 @@ pub async fn sync_knowledge() -> Result<Vec<KnowledgeFile>, String> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn device_start_is_parsed_and_unsafe_answers_are_rejected() {
+        let ok = r#"{"device_code":"3584d83530557fdd1f46af8289938c8ef79f9dc5","user_code":"WDJB-MJHT","verification_uri":"https://github.com/login/device","expires_in":900,"interval":5}"#;
+        let start = parse_device_start(ok).unwrap();
+        assert_eq!(start.user_code, "WDJB-MJHT");
+        assert_eq!(start.interval, 5);
+        assert!(parse_device_start(r#"{"error":"device_flow_disabled"}"#).unwrap_err().contains("Enable Device Flow"));
+        assert!(parse_device_start("not json").is_err());
+        let phishing = r#"{"device_code":"abcdefgh12345678","user_code":"AAAA-BBBB","verification_uri":"https://evil.example/device"}"#;
+        assert!(parse_device_start(phishing).is_err(), "alleen github.com-aanmeldadressen zijn toegestaan");
+        let wild = r#"{"device_code":"abcdefgh12345678","user_code":"AAAA-BBBB","interval":0,"expires_in":999999}"#;
+        let s = parse_device_start(wild).unwrap();
+        assert_eq!((s.interval, s.expires_in), (1, 1800));
+    }
+
+    #[test]
+    fn device_poll_states() {
+        assert_eq!(parse_poll(r#"{"error":"authorization_pending"}"#, 0), PollOutcome::Pending);
+        assert_eq!(parse_poll(r#"{"error":"slow_down","interval":10}"#, 0), PollOutcome::SlowDown(10));
+        assert_eq!(parse_poll(r#"{"error":"expired_token"}"#, 0), PollOutcome::Expired);
+        assert_eq!(parse_poll(r#"{"error":"access_denied"}"#, 0), PollOutcome::Denied);
+        assert!(matches!(parse_poll(r#"{"error":"incorrect_client_credentials"}"#, 0), PollOutcome::Failed(_)));
+        assert!(matches!(parse_poll("{}", 0), PollOutcome::Failed(_)));
+        let done = r#"{"access_token":"ghu_abc","expires_in":28800,"refresh_token":"ghr_def","refresh_token_expires_in":15897600,"token_type":"bearer","scope":""}"#;
+        assert_eq!(parse_poll(done, 1000), PollOutcome::Done(AppSession {
+            access_token: "ghu_abc".into(),
+            refresh_token: Some("ghr_def".into()),
+            expires_at: Some(1000 + 28800),
+            refresh_expires_at: Some(1000 + 15897600),
+        }));
+        let non_expiring = parse_poll(r#"{"access_token":"ghu_abc","token_type":"bearer"}"#, 5);
+        let PollOutcome::Done(session) = non_expiring else { panic!("verwacht Done") };
+        assert_eq!(session.expires_at, None);
+        assert!(!needs_refresh(&session, u64::MAX / 2), "een token zonder vervaldatum hoeft nooit vernieuwd te worden");
+    }
+
+    #[test]
+    fn tokens_refresh_before_they_expire_and_never_with_a_dead_refresh_token() {
+        let session = AppSession { access_token: "ghu_a".into(), refresh_token: Some("ghr_a".into()), expires_at: Some(10_000), refresh_expires_at: Some(50_000) };
+        assert!(!needs_refresh(&session, 1_000));
+        assert!(needs_refresh(&session, 10_000 - REFRESH_MARGIN_SECS), "vernieuw vlak vóór het verloop");
+        assert!(needs_refresh(&session, 20_000));
+        assert!(can_refresh(&session, 20_000));
+        assert!(!can_refresh(&session, 50_000), "verlopen vernieuwingssleutel → opnieuw aanmelden");
+        let no_refresh = AppSession { refresh_token: None, ..session.clone() };
+        assert!(!can_refresh(&no_refresh, 1));
+        let stored: AppSession = serde_json::from_str(&serde_json::to_string(&session).unwrap()).unwrap();
+        assert_eq!(stored, session);
+    }
+
+    #[test]
+    fn app_client_id_is_the_public_app_id() {
+        assert!(app_client_id().starts_with("Iv"), "GitHub App client-ID's beginnen met Iv");
+        assert!(!app_client_id().contains(' '));
+    }
 
     #[test]
     fn device_ids_and_files() {

@@ -5,7 +5,55 @@ export const TOKEN_HELP_URL = "https://github.com/settings/personal-access-token
 export const DATA_REPO_NEW_URL = "https://github.com/new?name=the-council-data&visibility=private";
 
 export function createUpdateRuntime() {
-  return { status: null, checking: false, message: "", error: "", syncing: false, syncMessage: "" };
+  return { status: null, checking: false, message: "", error: "", syncing: false, syncMessage: "", login: null };
+}
+
+/** Eén klik, geen sleutel: GitHub toont een korte code die je op github.com/login/device bevestigt. */
+export const DEVICE_LOGIN_URL = "https://github.com/login/device";
+
+/** "ABCD-1234" → nette weergave; alles wat geen aanmeldcode lijkt wordt geweigerd (nooit HTML injecteren). */
+export function formatUserCode(code) {
+  const c = String(code || "").trim().toUpperCase();
+  return /^[A-Z0-9]{4}-?[A-Z0-9]{4}$/.test(c) ? (c.includes("-") ? c : c.slice(0, 4) + "-" + c.slice(4)) : "";
+}
+
+/** Vertaalt de status van de Rust-kant naar een korte Nederlandse uitleg voor de kaart. */
+export function authSummary(status) {
+  if (!status) return { label: "…", ok: false };
+  if (status.auth_kind === "app") return { label: "aangemeld bij GitHub", ok: true };
+  if (status.auth_kind === "pat") return { label: "oude datasleutel bewaard", ok: true };
+  return { label: "nog niet aangemeld", ok: false };
+}
+
+/**
+ * Doorloopt de GitHub-aanmelding (device flow): vraagt een code, laat die zien en vraagt GitHub
+ * op het opgegeven interval of je hem hebt bevestigd. Puur en testbaar: `sleep` en `now` zijn injecteerbaar.
+ * Geeft { ok, state, error } terug; `onUpdate(login)` wordt bij elke wijziging aangeroepen.
+ */
+export async function runDeviceLogin({ invoke, onUpdate = () => {}, sleep = ms => new Promise(r => setTimeout(r, ms)), now = () => Date.now(), isCancelled = () => false }) {
+  let start;
+  try { start = await invoke("update_save_token", { token: "", mode: "device_start" }); }
+  catch (e) { const error = String(e?.message ?? e); onUpdate({ phase: "error", error }); return { ok: false, state: "error", error }; }
+  const userCode = formatUserCode(start?.user_code);
+  const deviceCode = String(start?.device_code || "");
+  if (!userCode || !deviceCode) { const error = "GitHub gaf geen bruikbare aanmeldcode."; onUpdate({ phase: "error", error }); return { ok: false, state: "error", error }; }
+  const expiresAt = now() + Math.max(60, Number(start.expires_in) || 900) * 1000;
+  let interval = Math.min(60, Math.max(1, Number(start.interval) || 5));
+  onUpdate({ phase: "waiting", userCode, uri: DEVICE_LOGIN_URL, expiresAt });
+  while (now() < expiresAt) {
+    await sleep((interval + 1) * 1000);
+    if (isCancelled()) { onUpdate(null); return { ok: false, state: "cancelled" }; }
+    let r;
+    try { r = await invoke("update_save_token", { token: deviceCode, mode: "device_poll" }); }
+    catch (e) { const error = String(e?.message ?? e); onUpdate({ phase: "error", error }); return { ok: false, state: "error", error }; }
+    if (r?.state === "done") { onUpdate({ phase: "done" }); return { ok: true, state: "done" }; }
+    if (r?.state === "slow_down") interval = Math.min(120, Math.max(interval + 5, Number(r.interval) || interval + 5));
+    else if (r?.state === "expired") { const error = "De code is verlopen. Klik opnieuw op Aanmelden met GitHub."; onUpdate({ phase: "error", error }); return { ok: false, state: "expired", error }; }
+    else if (r?.state === "denied") { const error = "Aanmelden is geweigerd op github.com."; onUpdate({ phase: "error", error }); return { ok: false, state: "denied", error }; }
+  }
+  const error = "De code is verlopen. Klik opnieuw op Aanmelden met GitHub.";
+  onUpdate({ phase: "error", error });
+  return { ok: false, state: "expired", error };
 }
 
 export function looksLikeGithubToken(t) {
@@ -15,27 +63,33 @@ export function looksLikeGithubToken(t) {
 export function updatesCard(data, rt, esc) {
   const s = ensureSyncPrefs(data);
   const st = rt.status;
+  const auth = authSummary(st);
+  const login = rt.login;
   const when = iso => iso ? new Date(iso).toLocaleString("nl-BE") : "nog nooit";
+  const loginBlock = login?.phase === "waiting"
+    ? `<div class="conn-result"><p><b>Stap 1:</b> open <a href="${DEVICE_LOGIN_URL}" target="_blank" rel="noopener noreferrer">github.com/login/device</a> · <b>Stap 2:</b> typ de code <b class="upd-code" style="font-size:1.6em;letter-spacing:.15em">${esc(login.userCode)}</b> · <b>Stap 3:</b> kies <i>Authorize</i>. Deze pagina merkt het vanzelf en rondt de koppeling af.</p><div class="conn-row"><button id="upd-copy-code">Code kopiëren</button><button id="upd-cancel-login">Annuleren</button></div></div>`
+    : login?.phase === "done" ? `<div class="conn-result ok"><p>✅ Aangemeld. Synchronisatie staat aan; je chats, taken, projecten en Council zijn op al je apparaten gelijk.</p></div>` : "";
   return `<div class="panel upd-card">
-  <div class="paneltitle"><h3>🔄 Updates en synchronisatie</h3><span class="pill ${st?.has_token ? "conn-ok" : ""}">${st ? `Versie ${esc(st.current)} · ${st.has_token ? "datasleutel bewaard" : "geen datasleutel"}` : "…"}</span></div>
-  <p>The Council controleert bij elke start op een nieuwe, cryptografisch ondertekende Windows-release. Voor installatie worden de Ed25519-handtekening én SHA-256-controlegetallen gecontroleerd en wordt eerst een databaseback-up gemaakt. De GitHub-sleutel hieronder is alleen voor optionele synchronisatie, niet voor updates.</p>
-  <details class="upd-help"><summary>Eenmalig instellen (±3 minuten)</summary><ol>
-    <li>Maak de privé-repo <b>the-council-data</b>: <a href="${DATA_REPO_NEW_URL}" target="_blank" rel="noopener noreferrer">github.com/new</a> (Private aanvinken, verder niets).</li>
-    <li>Maak een sleutel: <a href="${TOKEN_HELP_URL}" target="_blank" rel="noopener noreferrer">nieuwe fine-grained token</a>. Naam: The Council Sync. Langste vervaldatum. <i>Repository access</i> → <i>Only select repositories</i> → alleen <b>the-council-data</b>. <i>Permissions</i> → <b>Contents: Read and write</b>. Genereer en kopieer.</li>
-    <li>Plak de synchronisatiesleutel hieronder en klik Bewaren. Doe dit op beide pc's. Updates werken zonder deze sleutel.</li>
-  </ol><small>De synchronisatiesleutel komt in Windows Referentiebeheer en wordt alleen gebruikt voor the-council-data. Releasebestanden worden openbaar opgehaald en met een ingebouwde Ed25519-publieke sleutel geverifieerd.</small></details>
-  <div class="conn-row"><input id="upd-token" type="password" autocomplete="off" placeholder="github_pat_…" class="search"><button class="primary" id="upd-save">Bewaren</button><button id="upd-delete" ${st?.has_token ? "" : "disabled"}>Verwijderen</button></div>
+  <div class="paneltitle"><h3>🔄 Updates en synchronisatie</h3><span class="pill ${auth.ok ? "conn-ok" : ""}">${st ? `Versie ${esc(st.current)} · ${esc(auth.label)}` : "…"}</span></div>
+  <p>The Council controleert bij elke start op een nieuwe, cryptografisch ondertekende Windows-release (openbaar, geen sleutel nodig). Voor installatie worden de Ed25519-handtekening én SHA-256-controlegetallen gecontroleerd en wordt eerst een databaseback-up gemaakt.</p>
+  <p><b>Synchroniseren zonder sleutels:</b> klik één keer op <i>Aanmelden met GitHub</i> op elk apparaat (pc, laptop, gsm). Je krijgt een korte code, bevestigt die op github.com en klaar. Je pc hoeft niet aan te staan: elk apparaat praat rechtstreeks met je privé-repo <b>the-council-data</b>. Op de gsm kunnen minder lokale modellen beschikbaar zijn, maar je chats, taken, projecten en Council zijn hetzelfde.</p>
+  <div class="conn-row"><button class="primary" id="upd-login" ${login?.phase === "waiting" ? "disabled" : ""}>${st?.auth_kind === "app" ? "Opnieuw aanmelden met GitHub" : "Aanmelden met GitHub"}</button><button id="upd-delete" ${st?.has_token ? "" : "disabled"}>Afmelden</button></div>
+  ${loginBlock}
+  <details class="upd-help"><summary>Liever een eigen sleutel plakken? (oude methode)</summary>
+    <small>Maak een <a href="${TOKEN_HELP_URL}" target="_blank" rel="noopener noreferrer">fine-grained token</a> met alleen toegang tot <b>the-council-data</b> (Contents: Read and write). De sleutel komt in Windows Referentiebeheer of de Android-keystore.</small>
+    <div class="conn-row"><input id="upd-token" type="password" autocomplete="off" placeholder="github_pat_…" class="search"><button id="upd-save">Bewaren</button></div>
+  </details>
   <div class="conn-row"><button id="upd-check" ${!rt.checking ? "" : "disabled"}>${rt.checking ? "Controleren…" : "Nu op updates controleren"}</button><small>${esc(rt.message || "")}</small></div>
   ${rt.error ? `<div class="conn-result err"><p>${esc(rt.error)}</p></div>` : ""}
-  <label class="obs-check"><input type="checkbox" id="sync-enabled" ${s.enabled ? "checked" : ""}> Synchroniseer chats, herinneringen, projecten en raad tussen mijn pc's (via mijn privé-repo the-council-data)</label>
-  <div class="conn-row"><button id="sync-now" ${s.enabled && st?.has_token && !rt.syncing ? "" : "disabled"}>${rt.syncing ? "Synchroniseren…" : "Nu synchroniseren"}</button><small>Deze pc: ${esc(deviceId())} · laatste synchronisatie: ${esc(when(s.lastSync))}${rt.syncMessage ? " · " + esc(rt.syncMessage) : ""}</small></div>
+  <label class="obs-check"><input type="checkbox" id="sync-enabled" ${s.enabled ? "checked" : ""}> Synchroniseer chats, herinneringen, projecten, taken en raad tussen mijn apparaten (via mijn privé-repo the-council-data)</label>
+  <div class="conn-row"><button id="sync-now" ${s.enabled && st?.has_token && !rt.syncing ? "" : "disabled"}>${rt.syncing ? "Synchroniseren…" : "Nu synchroniseren"}</button><small>Dit apparaat: ${esc(deviceId())} · laatste synchronisatie: ${esc(when(s.lastSync))}${rt.syncMessage ? " · " + esc(rt.syncMessage) : ""}</small></div>
   ${s.lastError ? `<div class="conn-result err"><p>Synchronisatie: ${esc(s.lastError)}</p></div>` : ""}
-  <small>Bestanden uit de Bibliotheek en API-sleutels worden niet gesynchroniseerd; die blijven per pc. Wat je op één pc verwijdert, kan via de andere pc terugkomen (samenvoegen verliest nooit iets).</small>
+  <small>Bestanden uit de Bibliotheek en API-sleutels worden niet gesynchroniseerd; die blijven per apparaat. Wat je op één apparaat verwijdert, wordt via een verwijder-markering ook op de andere verwijderd (samenvoegen verliest nooit iets anders).</small>
 </div>`;
 }
 
 export async function refreshUpdateStatus(rt, invoke) {
-  try { rt.status = await invoke("update_status"); } catch (e) { rt.status = { current: "?", has_token: false }; rt.error = String(e?.message ?? e); }
+  try { rt.status = await invoke("update_status"); } catch (e) { rt.status = { current: "?", has_token: false, auth_kind: "none" }; rt.error = String(e?.message ?? e); }
 }
 
 export function bindUpdates({ getData, rt, invoke, save, addLog, rerender }) {
@@ -50,9 +104,32 @@ export function bindUpdates({ getData, rt, invoke, save, addLog, rerender }) {
     catch (e) { rt.error = String(e?.message ?? e); }
     await refreshUpdateStatus(rt, invoke); rerender();
   };
+  const login = $("#upd-login");
+  if (login) login.onclick = async () => {
+    rt.error = ""; rt.message = ""; rt.loginCancelled = false;
+    let opened = false;
+    const r = await runDeviceLogin({
+      invoke,
+      isCancelled: () => rt.loginCancelled === true,
+      onUpdate: l => {
+        rt.login = l; rerender();
+        if (l?.phase === "waiting" && !opened) { opened = true; invoke("open_external", { url: l.uri }).catch(() => {}); }
+      },
+    });
+    if (r.ok) {
+      ensureSyncPrefs(getData()).enabled = true; save();
+      addLog("Aangemeld bij GitHub (sleutelloos); synchronisatie tussen apparaten staat aan");
+      await refreshUpdateStatus(rt, invoke); rerender();
+      await runSync({ getData, rt, invoke, save, addLog, rerender });
+    } else if (r.state !== "cancelled") { rt.error = r.error || "Aanmelden mislukt."; rerender(); }
+  };
+  const copy = $("#upd-copy-code");
+  if (copy) copy.onclick = () => { try { navigator.clipboard?.writeText(rt.login?.userCode || ""); rt.message = "Code gekopieerd."; rerender(); } catch { /* klembord niet beschikbaar */ } };
+  const cancel = $("#upd-cancel-login");
+  if (cancel) cancel.onclick = () => { rt.loginCancelled = true; rt.login = null; rerender(); };
   const del = $("#upd-delete");
   if (del) del.onclick = async () => {
-    try { await invoke("update_delete_token"); rt.message = "Sleutel verwijderd."; addLog("GitHub-sleutel verwijderd"); } catch (e) { rt.error = String(e?.message ?? e); }
+    try { await invoke("update_delete_token"); rt.message = "Afgemeld."; rt.login = null; addLog("Afgemeld bij GitHub (sleutel en aanmelding verwijderd)"); } catch (e) { rt.error = String(e?.message ?? e); }
     await refreshUpdateStatus(rt, invoke); rerender();
   };
   const check = $("#upd-check");
@@ -87,7 +164,7 @@ export async function runSync({ getData, rt, invoke, save, addLog, rerender }) {
   return r;
 }
 
-/** Bij opstarten: eerst stil updaten (als er een sleutel is), daarna synchroniseren en elke 5 minuten herhalen. */
+/** Bij opstarten: eerst stil updaten (geen sleutel nodig), daarna synchroniseren en elke 5 minuten herhalen. */
 export async function startupUpdatesAndSync({ getData, rt, invoke, save, addLog, rerender, setBanner }) {
   await refreshUpdateStatus(rt, invoke);
   rerender();
