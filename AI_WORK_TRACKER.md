@@ -41,3 +41,5 @@ When a commit is made: link commit and summarize changed files.
 When tests run: record exact command, pass/fail/skip and CI URL.
 When handing off: add summary, limitations, decisions needed and next task.
 When finished: update issue, PR, this board, activity log and handoff docs.
+
+| Projectbrede statische code-audit | ChatGPT | `docs/PROJECT_CODE_AUDIT_2026-12-16.md`, branch `audit/project-wide-code-review-2026-12-16` | Rapport opgesteld; vervolgpass en onafhankelijke AI-review vereist | AUD-001 t/m AUD-008 in auditrapport; start met token-scheiding en privacy-consent. |
