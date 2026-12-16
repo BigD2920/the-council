@@ -8,7 +8,7 @@ This file is the human-readable index of work. GitHub Issues/PRs are the authori
 
 ## Verplichte registratie en rapportage
 
-Elke AI-medewerker registreert zich vóór werk volgens AI_AGENT_ROSTER.md. Historische bijdragers blijven vermeld met bewijs en hun echte huidige status. Elk inhoudelijk AI-antwoord aan de eigenaar moet een actuele teamstatuslijst én alle open PR's waarvoor nog een eigenaarbeslissing nodig is bevatten. Zie AGENTS.md voor het vaste antwoordformaat.
+Elke AI-medewerker registreert zich vóór werk volgens AI_AGENT_ROSTER.md. Historische bijdragers blijven vermeld met bewijs en hun echte huidige status. Elk inhoudelijk AI-antwoord aan de eigenaar eindigt verplicht met drie blokken: TEAMSTATUS (alle agents, ook OP/EXHAUSTED/RESERVED/UNKNOWN en kandidaten), OPEN PR'S / BESLISSINGEN (alle open PR's met draft/CI/review/mergeklaar, blokkades en vereiste actie) en ACTIES VOOR JOU (concrete genummerde acties of expliciet niets). Controleer roster, PR's en CI live; na een verstreken cooldown nooit automatisch ACTIVE zetten. Zie AGENTS.md en AI_COLLABORATION_PROTOCOL.md voor het vaste antwoordformaat.
 
 ## Current known work (verify live before acting)
 
@@ -49,3 +49,8 @@ When a commit is made: link commit and summarize changed files.
 When tests run: record exact command, pass/fail/skip and CI URL.
 When handing off: add summary, limitations, decisions needed and next task.
 When finished: update issue, PR, this board, activity log and handoff docs.
+
+
+## Doorwerken na elk antwoord / elke taak
+
+Agents blijven binnen hun actieve sessie zelfstandig werk selecteren uit de niet-geclaimde issues, PR-reviews, auditbevindingen en roadmap. Na elke taak: tests + diff/securitycontrole, PR/tracker/activity/handoff bijwerken, volgende veilige taak claimen en doorgaan zolang runtime/quota/toegang dit toelaten. Niet wachten op de eigenaar om een volgende taak te kiezen. Bij sessie-einde of quota-einde: checkpoint en overdraagbare handoff; nooit doen alsof achtergrondwerk blijft lopen. Zie AGENTS.md voor volledige regels.
