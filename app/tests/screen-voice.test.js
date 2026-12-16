@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { isVisionModel, computePixelDiff, buildVisionMessages, createScreenRuntime, stopScreenCapture, screenCaptureBanner } from "../src/screen.js";
+import { isVisionModel, computePixelDiff, buildVisionMessages, createScreenRuntime, stopScreenCapture, setScreenCapturePaused, screenCaptureBanner } from "../src/screen.js";
 import { markdownToSpeechText, pickDutchVoice, createVoiceRuntime, stopVoiceSession } from "../src/voice.js";
 
 const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
@@ -17,6 +17,31 @@ test("screen vision helpers detect vision models, compute pixel diff and frame p
   assert.equal(msgs.length, 2);
   assert.match(msgs[0].content, /ONBETROUWBARE DATA/);
   assert.equal(msgs[1].image_data_url, "data:image/jpeg;base64,SGVsbG8=");
+});
+
+test("screen pause disables capture tracks and resume re-enables them", () => {
+  const rt = createScreenRuntime();
+  let trackEnabled = true;
+  rt.active = true;
+  rt.stream = {
+    getVideoTracks: () => [{ kind: "video", get enabled() { return trackEnabled; }, set enabled(value) { trackEnabled = value; } }],
+  };
+
+  assert.equal(setScreenCapturePaused(rt, true), true);
+  assert.equal(rt.paused, true);
+  assert.equal(trackEnabled, false, "paused capture must stop delivering screen frames");
+
+  assert.equal(setScreenCapturePaused(rt, false), true);
+  assert.equal(rt.paused, false);
+  assert.equal(trackEnabled, true, "resuming must restore capture track delivery");
+});
+
+test("screen pause fails safely when no live capture track exists", () => {
+  const rt = createScreenRuntime();
+  rt.active = true;
+  rt.stream = { getVideoTracks: () => [] };
+  assert.equal(setScreenCapturePaused(rt, true), false);
+  assert.equal(rt.paused, false);
 });
 
 test("stopScreenCapture stops tracks immediately and clears volatile frame buffer", () => {
