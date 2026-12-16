@@ -149,3 +149,12 @@ Append-only, sanitized project activity log. It is not a transcript of private u
 - Branch / PR: `fix/screen-capture-pause-track` → PR #95.
 - Validation: Regression tests authored; CI status not yet returned. Real Windows/WebView2 capture behavior remains unverified. The OS may keep its sharing indicator visible while the app track is disabled.
 - Next: Check Windows CI, fix any failures, then request owner review. Do not merge without owner approval.
+
+## 2026-12-16 16:55 CET — ChatGPT — PR #95 screen pause edge-case hardening
+- Task / PR: PR #95, `fix/screen-capture-pause-track`.
+- Status: Windows desktop build, Android APK build and Samenwerkingsbewaker were all green on head `bb94a5bb6eb97ab542cd756c258ac85220dd2048`.
+- Change: Ignore ended video tracks, support the getTracks fallback, and roll back earlier track toggles if a later track rejects the pause/resume operation. The UI paused flag changes only after every live video track toggles successfully.
+- Files: `app/src/screen.js`, `app/tests/screen-voice.test.js`, `CHANGELOG.md`, `AI_ACTIVITY_LOG.md`.
+- Tests: New regression cases added; not yet executed locally. CI must rerun on the new head.
+- Runtime: No real Windows/WebView2 screen-capture session tested.
+- Next: Check new CI and request owner review. Do not merge without owner approval.
