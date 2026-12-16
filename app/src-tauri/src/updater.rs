@@ -261,11 +261,13 @@ pub async fn update_save_token(token: String, mode: Option<String>) -> Result<se
 /// Signs out: removes the keyless session AND any legacy pasted key (never touches updates).
 #[tauri::command]
 pub fn update_delete_token() -> Result<(), String> {
-    crate::sync::clear_app_session()?;
-    match entry()?.delete_credential() {
+    // Try both stores so one failure never leaves the other credential behind.
+    let app = crate::sync::clear_app_session();
+    let pat = match entry()?.delete_credential() {
         Ok(()) | Err(keyring::Error::NoEntry) => Ok(()),
         Err(error) => Err(format!("Verwijderen mislukt: {error}")),
-    }
+    };
+    app.and(pat)
 }
 
 #[tauri::command]

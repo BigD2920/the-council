@@ -181,7 +181,8 @@ export async function startupUpdatesAndSync({ getData, rt, invoke, save, addLog,
     } catch (e) {
       const error = String(e?.message ?? e);
       addLog("Updatecontrole of installatie mislukt: " + error);
-      if (!error.includes("geen stabiele release beschikbaar")) setBanner("Update niet uitgevoerd: " + error);
+      // Geen banner bij tijdelijke GitHub-limieten of geen verbinding: dat is ruis bij elke start.
+      if (!/geen stabiele release beschikbaar|beperkt de openbare|Geen verbinding/.test(error)) setBanner("Update niet uitgevoerd: " + error);
     }
   const tick = () => { if (ensureSyncPrefs(getData()).enabled && rt.status?.has_token) runSync({ getData, rt, invoke, save, addLog, rerender }); };
   tick();

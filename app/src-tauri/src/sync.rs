@@ -305,6 +305,10 @@ async fn refresh_session(session: &AppSession) -> Result<AppSession, String> {
 
 /// Token for data sync: a refreshed app session when signed in keylessly, else the legacy PAT.
 pub(crate) async fn sync_token() -> Result<String, String> {
+    // GitHub refresh tokens are single-use: serialize load, refresh and store so two parallel
+    // syncs can never burn the token or lose the session.
+    static REFRESH_LOCK: std::sync::OnceLock<tauri::async_runtime::Mutex<()>> = std::sync::OnceLock::new();
+    let _guard = REFRESH_LOCK.get_or_init(|| tauri::async_runtime::Mutex::new(())).lock().await;
     let Some(session) = load_session() else {
         return crate::updater::read_token().map_err(|_| "Nog niet aangemeld bij GitHub (Instellingen → Updates en synchronisatie → Aanmelden met GitHub).".to_string());
     };
