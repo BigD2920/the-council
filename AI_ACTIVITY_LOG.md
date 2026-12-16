@@ -154,7 +154,8 @@ Append-only, sanitized project activity log. It is not a transcript of private u
 - Task / PR: PR #95, `fix/screen-capture-pause-track`.
 - Status: Windows desktop build, Android APK build and Samenwerkingsbewaker were all green on head `bb94a5bb6eb97ab542cd756c258ac85220dd2048`.
 - Change: Ignore ended video tracks, support the getTracks fallback, and roll back earlier track toggles if a later track rejects the pause/resume operation. The UI paused flag changes only after every live video track toggles successfully.
-- Files: `app/src/screen.js`, `app/tests/screen-voice.test.js`, `CHANGELOG.md`, `AI_ACTIVITY_LOG.md`.
+- Files: `app/src/screen.js`, `app/tests/screen-voice.test.js`, `AI_ACTIVITY_LOG.md`.
+- Changelog: deferred because the `rules` claim is already held by PR #83; no overlapping rules file is changed.
 - Tests: New regression cases added; not yet executed locally. CI must rerun on the new head.
 - Runtime: No real Windows/WebView2 screen-capture session tested.
 - Next: Check new CI and request owner review. Do not merge without owner approval.
