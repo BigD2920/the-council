@@ -1,7 +1,7 @@
 # Projectbrede codereview — Buffy — 2026-12-16
 
 - **Reviewer:** Buffy (Freebuff)
-- **Basis:** schone `main` op commit `671815117e8e9c091790f3f703f917d67fa18fe4`
+- **Basis:** schone `main` op commit `c0fd9dbbec3f202197ecc08eff1af12ac8057f76` (tijdens de review stond `main` eerst op `6718151`; sindsdien zijn alleen de memory-fix van PR #83, `CHANGELOG.md` en `AGENTS.md` gewijzigd. De hier geciteerde coderegels zijn ongewijzigd.)
 - **Datum:** 2026-12-16
 - **Open PR's op moment van review:** 26 (waarvan #97 audit, #101 Claude-review, #82 selfwork, #84 main.js, #92 updater/sync-Rust, #95 screen, #96 memory, #23 queue)
 - **Wijzigingen in deze PR:** alleen dit reviewdocument. Geen productcode gewijzigd.
@@ -226,7 +226,7 @@ Niet gedaan of niet mogelijk in deze omgeving:
   - AUD-006 zelfverklaarde taakclaims zonder heartbeat/expiry
   - AUD-007 geen lockfiles
   - AUD-008 screen-pauze (wordt opgelost in PR #95)
-- **PR #96** lost `rankRelevantMemories` maxChars-budget op; niet opnieuw als bevinding opgevoerd.
+- **PR #96** beoogt het `rankRelevantMemories` maxChars-budget op te lossen; sinds PR #83 op main staat bevat `app/src/personal-memory.js` al een hard contextbudget. Controleer eerst of #96 nog nodig is of inmiddels dubbel werk is; niet opnieuw als nieuwe bevinding opvoeren.
 - **PR #23** bevat de `dequeueNext` projectisolatie voor de chatwachtrij; niet opnieuw als bevinding opgevoerd.
 - **PR #95** fixet de echte video-track-pauze in `screen.js`; BUF-12 (stale selectie) ligt op andere regels en blijft open.
 - **PR #82 (selfwork)** fixt al de klembordcontrole in `selfwork-ui.js` en vervangt `globalThis.confirm` in `processTasks` door een `requireOwnerConfirmation`-route in Tauri; daarom staan die niet als nieuwe bevindingen in dit rapport. Let op: PR #82 maakt BUF-01 wel urgenter omdat het dezelfde ontbrekende `dialog:allow-confirm` gebruikt.
