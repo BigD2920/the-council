@@ -1,3 +1,7 @@
+## Unreleased — orchestration implementation gap review (ChatGPT)
+- Adds `docs/ORCHESTRATION_IMPLEMENTATION_GAP_REVIEW.md`: second-pass source review of durable workflow state, local-only worker execution, fragmented retries, same-device sync conflicts, task-state merge causality and hardcoded prompts/configuration. Complements PR #97's AUD-001–008 without duplicating them.
+- Static review only; no local tests, runtime changes, dependencies, hosting or permissions added.
+
 ## Unreleased — orchestration architecture evaluation (ChatGPT)
 - Adds `docs/ORCHESTRATION_ARCHITECTURE_EVALUATION.md`: compares LangGraph Cloud, self-hosted LangGraph and a Council-owned orchestrator; defines provider-neutral contracts, durable task/checkpoint/retry requirements, schema-validated JSON/YAML instructions, cross-device availability, security/cost guardrails, incremental migration and acceptance tests.
 - Documentation-only proposal. No framework/dependency, hosting, provider permission, runtime behavior or paid service added; no migration is claimed as implemented.
