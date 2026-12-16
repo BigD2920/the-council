@@ -122,3 +122,39 @@ Dit is een rapportageverplichting, geen bewijs dat statussen automatisch live ui
 - Wanneer eigenaarshulp of goedkeuring nodig is, maak dit onmogelijk te missen: markeer de taak BLOCKED — OWNER ACTION REQUIRED, plaats een opvallende melding in het Council Activity Center/inbox met een blijvende badge en duidelijke knop/actie, en speel een kort geluid af wanneer meldingen zijn toegestaan. Toon dezelfde melding zichtbaar in de app als geluid uit staat of niet beschikbaar is. Houd de melding staan tot de eigenaar ze bekijkt/afhandelt; herhaal geen irritant geluid bij elke refresh.
 - Meldingen moeten ook zichtbaar zijn op Windows en Android waar de app actief is; gebruik platformmeldingen alleen met de juiste OS-toestemming. Respecteer mute/quiet hours, maar verberg de zichtbare waarschuwing nooit. Voeg instellingen toe voor geluid aan/uit en test beide toestanden.
 - Een repo-instructie kan een externe AI-runtime niet dwingen om te blijven draaien of geluid af te spelen. De Council-app moet daarom zelf de duurzame owner-action inbox, badges en audio/OS-notificaties implementeren; documentatie alleen geldt niet als gerealiseerde functionaliteit.
+
+
+## Verplicht antwoordslot aan de eigenaar — bij ELK inhoudelijk bericht
+
+Elk inhoudelijk antwoord over The Council, ook een korte voortgangsupdate, review, vraag om toestemming of melding van een blokkade, eindigt met exact deze vaste volgorde. Dit blok staat helemaal onderaan, na de inhoudelijke uitleg:
+
+### TEAMSTATUS
+| AI / agent | Status | Terug beschikbaar | Laatste bewijs / taak |
+|---|---|---|---|
+
+### OPEN PR'S / BESLISSINGEN
+| PR | Onderwerp | Status (draft/CI/review/mergeklaar) | Blokkade / afhankelijkheid | Wat is nodig? |
+|---|---|---|---|
+
+### ACTIES VOOR JOU
+- Niets nodig of een genummerde lijst met elke concrete actie, deadline/volgorde en exact PR-/issue-nummer.
+
+Regels:
+- Controleer de teamroster, GitHub-PR's en CI live vóór elk antwoord. Toon alle relevante teamleden, inclusief EXHAUSTED/OP, RESERVED, OFFLINE, UNKNOWN en kandidaten in screening. Verberg niemand omdat die niet inzetbaar is.
+- Toon een terugkeerdatum/-tijd alleen als de eigenaar of provider die expliciet heeft bevestigd; label bron en tijdzone. Na het verstrijken ervan wordt status UNKNOWN / bevestiging nodig, nooit automatisch ACTIVE.
+- Toon alle open PR's waarvoor de eigenaar nog moet beslissen, inclusief drafts en geblokkeerde/afhankelijke PR's. Scheid wachten op eigenaar van CI/review nog bezig en klaar om te mergen.
+- Als live controle niet lukt, zeg NIET LIVE GECONTROLEERD en behoud UNKNOWN; verzin geen status, quota, reset of PR-mergebaarheid.
+- Als er echt geen eigenaaractie nodig is, schrijf expliciet ACTIES VOOR JOU: niets.
+- Dit antwoordslot is verplicht voor ChatGPT, Claude, Copilot, Antigravity, Cline, OpenHands, Council-agents en elke toekomstige bijdrager.
+
+## Blijven doorwerken — verplichte werkcyclus, geen loze belofte
+
+Een agent mag na één afgeronde taak niet stoppen met alleen klaar te melden wanneer er nog een veilige, nuttige en niet-geclaimde taak bestaat. Binnen de actieve sessie/runtime moet de agent:
+1. Na afronding tests uitvoeren, volledige diff en security/privacy/cost-impact controleren, CI/PR bijwerken en een checkpoint/handoff vastleggen.
+2. De actuele issues, open PR's, roadmap, auditbevindingen en claims opnieuw inspecteren.
+3. Zelf de hoogst-prioritaire vrije taak kiezen die binnen de bestaande gebruikersbesluiten, €0-budget en toegangsrechten valt; niet aan de eigenaar vragen wat de volgende taak is zolang zo'n taak bestaat.
+4. De taak claimen op een eigen branch/PR, acceptatiecriteria en testplan vastleggen, en verder werken.
+5. Herhalen zolang runtime, context, quota en toegang beschikbaar zijn.
+6. Bij quota-einde, timeout, contextlimiet, crash, ontbrekende rechten, echte eigenaarbeslissing of geen veilige taak: commit/push een veilig checkpoint waar mogelijk, update tracker/PR/handoff, noteer exact wat de volgende agent moet doen en zet status op EXHAUSTED/BLOCKED/UNKNOWN met bewijs.
+
+Agents mogen niet beweren dat ze op de achtergrond blijven werken nadat hun sessie/runtime beëindigd is. Geen oneindige loops, quota-omzeiling, betaalde fallback of autonome merge/release. Niet-geblokkeerde taken moeten wel verdergaan terwijl een andere taak op de eigenaar wacht.
