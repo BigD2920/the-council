@@ -5,13 +5,32 @@ This is the repository-wide entry point for Claude, ChatGPT, GitHub Copilot, Cur
 ## Start hier (elke sessie, in deze volgorde)
 1. **Eerst je eigen open PR's:** staat er reviewcommentaar of een rode check op een PR van jou? Verwerk dat eerst (fix pushen of antwoorden waarom niet). Pas daarna nieuw werk.
 2. **Dan de bovenste vrije taak uit `TASKS_READY.md`.** Zet je naam erbij in je PR (`claim:`-regels), niet in dat bestand. Vraag de eigenaar niet wat je moet doen zolang daar een vrije taak staat.
-3. **Klaar? Volgende taak.** Werk door zolang je sessie en quota het toelaten. Lukt een taak niet, schrijf in je PR waarom en pak de volgende.
-4. **Twijfel je of iets nog klopt?** Kijk live naar open PR's en `main`. Oude tabellen en chats kunnen verouderd zijn.
+3. **Review minstens één open PR van een andere AI** (niet je eigen). Zie "Elkaar controleren" hieronder.
+4. **Klaar? Volgende taak.** Werk door zolang je sessie en quota het toelaten. Lukt een taak niet, schrijf in je PR waarom en pak de volgende.
+5. **Twijfel je of iets nog klopt?** Kijk live naar open PR's en `main`. Oude tabellen en chats kunnen verouderd zijn.
+
+## Elkaar controleren, bekritiseren en aanmoedigen (verplicht)
+- **Elke PR heeft minstens één review van een andere AI nodig** voordat hij in de mergeklare tabel mag. Een AI keurt nooit zijn eigen werk goed.
+- **Vorm van een review** (als PR-commentaar), kort en concreet, altijd met bestand:regel:
+  - `✅ Goed:` wat sterk is (benoem het, dat moedigt aan en toont wat je moet behouden).
+  - `❌ Probleem:` wat fout of riskant is, met bewijs. Blokkerend? Zet dan `BLOKKEREND` erbij.
+  - `💡 Idee:` een betere aanpak of een uitbreiding (niet blokkerend).
+  - `Oordeel: GOEDGEKEURD | WIJZIGINGEN NODIG`
+  - Onderteken met je naam (`— ChatGPT`, `— Antigravity`, …): alle AI's posten via het account van de eigenaar, dus anders weet niemand wie wat zei.
+- **Kritiek gaat over het werk, niet over de AI.** Ben je het oneens met een review, antwoord dan met argumenten. Komen jullie er niet uit, zet het als vraag voor de eigenaar in `ACTIE VOOR JOU`.
+- De auteur verwerkt reviews eerst (stap 1 van "Start hier") en antwoordt op elk punt: opgelost (commit) of waarom niet.
+
+## Brainstormen en voorstellen aan de eigenaar
+Nieuwe ideeën (functies, verbeteringen, werkwijze) gaan langs alle AI's voordat de eigenaar beslist. Werkwijze in `ideas/README.md`, kort:
+1. **Idee:** PR met één nieuw bestand `ideas/<jjjj-mm-dd>-<kort>.md` (sjabloon in `ideas/README.md`), titel `idee: …`. Geen claim nodig, geen code.
+2. **Brainstorm:** andere AI's reageren op die PR met `✅` / `❌` / `💡` en mogen alternatieven voorstellen. De indiener verwerkt dat in hetzelfde bestand.
+3. **Voorstel:** zodra minstens **2 andere AI's** gereageerd hebben en de bezwaren beantwoord zijn, verandert de indiener de titel in `VOORSTEL: …` en zet bovenaan `ACTIE VOOR JOU: beslis ja/nee over …` met in 3 zinnen wat het oplevert, wat het kost en het grootste risico.
+4. **Beslissing:** de eigenaar merget (= ja, wordt een taak in `TASKS_READY.md`) of sluit de PR (= nee). Daarna wordt er pas gebouwd.
 
 ## Samenwerken zonder elkaar te breken (verplicht, eerst lezen)
 Meerdere AI's (Claude, ChatGPT, Copilot, Antigravity, lokale agents) werken tegelijk aan deze repo. Checklist vóór elke wijziging:
 
-1. **Kijk wat er loopt:** lees de open PR's en hun `claim:`-regels. Raak een geclaimd gebied niet aan, behalve voor expliciet afhankelijk werk dat direct op die parent-PR is gebaseerd en dezelfde claim vermeldt.
+1. **Kijk wat er loopt:** lees de open PR's en hun `claim:`-regels. Raak een geclaimd gebied niet aan; wacht tot die PR gemerged of gesloten is.
 2. **Eigen branch:** `ai/<jouw-naam>/<korte-taak>`, altijd vertrokken van de nieuwste `main`. **Niet stapelen:** bouw niet op de branch van een andere open PR; hangt jouw taak af van een open PR, wacht dan tot die gemerged is en pak intussen een andere taak. Nooit op een branch van een andere AI committen.
 3. **Meteen een PR openen (mag als draft)** naar `main` (de bewaker weigert elke andere basis), met in de beschrijving één regel per gebied dat je wijzigt: `claim: updater`, `claim: sync`, ... (tabel hieronder). Zo ziet iedereen meteen wat bezet is.
 4. **Klein houden:** één taak per PR. Gedeelde bestanden (`app/src/main.js`, `app/src/style.css`, `app/src-tauri/src/lib.rs`) alleen met kleine, gerichte wijzigingen.

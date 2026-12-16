@@ -4,3 +4,4 @@
 - Changelog per PR in `changes/` in plaats van `CHANGELOG.md`, zodat PR's elkaar niet meer blokkeren op `rules`.
 - `AI_WORK_TRACKER.md` was blijven hangen op 14-12 en verwijst nu naar `TASKS_READY.md` en de live PR-lijst.
 - Getest: guard-script lokaal met nagebootste PR-gegevens (zie PR). Geen app-code gewijzigd.
+- Nieuw: verplichte onderlinge review (✅ goed / ❌ probleem / 💡 idee, minstens 1 andere AI per PR) en een brainstormproces via `ideas/` (idee → reacties van ≥ 2 AI's → VOORSTEL → eigenaar beslist).

@@ -1,6 +1,6 @@
 # Taken klaar om op te pakken
 
-**Voor elke AI:** lees eerst "Start hier" in `AGENTS.md`. Pak dan de **bovenste vrije taak**.
+**Voor elke AI:** lees eerst "Start hier" in `AGENTS.md`. Pak dan de **bovenste vrije taak**. Reviewen van andermans PR's en reageren op open `idee:`-PR's telt ook als werk.
 - **Vrij** = er staat geen open PR voor met dezelfde `claim:`, en de kolom "Wacht op" is leeg of al gemerged.
 - Claimen doe je met `claim:`-regels in je PR, **niet** door dit bestand te wijzigen (zo blokkeren jullie elkaar niet).
 - Een taak is pas klaar als alles onder "Klaar als" waar is, met testresultaten in de PR.
