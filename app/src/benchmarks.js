@@ -146,6 +146,15 @@ export function generateReplacementProposals(data, { minDelta = 5 } = {}) {
   const existingTitles = new Set((data.proposals || []).filter(p => p.status === "Nieuw").map(p => p.title));
   const proposals = [];
 
+  // Modellen die al op een zetel zitten, mogen nooit als 'uitdager' voorgesteld worden:
+  // anders stelt de raad voor om een lid te vervangen door een model dat al lid is (dubbel lid).
+  const seatedBenchmarkKeys = new Set();
+  for (const s of seats) {
+    if (!s?.candidateId) continue;
+    const seatedCandidate = candidates.find(c => c.id === s.candidateId);
+    if (seatedCandidate?.benchmarkKey) seatedBenchmarkKeys.add(seatedCandidate.benchmarkKey);
+  }
+
   for (const seat of seats) {
     if (seat.pinned || !seat.candidateId) continue;
     const incumbent = candidates.find(c => c.id === seat.candidateId);
@@ -157,6 +166,7 @@ export function generateReplacementProposals(data, { minDelta = 5 } = {}) {
     const challengers = Object.entries(benchmarks)
       .filter(([key, run]) =>
         key !== incumbent.benchmarkKey &&
+        !seatedBenchmarkKeys.has(key) &&
         run.suiteVersion === BENCHMARK_SUITE_VERSION &&
         run.safetyPassed &&
         run.bloc === seat.bloc &&

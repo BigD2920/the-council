@@ -55,6 +55,15 @@ export function projectContext(project) {
 }
 
 /**
+ * Bibliotheekcontext voor de raad. Geeft de vraag mee zodat de lokale zoeker
+ * de relevantste passages met bronregels kiest in plaats van altijd alle
+ * geselecteerde bestanden vol te proppen.
+ */
+export function buildLibraryContext(files, question = "") {
+  return buildFileContext(files, question);
+}
+
+/**
  * Profiel + herinneringen voor de raad, volgens "Standaard delen" in Mijn profiel:
  * "relevant" = altijd meesturen, "ask" = eerst vragen (confirmFn), "none" = nooit.
  * Eigenaar 2026-12-14: persoonlijke info mag gedeeld worden met de raad.
@@ -126,7 +135,7 @@ export async function councilSubmit({ data, text, imageDataUrl = null, invoke, r
 
     const personal = personalContext(data, typeof globalThis.confirm === "function" ? m => globalThis.confirm(m) : null);
     const files = await readContextFiles(data, invoke);
-    const fileContext = buildFileContext(files);
+    const fileContext = buildLibraryContext(files, question);
     const combinedContext = [projectContext(activeProject()), personal, fileContext].filter(Boolean).join("\n\n");
 
     // Als een screenshot is bijgevoegd óf een specifiek Top-3 specialistenteam is gekozen:

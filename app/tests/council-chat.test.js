@@ -36,3 +36,25 @@ test("personalContext volgt de instelling Standaard delen", async () => {
   assert.equal(personalContext(ask), "");
   assert.equal(personalContext({ profile: { sharing: "relevant" }, memory: [] }), "");
 });
+
+test("buildLibraryContext geeft de vraag mee zodat bibliotheekcitaten echt in de Council-context komen", async () => {
+  const { buildLibraryContext } = await import("../src/council-chat.js");
+  const files = [
+    { path: "notities/algemeen.md", text: "Welkom\nDit is een korte notitie over boodschappen.\nMelk en brood." },
+    { path: "kapot.md", error: "onleesbaar" },
+    { path: "audio/voice.md", text: "Titel\nLijn 2\nWhisper AI draait lokaal zonder cloudkosten.\nSlot" },
+  ];
+
+  // Vraag over Whisper: alleen het relevante citaat met bronregel, niet het hele bestand.
+  const cited = buildLibraryContext(files, "Hoe werkt Whisper AI lokaal?");
+  assert.match(cited, /\[Bron: audio\/voice\.md L\d+-L\d+\]/);
+  assert.match(cited, /Whisper AI draait lokaal/);
+  assert.equal(cited.includes("boodschappen"), false, "niet-relevant contextbestand hoort niet in het citaat");
+
+  // Geen enkele treffer: eerlijke terugval op de volledige bestanden.
+  const fallback = buildLibraryContext(files, "xyzzy");
+  assert.match(fallback, /Bestanden uit de bibliotheek/);
+  assert.match(fallback, /boodschappen/);
+  assert.match(fallback, /Whisper AI draait lokaal/);
+  assert.equal(fallback.includes("onleesbaar"), false, "bestanden met leesfout hebben geen tekst en worden overgeslagen");
+});

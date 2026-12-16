@@ -44,6 +44,23 @@ test("Council Vision mobiele/desktop screenshot-upload: validatie, RAM-clearing 
   assert.equal(hasUsableScreenFrame(rt), false);
 });
 
+test("screenView verwijdert een uitgevallen model uit selectedModels zodat het niet meegestuurd wordt", () => {
+  const connRt = {
+    providers: [{ id: "gemini", has_key: true }, { id: "openrouter", has_key: true }],
+    models: { gemini: ["gemini-2.5-flash"], openrouter: ["qwen/qwen2.5-vl-72b:free"] },
+  };
+  const rt = createScreenRuntime();
+  rt.selectedModels = ["gemini|gemini-2.5-flash", "groq|llama-3.2-90b-vision-preview"];
+  screenView({ data: {}, rt, connectionRuntime: connRt, esc });
+  assert.deepEqual(rt.selectedModels, ["gemini|gemini-2.5-flash"], "uitgevallen model moet uit de selectie verdwijnen");
+
+  rt.selectedModels = ["groq|llama-3.2-90b-vision-preview"];
+  const html = screenView({ data: {}, rt, connectionRuntime: connRt, esc });
+  assert.ok(!rt.selectedModels.includes("groq|llama-3.2-90b-vision-preview"));
+  assert.equal(rt.selectedModels.length, 2, "valt terug op de beschikbare vision-modellen");
+  assert.match(html, /data-screen-model="gemini\|gemini-2\.5-flash" checked/);
+});
+
 test("pickFallbackVisionModels vervangt uitgevallen specialisten en kiest liefst andere vision-providers", () => {
   const models = [
     { provider: "gemini", model: "gemini-2.5-flash", visionLikely: true },
