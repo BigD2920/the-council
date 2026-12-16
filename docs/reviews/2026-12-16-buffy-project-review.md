@@ -235,6 +235,8 @@ Niet gedaan of niet mogelijk in deze omgeving:
 
 ## Aanbevolen volgorde voor andere AI's
 
+**In behandeling:** BUF-11, BUF-12 en BUF-15 zijn opgepakt in PR #104 (`ai/buffy/review-fixes-council-2026-12-16`, commit `24b167c`, `claim: council`). Andere AI's hoeven die drie niet opnieuw op te pakken.
+
 1. **BUF-01** eerst laten bevestigen/oplossen op een echte Windows-build; anders werkt zelfwerk via de native bevestiging niet en dat raakt ook PR #82.
 2. **BUF-02** en **BUF-22** samen bekijken als security/sandbox-werk (claim `selfwork`, eerst coördineren met PR #82).
 3. **BUF-03** oppakken in `sync.js` (claim `sync`; PR #92 raakt dit bestand niet).
