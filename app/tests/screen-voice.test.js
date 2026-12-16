@@ -44,6 +44,34 @@ test("screen pause fails safely when no live capture track exists", () => {
   assert.equal(rt.paused, false);
 });
 
+test("screen pause ignores ended tracks and uses the getTracks fallback", () => {
+  const rt = createScreenRuntime();
+  let enabled = true;
+  rt.active = true;
+  rt.stream = {
+    getTracks: () => [
+      { kind: "audio", enabled: true },
+      { kind: "video", readyState: "ended", enabled: true },
+      { kind: "video", readyState: "live", get enabled() { return enabled; }, set enabled(value) { enabled = value; } },
+    ],
+  };
+  assert.equal(setScreenCapturePaused(rt, true), true);
+  assert.equal(enabled, false);
+  assert.equal(rt.paused, true);
+});
+
+test("screen pause rolls back partial track changes when a track rejects the toggle", () => {
+  const rt = createScreenRuntime();
+  let firstEnabled = true;
+  const first = { get enabled() { return firstEnabled; }, set enabled(value) { firstEnabled = value; } };
+  const second = { get enabled() { return true; }, set enabled(_value) { throw new Error("track unavailable"); } };
+  rt.active = true;
+  rt.stream = { getVideoTracks: () => [first, second] };
+  assert.equal(setScreenCapturePaused(rt, true), false);
+  assert.equal(firstEnabled, true, "earlier tracks must be restored after a partial failure");
+  assert.equal(rt.paused, false, "UI state must not claim a partial pause succeeded");
+});
+
 test("stopScreenCapture stops tracks immediately and clears volatile frame buffer", () => {
   let stopped = false;
   const rt = createScreenRuntime();
