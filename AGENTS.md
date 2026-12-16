@@ -24,7 +24,6 @@ Meerdere AI's (Claude, ChatGPT, Copilot, Antigravity, lokale agents) werken tege
 | `providers` | `app/src-tauri/src/providers.rs`, `app/src/connections.js` |
 | `council` | `app/src/council-round.js`, `council-chat.js`, `specialist-teams.js`, `observatory.js`, `recommendations.js` |
 | `library` | `app/src-tauri/src/library.rs`, `app/src/library.js` |
-| `memory` | `app/src/personal-memory.js`, `app/tests/personal-memory.test.js` |
 | `collaboration` | `app/src/collaboration.js`, `app/src-tauri/src/task_registry.rs`, `app/src-tauri/src/lib.rs`, `app/src/main.js`, `app/src/style.css`, `app/tests/task-registry-ui.test.js`, `docs/COORDINATION_PROTOCOL.md` |
 | `rules` | `AGENTS.md`, `AI_COLLABORATION_PROTOCOL.md`, `AGENT_HANDOFF.md`, `CHANGELOG.md`, `.github/workflows/guard.yml`, `.github/workflows/windows-build.yml`, `scripts/guard-check.sh` |
 | `council-self` | `docs/COUNCIL_SELF_WORK.md`, `docs/council-selfwork-policy.json` |
