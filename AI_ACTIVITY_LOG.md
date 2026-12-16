@@ -140,3 +140,12 @@ Append-only, sanitized project activity log. It is not a transcript of private u
 - #78: Antigravity fixed the clipboard API false-success by checking `navigator.clipboard.writeText`; requested direct missing/rejected API tests.
 - Reviews posted as comments only. No approvals, merges, releases, local test runs or real-device tests.
 - PR #79 continuity handoff updated to preserve the review state and next steps for a replacement AI.
+
+## 2026-12-16 05:00 CET — ChatGPT — screen-share pause bugfix (PR #95)
+- Task: Fix the misleading pause control in Council Vision.
+- Finding: Both the screen page and persistent banner only toggled `rt.paused`; the underlying MediaStream video track remained enabled.
+- Change: Added `setScreenCapturePaused()` to disable/enable the actual video tracks and wired both pause controls to it. Missing tracks produce a visible error instead of falsely claiming success.
+- Regression tests: Added pause, resume and no-live-track cases in `app/tests/screen-voice.test.js`.
+- Branch / PR: `fix/screen-capture-pause-track` → PR #95.
+- Validation: Regression tests authored; CI status not yet returned. Real Windows/WebView2 capture behavior remains unverified. The OS may keep its sharing indicator visible while the app track is disabled.
+- Next: Check Windows CI, fix any failures, then request owner review. Do not merge without owner approval.
