@@ -130,7 +130,7 @@ Move mutable role/workflow/prompt definitions into versioned config files with s
 - `lib.rs` uses SQLite transactions and revision checks to reject stale local workspace writes.
 - `sync.rs` keeps device snapshots separate and validates device IDs and JSON payloads.
 - `selfwork.rs` has WIP branch/commit/Draft PR handoff mechanisms for interrupted local work.
-- `action-policy.js` binds allowed computer actions to an exact digest, expiry and single-use consumption.
+- `action-policy.js` contains a tested exact-action approval helper (digest, expiry and single-use semantics), but the main app entry point and reviewed chat/companion/screen execution modules do not import or call it. Treat it as an unintegrated control until a production call path is demonstrated.
 
 Do not remove these controls during a framework migration; adapt them behind explicit contracts and regression tests.
 
@@ -157,6 +157,29 @@ Do not remove these controls during a framework migration; adapt them behind exp
 3. ORCH-103: unify persisted retry and idempotency semantics.
 4. ORCH-104 / ORCH-105: harden sync conflict recovery and task-state causality.
 5. ORCH-106: introduce validated, versioned data-driven instructions.
-6. Only then compare the existing executor against a self-hosted LangGraph proof of concept using the same contracts.
+6. ORCH-107: wire exact-action approval into the real model-action execution gateway before enabling model-triggered computer actions.
+7. Only then compare the existing executor against a self-hosted LangGraph proof of concept using the same contracts.
 
 **No runtime changes are authorized by this review.** Framework selection, hosting, new data sharing and production migration remain owner decisions.
+
+
+### ORCH-107 — High: exact-action approval helper is tested but not wired into the reviewed application execution path
+
+**Evidence**
+- `app/src/action-policy.js` implements `proposeAction`, `decideAction` and `verifyAndConsumeApproval`, including action allowlisting, digest binding, expiry and single-use consumption.
+- `app/tests/action-policy.test.js` tests those helper functions in isolation.
+- The reviewed `app/src/main.js` import list has no import from `action-policy.js`; the app entry point's external-link click handler invokes `open_external` directly.
+- The reviewed `chat-ux.js`, `companion.js`, `screen.js`, `chat-queue.js` and `project-chat.js` contain no references to the helper API. No production call site was found in the execution surfaces inspected for this pass.
+
+**Impact**
+The unit tests prove the helper behaves as tested; they do not prove that model-proposed actions in the running app are routed through it. The module may be an intentionally staged foundation, but it must not be described as an active enforcement boundary until a real execution path calls it and the action is blocked when approval is absent, expired, changed or replayed.
+
+**Recommendation**
+Before enabling model-triggered computer actions, introduce one narrow action-execution gateway. Every model-originated action must be normalized, allowlisted, presented to the owner, approved against the exact canonical action digest, and consumed atomically immediately before execution. Keep direct user-click navigation distinct from model-originated actions. Do not rely on UI-only state as the sole authority for protected actions; the trusted execution boundary must verify the approval.
+
+**Acceptance tests**
+- A model-proposed action cannot execute without an owner decision.
+- Changed target/parameters invalidate the approval.
+- Expired and replayed approvals are rejected at the execution gateway.
+- Direct user navigation still works without an unnecessary second approval.
+- Tests invoke the same gateway used by production code, not only helper functions in isolation.
