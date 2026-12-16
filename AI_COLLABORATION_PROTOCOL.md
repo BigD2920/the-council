@@ -223,3 +223,27 @@ User decision required:
 4. **Geen toestemming afleiden:** maak een voorstel/approval item met doel, reden, impact, risico, bestanden, tests en exacte eigenaaractie. Voer de beschermde actie niet uit voordat expliciete toestemming is ontvangen.
 5. **Niet te missen melding:** elke owner-action wordt persistent geregistreerd en als BLOCKED — OWNER ACTION REQUIRED gemarkeerd. De Council-app toont een blijvende inbox-/Activity-Center melding en badge, en speelt bij een nieuwe urgente melding een kort geluid af indien toegestaan. Visuele signalering blijft verplicht wanneer geluid uit staat of niet beschikbaar is. Geen herhaald geluid bij iedere refresh; respecteer mute/quiet hours en OS-notificatierechten.
 6. **Implementatie-eis:** meldingen moeten op Windows en Android zichtbaar zijn wanneer de app actief is, met platformmeldingen waar toestemming bestaat. Bied een geluidsinstelling. Een Markdown-protocol implementeert geen audio: voeg code, tests en platformvalidatie toe voordat dit als gerealiseerd wordt gemeld.
+
+
+## 7. Mandatory owner response footer — every substantive reply
+
+Every substantive message to the owner must end with the same compact dashboard, after the main answer:
+
+### TEAMSTATUS
+| Agent | Status | Return date/time | Latest evidence / task |
+|---|---|---|---|
+
+### OPEN PR'S / OWNER DECISIONS
+| PR | Subject | Draft / CI / review / merge-ready | Blocker or dependency | Required action |
+|---|---|---|---|
+
+### ACTIES VOOR JOU
+- State exactly what the owner must do, in order, with issue/PR numbers; if nothing is required, write: ACTIES VOOR JOU: niets.
+
+Always include exhausted agents, cooldown dates, reserved agents, offline/unknown agents and recruitment candidates. Verify roster, open PRs and CI live before reporting. Label owner-reported reset dates and time zones; after a return time passes, use UNKNOWN until availability is reconfirmed. Include every open PR awaiting owner decision, including drafts and blocked/dependent PRs. Separate owner action from pending CI/review. If live verification fails, say NIET LIVE GECONTROLEERD and do not invent status.
+
+## 8. Continuous work loop — keep making progress while the runtime is available
+
+After finishing a task, do not stop at a completion message if safe, useful, unclaimed work remains. Inspect the live issue/PR queue, claims, roadmap, audit findings and handoffs; run tests and inspect the full diff; update PR, tracker, activity log and handoff; then independently select and claim the next highest-priority non-conflicting task within approved scope and €0 budget. Repeat while session/runtime, context, quota and permissions permit.
+
+Do not ask the owner what to do next when a safe unclaimed task exists. Do not promise infinite or background work after the session ends. When quota/runtime ends, access is missing, a genuine owner decision is needed, or no safe task remains, create a durable checkpoint and handoff, record exact next steps, and mark the agent EXHAUSTED/BLOCKED/UNKNOWN. Continue unrelated unblocked work while another task waits for owner approval. Never bypass quotas, add paid fallback, merge your own PR or release without owner approval.
