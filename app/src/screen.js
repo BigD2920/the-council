@@ -120,6 +120,22 @@ export function clearVolatileFrame(rt) {
   rt.lastDiff = 0;
 }
 
+/** Pauzeer de daadwerkelijke capturetracks; alleen een UI-vlag zetten liet schermbeelden doorlopen. */
+export function setScreenCapturePaused(rt, paused = !rt?.paused) {
+  if (!rt?.stream || !rt.active) return false;
+  let tracks;
+  try { tracks = rt.stream.getVideoTracks?.() || rt.stream.getTracks?.().filter(t => t.kind === "video") || []; }
+  catch { return false; }
+  if (!tracks.length) return false;
+  try {
+    for (const track of tracks) track.enabled = !paused;
+  } catch {
+    return false;
+  }
+  rt.paused = Boolean(paused);
+  return true;
+}
+
 export function stopScreenCapture(rt) {
   if (rt.stream) {
     try { rt.stream.getTracks().forEach(t => t.stop()); } catch { /* noop */ }
@@ -246,8 +262,12 @@ ${collabHtml}`;
 export function bindScreenBanner({ rt, addLog, rerender }) {
   const pause = document.querySelector("#banner-screen-pause");
   if (pause) pause.onclick = () => {
-    rt.paused = !rt.paused;
-    addLog(rt.paused ? "Schermdeling gepauzeerd" : "Schermdeling hervat");
+    if (!setScreenCapturePaused(rt)) {
+      rt.error = "Schermdeling kon niet worden gepauzeerd. Stop de deling en start opnieuw.";
+    } else {
+      rt.error = "";
+      addLog(rt.paused ? "Schermdeling gepauzeerd (capturetrack uitgeschakeld)" : "Schermdeling hervat");
+    }
     rerender();
   };
   const stop = document.querySelector("#banner-screen-stop");
@@ -335,7 +355,15 @@ export function bindScreen({ getData, rt, connectionRuntime, invoke, activeProje
   };
 
   const pause = $("#screen-pause");
-  if (pause) pause.onclick = () => { rt.paused = !rt.paused; addLog(rt.paused ? "Schermdeling gepauzeerd" : "Schermdeling hervat"); rerender(); };
+  if (pause) pause.onclick = () => {
+    if (!setScreenCapturePaused(rt)) {
+      rt.error = "Schermdeling kon niet worden gepauzeerd. Stop de deling en start opnieuw.";
+    } else {
+      rt.error = "";
+      addLog(rt.paused ? "Schermdeling gepauzeerd (capturetrack uitgeschakeld)" : "Schermdeling hervat");
+    }
+    rerender();
+  };
   const stop = $("#screen-stop");
   if (stop) stop.onclick = () => { stopScreenCapture(rt); addLog("Schermdeling gestopt en tijdelijk beeld gewist"); rerender(); };
   const snap = $("#screen-snap");
