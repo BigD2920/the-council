@@ -125,10 +125,25 @@ export function rankRelevantMemories(memory = [], question = "", { maxItems = 12
   return picked;
 }
 
+export function memorySharingAllowed(data, memoryConsent = false) {
+  const sharing = data?.profile?.sharing || "ask";
+  if (sharing === "none") return false;
+  if (sharing === "relevant") return true;
+  return memoryConsent === true;
+}
+
+export function memoryConsentFor(data, confirmFn) {
+  const sharing = data?.profile?.sharing || "ask";
+  if (sharing === "none") return false;
+  if (sharing === "relevant") return true;
+  return typeof confirmFn === "function" && confirmFn("Mag de raad je profiel, herinneringen en deze vraag gebruiken om blijvende feiten op te slaan? (Zet 'Standaard delen' op 'Relevante profielvelden delen' om dit niet meer te vragen.)") === true;
+}
+
 /** Na een antwoord: feiten uit de vraag halen met het eerste verbonden gratis model. */
-export async function rememberFromMessage({ data, question, members, ask, save }) {
+export async function rememberFromMessage({ data, question, members, ask, save, memoryConsent = false }) {
   const prefs = data.preferences || {};
-  if (prefs.autoRemember === false || (data.profile?.sharing === "none")) return [];
+  if (prefs.autoRemember === false) return [];
+  if (!memorySharingAllowed(data, memoryConsent)) return [];
   if (!question || question.length < 12 || looksSecret(question)) return [];
   const member = (members || []).find(m => m.kind !== "cli");
   if (!member) return [];

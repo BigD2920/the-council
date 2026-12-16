@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { parseFacts, looksSecret, knowledgeContext, rememberFromMessage, deduplicateMemories, searchMemories, rankRelevantMemories } from "../src/personal-memory.js";
+import { parseFacts, looksSecret, knowledgeContext, rememberFromMessage, memoryConsentFor, deduplicateMemories, searchMemories, rankRelevantMemories } from "../src/personal-memory.js";
 import { personalContext } from "../src/council-chat.js";
 
 test("parseFacts haalt max 3 feiten, zonder dubbels en geheimen", () => {
@@ -34,6 +34,38 @@ test("rememberFromMessage bewaart feiten en respecteert uitzetten", async () => 
   assert.equal(saved, 1);
   data.preferences.autoRemember = false;
   assert.deepEqual(await rememberFromMessage({ data, question: "Ik verhuis volgende maand naar een andere stad", members: [{ provider: "groq", model: "x" }], ask, save() {} }), []);
+});
+
+test("automatisch onthouden stopt bij 'altijd eerst vragen' zonder toestemming", async () => {
+  const data = { profile: { sharing: "ask" }, preferences: {}, memory: [] };
+  let calls = 0;
+  const ask = async () => { calls++; return "- Woont in Voorbeeldstad"; };
+  const args = { data, question: "Ik wil volgende maand verhuizen naar een andere stad", members: [{ provider: "groq", model: "x" }], ask, save: () => {} };
+  assert.deepEqual(await rememberFromMessage(args), []);
+  assert.equal(calls, 0, "geen cloudcall zonder toestemming");
+  assert.equal(data.memory.length, 0);
+
+  const f = await rememberFromMessage({ ...args, memoryConsent: true });
+  assert.equal(calls, 1);
+  assert.deepEqual(f, ["Woont in Voorbeeldstad"]);
+  assert.equal(data.memory.length, 1);
+});
+
+test("per-bericht-toestemming voor automatisch onthouden bij 'altijd eerst vragen'", () => {
+  assert.equal(memoryConsentFor({ profile: { sharing: "ask" } }, () => false), false);
+  assert.equal(memoryConsentFor({ profile: { sharing: "ask" } }, () => true), true);
+  assert.equal(memoryConsentFor({ profile: { sharing: "ask" } }, null), false);
+  assert.equal(memoryConsentFor({ profile: { sharing: "relevant" } }, () => false), true);
+  assert.equal(memoryConsentFor({ profile: { sharing: "none" } }, () => true), false);
+});
+
+test("ontbrekende sharing waarde gedraagt als 'altijd eerst vragen'", async () => {
+  const data = { profile: {}, preferences: {}, memory: [] };
+  let calls = 0;
+  const ask = async () => { calls++; return "- Werkt op afstand"; };
+  const f = await rememberFromMessage({ data, question: "Ik werk op afstand vanuit home", members: [{ provider: "groq", model: "x" }], ask, save: () => {} });
+  assert.deepEqual(f, []);
+  assert.equal(calls, 0);
 });
 
 test("deduplicateMemories, searchMemories en rankRelevantMemories werken lokaal en veilig", () => {
