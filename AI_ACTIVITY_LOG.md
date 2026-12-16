@@ -140,3 +140,12 @@ Append-only, sanitized project activity log. It is not a transcript of private u
 - #78: Antigravity fixed the clipboard API false-success by checking `navigator.clipboard.writeText`; requested direct missing/rejected API tests.
 - Reviews posted as comments only. No approvals, merges, releases, local test runs or real-device tests.
 - PR #79 continuity handoff updated to preserve the review state and next steps for a replacement AI.
+
+## 2026-12-16 — ChatGPT — projectbrede statische code-audit
+- Auditbasis: main `671815117e8e9c091790f3f703f917d67fa18fe4`; branch `audit/project-wide-code-review-2026-12-16`.
+- Rapport: `docs/PROJECT_CODE_AUDIT_2026-12-16.md`.
+- Prioriteitsbevindingen: updater/sync delen één GitHub-token ondanks gescheiden scopes in UI; automatisch geheugen stuurt gebruikersvragen naar cloud bij `sharing: ask`; provider-CLI en zelfwerk hebben pipe/deadlock/outputdrain-risico's; App Studio-preview kan localStorage niet normaal gebruiken in opaque-origin sandbox.
+- Verder: App Studio voert geen echte runtime-QA uit; taakclaims zijn self-reported en heartbeat wordt niet gebruikt voor expiratie; lockfiles ontbreken op main en workflows gebruiken `npm install`; schermpauzefix staat apart in PR #95.
+- Positieve controles en testbeperkingen zijn in het rapport opgenomen.
+- Validatie: GitHub-bronbestanden statisch bekeken; geen lokale JS/Rust-tests, dependency-scan, Windows-runtime- of Android-toesteltest uitgevoerd.
+- Handoff: vervolg-AI's verifiëren AUD-001 t/m AUD-008 en maken per bugfix een aparte PR. Geen merge uitgevoerd.
