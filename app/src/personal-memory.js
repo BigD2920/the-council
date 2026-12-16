@@ -117,7 +117,7 @@ export function rankRelevantMemories(memory = [], question = "", { maxItems = 12
   for (const { item } of scored) {
     if (picked.length >= maxItems) break;
     const len = String(item.text).length + 4;
-    if (used + len > maxChars && picked.length > 0) continue;
+    if (used + len > maxChars) continue;
     picked.push(item);
     used += len;
   }
