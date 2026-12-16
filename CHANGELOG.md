@@ -1,3 +1,7 @@
+## Unreleased — orchestration architecture evaluation (ChatGPT)
+- Adds `docs/ORCHESTRATION_ARCHITECTURE_EVALUATION.md`: compares LangGraph Cloud, self-hosted LangGraph and a Council-owned orchestrator; defines provider-neutral contracts, durable task/checkpoint/retry requirements, schema-validated JSON/YAML instructions, cross-device availability, security/cost guardrails, incremental migration and acceptance tests.
+- Documentation-only proposal. No framework/dependency, hosting, provider permission, runtime behavior or paid service added; no migration is claimed as implemented.
+
 
 ## Unreleased — interruption-resilient AI collaboration
 - Every AI contributor must record a scoped plan and acceptance criteria before coding, then commit and push coherent checkpoints regularly.
