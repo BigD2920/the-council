@@ -2,21 +2,11 @@
 
 This file is the human-readable index of work. GitHub Issues/PRs are the authoritative task state; this file is a compact dashboard and must be updated whenever an agent starts, blocks, finishes or hands off a task.
 
-## Current known work (verify live before acting)
-
-| Work item | Owner | Location | State | Coordination rule |
-|---|---|---|---|---|
-| First runnable Windows desktop preview, SQLite snapshot, projects/chat/profile/log UI | ChatGPT-led implementation | PR #3, branch `feature/001-windows-desktop-mvp` | Draft; base for PR #4, #5 and consolidation PR | Do not merge directly into `main` until consolidated PR is reviewed and merged. |
-| Free AI providers, Claude CLI, Council rounds, library, observatory and 20-seat bench/rotation | Claude | PR #4, branch `claude/project-thread-f0ed3d` | Open; Windows CI passed (run 49371099270) | Integrated into consolidation branch `ai/antigravity/consolidate-baseline`. |
-| Activity tracking / handoff ledger | ChatGPT | PR #5, branch `ai/chatgpt/agent-activity-tracking` | Open (docs-only) | Integrated into consolidation branch `ai/antigravity/consolidate-baseline`. |
-| Chat readability, safe Markdown, project isolation and honest dashboard occupancy | ChatGPT | PR #6, branch `ai/chatgpt/chat-experience` (stacked on PR #4) | Draft; Windows CI passed (run 49373778950) | Integrated into consolidation branch with inline-code, snake_case and post-SQLite-restore fixes. |
-| Automatic default candidate catalog migration | ChatGPT | PR #7, branch `ai/chatgpt/easier-candidate-discovery` (stacked on PR #4) | Draft; Windows CI passed (run 49376869586) | Integrated into consolidation branch with version-persistence fix and unit tests. |
-| Consolidated baseline review & bugfixes (PR #4 + #5 + #6 + #7) | Antigravity | PR #8, branch `ai/antigravity/consolidate-baseline` (targeting `feature/001-windows-desktop-mvp`) | Review (Windows CI green: run `49389904933`) | Clean consolidation baseline with 8 review bugfixes + Issue #9 docs. |
-| Complete Council MVP + Top-3 Specialist Teams, Clickable Recruitment, Chat Screenshots, Enter-to-Send & Non-Interrupting Message Queue (v0.14.2) | Antigravity | PR #10, branch `feature/complete-council-mvp` (targeting `feature/001-windows-desktop-mvp`) | Review (owner merge approval required; v0.14.1 CI green run `49396291974`, v0.14.2 CI pending push) | Builds on PR #8; 79/79 JS tests + Vite build pass; awaiting Windows CI & Windows PC runtime validation. |
-| Mobile version of The Council (Android/iOS/PWA) | Unassigned (backlog) | GitHub Issue #9 | Proposed | Confirm target OS, Tauri 2 Mobile vs PWA and safe sync strategy with owner before claiming. |
-| AI onboarding and collaboration protocol | ChatGPT | PR #3 branch, commit history | Added | Present in current base commit; do not duplicate. |
-
-**Important:** this table is a snapshot, not a live API. Before claiming work, inspect open PRs, issues, branches and latest CI. Update stale rows rather than trusting them.
+## Current known work
+**De oude tabel hier was blijven hangen op 14-12 (PR #3–#10) en is verwijderd.**
+- Wat er nu loopt: de live lijst met open PR's op GitHub en hun `claim:`-regels.
+- Wat je als volgende oppakt: `TASKS_READY.md`.
+- Hoe je begint: "Start hier" bovenaan `AGENTS.md`.
 
 ## Task states
 `proposed` → `ready` → `claimed` → `in_progress` → (`blocked` | `review`) → `done`.

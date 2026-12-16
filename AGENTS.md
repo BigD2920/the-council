@@ -2,19 +2,25 @@
 
 This is the repository-wide entry point for Claude, ChatGPT, GitHub Copilot, Cursor, local agents and human contributors.
 
+## Start hier (elke sessie, in deze volgorde)
+1. **Eerst je eigen open PR's:** staat er reviewcommentaar of een rode check op een PR van jou? Verwerk dat eerst (fix pushen of antwoorden waarom niet). Pas daarna nieuw werk.
+2. **Dan de bovenste vrije taak uit `TASKS_READY.md`.** Zet je naam erbij in je PR (`claim:`-regels), niet in dat bestand. Vraag de eigenaar niet wat je moet doen zolang daar een vrije taak staat.
+3. **Klaar? Volgende taak.** Werk door zolang je sessie en quota het toelaten. Lukt een taak niet, schrijf in je PR waarom en pak de volgende.
+4. **Twijfel je of iets nog klopt?** Kijk live naar open PR's en `main`. Oude tabellen en chats kunnen verouderd zijn.
+
 ## Samenwerken zonder elkaar te breken (verplicht, eerst lezen)
 Meerdere AI's (Claude, ChatGPT, Copilot, Antigravity, lokale agents) werken tegelijk aan deze repo. Checklist vóór elke wijziging:
 
 1. **Kijk wat er loopt:** lees de open PR's en hun `claim:`-regels. Raak een geclaimd gebied niet aan, behalve voor expliciet afhankelijk werk dat direct op die parent-PR is gebaseerd en dezelfde claim vermeldt.
-2. **Eigen branch:** `ai/<jouw-naam>/<korte-taak>`, vertrokken van de nieuwste `main` voor onafhankelijk werk of van de direct voorafgaande PR-branch voor expliciet afhankelijk werk. Nooit op een branch van een andere AI committen.
-3. **Meteen een PR openen (mag als draft)** naar `main` (of naar de direct voorafgaande PR-branch voor expliciet afhankelijk werk), met in de beschrijving één regel per gebied dat je wijzigt: `claim: updater`, `claim: sync`, ... (tabel hieronder). Zo ziet iedereen meteen wat bezet is.
+2. **Eigen branch:** `ai/<jouw-naam>/<korte-taak>`, altijd vertrokken van de nieuwste `main`. **Niet stapelen:** bouw niet op de branch van een andere open PR; hangt jouw taak af van een open PR, wacht dan tot die gemerged is en pak intussen een andere taak. Nooit op een branch van een andere AI committen.
+3. **Meteen een PR openen (mag als draft)** naar `main` (de bewaker weigert elke andere basis), met in de beschrijving één regel per gebied dat je wijzigt: `claim: updater`, `claim: sync`, ... (tabel hieronder). Zo ziet iedereen meteen wat bezet is.
 4. **Klein houden:** één taak per PR. Gedeelde bestanden (`app/src/main.js`, `app/src/style.css`, `app/src-tauri/src/lib.rs`) alleen met kleine, gerichte wijzigingen.
 5. **Nooit:** force-push, `git reset --hard` op een gedeelde branch, een andere AI's branch rebasen, eigen PR mergen, geheimen committen.
 6. **Eén versielijn:** versienummers zet alleen `.github/workflows/release.yml`. Verander `version` niet in `tauri.conf.json`, `package.json` of `Cargo.toml`.
 7. **Groen vóór merge:** *Samenwerkingsbewaker* moet groen zijn, en bij wijzigingen in `app/` ook *Windows desktop build*. Alleen de eigenaar merget.
 8. **Updater en release extra voorzichtig:** wijzigingen aan het gebied `updater` mogen de geïnstalleerde app nooit afsluiten van updates (`BigD2920/the-council` is publiek voor gratis builds, terwijl `BigD2920/the-council-data` strikt privé blijft; de updater blijft de GitHub-sleutel van de eigenaar ondersteunen en verifieert Ed25519 + SHA-256). Beschrijf in de PR hoe een bestaande installatie naar deze versie én de volgende versie update.
 9. **Zeg de eigenaar altijd duidelijk wat hij moet doen.** De eigenaar volgt PR's niet zelf op. Eindig elk antwoord aan de eigenaar met één regel `ACTIE VOOR JOU:` gevolgd door precies wat er moet gebeuren ("merge PR #17", "niets, wacht op build", "beslis X"), of `ACTIE VOOR JOU: niets`. Zet dezelfde regel bovenaan je PR-beschrijving. Werkt een andere AI op dezelfde zaak, zeg dan welke PR eerst gemerged moet worden.
-10. **Afronden:** tests draaien en resultaten in de PR zetten; CHANGELOG.md bijwerken; open punten eerlijk vermelden.
+10. **Afronden:** tests draaien en resultaten in de PR zetten; open punten eerlijk vermelden. **Raak `CHANGELOG.md` niet aan** (dat valt onder `rules` en blokkeert dan andere PR's): schrijf je changelogregels in een nieuw bestand `changes/<jouw-branchnaam-met-streepjes>.md` (zie `changes/README.md`).
 
 | Gebied (`claim:`) | Bestanden |
 |---|---|
@@ -28,7 +34,7 @@ Meerdere AI's (Claude, ChatGPT, Copilot, Antigravity, lokale agents) werken tege
 | `rules` | `AGENTS.md`, `AI_COLLABORATION_PROTOCOL.md`, `AGENT_HANDOFF.md`, `CHANGELOG.md`, `.github/workflows/guard.yml`, `.github/workflows/windows-build.yml`, `scripts/guard-check.sh` |
 | `council-self` | `docs/COUNCIL_SELF_WORK.md`, `docs/council-selfwork-policy.json` |
 
-De workflow `.github/workflows/guard.yml` (*Samenwerkingsbewaker*) controleert punten 3, 6 en "geen dubbele onafhankelijke claims" automatisch bij elke PR. Een PR die direct op de branch van haar open parent-PR is gebaseerd, mag bewust dezelfde area claimen; andere overlappende claims blijven geblokkeerd. Andere bestanden zijn vrij, maar kijk wel naar open PR's die dezelfde bestanden wijzigen.
+De workflow `.github/workflows/guard.yml` (*Samenwerkingsbewaker*) controleert punten 3, 6 en "geen dubbele onafhankelijke claims" automatisch bij elke PR. Hij weigert ook elke PR die niet naar `main` gaat (niet stapelen). Andere bestanden zijn vrij, maar kijk wel naar open PR's die dezelfde bestanden wijzigen.
 
 **The Council zelf is ook een bijdrager.** De app mag aan haar eigen code werken via *Zelf verbeteren*, volgens exact deze checklist (eigen branch `ai/council/<taak>`; de runtime maakt nog `council/<taak>` tot roadmap R1 klaar is; claim, PR, bewaker groen, alleen de eigenaar merget). Bedoelingen, verboden paden (o.a. `updater.rs`, `secret_store.rs`, `selfwork.rs`, workflows, deze regels) en de zelfwerk-roadmap: `docs/COUNCIL_SELF_WORK.md`.
 

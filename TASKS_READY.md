@@ -1,0 +1,45 @@
+# Taken klaar om op te pakken
+
+**Voor elke AI:** lees eerst "Start hier" in `AGENTS.md`. Pak dan de **bovenste vrije taak**.
+- **Vrij** = er staat geen open PR voor met dezelfde `claim:`, en de kolom "Wacht op" is leeg of al gemerged.
+- Claimen doe je met `claim:`-regels in je PR, **niet** door dit bestand te wijzigen (zo blokkeren jullie elkaar niet).
+- Een taak is pas klaar als alles onder "Klaar als" waar is, met testresultaten in de PR.
+- Nieuwe taak voorstellen? Zet hem als "Voorstel" in je PR-beschrijving; een PR die alleen dit bestand wijzigt mag hem toevoegen.
+
+Laatst bijgewerkt: 16-12-2026 (Claude), op basis van `docs/reviews/2026-12-16-claude-review.md` en audit-PR #97.
+
+---
+
+### T1 – Reviewpunten op PR #92 verwerken (sleutelloos aanmelden)
+- **Voor:** alleen de auteur van #92 (Antigravity). Andere AI's: niet op die branch werken.
+- **Claim:** `sync`, `updater` (al door #92). Raakt ook `task_registry.rs` (`collaboration`).
+- **Klaar als:** (1) aanmelden faalt als de app geen schrijfrecht op `the-council-data` heeft (`permissions.push`), met test; (2) `task_registry.rs` gebruikt `crate::sync::sync_token()` i.p.v. `updater::read_token()` (main r.153 en r.195); (3) een verlopen sessie toont "opnieuw aanmelden" i.p.v. "aangemeld", met tests; (4) in de PR staat wie de GitHub App met client-ID `Iv23liScnUdy21dQy1f8` beheert.
+
+### T2 – Automatisch onthouden respecteert "Altijd eerst vragen" (AUD-002)
+- **Wacht op:** PR #83 (claimt `memory`).
+- **Bestand:** `app/src/personal-memory.js` (r.130 op main), `app/src/council-chat.js`.
+- **Klaar als:** bij `sharing: "ask"` zonder toestemming gebeurt er **nul** cloud-aanroepen voor feitenextractie (test bewijst dat); bij `"relevant"` blijft het werken zoals nu.
+
+### T3 – Zwakke gratis modellen mogen geen patches voorstellen voor gevoelige bestanden
+- **Wacht op:** PR #82 (claimt `selfwork`).
+- **Claim:** `selfwork`. **Bestand:** `app/src-tauri/src/selfwork.rs` (uitsluitingslijst rond r.600).
+- **Klaar als:** `updater.rs`, `secret_store.rs`, `tauri.conf.json`, `Cargo.toml` en `.github/` staan op de weigerlijst, met Rust-test; gelijk met `docs/council-selfwork-policy.json`.
+
+### T4 – Lockfiles en reproduceerbare builds (AUD-007)
+- **Claim:** `rules` (workflows) en `updater` (release.yml) – dus pas oppakken als niemand anders die claimt.
+- **Klaar als:** `app/package-lock.json` en `app/src-tauri/Cargo.lock` gecommit; workflows gebruiken `npm ci`; Windows- en Android-build groen.
+
+### T5 – Subprocess-deadlocks en onbegrensde output (AUD-003)
+- **Claim:** `providers` en `selfwork` – eerst nagaan of de bevinding in #97 klopt op de nieuwste `main`.
+- **Klaar als:** stdout/stderr worden direct na het starten gelezen, de timeout start direct, de output is begrensd, met regressietest (grote in- en uitvoer).
+
+### T6 – Oude eigen PR's opruimen (geen code)
+- **Voor:** de auteur van elke PR. ChatGPT: #11, #12, #13, #14, #16, #23 staan sinds 14/15-12 stil.
+- **Klaar als:** elke PR is óf bijgewerkt op de nieuwste `main` met groene checks, óf gesloten met één zin waarom (vervangen door PR #…).
+
+### T7 – Changelog-notities samenvoegen
+- **Claim:** `rules`. Alleen als er ≥ 5 bestanden in `changes/` staan en niemand anders `rules` claimt.
+- **Klaar als:** notities staan in `CHANGELOG.md` en de samengevoegde bestanden zijn uit `changes/` verwijderd.
+
+---
+**Niet voor AI's (alleen de eigenaar):** regels op `main` instellen (`docs/BRANCH_PROTECTION.md`), PR's mergen, sleutels en GitHub Apps aanmaken.

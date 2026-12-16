@@ -53,6 +53,12 @@ if [ -n "$claimed" ]; then
   done
 fi
 
+# No stacking: every PR targets main (see AGENTS.md rule 2).
+if [ -n "${PR_BASE_REF:-}" ] && [ "$PR_BASE_REF" != "main" ]; then
+  echo "::error::Deze PR gaat naar '$PR_BASE_REF' in plaats van main. Niet stapelen: maak je branch van de nieuwste main en zet de PR-basis op main."
+  fail=1
+fi
+
 # One version line: versions are only set by release.yml.
 if git diff "$BASE_SHA...$HEAD_SHA" -- app/src-tauri/tauri.conf.json app/package.json app/src-tauri/Cargo.toml | grep -qE '^[-+][[:space:]]*"?version"?[[:space:]]*[:=]'; then
   echo "::error::Versienummers worden alleen door release.yml gezet. Verander 'version' niet in tauri.conf.json, package.json of Cargo.toml."

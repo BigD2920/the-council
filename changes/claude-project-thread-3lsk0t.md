@@ -1,0 +1,6 @@
+## Duidelijkere instructies voor de andere AI's (Claude, 16-12-2026)
+- AGENTS.md begint met "Start hier": eerst reviews en rode checks op je eigen PR's, dan de bovenste vrije taak uit `TASKS_READY.md`.
+- Niet meer stapelen: elke PR gaat naar `main`; de Samenwerkingsbewaker weigert andere bases.
+- Changelog per PR in `changes/` in plaats van `CHANGELOG.md`, zodat PR's elkaar niet meer blokkeren op `rules`.
+- `AI_WORK_TRACKER.md` was blijven hangen op 14-12 en verwijst nu naar `TASKS_READY.md` en de live PR-lijst.
+- Getest: guard-script lokaal met nagebootste PR-gegevens (zie PR). Geen app-code gewijzigd.

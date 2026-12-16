@@ -31,7 +31,7 @@ Every new AI must:
 If the AI cannot access GitHub or run tests, say so plainly and provide a patch/review notes instead of pretending it changed the repository.
 
 ## 3. Task ownership and parallel work
-- **Area claims (enforced by the *Samenwerkingsbewaker* check):** open a (draft) PR as soon as you start, with one `claim: <area>` line per protected area you change (areas listed in AGENTS.md). Independent PRs may not claim the same area; an explicitly dependent PR based directly on the claimed parent branch may share that area. Release claims by merging or closing the PR.
+- **Area claims (enforced by the *Samenwerkingsbewaker* check):** open a (draft) PR as soon as you start, with one `claim: <area>` line per protected area you change (areas listed in AGENTS.md). PRs may not claim the same area, and every PR targets `main` (no stacking on another open PR's branch; the guard rejects other bases). Release claims by merging or closing the PR.
 - **Live shared claims:** before editing, register the task and exact paths in the shared task registry through the Council board when configured. If unavailable, inspect open PRs/issues and coordinate directly; never treat a failed or unconfirmed write as a claim.
 - **One version line:** only `.github/workflows/release.yml` sets version numbers.
 - One task = one owner = one dedicated branch = one PR.
@@ -89,7 +89,7 @@ Use this format in issue comments and PR descriptions:
 At the end of every task:
 1. Commit code and docs to the dedicated branch.
 2. Open/update a PR; never merge your own PR.
-3. Update CHANGELOG.md for user-visible or architectural changes.
+3. Record user-visible or architectural changes in a new file `changes/<your-branch-with-dashes>.md` (not in CHANGELOG.md, which belongs to the `rules` claim).
 4. Update 04_ROADMAP_PROGRESS.md only with evidence-backed status.
 5. Update AGENT_HANDOFF.md if implementation facts or next tasks changed.
 6. Add a concise AI STATUS + CHANGE REPORT comment to the PR.
