@@ -120,16 +120,29 @@ export function clearVolatileFrame(rt) {
   rt.lastDiff = 0;
 }
 
-/** Pauzeer de daadwerkelijke capturetracks; alleen een UI-vlag zetten liet schermbeelden doorlopen. */
+/** Pauzeer de daadwerkelijke live capturetracks; zet de UI-status pas na een geslaagde wijziging. */
 export function setScreenCapturePaused(rt, paused = !rt?.paused) {
   if (!rt?.stream || !rt.active) return false;
   let tracks;
-  try { tracks = rt.stream.getVideoTracks?.() || rt.stream.getTracks?.().filter(t => t.kind === "video") || []; }
-  catch { return false; }
-  if (!tracks.length) return false;
   try {
-    for (const track of tracks) track.enabled = !paused;
+    tracks = typeof rt.stream.getVideoTracks === "function"
+      ? rt.stream.getVideoTracks()
+      : rt.stream.getTracks?.().filter(track => track?.kind === "video");
   } catch {
+    return false;
+  }
+  const liveTracks = (Array.isArray(tracks) ? tracks : [])
+    .filter(track => track && track.readyState !== "ended");
+  if (!liveTracks.length) return false;
+
+  const previous = liveTracks.map(track => track.enabled);
+  try {
+    for (const track of liveTracks) track.enabled = !paused;
+  } catch {
+    // Roll back tracks already changed; never report a successful partial pause/resume.
+    liveTracks.forEach((track, index) => {
+      try { track.enabled = previous[index]; } catch { /* best-effort rollback */ }
+    });
     return false;
   }
   rt.paused = Boolean(paused);
