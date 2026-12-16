@@ -1,6 +1,6 @@
 # AI-agent roster and capacity board
 
-Last curated: 2026-12-15. This is a shared, owner-visible roster, not a live vendor quota API.
+Last curated: 2026-12-16 16:00 Europe/Brussels. This is a shared, owner-visible roster, not a live vendor quota API. Owner-reported cooldowns below are scheduled availability dates, not provider-verified quota telemetry.
 
 ## How to read status
 
@@ -18,8 +18,8 @@ Quota is provider-specific and often private. Record only owner-reported state, 
 | Agent / provider | Current state | Repository capability evidence | Dispatch policy | Last evidence |
 |---|---|---|---|---|
 | ChatGPT | ACTIVE in this session | GitHub connector can inspect repo, create branches/commits and PRs | Use for implementation, review and coordination while available | PR #86 and this roster branch; 2026-12-15 |
-| Antigravity | AVAILABLE / unconfirmed this session | Previously contributed code on its own GitHub branch; current live capacity not confirmed | Assign non-overlapping tasks only after it confirms availability | Owner previously reported it may hit quota |
-| GitHub Copilot | EXHAUSTED / cooldown (owner-reported) | GitHub repository/IDE agent; previous work on task dashboard | Preserve quota; do not dispatch until owner says reset/available | Owner reports roughly monthly cooldown; exact reset unknown |
+| Antigravity | **EXHAUSTED / cooldown until 2026-12-16 19:55 Europe/Brussels** (owner-reported) | Multiple merged feature PRs, including #76, #80 and #81 | Do not dispatch until 19:55; after that, require an explicit availability confirmation before assigning work | Owner-reported reset: today at 19:55; recorded 2026-12-16 16:00 Europe/Brussels |
+| GitHub Copilot | **EXHAUSTED / cooldown until 2027-01-15** (owner-reported) | Merged contribution to collaboration board, PR #25 | Do not dispatch before 2027-01-15; ask owner/agent to confirm availability on or after that date | Owner-reported return date: 2027-01-15; recorded 2026-12-16 16:00 Europe/Brussels |
 | Claude | RESERVED | Strong coding/review capability; previously contributed to repository | **Never dispatch automatically**, including fallback, benchmark, review or brainstorming | Owner explicitly reserves it for work, school and private use |
 | Cline Cloud | ACTIVE contributor evidence; current capacity unconfirmed | Official cloud agent connects GitHub, runs in its own cloud sandbox, pushes `cline/` branches and returns PRs; free models are advertised. Open PR #87 from `cline-cloud[bot]` proves this repo already received a contribution. | **Top candidate to recruit now**; check free-model availability and current session limits before assigning | [Official cloud page](https://cline.bot/cloud); PR #87, 2026-12-15 |
 | OpenHands | AVAILABLE / unconfirmed | Open-source agent; its standard Agent Canvas is self-hosted/local or uses a configured backend. OpenHands Cloud is a separate hosted offering; free allowance for this repo workflow is not confirmed here. | Not a first choice under the no-VM/no-server requirement; test hosted GitHub connection and price/limits before inviting | [OpenHands architecture](https://github.com/OpenHands/OpenHands); [Cloud repo](https://github.com/OpenHands/OpenHands-cloud) |
@@ -81,6 +81,14 @@ The app's data sync interval is currently 60 seconds when synchronization is ena
 
 PR #86 is the current GitHub App Device Flow implementation intended to remove manual PAT copy/paste. It is stacked on PR #84 and must not be called ready until its current-head Windows + Android CI passes and real PC↔laptop/Android round-trip tests pass. Do not overwrite or replace the home PC's current main installation as part of this documentation change.
 
+## Continueel kandidaten zoeken — actief rekruteren
+
+De Council houdt permanent een kandidatenpijplijn bij; rekrutering stopt niet wanneer huidige teamleden op cooldown staan. De rekruteringsverantwoordelijke zoekt actief naar bijkomende AI-agenten die aan de onderstaande criteria voldoen, registreert elke kandidaat met bron en controledatum en probeert een kleine, gratis proefbijdrage op een geïsoleerde branch te laten leveren. Geen kandidaat wordt als teamlid of ACTIVE getoond vóór bewezen repo-toegang en een controleerbare bijdrage.
+
+Kandidatenpijplijn gebruikt statussen: DISCOVERED → SCREENING → TEST INVITED → VERIFIED CONTRIBUTOR → REGISTERED, of REJECTED / WAITING. Houd per kandidaat bij: product/model, aanbieder, cloud/desktop/IDE-runtime, GitHub-connectie, branch/PR/test-capaciteit, gratis limieten, privacyvoorwaarden, datum laatste controle, bewijslinks en reden van afwijzing. Zoek niet alleen naar algemene chatbots: prioriteit gaat naar hosted coding agents die rechtstreeks private GitHub-repositories kunnen lezen, branches pushen, PR's openen en tests uitvoeren zonder lokale VM/server of onverwachte betaling.
+
+**Rekruteringsdoel:** bouw een reservepool met meerdere onafhankelijke implementatoren, reviewers en testers zodat één opgebruikte AI het project niet stillegt. Houd specialisaties en provider-/modeldiversiteit bij; tel meerdere modellen van dezelfde leverancier niet als volledig onafhankelijke leveranciers.
+
 ## Candidate intake checklist
 
 A candidate is suitable only if it can:
@@ -131,3 +139,13 @@ Wanneer een taak wacht op toestemming, beslissing, credential of handeling van d
 - respecteer mute/quiet-hours en bied een instelling om geluid te beheren.
 
 Dit is een gewenste app-functionaliteit, geen reeds bewezen implementatie. Externe AI-chatvensters kunnen niet door een Markdown-bestand verplicht worden om geluid te maken; de Council-app moet de melding zelf beheren.
+
+
+## Owner-reported cooldown schedule (2026-12-16)
+
+| Agent | Status | Expected return | Time zone / precision | Dispatch rule |
+|---|---|---|---|---|
+| Antigravity | EXHAUSTED | 2026-12-16 at 19:55 | Europe/Brussels; exact time owner-reported | Do not assign until the time has passed and availability is confirmed. |
+| GitHub Copilot | EXHAUSTED | 2027-01-15 | Date only; owner-reported | Do not assign before this date; confirm availability on return. |
+
+These are owner-provided estimates, not live API-confirmed resets. If the date passes without a fresh signal, change state to UNKNOWN / awaiting confirmation rather than automatically claiming ACTIVE. Record each new status check with timestamp and evidence.
