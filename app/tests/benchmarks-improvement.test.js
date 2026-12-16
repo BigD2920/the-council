@@ -123,3 +123,32 @@ test("improvement cycle uses strictly anonymized telemetry and produces critique
   assert.match(brief, /Kostenimpact: €0/);
   assert.match(brief, /aparte branch/);
 });
+
+test("vervangingsvoorstel stelt nooit een model voor dat al op een andere zetel in dezelfde regio zit", () => {
+  const seats = makeSeats();
+  const incKey = benchmarkKeyFor("openrouter", "mistralai/old:free");
+  const mateKey = benchmarkKeyFor("openrouter", "mistralai/mate:free");
+  seats[0].candidateId = "inc-eu";
+  seats[1].candidateId = "mate-eu";
+  const data = {
+    seats,
+    candidates: [
+      { id: "inc-eu", name: "Mistral Old", provider: "Mistral AI", bloc: "Europa", origin: "Frankrijk", benchmarkKey: incKey },
+      { id: "mate-eu", name: "Mistral Mate", provider: "Mistral AI", bloc: "Europa", origin: "Frankrijk", benchmarkKey: mateKey },
+    ],
+    benchmarks: {
+      [incKey]: { provider: "openrouter", model: "mistralai/old:free", bloc: "Europa", suiteVersion: BENCHMARK_SUITE_VERSION, score: 60, safetyPassed: true, avgMs: 900 },
+      // Sterker model, maar het zit al op zetel 1: geen voorstel om het nog eens te rekruteren.
+      [mateKey]: { provider: "openrouter", model: "mistralai/mate:free", bloc: "Europa", suiteVersion: BENCHMARK_SUITE_VERSION, score: 98, safetyPassed: true, avgMs: 500 },
+    },
+    proposals: [],
+  };
+  assert.deepEqual(generateReplacementProposals(data), []);
+
+  // Zodra de sterke kandidaat niet meer op een zetel zit, mag hij wel als uitdager voorgesteld worden.
+  seats[1].candidateId = null;
+  const proposals = generateReplacementProposals(data);
+  assert.equal(proposals.length, 1);
+  assert.equal(proposals[0].challengerModel, "mistralai/mate:free");
+  assert.equal(proposals[0].bloc, "Europa");
+});

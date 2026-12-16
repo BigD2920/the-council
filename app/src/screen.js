@@ -173,6 +173,8 @@ export function screenView({ data, rt, connectionRuntime, esc }) {
   const team = ensureSpecialistTeams(data).screen.filter(m => m.kind === "cloud");
   const validKeys = new Set(models.map(m => m.provider + "|" + m.model));
   const chosen = rt.selectedModels.filter(k => validKeys.has(k));
+  // Verwijderd/ongeldig model (bv. sleutel weg of provider uitgevallen) mag niet in de selectie blijven hangen.
+  if (chosen.length !== rt.selectedModels.length) rt.selectedModels = chosen;
   if (!chosen.length) {
     const teamKeys = team.map(entryId).filter(k => validKeys.has(k));
     rt.selectedModels = (teamKeys.length ? teamKeys : models.slice(0, 3).map(m => m.provider + "|" + m.model)).slice(0, 3);
