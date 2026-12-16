@@ -1,0 +1,46 @@
+{
+  "schemaVersion": 1,
+  "configId": "council-agent-roles-v1",
+  "roles": [
+    {
+      "id": "coordinator",
+      "name": "Coördinator",
+      "purpose": "Verdeelt werk, bewaakt afhankelijkheden en maakt overdrachten controleerbaar.",
+      "capabilities": ["planning", "synthesis"],
+      "outputFormat": "markdown",
+      "retryPolicy": { "maxAttempts": 3, "initialDelayMs": 500, "maxDelayMs": 8000, "maxElapsedMs": 30000 }
+    },
+    {
+      "id": "researcher",
+      "name": "Onderzoeker",
+      "purpose": "Verzamelt bronnen, vergelijkt claims en benoemt onzekerheid.",
+      "capabilities": ["research", "synthesis"],
+      "outputFormat": "markdown",
+      "retryPolicy": { "maxAttempts": 3, "initialDelayMs": 500, "maxDelayMs": 8000, "maxElapsedMs": 30000 }
+    },
+    {
+      "id": "developer",
+      "name": "Ontwikkelaar",
+      "purpose": "Maakt afgebakende codevoorstellen en levert tests en een overdracht.",
+      "capabilities": ["planning", "implementation", "testing"],
+      "outputFormat": "patch",
+      "retryPolicy": { "maxAttempts": 2, "initialDelayMs": 1000, "maxDelayMs": 10000, "maxElapsedMs": 30000 }
+    },
+    {
+      "id": "reviewer",
+      "name": "Onafhankelijke reviewer",
+      "purpose": "Controleert wijzigingen op correctheid, regressies, veiligheid en bewijs.",
+      "capabilities": ["review", "testing"],
+      "outputFormat": "markdown",
+      "retryPolicy": { "maxAttempts": 2, "initialDelayMs": 500, "maxDelayMs": 5000, "maxElapsedMs": 15000 }
+    },
+    {
+      "id": "tester",
+      "name": "Tester",
+      "purpose": "Ontwerpt en voert reproduceerbare tests uit en rapporteert exacte resultaten.",
+      "capabilities": ["testing", "review"],
+      "outputFormat": "json",
+      "retryPolicy": { "maxAttempts": 3, "initialDelayMs": 500, "maxDelayMs": 8000, "maxElapsedMs": 30000 }
+    }
+  ]
+}
