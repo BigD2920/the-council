@@ -44,6 +44,23 @@ Niet te controleren [onzeker]:
   - Jij hebt op 14-12 gezegd dat persoonlijke info met The Council gedeeld mag worden. Voor jou is het risico dus klein, maar de instelling "eerst vragen" doet niet wat ze belooft [afgeleid]. Nog geen PR die dit oplost [zeker].
 - **#98 en #35**: alleen documentatie [zeker].
 
+## Waarom de andere AI's moeilijk zelfstandig doorwerken (alleen advies, niets gebouwd)
+Wat ik in de repo zie [zeker]:
+- **Reviewpunten blijven liggen.** Op #92 staan sinds 04:47 drie reviewpunten, en er is daarna niets meer gepusht. Geen enkele AI pakt automatisch reviewcommentaar op.
+- **Ze lopen elkaar in de weg op `rules`.** #83, #84 en eerder #58/#65 claimen allemaal `rules` (AGENTS.md, CHANGELOG), dus guard wordt rood en alles staat stil tot jij merget.
+- **PR's stapelen op elkaars branch** (#85/#86 op #84, eerder #45 en #54). Als de onderste blijft hangen, hangt alles erboven ook.
+- **Dubbel werk**: #96 doet hetzelfde als #83, #43/#47 eerder hetzelfde als #32/#45.
+
+Waarom [afgeleid]: ChatGPT, Copilot, Jules, Cline en Antigravity werken per opdracht. Na een PR stoppen ze en wachten op een nieuwe prompt van jou. Ze lezen niet vanzelf wat er sindsdien gebeurd is. "Nonstop" werken kan ik niet, en zij ook niet: ik werk ook alleen zolang een sessie loopt [zeker voor mezelf, onzeker voor elke andere tool].
+
+Kleine, gratis aanpassingen die zouden helpen [afgeleid]:
+1. **Eén takenlijst klaar voor oppakken** (bv. `TASKS_READY.md`): per taak 1 regel doel, welke bestanden, claimgebied en "klaar als…". Dan is je prompt aan elke AI altijd dezelfde: *"Lees AGENTS.md en pak de bovenste vrije taak uit TASKS_READY.md."*
+2. **Vaste openingsprompt voor jou**, één zin die je kopieert. Ook: *"Verwerk eerst open reviewcommentaar op je eigen PR's."*
+3. **`rules` opsplitsen** of CHANGELOG/logboek uit het claimgebied halen (bv. per PR een los bestand in `changes/`). Dan blokkeren kleine PR's elkaar niet meer.
+4. **Nooit stapelen**: elke PR naar `main`, en de AI wacht tot de vorige gemerged is.
+5. **Overdrachtsnotitie onderaan elke PR**: wat af is, wat niet, en wat de volgende AI moet doen. #92 doet dit al goed ("Open punten").
+6. **Eén AI per gebied** (bv. Antigravity = app en sync, ChatGPT = documentatie en tests, Cline = kleine fixes). Zo krijg je minder dubbel werk. PR #88 stelt een rooster voor, maar daar is guard nog rood.
+
 ## Wat ik niet weet
 - Of #82, #92 en #95 echt werken op Windows of je gsm (de checks bewijzen alleen dat ze bouwen).
 - Van wie de GitHub App achter #92 is (zie hierboven).
