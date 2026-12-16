@@ -24,6 +24,7 @@ Meerdere AI's (Claude, ChatGPT, Copilot, Antigravity, lokale agents) werken tege
 | `providers` | `app/src-tauri/src/providers.rs`, `app/src/connections.js` |
 | `council` | `app/src/council-round.js`, `council-chat.js`, `specialist-teams.js`, `observatory.js`, `recommendations.js` |
 | `library` | `app/src-tauri/src/library.rs`, `app/src/library.js` |
+| `memory` | `app/src/personal-memory.js`, `app/tests/personal-memory.test.js` |
 | `collaboration` | `app/src/collaboration.js`, `app/src-tauri/src/task_registry.rs`, `app/src-tauri/src/lib.rs`, `app/src/main.js`, `app/src/style.css`, `app/tests/task-registry-ui.test.js`, `docs/COORDINATION_PROTOCOL.md` |
 | `rules` | `AGENTS.md`, `AI_COLLABORATION_PROTOCOL.md`, `AGENT_HANDOFF.md`, `CHANGELOG.md`, `.github/workflows/guard.yml`, `.github/workflows/windows-build.yml`, `scripts/guard-check.sh` |
 | `council-self` | `docs/COUNCIL_SELF_WORK.md`, `docs/council-selfwork-policy.json` |
@@ -33,14 +34,6 @@ De workflow `.github/workflows/guard.yml` (*Samenwerkingsbewaker*) controleert p
 **The Council zelf is ook een bijdrager.** De app mag aan haar eigen code werken via *Zelf verbeteren*, volgens exact deze checklist (eigen branch `ai/council/<taak>`; de runtime maakt nog `council/<taak>` tot roadmap R1 klaar is; claim, PR, bewaker groen, alleen de eigenaar merget). Bedoelingen, verboden paden (o.a. `updater.rs`, `secret_store.rs`, `selfwork.rs`, workflows, deze regels) en de zelfwerk-roadmap: `docs/COUNCIL_SELF_WORK.md`.
 
 **Wat dit niet kan afdwingen:** de bewaker ziet alleen PR's. Een AI die rechtstreeks naar `main` pusht of zonder PR werkt, wordt niet tegengehouden, tenzij `main` beschermd is (zie `docs/BRANCH_PROTECTION.md`). Twee AI's die tegelijk een gedeeld bestand zoals `main.js` wijzigen, kunnen nog een mergeconflict krijgen: los dat op door de nieuwste `main` in je eigen branch te mergen, nooit door andermans werk weg te gooien. Of de app echt werkt op Windows, bewijst geen enkele check.
-
-## Verplichte AI-registratie en rapportage
-
-- Registreer jezelf vóór je eerste taak volgens AI_AGENT_ROSTER.md. Vermeld exact model/product, runtime, publieke GitHub-identiteit, repo-capaciteiten, quota/capaciteit, UTC-controle en bewijs. Zonder registratie: geen taak claimen of code wijzigen.
-- Alle aantoonbare historische bijdragers blijven in de roster staan, ook als ze nu RESERVED, EXHAUSTED, OFFLINE of UNKNOWN zijn. Alleen bewijs of expliciete actuele bevestiging rechtvaardigt ACTIVE.
-- Bij elke start, statuswijziging, checkpoint en afronding: werk roster/teamruimte en relevante issue/PR bij.
-- Elk inhoudelijk antwoord aan de eigenaar bevat onderaan een actuele teamledenlijst met status én een lijst van alle open PR's die nog op eigenaarsbeslissing wachten. Toon draft, lopende CI, review, blokkades en afhankelijkheden; onderscheid goedkeuring nodig van klaar om te mergen. Controleer live.
-- Gebruik het format uit AI_AGENT_ROSTER.md; als live controle niet lukte, vermeld UNKNOWN / niet geverifieerd.
 
 ## Before doing anything
 1. Read AI_CONTEXT_PACK.md first.
@@ -102,59 +95,3 @@ Regels voor opname:
 6. De tabel is een advies/statusoverzicht, geen merge-opdracht. Alleen de eigenaar mergeert; voer nooit zelf een merge uit.
 
 Dit overzicht vervangt niet de bestaande verplichte regel `ACTIE VOOR JOU:`; beide moeten aanwezig blijven.
-
-## Vast antwoordformaat voor AI-agenten
-
-Elk inhoudelijk projectantwoord aan de eigenaar sluit af met twee compacte tabellen:
-
-**Teamleden** — Agent | Registratie | Status | Laatste bewijs/controle | Beschikbaarheid/volgende stap.
-
-**PR's waarvoor eigenaar nog moet beslissen** — PR | Onderwerp | Draft | CI actuele head | Review | Blokkade/afhankelijkheid | Klaar om te mergen | Eigenaaractie. Neem alle relevante open PR's op, niet alleen mergeklare. Sluit af met ACTIE VOOR JOU: en zet de tabellen daaronder.
-
-Dit is een rapportageverplichting, geen bewijs dat statussen automatisch live uit alle AI-providers gelezen kunnen worden.
-
-## Verplicht zelfstandig doorwerken en eigenaar waarschuwen
-
-- **Vraag de eigenaar nooit welke taak je moet nemen** zolang er veilig, nuttig en niet-geclaimd werk in de repo staat. Inspecteer zelf de roadmap, issues, open PR's, CI-fouten, reviewfeedback, testdekking en handoffs; kies de hoogste prioriteit die binnen de bestaande goedgekeurde scope, €0-budget en je bevoegdheden valt.
-- Registreer/claim de gekozen taak volgens het samenwerkingsprotocol, maak een eigen branch en begin zelfstandig. Als een taak klaar is: test, controleer de diff, werk PR/tracker/handoff bij en pak meteen de volgende vrije taak. Herhaal zolang runtime, quota en veilige scope dit toelaten.
-- Vraag de eigenaar alleen om een beslissing wanneer die werkelijk nodig is: bijvoorbeeld merge/release, nieuwe rechten of externe datadeling, betaalde kosten, geheimen, destructieve/onomkeerbare actie, permanente rosterwijziging of een onduidelijke productkeuze. Blokkeer alleen het afhankelijke onderdeel; werk intussen aan andere veilige taken.
-- **Verzin geen toestemming.** Voer geen actie uit die eigenaar-goedkeuring vereist. Maak in plaats daarvan een concrete approval/proposal aan met reden, impact, risico, betrokken bestanden, tests en exacte keuze die nodig is.
-- Wanneer eigenaarshulp of goedkeuring nodig is, maak dit onmogelijk te missen: markeer de taak BLOCKED — OWNER ACTION REQUIRED, plaats een opvallende melding in het Council Activity Center/inbox met een blijvende badge en duidelijke knop/actie, en speel een kort geluid af wanneer meldingen zijn toegestaan. Toon dezelfde melding zichtbaar in de app als geluid uit staat of niet beschikbaar is. Houd de melding staan tot de eigenaar ze bekijkt/afhandelt; herhaal geen irritant geluid bij elke refresh.
-- Meldingen moeten ook zichtbaar zijn op Windows en Android waar de app actief is; gebruik platformmeldingen alleen met de juiste OS-toestemming. Respecteer mute/quiet hours, maar verberg de zichtbare waarschuwing nooit. Voeg instellingen toe voor geluid aan/uit en test beide toestanden.
-- Een repo-instructie kan een externe AI-runtime niet dwingen om te blijven draaien of geluid af te spelen. De Council-app moet daarom zelf de duurzame owner-action inbox, badges en audio/OS-notificaties implementeren; documentatie alleen geldt niet als gerealiseerde functionaliteit.
-
-
-## Verplicht antwoordslot aan de eigenaar — bij ELK inhoudelijk bericht
-
-Elk inhoudelijk antwoord over The Council, ook een korte voortgangsupdate, review, vraag om toestemming of melding van een blokkade, eindigt met exact deze vaste volgorde. Dit blok staat helemaal onderaan, na de inhoudelijke uitleg:
-
-### TEAMSTATUS
-| AI / agent | Status | Terug beschikbaar | Laatste bewijs / taak |
-|---|---|---|---|
-
-### OPEN PR'S / BESLISSINGEN
-| PR | Onderwerp | Status (draft/CI/review/mergeklaar) | Blokkade / afhankelijkheid | Wat is nodig? |
-|---|---|---|---|
-
-### ACTIES VOOR JOU
-- Niets nodig of een genummerde lijst met elke concrete actie, deadline/volgorde en exact PR-/issue-nummer.
-
-Regels:
-- Controleer de teamroster, GitHub-PR's en CI live vóór elk antwoord. Toon alle relevante teamleden, inclusief EXHAUSTED/OP, RESERVED, OFFLINE, UNKNOWN en kandidaten in screening. Verberg niemand omdat die niet inzetbaar is.
-- Toon een terugkeerdatum/-tijd alleen als de eigenaar of provider die expliciet heeft bevestigd; label bron en tijdzone. Na het verstrijken ervan wordt status UNKNOWN / bevestiging nodig, nooit automatisch ACTIVE.
-- Toon alle open PR's waarvoor de eigenaar nog moet beslissen, inclusief drafts en geblokkeerde/afhankelijke PR's. Scheid wachten op eigenaar van CI/review nog bezig en klaar om te mergen.
-- Als live controle niet lukt, zeg NIET LIVE GECONTROLEERD en behoud UNKNOWN; verzin geen status, quota, reset of PR-mergebaarheid.
-- Als er echt geen eigenaaractie nodig is, schrijf expliciet ACTIES VOOR JOU: niets.
-- Dit antwoordslot is verplicht voor ChatGPT, Claude, Copilot, Antigravity, Cline, OpenHands, Council-agents en elke toekomstige bijdrager.
-
-## Blijven doorwerken — verplichte werkcyclus, geen loze belofte
-
-Een agent mag na één afgeronde taak niet stoppen met alleen klaar te melden wanneer er nog een veilige, nuttige en niet-geclaimde taak bestaat. Binnen de actieve sessie/runtime moet de agent:
-1. Na afronding tests uitvoeren, volledige diff en security/privacy/cost-impact controleren, CI/PR bijwerken en een checkpoint/handoff vastleggen.
-2. De actuele issues, open PR's, roadmap, auditbevindingen en claims opnieuw inspecteren.
-3. Zelf de hoogst-prioritaire vrije taak kiezen die binnen de bestaande gebruikersbesluiten, €0-budget en toegangsrechten valt; niet aan de eigenaar vragen wat de volgende taak is zolang zo'n taak bestaat.
-4. De taak claimen op een eigen branch/PR, acceptatiecriteria en testplan vastleggen, en verder werken.
-5. Herhalen zolang runtime, context, quota en toegang beschikbaar zijn.
-6. Bij quota-einde, timeout, contextlimiet, crash, ontbrekende rechten, echte eigenaarbeslissing of geen veilige taak: commit/push een veilig checkpoint waar mogelijk, update tracker/PR/handoff, noteer exact wat de volgende agent moet doen en zet status op EXHAUSTED/BLOCKED/UNKNOWN met bewijs.
-
-Agents mogen niet beweren dat ze op de achtergrond blijven werken nadat hun sessie/runtime beëindigd is. Geen oneindige loops, quota-omzeiling, betaalde fallback of autonome merge/release. Niet-geblokkeerde taken moeten wel verdergaan terwijl een andere taak op de eigenaar wacht.
