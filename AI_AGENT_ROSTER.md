@@ -18,7 +18,7 @@ Quota is provider-specific and often private. Record only owner-reported state, 
 | Agent / provider | Current state | Repository capability evidence | Dispatch policy | Last evidence |
 |---|---|---|---|---|
 | ChatGPT | ACTIVE in this session only | GitHub connector can inspect repo, create commits and PRs; latest work includes review/co-ordination on #92 and this roster PR | Use for implementation, independent review and coordination while this session is active | PR #92 review comments and this roster branch; 2026-12-17 |
-| Antigravity | **UNKNOWN / awaiting confirmation** (reported cooldown time has passed) | Multiple merged feature PRs, including #76, #80 and #81 | Do not dispatch until the owner/agent confirms availability; elapsed cooldown does not prove quota reset | Owner-reported cooldown was 2026-12-16 19:55 Europe/Brussels; rechecked 2026-12-17 05:45 Europe/Brussels |
+| Antigravity | **EXHAUSTED / cooldown until 2026-12-22** (owner-confirmed) | Multiple merged feature PRs, including #76, #80 and #81 | Do not dispatch before 2026-12-22; on/after that date ask for explicit availability confirmation | Owner-confirmed cooldown end: 2026-12-22; recorded 2026-12-17 |
 | GitHub Copilot | **EXHAUSTED / cooldown until 2027-01-15** (owner-reported) | Merged contribution to collaboration board, PR #25 | Do not dispatch before 2027-01-15; ask owner/agent to confirm availability on or after that date | Owner-reported return date: 2027-01-15; recorded 2026-12-16 16:00 Europe/Brussels |
 | Claude | RESERVED | Verified docs/instruction contribution in PR #101; earlier collaboration work | **Never dispatch automatically**, including fallback, benchmark, review or brainstorming | Owner explicitly reserves it for work, school and private use; PR #101 latest guard checks failed and needs remediation |
 | Cline Cloud | VERIFIED CONTRIBUTOR; current capacity UNKNOWN | Open PR #87 adds 10 roster-governance regression tests; Windows build, Android build and guard all passed on its head. Earlier test contributions #89, #90, #91 are also open. | Keep as primary independent test/QA contributor; request explicit availability before dispatch | PR #87 + green CI; PRs #89–#91; 2026-12-17 |
@@ -145,10 +145,10 @@ Dit is een gewenste app-functionaliteit, geen reeds bewezen implementatie. Exter
 
 | Agent | Status | Expected return | Time zone / precision | Dispatch rule |
 |---|---|---|---|---|
-| Antigravity | UNKNOWN / awaiting confirmation | Cooldown estimate 2026-12-16 at 19:55 has passed | Europe/Brussels; owner-reported estimate | Do not assign until availability is explicitly reconfirmed. |
+| Antigravity | EXHAUSTED | 2026-12-22 | Europe/Brussels; owner-confirmed date | Do not assign before 2026-12-22; confirm availability on or after that date. |
 | GitHub Copilot | EXHAUSTED | 2027-01-15 | Date only; owner-reported | Do not assign before this date; confirm availability on return. |
 
-These are owner-provided estimates, not live API-confirmed resets. If the date passes without a fresh signal, change state to UNKNOWN / awaiting confirmation rather than automatically claiming ACTIVE. Record each new status check with timestamp and evidence.
+These are owner-confirmed cooldown dates, not live API-confirmed quota telemetry. Passing the date does not automatically mean ACTIVE: request explicit availability confirmation and record the result.
 
 
 ## Android/mobile coding workspaces — candidate pipeline (2026-12-17)
