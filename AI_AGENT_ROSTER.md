@@ -1,6 +1,6 @@
 # AI-agent roster and capacity board
 
-Last curated: 2026-12-17 05:45 Europe/Brussels. This is a shared, owner-visible roster, not a live vendor quota API. Owner-reported cooldowns are estimates, not provider-verified quota telemetry. This is a shared, owner-visible roster, not a live vendor quota API. Owner-reported cooldowns below are scheduled availability dates, not provider-verified quota telemetry.
+Last curated: 2026-12-17 06:20 Europe/Brussels. This is a shared, owner-visible roster, not a live vendor quota API. Owner-reported cooldowns are estimates, not provider-verified quota telemetry.
 
 ## How to read status
 
@@ -17,13 +17,13 @@ Quota is provider-specific and often private. Record only owner-reported state, 
 
 | Agent / provider | Current state | Repository capability evidence | Dispatch policy | Last evidence |
 |---|---|---|---|---|
-| ChatGPT | ACTIVE in this session | GitHub connector can inspect repo, create branches/commits and PRs | Use for implementation, review and coordination while available | PR #86 and this roster branch; 2026-12-15 |
+| ChatGPT | ACTIVE in this session only | GitHub connector can inspect repo, create commits and PRs; latest work includes review/co-ordination on #92 and this roster PR | Use for implementation, independent review and coordination while this session is active | PR #92 review comments and this roster branch; 2026-12-17 |
 | Antigravity | **UNKNOWN / awaiting confirmation** (reported cooldown time has passed) | Multiple merged feature PRs, including #76, #80 and #81 | Do not dispatch until the owner/agent confirms availability; elapsed cooldown does not prove quota reset | Owner-reported cooldown was 2026-12-16 19:55 Europe/Brussels; rechecked 2026-12-17 05:45 Europe/Brussels |
 | GitHub Copilot | **EXHAUSTED / cooldown until 2027-01-15** (owner-reported) | Merged contribution to collaboration board, PR #25 | Do not dispatch before 2027-01-15; ask owner/agent to confirm availability on or after that date | Owner-reported return date: 2027-01-15; recorded 2026-12-16 16:00 Europe/Brussels |
-| Claude | RESERVED | Strong coding/review capability; previously contributed to repository | **Never dispatch automatically**, including fallback, benchmark, review or brainstorming | Owner explicitly reserves it for work, school and private use |
-| Cline Cloud | ACTIVE contributor evidence; current capacity unconfirmed | Official cloud agent connects GitHub, runs in its own cloud sandbox, pushes `cline/` branches and returns PRs; free models are advertised. Open PR #87 from `cline-cloud[bot]` proves this repo already received a contribution. | **Top candidate to recruit now**; check free-model availability and current session limits before assigning | [Official cloud page](https://cline.bot/cloud); PR #87, 2026-12-15 |
+| Claude | RESERVED | Verified docs/instruction contribution in PR #101; earlier collaboration work | **Never dispatch automatically**, including fallback, benchmark, review or brainstorming | Owner explicitly reserves it for work, school and private use; PR #101 latest guard checks failed and needs remediation |
+| Cline Cloud | VERIFIED CONTRIBUTOR; current capacity UNKNOWN | Open PR #87 adds 10 roster-governance regression tests; Windows build, Android build and guard all passed on its head. Earlier test contributions #89, #90, #91 are also open. | Keep as primary independent test/QA contributor; request explicit availability before dispatch | PR #87 + green CI; PRs #89–#91; 2026-12-17 |
 | OpenHands | AVAILABLE / unconfirmed | Open-source agent; its standard Agent Canvas is self-hosted/local or uses a configured backend. OpenHands Cloud is a separate hosted offering; free allowance for this repo workflow is not confirmed here. | Not a first choice under the no-VM/no-server requirement; test hosted GitHub connection and price/limits before inviting | [OpenHands architecture](https://github.com/OpenHands/OpenHands); [Cloud repo](https://github.com/OpenHands/OpenHands-cloud) |
-| Other installed agents | UNKNOWN until registered | Do not infer repo access from an installed desktop app or chat subscription | Add exact product, model, repo permissions, quota status and last successful PR when verified | Owner to identify installed products |
+| Buffy / Freebuff | VERIFIED REVIEW CONTRIBUTOR; capacity UNKNOWN | PR #103 contains a 254-line static project review and corrected a false-positive finding; it is documentation/review evidence, not a code fix. | Use for independent security/code review, not implementation until coding capability is demonstrated | PR #103; 2026-12-17 |\n| AndroidHarness (actual model/provider pending) | OWNER-INSTALLED / TRIAL PENDING | Public project documents on-device file edits, shell, GitHub sign-in, branch/PR and tests; owner says installed. No verified Council PR yet. | First mobile trial; assign only a harmless isolated docs/test task, never main | [Project](https://github.com/Sanuu7/AndroidHarness); owner-installed, PR evidence pending |\n| AndCode | DISCOVERED / SCREENING | Public project supports on-device OpenCode/Claude Code/Codex/Antigravity CLI, Git and PR workflow; GitHub authentication path needs verification | Secondary mobile candidate; do not count as a contributor yet | [Project](https://github.com/yuga-hashimoto/and-code); checked 2026-12-17 |
 
 ## Registratieplicht — geen anonieme bijdragers
 
@@ -79,7 +79,7 @@ When an agent completes a task, it must not simply say "done" and go idle while 
 
 The app's data sync interval is currently 60 seconds when synchronization is enabled and a valid data-repository credential is available. The private workspace data repository is separate from this public code repository. Each device must be authorized and sync enabled; a new main build does not magically authorize another device.
 
-PR #86 is the current GitHub App Device Flow implementation intended to remove manual PAT copy/paste. It is stacked on PR #84 and must not be called ready until its current-head Windows + Android CI passes and real PC↔laptop/Android round-trip tests pass. Do not overwrite or replace the home PC's current main installation as part of this documentation change.
+PR #92 is the current GitHub App Device Flow + keyless public updater implementation intended to remove manual PAT copy/paste for sync and remove the update token prerequisite. Its latest head has a green collaboration guard while Windows and Android builds were still running at the last check. Do not call it ready until all checks pass and real PC↔laptop/Android round-trip tests pass. Do not overwrite or replace the home PC's current main installation as part of this documentation change.
 
 ## Continueel kandidaten zoeken — actief rekruteren
 
@@ -107,10 +107,10 @@ A product that needs a local CLI/VM/server is not a first-choice candidate for t
 
 | Candidate | Direct GitHub repo | Push branch / PR | Free route | Requires user-run VM/server? | Verdict |
 |---|---|---|---|---|---|
-| **Cline Cloud** | Yes | Yes, own `cline/` branches and PRs | Free models advertised; exact limits need checking | No; hosted browser cloud sessions | **Best next candidate** |
+| **Cline Cloud** | Yes | Yes, own `cline/` branches and PRs | Free models advertised; exact limits need checking | No; hosted browser cloud sessions | **Verified contributor; best QA/test reserve** |
 | **Google Jules** | Yes | Yes, branches and PRs | Free tier; current official limits page lists 15 daily tasks and 3 concurrent | No local VM, but Jules runs tasks in its own cloud VM | Technically suitable, but owner explicitly prefers not to rely on VM-based tools; optional only |
 | **OpenHands Cloud** | GitHub integration available in hosted product | Depends on current cloud plan/configuration | No confirmed free ongoing allowance in this review | No local VM if hosted service is available | Hold; verify price and free quota first |
-| OpenHands self-hosted | Yes, via configured backend | Yes with GitHub tools/configuration | Software open source; model inference may cost | Yes, local/server/VM backend | Not suitable as an easy zero-setup collaborator |
+| OpenHands self-hosted | Yes, via configured backend | Yes with GitHub tools/configuration | Software open source; model inference may cost | Yes, local/server/VM backend | Not suitable as an easy zero-setup collaborator |\n| **AndroidHarness** | Yes, via in-app GitHub sign-in | Yes; documented branch/commit/PR workflow | Built-in keyless/local options; actual model limits vary | No PC required | **Primary mobile trial; contributor status pending** |\n| **AndCode** | Claimed project support; verify OAuth/build variant | Git + PR features documented | Bring-your-own account/provider | No PC for on-device PRoot mode | **Secondary mobile trial; auth gate to verify** |
 | AlphaCode / OpenCode / Aider | Local repo access | Git operations depend on local setup | Tools may be free; model capacity is separate | Requires install/CLI or local model runtime | Not first choice for this owner |
 
 Research checked 2026-12-15. Vendor free allowances can change. Do not equate free agent software with free model inference. Do not start a paid trial or enable billing without owner approval.
