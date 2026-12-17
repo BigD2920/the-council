@@ -224,8 +224,19 @@ pub(crate) fn clear_app_session() -> Result<(), String> {
 }
 
 /// "app" (keyless sign-in), "pat" (legacy pasted key) or "none".
+fn session_is_usable(session: &AppSession, now: u64) -> bool {
+    !needs_refresh(session, now) || can_refresh(session, now)
+}
+
+/// "app" (usable or refreshable keyless session), "pat" (legacy key), "expired" or "none".
 pub(crate) fn auth_kind() -> &'static str {
-    if load_session().is_some() { "app" } else if crate::updater::read_token().is_ok() { "pat" } else { "none" }
+    match load_session() {
+        Some(session) if session_is_usable(&session, now_secs()) => "app",
+        Some(_) if crate::updater::read_token().is_ok() => "pat",
+        Some(_) => "expired",
+        None if crate::updater::read_token().is_ok() => "pat",
+        None => "none",
+    }
 }
 
 async fn token_request(body: serde_json::Value) -> Result<String, String> {
@@ -334,7 +345,7 @@ pub(crate) async fn sync_token() -> Result<String, String> {
         return Ok(session.access_token);
     }
     if !can_refresh(&session, now) {
-        return Err("De GitHub-aanmelding is verlopen. Meld opnieuw aan (Instellingen → Updates en synchronisatie).".into());
+        return crate::updater::read_token().map_err(|_| "De GitHub-aanmelding is verlopen. Meld opnieuw aan (Instellingen → Updates en synchronisatie).".to_string());
     }
     match refresh_session(&session).await {
         Ok(fresh) => {
@@ -345,7 +356,7 @@ pub(crate) async fn sync_token() -> Result<String, String> {
             // A parallel sync may have just rotated the (single-use) refresh token; use its result.
             match load_session() {
                 Some(latest) if !needs_refresh(&latest, now_secs()) => Ok(latest.access_token),
-                _ => Err(error),
+                _ => crate::updater::read_token().map_err(|_| error),
             }
         }
     }
@@ -515,6 +526,19 @@ mod tests {
         let PollOutcome::Done(session) = non_expiring else { panic!("verwacht Done") };
         assert_eq!(session.expires_at, None);
         assert!(!needs_refresh(&session, u64::MAX / 2), "een token zonder vervaldatum hoeft nooit vernieuwd te worden");
+    }
+
+    #[test]
+    fn expired_app_session_is_not_reported_usable_without_refresh() {
+        let session = AppSession {
+            access_token: "ghu_expired".into(),
+            refresh_token: Some("ghr_expired".into()),
+            expires_at: Some(10_000),
+            refresh_expires_at: Some(20_000),
+        };
+        assert!(session_is_usable(&session, 5_000), "a still-valid access token is usable");
+        assert!(session_is_usable(&session, 10_000), "a live refresh token keeps the session usable");
+        assert!(!session_is_usable(&session, 20_000), "expired refresh token requires re-authentication");
     }
 
     #[test]
