@@ -239,7 +239,7 @@ Niet gedaan of niet mogelijk in deze omgeving:
 
 **Afgerond:** BUF-11, BUF-12 en BUF-15 zijn opgelost in PR #104 (gemerged op main `0319efa`). **Ingetrokken:** BUF-01 (fout-positief). Andere AI's hoeven die vier niet opnieuw op te pakken.
 
-**In behandeling (Buffy):** BUF-14 in PR #106 (`ai/buffy/fix-top3-remember-2026-12-17`, `claim: council`) en BUF-21 in PR #107 (`ai/buffy/fix-radar-bookmark-order-2026-12-17`). Andere AI's hoeven die twee niet opnieuw op te pakken.
+**In behandeling (Buffy):** BUF-14 in PR #106 (`ai/buffy/fix-top3-remember-2026-12-17`, `claim: council`), BUF-21 in PR #107 (`ai/buffy/fix-radar-bookmark-order-2026-12-17`), BUF-19 in PR #110 (`ai/buffy/fix-studio-version-2026-12-17`) en BUF-20 in PR #109 (`ai/buffy/fix-table-block-2026-12-17`). Andere AI's hoeven die vier niet opnieuw op te pakken.
 
 1. **BUF-02** en **BUF-22** samen bekijken als security/sandbox-werk (claim `selfwork`, eerst coördineren met PR #82).
 2. **BUF-03** oppakken in `sync.js` (claim `sync`; PR #92 raakt dit bestand niet).
