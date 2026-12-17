@@ -94,3 +94,22 @@ test("learningView renders radar, saved briefings, and basics tabs safely with H
   assert.match(basicsHtml, /01 · FUNDAMENTEN/);
   assert.match(basicsHtml, /07 · AAN DE SLAG/);
 });
+
+test("learningView toont bewaarde Radar-onderwerpen in de volgorde van opslaan en slaat onbekende id's over", () => {
+  const data = {
+    learningRadar: {
+      bookmarks: ["mcp-protocol", "onbekend-onderwerp", "whisper-ai"],
+      readIds: [],
+      briefings: [],
+    },
+  };
+  const rt = createLearningRuntime();
+  rt.tab = "saved";
+  const html = learningView({ data, rt, esc });
+  assert.match(html, /Bewaarde Radar-onderwerpen \(2\)/);
+  const mcpPos = html.indexOf('data-radar-ask="mcp-protocol"');
+  const whisperPos = html.indexOf('data-radar-ask="whisper-ai"');
+  assert.ok(mcpPos > -1 && whisperPos > -1, "beide bewaarde onderwerpen moeten getoond worden");
+  assert.ok(mcpPos < whisperPos, "eerst bewaarde onderwerp moet bovenaan staan");
+  assert.equal(html.includes("onbekend-onderwerp"), false);
+});

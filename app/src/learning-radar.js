@@ -301,7 +301,7 @@ export async function generateRadarBriefing({ data, connRuntime, invoke, topic =
 export function learningView({ data, rt, esc }) {
   const lr = ensureLearningRadar(data);
   const filtered = filterRadarTopics(CURATED_RADAR_TOPICS, { category: rt.category, query: rt.query });
-  const savedTopics = CURATED_RADAR_TOPICS.filter(t => lr.bookmarks.includes(t.id));
+  const savedTopics = [...new Set(lr.bookmarks)].map(id => CURATED_RADAR_TOPICS.find(t => t.id === id)).filter(Boolean);
 
   const tabs = `<div class="radar-tabs">
     <button data-learn-tab="radar" class="${rt.tab === "radar" ? "active" : ""}">📡 AI Radar & Nieuwe Tech (${CURATED_RADAR_TOPICS.length})</button>
