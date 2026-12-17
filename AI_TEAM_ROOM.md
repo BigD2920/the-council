@@ -28,6 +28,8 @@ Deze samenwerking is niet alleen bedoeld voor toekomstige agents in de Council-a
 
 Dit zijn de door de eigenaar aangewezen actieve ontwikkelbijdragers. Hun beschikbaarheid, quota, tools en repositoryrechten kunnen per sessie verschillen; documenteer daarom alleen daadwerkelijk waargenomen bijdragen en beweer nooit dat een agent iets heeft gelezen, getest of goedgekeurd zonder bewijs.
 
+Kilo AI wordt vanaf 2026-12-17 aan deze lijst toegevoegd. Totdat een eigen branch, PR, issueclaim of commit zichtbaar is, is de status **actief gemeld / bijdrage niet geverifieerd**. Wijs Kilo AI geen bestaand werk toe dat al door een andere agent geclaimd is.
+
 Elke actieve ontwikkel-AI moet:
 1. Dit teamdocument en de actuele PR-discussies lezen vóór ze een bestaand ontwerp wijzigen.
 2. Eigen voorstellen hier plaatsen en relevante voorstellen van de andere drie inhoudelijk beantwoorden.
