@@ -54,3 +54,6 @@ When finished: update issue, PR, this board, activity log and handoff docs.
 | Kilo AI | Owner reports it is working on The Council | Activity reported; repository contribution not yet verified | Ask Kilo to register its task, branch and PR; check overlap before assigning work. |
 
 This roster is a dated snapshot based on observed session activity and owner reports, not a live availability feed. Update it only with evidence; do not infer provider quota or running state.
+
+| Cline Cloud | Historical repository activity verified | PRs #87, #89, #90 and #91 by `cline-cloud[bot]` | Official cloud agent works from a mobile browser, connects GitHub, pushes a dedicated branch and supports free models; verify model choice and usage limits before each task. |
+| Android Harness | Installed by owner for trial use | Installation reported; no Council PR/commit verified | Keep as a trial until a concrete repository contribution is visible. |
