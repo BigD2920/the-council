@@ -276,18 +276,35 @@ pub(crate) async fn device_poll(device_code: &str) -> Result<serde_json::Value, 
     })
 }
 
-/// The new session must be able to reach the private data repo, otherwise say exactly what to fix.
+/// Parse the permission field returned by GET /repos/{owner}/{repo}.
+/// Read access alone is insufficient because sync writes device and coordination files.
+fn repo_token_can_push(body: &serde_json::Value) -> bool {
+    body.get("permissions")
+        .and_then(|permissions| permissions.get("push"))
+        .and_then(serde_json::Value::as_bool)
+        .unwrap_or(false)
+}
+
+/// The new session must have write access to the private data repo, not merely read access.
 async fn check_data_repo_access(token: &str) -> Result<&'static str, String> {
     let response = crate::updater::client()?
         .get(format!("https://api.github.com/repos/{}", repo()))
         .bearer_auth(token)
         .header("Accept", "application/vnd.github+json")
         .send().await.map_err(|error| format!("Geen verbinding met GitHub: {error}"))?;
-    match response.status().as_u16() {
-        200 => Ok("ok"),
-        403 | 404 => Err("Aangemeld, maar de GitHub App 'The Council Workspace' heeft geen toegang tot the-council-data. Installeer de app op die repo (GitHub → Settings → Applications → Installed GitHub Apps).".into()),
-        other => Err(crate::updater::status_message(other)),
+    let status = response.status().as_u16();
+    if status == 403 || status == 404 {
+        return Err("Aangemeld, maar de GitHub App 'The Council Workspace' heeft geen toegang tot the-council-data. Installeer de app op die repo (GitHub → Settings → Applications → Installed GitHub Apps).".into());
     }
+    if status != 200 {
+        return Err(crate::updater::status_message(status));
+    }
+    let body: serde_json::Value = response.json().await
+        .map_err(|error| format!("GitHub gaf geen geldig repository-permissieantwoord: {error}"))?;
+    if !repo_token_can_push(&body) {
+        return Err("De GitHub-aanmelding heeft alleen leesrechten op the-council-data. Geef de GitHub App Contents: Read and write en probeer opnieuw.".into());
+    }
+    Ok("ok")
 }
 
 async fn refresh_session(session: &AppSession) -> Result<AppSession, String> {
@@ -455,6 +472,14 @@ pub async fn sync_knowledge() -> Result<Vec<KnowledgeFile>, String> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn repo_access_requires_push_permission_not_just_read_access() {
+        assert!(repo_token_can_push(&serde_json::json!({"permissions":{"pull":true,"push":true}})));
+        assert!(!repo_token_can_push(&serde_json::json!({"permissions":{"pull":true,"push":false}})));
+        assert!(!repo_token_can_push(&serde_json::json!({"permissions":{"pull":true}})));
+        assert!(!repo_token_can_push(&serde_json::json!({})));
+    }
 
     #[test]
     fn device_start_is_parsed_and_unsafe_answers_are_rejected() {
