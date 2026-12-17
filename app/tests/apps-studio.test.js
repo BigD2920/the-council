@@ -6,6 +6,7 @@ import {
   selectAppBuildTeam,
   buildAppWithTeam,
   appsView,
+  bindApps,
 } from "../src/apps.js";
 
 const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
@@ -129,5 +130,37 @@ test("APP_STUDIO_TEMPLATES en restoreBuildVersion herstellen een eerdere versie 
   assert.match(restored.prompt, /Hersteld vanaf v1/);
   assert.deepEqual(data.apps[0].builds.map(b => b.version), [3, 2, 1]);
   assert.equal(restoreBuildVersion(data, "demo", 99), null);
+});
+
+test("studio-bouwknop belooft nieuwste versie + 1, ook als een oudere versie bekeken wordt (BUF-19)", () => {
+  const verSel = { value: "1", onchange: null };
+  const prevDoc = globalThis.document;
+  globalThis.document = {
+    querySelectorAll: () => [],
+    querySelector: s => (s === "#studio-version" ? verSel : null),
+  };
+  try {
+    const data = {
+      apps: [{
+        id: "demo",
+        name: "DemoApp",
+        status: "Ontwikkeling",
+        builds: [
+          { version: 3, at: "16/12/2026", html: "<!DOCTYPE html><html><body>v3</body></html>" },
+          { version: 2, at: "15/12/2026", html: "<!DOCTYPE html><html><body>v2</body></html>" },
+          { version: 1, at: "14/12/2026", html: "<!DOCTYPE html><html><body>v1</body></html>" },
+        ],
+      }],
+    };
+    appsView(data, esc);
+    bindApps({ getData: () => data, runtime: null, invoke: null, save: () => {}, addLog: () => {}, rerender: () => {}, goToChat: () => {} });
+    verSel.onchange();
+    const html = appsView(data, esc);
+    assert.match(html, /DemoApp v1/);
+    assert.match(html, /\(naar v4\)/);
+    assert.ok(!html.includes("(naar v2)"), html);
+  } finally {
+    globalThis.document = prevDoc;
+  }
 });
 
