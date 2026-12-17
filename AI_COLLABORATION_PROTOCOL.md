@@ -18,6 +18,10 @@ Use these sources in this order:
 
 If documents disagree, do not silently choose. Prefer the latest explicit user decision; then current code and tests for implementation facts; then record and resolve the documentation conflict in a small PR.
 
+## 1A. Shared AI Team Room (verplicht)
+
+Gebruik `AI_TEAM_ROOM.md` als gedeelde asynchrone ruimte voor ideeën, peer reviews, verbeteringen, tegenargumenten, experimenten en besluiten. Lees recente bijdragen vóór je een voorstel doet of code aanpast. Voeg na betekenisvolle ideeën/reviews een bijdrage toe volgens het vaste format. Reageer inhoudelijk op voorstellen van andere agents; de eigenaar mag niet de boodschapper tussen AI-chats worden. De team room vervangt issues, de shared task registry, PR's of `AI_ACTIVITY_LOG.md` niet en bevat nooit privétranscripten, chain-of-thought of secrets. Dit document veroorzaakt op zichzelf geen realtime notificaties of agent-dispatch.
+
 ## 2. Onboarding protocol
 Every new AI must:
 1. Identify itself and the tools/runtime it can actually use.
@@ -44,6 +48,18 @@ If the AI cannot access GitHub or run tests, say so plainly and provide a patch/
 - Do not cherry-pick, rebase, force-push, reset or overwrite another agent's branch without the branch owner's agreement.
 - If two agents change the same area, stop and coordinate. Never resolve by blindly taking one version.
 - Use the shared task registry when the project configures one; otherwise use GitHub Issues as the task queue. If no task exists, create one with goal, acceptance criteria, scope, out-of-scope items, dependencies and test plan. Add a comment identifying agent and branch when possible.
+
+## 3A. Active AI development team and joint technical decisions
+
+This protocol applies directly to the owner's current external development contributors: **ChatGPT, Claude, GitHub Copilot and Antigravity**. It is not limited to agents running inside The Council app.
+
+- AI_TEAM_ROOM.md is the shared asynchronous deliberation space. Every active contributor must read recent entries, add proposals/reviews and respond to relevant work from the other contributors.
+- For material product or architecture decisions, invite all four contributors to independently assess the problem. Record actual responses; never imply that an unavailable or silent agent reviewed the proposal.
+- Use the documented cycle: problem/acceptance criteria → independent proposals → cross-review and critique → evidence-based comparison → synthesis → decision with dissent/uncertainty recorded → scoped implementation → independent verification.
+- Compare alternatives on user value, correctness, reliability, security/privacy, maintainability, Windows/Android compatibility, testability and cost. Do not decide by majority vote alone.
+- If a contributor is unavailable, record that fact and continue only when the risk level permits. For high-impact architecture/security/data decisions, obtain the necessary review or ask the owner before proceeding.
+- The owner must not be required to copy prompts, private chat messages or handoffs between AI providers. Put curated project context, questions, decisions and evidence in the shared GitHub team room/issues/PRs.
+- This is asynchronous shared documentation, not live inter-model messaging. Real-time notifications/dispatch require a later implementation and must not be claimed as already working.
 
 ## 4. Standard task contract
 Every task should specify:
@@ -213,3 +229,24 @@ Known limitations:
 Rollback:
 Next task:
 User decision required:
+
+
+## 12. Council als multi-agent systeem en gecontroleerde zelfverbetering
+
+The Council-app moet uiteindelijk een samenhangend team vormen dat aantoonbaar betere resultaten kan leveren dan één AI alleen. Dit is een meetbaar productdoel, geen aanname. Volg de volledige ontwerp- en kwaliteitsregels in `AI_TEAM_ROOM.md` sectie 13.
+
+### Verplichte runtime-regels
+- Gebruik provider-neutrale agentcontracten: capabilities, contextbehoefte, tools, permissions, availability, quota-status indien bekend, kostenklasse en timeout/cancellation.
+- Voer capability/permission/cost preflight uit vóór taakdispatch. Ontbrekende vereisten leveren `blocked_dependency` of `waiting_capacity` op, nooit een misleidende `failed` taak.
+- Eén uitvoerende eigenaar per taak/branch; andere rollen zijn expliciet reviewer, tester, researcher of backup. Claims voorkomen conflicterende edits.
+- Deel alleen taakrelevante context via een provenance-aware contextpakket. Geen automatische verspreiding van volledig persoonlijk geheugen of private bestanden.
+- Ondersteun eventlog, job-ID, heartbeat, checkpoints, retries met idempotency, cancellation, resumable handoff en herstel na app-herstart.
+- Onafhankelijke review en tests moeten op de exacte commit-SHA zijn gekoppeld. Auteur kan zijn eigen werk niet als onafhankelijke review markeren.
+- Quota-/provideruitval is een capaciteitstoestand, geen codefout. Respecteer gratis-tiervoorwaarden en de €0-default; Claude blijft gereserveerd voor eigenaar werk/school/real-life tenzij de eigenaar expliciet anders beslist.
+- Als er geen geschikte agent beschikbaar is, queue/pauzeer en communiceer eerlijk. Geen nep-agentstatus, fictieve voortgang of automatische betaalde fallback.
+
+### Zelfverbetering
+The Council mag voorstellen, benchmarks uitvoeren binnen goedgekeurde grenzen en patches voorbereiden. Het mag niet zelfstandig approval gates, permissions, secrets, kostenlimieten, vaste roster of releasebevoegdheden wijzigen. Merge, release, gevoelige data-/providerwijzigingen en destructieve acties blijven eigenaar-goedkeuring vereisen.
+
+### Kwaliteitsbewijs
+Elke multi-agent feature moet tests hebben voor single-agent fallback, agent-uitval, quota-limiet, ontbrekende tool/permission, stale handoff, dubbele dispatch, claimconflict, reviewer-onbeschikbaarheid en app-herstart. Vergelijk multi-agent met single-agent baseline op taakscore, defecten, latency, menselijke correcties en kosten. Maak multi-agent niet standaard wanneer het geen aantoonbare netto winst oplevert.

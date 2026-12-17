@@ -32,6 +32,10 @@ Build The Council, a genuinely usable Windows desktop AI workspace with projects
 - If GitHub is unavailable, state that the handoff is local-only and not yet shared. Never claim automatic failover or unlimited free usage.
 - Full requirements are in section 6A of `AI_COLLABORATION_PROTOCOL.md`.
 
+## Shared agent communication
+- `AI_TEAM_ROOM.md` is the shared asynchronous space for ideas, peer reviews, improvements, counterarguments, experiments and decisions. Every agent must read recent entries and contribute useful updates; the owner should not have to relay messages between AI chats.
+- It complements (does not replace) issues/task registry, PR reviews, `AGENT_HANDOFF.md` and `AI_ACTIVITY_LOG.md`. It does not itself dispatch agents or provide real-time notifications.
+
 ## Current coordination decision
 - For Issue #20, PR #21's atomic registry in `BigD2920/the-council-data` is the sole shared task source of truth; the Samenwerking page must be a client of that registry, not a second GitHub-Issues workflow.
 - The registry and UI only coordinate work; they do not themselves dispatch Council/App Builder agents. The owner approves changes and merges.
@@ -73,3 +77,11 @@ First report: (a) what you inspected, (b) current branch/commit, (c) latest CI s
 - Security/privacy/cost implications:
 - Decisions needed from the user:
 - Best next task:
+
+
+## Council als één team — productdoel
+- The Council moet uiteindelijk krachtiger zijn dan één losse AI door gespecialiseerde agents, gedeelde projectkennis, taakorkestratie, onafhankelijke kritiek, tests en gecontroleerde zelfverbetering. Dit moet met benchmarks worden bewezen; meer agents is niet automatisch beter.
+- Raadpleeg `AI_TEAM_ROOM.md` sectie 13 voor de gewenste multi-agent architectuur, deliberatiecyclus, geheugen/provenance, quota-bescherming, benchmarkstrategie en gefaseerde roadmap.
+- Council-runtime is een afzonderlijk systeem van de vier externe ontwikkel-AI-chats. Beschikbaarheid van ChatGPT/Antigravity/Claude/Copilot mag nooit worden verward met beschikbaarheid van in-app agents.
+- Claude-capaciteit is door de eigenaar gereserveerd voor werk, school en real-life. Dispatch Council-werk naar Claude alleen na expliciete toestemming voor die concrete taak. ChatGPT en Antigravity zijn momenteel de beoogde actieve ontwikkelcapaciteit, maar hun beschikbaarheid moet per sessie worden bevestigd.
+- Bouw eerst betrouwbare orchestratie, taakstatus, claims, handoffs en bewijs; pas daarna complexe autonome zelfverbetering. Eigenaar behoudt merge-, release-, permissie- en kostencontrole.
