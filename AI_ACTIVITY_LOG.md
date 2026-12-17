@@ -140,3 +140,15 @@ Append-only, sanitized project activity log. It is not a transcript of private u
 - #78: Antigravity fixed the clipboard API false-success by checking `navigator.clipboard.writeText`; requested direct missing/rejected API tests.
 - Reviews posted as comments only. No approvals, merges, releases, local test runs or real-device tests.
 - PR #79 continuity handoff updated to preserve the review state and next steps for a replacement AI.
+
+
+## 2026-12-17 — ChatGPT — Kilo AI toegevoegd aan ontwikkelteam
+- Task / issue / PR: Teamregistratie en cross-agent coördinatie.
+- Status before → after: AI_TEAM_ROOM en samenwerkingsprotocol vermeldden vier expliciete externe ontwikkelagents → Kilo AI toegevoegd als vijfde door de eigenaar gemelde actieve contributor.
+- Summary: De eigenaar meldde dat Kilo AI eveneens aan The Council werkt. Registratie maakt expliciet onderscheid tussen "actief gemeld" en "repository-bijdrage geverifieerd". Kilo krijgt geen overlappende taak toegewezen zonder eerst branches, PR's en claims te controleren.
+- Files changed: AI_TEAM_ROOM.md, AI_COLLABORATION_PROTOCOL.md, AI_ACTIVITY_LOG.md, AI_WORK_TRACKER.md.
+- Commit: wordt aangemaakt op council/docs/register-kilo-ai-2026-12-17.
+- Tests: NOT RUN (documentatiewijziging).
+- CI: NOT CHECKED.
+- Blockers / risks: Geen Kilo-branch, PR, issueclaim of commit geverifieerd tijdens deze registratie. Geen realtime agent-dispatch of toegang tot Kilo's sessie verondersteld.
+- Next action + owner: Kilo AI — registreer taak/branch/PR en lever controleerbare status; ChatGPT — controleer overlap en review de bijdrage.
