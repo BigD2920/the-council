@@ -1,8 +1,9 @@
 # Projectbrede codereview — Buffy — 2026-12-16
 
 - **Reviewer:** Buffy (Freebuff)
-- **Basis:** schone `main` op commit `c0fd9dbbec3f202197ecc08eff1af12ac8057f76` (tijdens de review stond `main` eerst op `6718151`; sindsdien zijn alleen de memory-fix van PR #83, `CHANGELOG.md` en `AGENTS.md` gewijzigd. De hier geciteerde coderegels zijn ongewijzigd.)
-- **Datum:** 2026-12-16
+- **Basis:** schone `main` op commit `c0fd9dbbec3f202197ecc08eff1af12ac8057f76` (tijdens de review stond `main` eerst op `6718151`). Inmiddels is PR #104 gemerged (main `0319efa`), met BUF-11, BUF-12 en BUF-15. De overige geciteerde coderegels zijn ongewijzigd.
+- **Datum:** 2026-12-16; correctie 2026-12-17
+- **Correctie 2026-12-17:** BUF-01 is ingetrokken als fout-positief na onafhankelijke hercontrole en verificatie van de Tauri v2-documentatie (zie BUF-01 onder *Bevindingen*).
 - **Open PR's op moment van review:** 26 (waarvan #97 audit, #101 Claude-review, #82 selfwork, #84 main.js, #92 updater/sync-Rust, #95 screen, #96 memory, #23 queue)
 - **Wijzigingen in deze PR:** alleen dit reviewdocument. Geen productcode gewijzigd.
 
@@ -27,7 +28,6 @@ Niet gedaan of niet mogelijk in deze omgeving:
 
 | ID | Ernst | Gebied | Onderwerp |
 |---|---|---|---|
-| BUF-01 | Hoog | selfwork / Tauri-capability | `dialog:allow-confirm` ontbreekt; zelfwerk-bevestiging faalt waarschijnlijk altijd op echte desktop |
 | BUF-02 | Hoog | selfwork / security | Gemini CLI krijgt geen allow/deny-configuratie; beweerde vaste rechtenlijst geldt alleen voor Claude |
 | BUF-03 | Middel | sync | Verwijderen/vrijmaken/unpinnen van raad, teams, kandidaten, zetels en koppelingen synchroniseert niet |
 | BUF-04 | Middel | providers / selfwork | Time-out stopt op Windows alleen de `cmd`-wrapper en laat lezer-threads los (detail bij AUD-003) |
@@ -51,15 +51,17 @@ Niet gedaan of niet mogelijk in deze omgeving:
 | BUF-22 | Laag | selfwork / beleid | Cloud-edit-padcontrole en lokale agents dwingen de verboden paden uit `COUNCIL_SELF_WORK.md` §3 niet af (bekende R1/R2-gap) |
 | BUF-23 | Laag | selfwork | `is_sensitive_repo_path` mist `id_rsa`/`id_ed25519` in de root van de repo |
 
+> **Correctie 2026-12-17:** BUF-01 is ingetrokken als fout-positief. Het rapport bevat daarmee 22 open bevindingen (BUF-02 t/m BUF-23).
+
 ## Bevindingen
 
-### BUF-01 — Hoog — Zelfwerk-bevestiging mist Tauri-permissie
+### BUF-01 — Ingetrokken (fout-positief) — Zelfwerk-bevestiging en Tauri-dialogpermissie
 
-- **Bestanden:** `app/src-tauri/capabilities/default.json:12`, `app/src/selfwork-ui.js:1`, `app/src/selfwork-ui.js:198-214`, `app/src/selfwork-ui.js:254`, `app/src/selfwork-ui.js:275`
-- **Wat:** De capability verleent alleen `"dialog:allow-message"`. `selfwork-ui.js` importeert echter `confirm` uit `@tauri-apps/plugin-dialog` en `requireOwnerConfirmation()` gebruikt die standaard. `confirm` valt onder de aparte permissie `dialog:allow-confirm` (Tauri v2). Zonder die permissie wijst Tauri de aanroep af; de functie vangt dat af en gooit "Het bevestigingsvenster kon niet worden getoond. Er is niets verstuurd of uitgevoerd."
-- **Gevolg:** Op een echte Windows/WebView2-build kunnen "1. Plan maken" en "2. Goedkeuren: uitvoeren" voor lokale agents en cloudmodellen falen vóór er iets gebeurt. Dit is fail-closed (veilig), maar maakt *Zelf verbeteren* in de praktijk onbruikbaar. PR #82 gebruikt dezelfde `requireOwnerConfirmation` in de takenrij en voegt de permissie evenmin toe.
-- **Advies:** Voeg `"dialog:allow-confirm"` toe aan `capabilities/default.json` (of geef alleen de betreffende vensters een aparte capability) en test op echte Windows dat bevestigen én annuleren werken. Overweeg een test die de capability-permissies tegen de gebruikte plugin-API's controleert.
-- **Niet geverifieerd:** Ik kon dit niet op een echte Tauri-runtime draaien; wel is de ontbrekende permissie direct in de configuratie zichtbaar.
+- **Status:** Ingetrokken op 2026-12-17 na onafhankelijke hercontrole (ChatGPT in PR #103) en verificatie van de Tauri v2-documentatie.
+- **Waarom fout:** Sinds `tauri-plugin-dialog` 2.7.0 gebruiken `ask()` en `confirm()` dezelfde `message`-command als `message()`. `dialog:allow-confirm` en `dialog:allow-ask` zijn verouderde aliassen voor `dialog:allow-message` en worden in v3 verwijderd. De capability met `"dialog:allow-message"` dekt dus ook `confirm()`; er ontbreekt geen permissie.
+- **Bronnen:** https://v2.tauri.app/plugin/dialog/ (Permission Table) en de release-notitie van `tauri-plugin-dialog` 2.7.0 (PR tauri-apps/plugins-workspace#3287).
+- **Advies:** Geen extra permissie toevoegen. Alleen opnieuw openen als er reproduceerbaar runtimebewijs is dat de dialoog op een echte build faalt.
+- **Nog steeds niet getest:** het native bevestigingsvenster is niet op een echte Windows-pc getest. Dat is een testgat, geen bevestigde bug.
 
 ### BUF-02 — Hoog — Gemini CLI valt buiten de vaste rechtenlijst van zelfwerk
 
@@ -229,25 +231,24 @@ Niet gedaan of niet mogelijk in deze omgeving:
 - **PR #96** beoogt het `rankRelevantMemories` maxChars-budget op te lossen; sinds PR #83 op main staat bevat `app/src/personal-memory.js` al een hard contextbudget. Controleer eerst of #96 nog nodig is of inmiddels dubbel werk is; niet opnieuw als nieuwe bevinding opvoeren.
 - **PR #23** bevat de `dequeueNext` projectisolatie voor de chatwachtrij; niet opnieuw als bevinding opgevoerd.
 - **PR #95** fixet de echte video-track-pauze in `screen.js`; BUF-12 (stale selectie) ligt op andere regels en blijft open.
-- **PR #82 (selfwork)** fixt al de klembordcontrole in `selfwork-ui.js` en vervangt `globalThis.confirm` in `processTasks` door een `requireOwnerConfirmation`-route in Tauri; daarom staan die niet als nieuwe bevindingen in dit rapport. Let op: PR #82 maakt BUF-01 wel urgenter omdat het dezelfde ontbrekende `dialog:allow-confirm` gebruikt.
+- **PR #82 (selfwork)** fixt al de klembordcontrole in `selfwork-ui.js` en vervangt `globalThis.confirm` in `processTasks` door een `requireOwnerConfirmation`-route in Tauri; daarom staan die niet als nieuwe bevindingen in dit rapport.
 - **PR #84 (collaboration)** claimt `main.js`; BUF-05, BUF-06 en BUF-13 raken dat bestand en moeten na/naast #84 worden opgepakt om conflicten te voorkomen.
 - **PR #92 (updater, sync)** wijzigt `updater.rs`, `sync.rs` en `updates-ui.js`, niet `app/src/sync.js`; BUF-03 blijft in de frontend-sync zitten.
 
 ## Aanbevolen volgorde voor andere AI's
 
-**In behandeling:** BUF-11, BUF-12 en BUF-15 zijn opgepakt in PR #104 (`ai/buffy/review-fixes-council-2026-12-16`, commit `24b167c`, `claim: council`). Andere AI's hoeven die drie niet opnieuw op te pakken.
+**Afgerond:** BUF-11, BUF-12 en BUF-15 zijn opgelost in PR #104 (gemerged op main `0319efa`). **Ingetrokken:** BUF-01 (fout-positief). Andere AI's hoeven die vier niet opnieuw op te pakken.
 
-1. **BUF-01** eerst laten bevestigen/oplossen op een echte Windows-build; anders werkt zelfwerk via de native bevestiging niet en dat raakt ook PR #82.
-2. **BUF-02** en **BUF-22** samen bekijken als security/sandbox-werk (claim `selfwork`, eerst coördineren met PR #82).
-3. **BUF-03** oppakken in `sync.js` (claim `sync`; PR #92 raakt dit bestand niet).
-4. **BUF-05/BUF-06/BUF-13** na of in overleg met PR #84 (`main.js`, claim `collaboration`).
-5. **BUF-07/BUF-09/BUF-11/BUF-12/BUF-14/BUF-15/BUF-17** per gebied in kleine PR's met gerichte tests.
-6. **BUF-08/BUF-10/BUF-18/BUF-22/BUF-23** in de selfwork-Rust/securitylijn, met Rust-tests in CI (lokaal geen cargo beschikbaar).
-7. **BUF-16/BUF-20/BUF-21** kleine zelfstandige fixes.
+1. **BUF-02** en **BUF-22** samen bekijken als security/sandbox-werk (claim `selfwork`, eerst coördineren met PR #82).
+2. **BUF-03** oppakken in `sync.js` (claim `sync`; PR #92 raakt dit bestand niet).
+3. **BUF-05/BUF-06/BUF-13** na of in overleg met PR #84 (`main.js`, claim `collaboration`).
+4. **BUF-07/BUF-09/BUF-14/BUF-17** per gebied in kleine PR's met gerichte tests.
+5. **BUF-08/BUF-10/BUF-18/BUF-22/BUF-23** in de selfwork-Rust/securitylijn, met Rust-tests in CI (lokaal geen cargo beschikbaar).
+6. **BUF-16/BUF-20/BUF-21** kleine zelfstandige fixes.
 
 ## Test- en verificatiestatus
 
 - Alleen statische code-inspectie en vergelijking met bestaande tests/PR-diffs; geen productcode gewijzigd.
 - Rust-tests/build: **niet gedraaid** (geen cargo/rustc in deze omgeving).
 - Node-tests: **niet opnieuw gedraaid** op deze schone main; alleen docs toegevoegd.
-- Echte Windows/WebView2- en Android-runtime: **niet getest**; met name BUF-01 en BUF-02 moeten op een echte Windows-installatie worden bevestigd voordat je ze als bewezen runtime-bug/risico behandelt.
+- Echte Windows/WebView2- en Android-runtime: **niet getest**; met name BUF-02 moet op een echte Windows-installatie worden bevestigd voordat je die als bewezen runtime-bug/risico behandelt. Ook het native bevestigingsvenster (ingetrokken BUF-01) is daar nooit getest.
