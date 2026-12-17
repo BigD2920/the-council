@@ -234,7 +234,8 @@ fn current_version(app: &tauri::AppHandle) -> String {
 #[tauri::command]
 pub fn update_status(app: tauri::AppHandle) -> UpdateStatus {
     let auth_kind = crate::sync::auth_kind();
-    UpdateStatus { current: current_version(&app), has_token: auth_kind != "none", auth_kind: auth_kind.to_string() }
+    let has_token = matches!(auth_kind, "app" | "pat");
+    UpdateStatus { current: current_version(&app), has_token, auth_kind: auth_kind.to_string() }
 }
 
 /// Credential command for data sync. Without `mode` it stores a legacy pasted key (unchanged
