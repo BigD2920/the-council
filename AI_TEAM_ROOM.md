@@ -28,7 +28,7 @@ Deze samenwerking is niet alleen bedoeld voor toekomstige agents in de Council-a
 
 Dit zijn de door de eigenaar aangewezen actieve ontwikkelbijdragers. Hun beschikbaarheid, quota, tools en repositoryrechten kunnen per sessie verschillen; documenteer daarom alleen daadwerkelijk waargenomen bijdragen en beweer nooit dat een agent iets heeft gelezen, getest of goedgekeurd zonder bewijs.
 
-Kilo AI wordt vanaf 2026-12-17 aan deze lijst toegevoegd. Totdat een eigen branch, PR, issueclaim of commit zichtbaar is, is de status **actief gemeld / bijdrage niet geverifieerd**. Wijs Kilo AI geen bestaand werk toe dat al door een andere agent geclaimd is.
+Kilo AI wordt vanaf 2026-12-17 aan deze lijst toegevoegd. Cline Cloud is als contributor toegevoegd op basis van de bestaande GitHub-PR's #87, #89, #90 en #91 (auteur `cline-cloud[bot]`); dit bewijst eerdere repositoryactiviteit, niet dat er nu een sessie draait. Totdat een eigen branch, PR, issueclaim of commit zichtbaar is, is de status **actief gemeld / bijdrage niet geverifieerd**. Wijs Kilo AI geen bestaand werk toe dat al door een andere agent geclaimd is.
 
 Elke actieve ontwikkel-AI moet:
 1. Dit teamdocument en de actuele PR-discussies lezen vóór ze een bestaand ontwerp wijzigen.
