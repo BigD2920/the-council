@@ -24,6 +24,15 @@ test("handles unclosed code fences and plain text",()=>{
  assert.match(renderMarkdown("```\n<svg>\n",esc),/<pre><code>&lt;svg&gt;/);
 });
 
+test("stopt een tabel bij een volgende lijst-, kop-, quote- of codelijn met een pijp",()=>{
+ const html=renderMarkdown("| Model | Score |\n| --- | ---: |\n| Claude | 95 |\n- punt | uitleg\n## Kop | met pijp\n> quote | met pijp\n```\ncode | met pijp\n```",esc);
+ assert.ok(html.includes("</tbody></table>\n<ul>\n<li>punt | uitleg</li>"),html);
+ assert.ok(html.includes("<h2>Kop | met pijp</h2>"),html);
+ assert.ok(html.includes("<blockquote>quote | met pijp</blockquote>"),html);
+ assert.ok(html.includes("<pre><code>code | met pijp</code></pre>"),html);
+ assert.ok(!html.includes("<td>punt | uitleg</td>"),html);
+});
+
 test("renders simple Markdown tables",()=>{
  const html=renderMarkdown("| Model | Score |\n| --- | ---: |\n| Claude | 95 |\n| Gemini | 91 |",esc);
  assert.ok(html.includes("<table><thead><tr><th>Model</th><th>Score</th></tr></thead><tbody>"));
