@@ -185,21 +185,24 @@ test("degraded state: half of members failing sets degraded flag and warning", a
 
 test("all chairs fail: first answer used with explicit unvetted warning", async () => {
   const claude = { kind: "cli", tool: "claude", label: "Claude (premium)" };
+  const callCount = new Map();
   const ask = async (member, msgs) => {
+    const n = (callCount.get(member) || 0) + 1;
+    callCount.set(member, n);
     if (member.tool === "claude") throw "claude is down";
-    if (member.model === "weak") return "incoherent junk from weak model";
-    return "good answer from " + member.model;
+    if (member.model === "c" || member.model === "d") throw "rate limited";
+    if (n === 1) return "antwoord van " + member.model;
+    throw "stoel faalt";
   };
   const r = await runCouncilRound({
     question: "Vraag",
-    members: [m("weak"), m("good")],
+    members: [m("a"), m("b"), m("c"), m("d")],
     claudeChair: claude,
     ask,
   });
-  assert.equal(r.degraded, false, "only 1 of 4 failed (claude), not degraded");
-  // Claude chair fails, weak member's answer is used as fallback with warning
+  assert.equal(r.degraded, true, "half of members failed → degraded");
   assert.ok(r.notes.some(n => n.includes("ONBEVESTIGD")), "unvetted warning present: " + JSON.stringify(r.notes));
-  assert.equal(r.final, "incoherent junk from weak model", "fallback to first working answer");
+  assert.equal(r.final, "antwoord van a", "fallback to first working answer");
 });
 
 test("no failures: degraded is false and no warning", async () => {
