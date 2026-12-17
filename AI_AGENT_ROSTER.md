@@ -1,6 +1,6 @@
 # AI-agent roster and capacity board
 
-Last curated: 2026-12-16 16:00 Europe/Brussels. This is a shared, owner-visible roster, not a live vendor quota API. Owner-reported cooldowns below are scheduled availability dates, not provider-verified quota telemetry.
+Last curated: 2026-12-17 05:45 Europe/Brussels. This is a shared, owner-visible roster, not a live vendor quota API. Owner-reported cooldowns are estimates, not provider-verified quota telemetry. This is a shared, owner-visible roster, not a live vendor quota API. Owner-reported cooldowns below are scheduled availability dates, not provider-verified quota telemetry.
 
 ## How to read status
 
@@ -18,7 +18,7 @@ Quota is provider-specific and often private. Record only owner-reported state, 
 | Agent / provider | Current state | Repository capability evidence | Dispatch policy | Last evidence |
 |---|---|---|---|---|
 | ChatGPT | ACTIVE in this session | GitHub connector can inspect repo, create branches/commits and PRs | Use for implementation, review and coordination while available | PR #86 and this roster branch; 2026-12-15 |
-| Antigravity | **EXHAUSTED / cooldown until 2026-12-16 19:55 Europe/Brussels** (owner-reported) | Multiple merged feature PRs, including #76, #80 and #81 | Do not dispatch until 19:55; after that, require an explicit availability confirmation before assigning work | Owner-reported reset: today at 19:55; recorded 2026-12-16 16:00 Europe/Brussels |
+| Antigravity | **UNKNOWN / awaiting confirmation** (reported cooldown time has passed) | Multiple merged feature PRs, including #76, #80 and #81 | Do not dispatch until the owner/agent confirms availability; elapsed cooldown does not prove quota reset | Owner-reported cooldown was 2026-12-16 19:55 Europe/Brussels; rechecked 2026-12-17 05:45 Europe/Brussels |
 | GitHub Copilot | **EXHAUSTED / cooldown until 2027-01-15** (owner-reported) | Merged contribution to collaboration board, PR #25 | Do not dispatch before 2027-01-15; ask owner/agent to confirm availability on or after that date | Owner-reported return date: 2027-01-15; recorded 2026-12-16 16:00 Europe/Brussels |
 | Claude | RESERVED | Strong coding/review capability; previously contributed to repository | **Never dispatch automatically**, including fallback, benchmark, review or brainstorming | Owner explicitly reserves it for work, school and private use |
 | Cline Cloud | ACTIVE contributor evidence; current capacity unconfirmed | Official cloud agent connects GitHub, runs in its own cloud sandbox, pushes `cline/` branches and returns PRs; free models are advertised. Open PR #87 from `cline-cloud[bot]` proves this repo already received a contribution. | **Top candidate to recruit now**; check free-model availability and current session limits before assigning | [Official cloud page](https://cline.bot/cloud); PR #87, 2026-12-15 |
@@ -141,11 +141,11 @@ Wanneer een taak wacht op toestemming, beslissing, credential of handeling van d
 Dit is een gewenste app-functionaliteit, geen reeds bewezen implementatie. Externe AI-chatvensters kunnen niet door een Markdown-bestand verplicht worden om geluid te maken; de Council-app moet de melding zelf beheren.
 
 
-## Owner-reported cooldown schedule (2026-12-16)
+## Owner-reported cooldown schedule — rechecked 2026-12-17 05:45 Europe/Brussels
 
 | Agent | Status | Expected return | Time zone / precision | Dispatch rule |
 |---|---|---|---|---|
-| Antigravity | EXHAUSTED | 2026-12-16 at 19:55 | Europe/Brussels; exact time owner-reported | Do not assign until the time has passed and availability is confirmed. |
+| Antigravity | UNKNOWN / awaiting confirmation | Cooldown estimate 2026-12-16 at 19:55 has passed | Europe/Brussels; owner-reported estimate | Do not assign until availability is explicitly reconfirmed. |
 | GitHub Copilot | EXHAUSTED | 2027-01-15 | Date only; owner-reported | Do not assign before this date; confirm availability on return. |
 
 These are owner-provided estimates, not live API-confirmed resets. If the date passes without a fresh signal, change state to UNKNOWN / awaiting confirmation rather than automatically claiming ACTIVE. Record each new status check with timestamp and evidence.
