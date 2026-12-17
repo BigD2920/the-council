@@ -110,3 +110,55 @@ test("councilSubmit onthoudt blijvende feiten ook na een Top-3-teamronde", async
   assert.match(data.memory[0].text, /licht thema/i);
   assert.equal(data.memory[0].category, "Automatisch");
 });
+
+test("Top-3-team onthoudt feiten ook als raad en bank leeg zijn (review ChatGPT 17-12)", async () => {
+  const { councilSubmit } = await import("../src/council-chat.js");
+  const model = "llama-3.3-70b-versatile";
+  const data = {
+    activeProjectId: "p1",
+    chat: [{ role: "user", projectId: "p1", text: "Hallo", at: "" }],
+    profile: { sharing: "relevant" },
+    memory: [],
+    preferences: {
+      chatTeam: "code",
+      claudeRole: "uit",
+      autoRemember: true,
+      councilMembers: [],
+      bench: [],
+      contextFiles: [],
+    },
+    specialistTeams: { code: [{ kind: "cloud", provider: "groq", model }] },
+    specialistTeamSize: 3,
+  };
+  let extractCalls = 0;
+  const invoke = async (cmd, args = {}) => {
+    if (cmd === "provider_list") return [{ id: "groq", label: "Groq", has_key: true }];
+    if (cmd === "cli_status") return [{ tool: "claude", available: false }];
+    if (cmd === "ollama_list_models") return [];
+    if (cmd === "cloud_chat") {
+      const sys = (args.messages || []).find(m => m.role === "system")?.content || "";
+      if (sys.includes("hoogstens 3 nieuwe, blijvende feiten")) {
+        extractCalls++;
+        return "- Woont in Gent";
+      }
+      return "Dit is een geldig Nederlands antwoord met voldoende inhoud.";
+    }
+    throw new Error("onverwachte aanroep: " + cmd);
+  };
+  const reply = await councilSubmit({
+    data, text: "Ik woon in Gent en wil dat onthouden.", invoke,
+    runtime: { providers: [], cli: [], models: {} },
+    activeProject: () => ({ name: "Testproject" }),
+    logMessage: () => {},
+    addLog: () => {},
+    recordMetric: () => {},
+    save: () => {},
+    shell: () => {},
+    setBusy: () => {},
+  });
+  assert.match(reply, /geldig Nederlands antwoord/);
+  assert.equal(extractCalls, 1, "herinneringsronde moet een teamlid gebruiken als raad/bank leeg zijn");
+  assert.equal(data.memory.length, 1);
+  assert.match(data.memory[0].text, /Gent/i);
+  assert.equal(data.memory[0].category, "Automatisch");
+});

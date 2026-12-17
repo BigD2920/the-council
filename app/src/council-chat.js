@@ -158,6 +158,9 @@ export async function councilSubmit({ data, text, imageDataUrl = null, invoke, r
         specialists = visionPool.slice(0, 3);
       }
       if (specialists.length) {
+        // Herinneringen laten trekken door een echt gebruikt teamlid, ook als de raad/bank leeg is.
+        const teamRemember = specialists.filter(m => m.kind !== "cli" && keys[m.provider]).slice(0, 2);
+        if (teamRemember.length) rememberWith = teamRemember;
         specialists.forEach(m => recordActivity(councilStatus, entryLabel(m), "bezig", imageDataUrl ? "Analyseert screenshot…" : "Werkt in Top-3 team…", m.bloc || ""));
         shell();
         const res = await runSpecialistCollaboration({
