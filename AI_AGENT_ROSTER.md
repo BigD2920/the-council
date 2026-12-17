@@ -149,3 +149,23 @@ Dit is een gewenste app-functionaliteit, geen reeds bewezen implementatie. Exter
 | GitHub Copilot | EXHAUSTED | 2027-01-15 | Date only; owner-reported | Do not assign before this date; confirm availability on return. |
 
 These are owner-provided estimates, not live API-confirmed resets. If the date passes without a fresh signal, change state to UNKNOWN / awaiting confirmation rather than automatically claiming ACTIVE. Record each new status check with timestamp and evidence.
+
+
+## Android/mobile coding workspaces — candidate pipeline (2026-12-17)
+
+These are execution clients/workspaces, not AI model identities. Register the actual model/provider separately when a contributor completes a verified repository task. Do not count an app as an active AI contributor merely because it is installed.
+
+| Client / workspace | Pipeline status | Verified capabilities from public docs | Fit for The Council | Next verification |
+|---|---|---|---|---|
+| AndroidHarness | OWNER-INSTALLED; owner reports it can work on the repository | Android-native code agent; GitHub sign-in/import/commit/push/PRs; shell, tests, browser, subagents, foreground long-run service, queue and optional auto-continue; free keyless provider and local models | Primary phone contributor environment; register actual selected model/provider separately | Verify actual model identity, repo clone path, branch isolation, PR created, test logs and background continuation on owner's phone |
+| AndCode | DISCOVERED / SCREENING | Android on-device Linux/PRoot, Git, diff review, approvals, scheduled prompts, OpenCode/Claude Code/Antigravity; remote OpenCode via LAN/Tailscale | Strong candidate for scheduled phone-based tasks; F-Droid build notes GitHub OAuth sign-in is disabled in that build, so verify private-repo authentication before recommending | Install only if owner chooses; test private repo clone/push and scheduled task reliability |
+| OpenCode Mobile (community project) | DISCOVERED / SCREENING | Android on-device Ubuntu; OpenCode, Claude Code, Codex and more; Git, diffs, approvals, notifications/widgets, scheduled prompts; free OpenCode models; MIT license | Strong candidate for a multi-agent phone workspace without a PC | Verify APK provenance/signature, private repo clone/push, provider quotas and battery/background behavior |
+| AntiGem | DISCOVERED / SCREENING | Android Linux environment; Antigravity, Claude Code, OpenCode, Codex and DeepSeek Harness; Git/editor/browser; can move agents to owner's VPS for work while phone sleeps | Strong candidate if local phone background limits are a problem; VPS option adds setup/hosting considerations | Verify private repo GitHub flow, cost of any VPS, agent subscription requirements and app maintenance |
+| PolyDev | DISCOVERED / SCREENING | Android Alpine Linux coding agent; edits files, runs tests, GitHub push; built-in free tier and 15+ model providers | Possible simple alternative, but direct existing private-repo workflow and long-running background work are not yet verified | Verify private repo import, branch/PR workflow, free-tier limits and unattended run support |
+| MobileFlow | DISCOVERED / NOT A FIT FOR PHONE-INDEPENDENT WORK | Phone remote-controls Claude Code/Codex/Gemini CLI and other agents running on a computer; Git, terminal, diffs | Requires a running host computer; does not meet the owner's requirement to work while the home PC is off | Keep as remote-control option only, not a standalone mobile worker |
+
+### Candidate selection policy
+- Prefer AndroidHarness, AndCode and OpenCode Mobile for low-friction phone-native trials; evaluate AntiGem if reliable work must continue while the handset sleeps.
+- No surprise subscriptions, paid VPS, API keys or new spend without explicit owner approval. Free tiers may be rate-limited and are not guaranteed capacity.
+- Every candidate must pass a real isolated test on a non-main branch: clone private BigD2920/the-council, read AGENTS.md, make one harmless docs/test change, run an appropriate check, push a branch and open a PR. Never grant broad permissions or main-branch write access just to test.
+- Record the actual underlying model/provider and account/quota status; the client app itself is not the contributor identity.
