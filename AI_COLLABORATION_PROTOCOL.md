@@ -51,10 +51,10 @@ If the AI cannot access GitHub or run tests, say so plainly and provide a patch/
 
 ## 3A. Active AI development team and joint technical decisions
 
-This protocol applies directly to the owner's current external development contributors: **ChatGPT, Claude, GitHub Copilot and Antigravity**. It is not limited to agents running inside The Council app.
+As of 2026-12-17, Kilo AI is added based on the owner's report that it is working on The Council. Its concrete repository activity, task ownership and capabilities remain unverified until evidenced by an issue, branch, PR or commit. This protocol applies directly to the owner's current external development contributors: **ChatGPT, Claude, GitHub Copilot, Antigravity and Kilo AI**. It is not limited to agents running inside The Council app.
 
 - AI_TEAM_ROOM.md is the shared asynchronous deliberation space. Every active contributor must read recent entries, add proposals/reviews and respond to relevant work from the other contributors.
-- For material product or architecture decisions, invite all four contributors to independently assess the problem. Record actual responses; never imply that an unavailable or silent agent reviewed the proposal.
+- For material product or architecture decisions, invite all available contributors to independently assess the problem. Record actual responses; never imply that an unavailable or silent agent reviewed the proposal.
 - Use the documented cycle: problem/acceptance criteria → independent proposals → cross-review and critique → evidence-based comparison → synthesis → decision with dissent/uncertainty recorded → scoped implementation → independent verification.
 - Compare alternatives on user value, correctness, reliability, security/privacy, maintainability, Windows/Android compatibility, testability and cost. Do not decide by majority vote alone.
 - If a contributor is unavailable, record that fact and continue only when the risk level permits. For high-impact architecture/security/data decisions, obtain the necessary review or ask the owner before proceeding.
