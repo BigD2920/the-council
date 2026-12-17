@@ -430,9 +430,26 @@ window.addEventListener("storage",event=>{
     }catch(error){console.error("Cross-window workspace refresh failed:",error);}
   },180);
 });
+function setBootStage(label, step=1){
+  const screen=document.querySelector("#boot-screen");
+  const stage=document.querySelector("#boot-stage");
+  if(stage)stage.textContent=label;
+  if(screen){
+    screen.querySelectorAll(".boot-steps span").forEach((el,i)=>el.classList.toggle("active",i<step));
+  }
+}
+function finishBoot(){
+  const screen=document.querySelector("#boot-screen");
+  if(!screen)return;
+  setBootStage("The Council is klaar om te werken.",3);
+  screen.classList.add("is-done");
+  setTimeout(()=>screen.remove(),650);
+}
 async function bootstrapWorkspace(){
+  setBootStage("Veilige verbinding met de lokale werkruimte…",1);
   try{
     const stored=await invoke("load_app_state");
+    setBootStage("Je gegevens en Council-instellingen herstellen…",2);
     if(stored){
       const restored=JSON.parse(stored.state_json);
       if(!validateSeatLayout(restored.seats))throw new Error("De opgeslagen Council-zetelindeling is ongeldig; bestaande gegevens zijn niet overschreven.");
@@ -454,11 +471,14 @@ async function bootstrapWorkspace(){
     console.error("SQLite workspace initialization failed:",error);
     document.querySelector("#app").innerHTML='<main class="panel"><h2>Lokale database niet beschikbaar</h2><p>The Council kon de lokale SQLite-werkruimte niet openen. Je bestaande lokale browsergegevens zijn niet verwijderd. Controleer de installatie en bekijk de foutmelding.</p><pre></pre></main>';
     document.querySelector("#app pre").textContent=String(error);
+    const screen=document.querySelector("#boot-screen");
+    if(screen){screen.classList.add("is-done");setTimeout(()=>screen.remove(),650);}
     return;
   }
   const migrated=migrateWorkspaceState(data);
   if(migrated.changed){save();await persistQueue;}
   shell();
+  finishBoot();
   if(!isCompanionMode)startCollaborationMonitor({data,runtime:collaborationRuntime,invoke,rerender:shell});
   if(!isCompanionMode)maybeAutoManage({data,runtime:connectionRuntime,invoke,save,addLog}).then(t=>{if(t)shell();});
   if(!isCompanionMode&&!urlParams.get("project")&&!globalThis.__COUNCIL_PROJECT)processTasks({getData:()=>data,rt:selfRuntime,invoke,save,addLog,rerender:shell}).catch(()=>{});
