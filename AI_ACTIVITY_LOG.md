@@ -152,3 +152,15 @@ Append-only, sanitized project activity log. It is not a transcript of private u
 - CI: NOT CHECKED.
 - Blockers / risks: Geen Kilo-branch, PR, issueclaim of commit geverifieerd tijdens deze registratie. Geen realtime agent-dispatch of toegang tot Kilo's sessie verondersteld.
 - Next action + owner: Kilo AI — registreer taak/branch/PR en lever controleerbare status; ChatGPT — controleer overlap en review de bijdrage.
+
+
+## 2026-12-17 — ChatGPT — Cline Cloud repositorybijdragen geverifieerd
+- Task / issue / PR: Teamregister uitbreiden met aantoonbare bestaande bijdragers.
+- Status before → after: Cline Cloud ontbrak in expliciete teamlijst → toegevoegd op basis van vier bestaande PR's (#87, #89, #90, #91) met auteur cline-cloud[bot].
+- Summary: Dit is bewijs van eerdere repositorybijdragen, niet van een momenteel draaiende sessie. De officiële Cline Cloud-browseragent ondersteunt GitHub-repositories, mobiele browserbediening en branches/PR's; gratis modellen zijn beschikbaar volgens de officiële productpagina.
+- Files changed: AI_TEAM_ROOM.md, AI_COLLABORATION_PROTOCOL.md, AI_ACTIVITY_LOG.md, AI_WORK_TRACKER.md.
+- Commit: bijgewerkt op bestaande registratiebranch.
+- Tests: NOT RUN (documentatie-only).
+- CI: NOT CHECKED.
+- Blockers / risks: modelinference kan afhankelijk van gekozen model/limieten kosten; verifieer Free model selectie voor elke taak.
+- Next action + owner: Cline Cloud — nieuwe taak claimen zonder overlap; eigenaar — GitHub-koppeling/repo-toegang bevestigen.
