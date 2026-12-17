@@ -11,3 +11,6 @@ Thumbs.db
 
 # Local updater signing key material (never commit)
 app/.secrets/
+
+# Accidental nested copy of the repo — do not commit
+the-council/

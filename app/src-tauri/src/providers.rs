@@ -212,6 +212,11 @@ pub fn is_chat_model(id: &str) -> bool {
 
 pub fn http_error_message(provider: &CloudProvider, status: u16) -> String {
     match status {
+        400 => if provider.id == "mistral" {
+            format!("{} gaf HTTP 400. Controleer of het model beschikbaar is op je (gratis) Experiment-plan en of de modelnaam exact klopt (bijv. mistral-small-latest).", provider.label)
+        } else {
+            format!("{} gaf HTTP 400: ongeldig verzoek. Controleer de modelnaam en probeer een ander model.", provider.label)
+        },
         401 | 403 => format!("{} weigert de sleutel. Controleer of je de juiste API-sleutel hebt geplakt.", provider.label),
         404 => format!("{} biedt dit model niet aan met jouw (gratis) sleutel. Kies een ander model, bijvoorbeeld een met ★.", provider.label),
         429 => format!("De gratis limiet van {} is bereikt. Probeer later opnieuw of gebruik een andere aanbieder.", provider.label),

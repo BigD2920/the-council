@@ -19,9 +19,9 @@ export const CLOUD_PROVIDERS = [
   { id: "mistral", label: "Mistral (Europa, gratis Experiment-plan)", keyUrl: "console.mistral.ai/api-keys",
     hint: "Europese AI (Frankrijk). Kies het gratis Experiment-plan; daarbij mag Mistral je invoer gebruiken om te verbeteren.",
     preferred: ["mistral-small-latest", "mistral-large-latest"] },
-  { id: "github", label: "GitHub Models (gratis met je GitHub-account)", keyUrl: "github.com/settings/personal-access-tokens/new",
-    hint: "Maak een fine-grained token met alleen de rechten Models: Read. Biedt o.a. DeepSeek, Mistral, Llama, Phi en Cohere met lage dagelijkse limieten.",
-    preferred: ["deepseek/DeepSeek-V3-0324", "mistral-ai/mistral-small-2503"] },
+  { id: "github", label: "GitHub Models (gestopt op 2026-07-30)", keyUrl: "github.com/settings/personal-access-tokens/new",
+    hint: "GitHub Models is door GitHub gepensioneerd op 30 juli 2026 en wordt niet meer aangeboden als werkende provider. Verwijder deze verbinding en kies een andere gratis aanbieder.",
+    preferred: [], retired: true },
   // Lokale modellen via Ollama: geen sleutel, draait op je eigen pc (ook Japanse/Russische modellen).
   { id: "ollama", label: "Ollama (lokaal op je pc)", local: true, keyUrl: "ollama.com/download",
     hint: "Gratis en privé: het model draait op je eigen pc. Download modellen op de pagina Kandidaten.",
@@ -76,6 +76,7 @@ export function ensureConnectionPrefs(data) {
   // Mutate in place so handlers that captured this object stay in sync with later renders.
   for (const key of Object.keys(prefs)) if (!CLOUD_PROVIDERS.some(p => p.id === key)) delete prefs[key];
   for (const p of CLOUD_PROVIDERS) {
+    if (p.retired) continue;
     let entry = prefs[p.id];
     if (!entry || typeof entry !== "object" || Array.isArray(entry)) entry = prefs[p.id] = {};
     for (const key of Object.keys(entry)) if (key !== "model") delete entry[key];
@@ -124,7 +125,7 @@ export function connectionsView(data, runtime, esc) {
   const prefs = ensureConnectionPrefs(data);
   if (!runtime.loaded) return `<div class="panel">Verbindingen worden gecontroleerd…</div>`;
   const stars = recommendedSet(runtime.models);
-  const cloud = CLOUD_PROVIDERS.filter(p => !p.local).map(p => {
+  const cloud = CLOUD_PROVIDERS.filter(p => !p.local && !p.retired).map(p => {
     const status = runtime.providers.find(s => s.id === p.id);
     const hasKey = !!status?.has_key, models = runtime.models[p.id] || [], busy = runtime.busy[p.id];
     return `<article class="conn-card"><div class="conn-head"><h3>${esc(p.label)}</h3>${statusPill(hasKey, "sleutel bewaard", "geen sleutel")}</div>

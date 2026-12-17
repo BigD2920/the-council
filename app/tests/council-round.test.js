@@ -163,3 +163,66 @@ test("404 zelfregeling vervangt nooit over geografische blokken heen", async () 
   assert.ok(data.preferences.bench.some(x => x.model === "llama-3.3-70b-versatile"));
   assert.match(notes[0], /blijft leeg/);
 });
+
+test("degraded state: half of members failing sets degraded flag and warning", async () => {
+  const claude = { kind: "cli", tool: "claude", label: "Claude (premium)" };
+  const ask = async (member, msgs) => {
+    if (member.tool === "claude") throw "claude is down";
+    if (member.model === "dead") throw "De gratis limiet van Groq is bereikt.";
+    if (member.model === "also-dead") throw "OpenRouter quota uitgeput.";
+    return "antwoord " + member.model;
+  };
+  const r = await runCouncilRound({
+    question: "Vraag",
+    members: [m("dead"), m("also-dead"), m("ok1"), m("ok2")],
+    claudeChair: claude,
+    ask,
+  });
+  assert.equal(r.degraded, true);
+  assert.ok(r.notes.some(n => n.includes("WAARSCHUWING")), "degraded warning present: " + JSON.stringify(r.notes));
+  assert.ok(r.final.includes("ok1") || r.final.includes("ok2"), "final answer from working member");
+});
+
+test("all chairs fail: first answer used with explicit unvetted warning", async () => {
+  const claude = { kind: "cli", tool: "claude", label: "Claude (premium)" };
+  const ask = async (member, msgs) => {
+    if (member.tool === "claude") throw "claude is down";
+    if (member.model === "weak") return "incoherent junk from weak model";
+    return "good answer from " + member.model;
+  };
+  const r = await runCouncilRound({
+    question: "Vraag",
+    members: [m("weak"), m("good")],
+    claudeChair: claude,
+    ask,
+  });
+  assert.equal(r.degraded, false, "only 1 of 4 failed (claude), not degraded");
+  // Claude chair fails, weak member's answer is used as fallback with warning
+  assert.ok(r.notes.some(n => n.includes("ONBEVESTIGD")), "unvetted warning present: " + JSON.stringify(r.notes));
+  assert.equal(r.final, "incoherent junk from weak model", "fallback to first working answer");
+});
+
+test("no failures: degraded is false and no warning", async () => {
+  const claude = { kind: "cli", tool: "claude", label: "Claude (premium)" };
+  const ask = async (member, msgs) => "antwoord " + member.model;
+  const r = await runCouncilRound({
+    question: "Vraag",
+    members: [m("a"), m("b")],
+    claudeChair: claude,
+    ask,
+  });
+  assert.equal(r.degraded, false);
+  assert.ok(!r.notes.some(n => n.includes("WAARSCHUWING") || n.includes("ONBEVESTIGD")), "no degraded warnings when all succeed");
+});
+
+test("everyone failing: error includes degraded flag", async () => {
+  const claude = { kind: "cli", tool: "claude", label: "Claude (premium)" };
+  const ask = async () => { throw "alle providers down"; };
+  try {
+    await runCouncilRound({ question: "Vraag", members: [m("x")], claudeChair: claude, ask });
+    assert.fail("moest falen");
+  } catch (e) {
+    assert.equal(e.degraded, true, "error should carry degraded flag");
+    assert.ok(e.answers);
+  }
+});

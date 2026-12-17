@@ -207,13 +207,17 @@ export async function runCouncilRound({ question, context = "", history = [], me
     return { member: m, ...r };
   });
   const good = answers.filter(a => a.ok && a.text);
+  const failed = answers.filter(a => !a.ok || !a.text);
   if (!good.length) {
     const reasons = answers.map(a => `${memberLabel(a.member)}: ${a.error || "leeg antwoord"}`).join("\n");
     const err = new Error("Geen enkel raadslid kon antwoorden.\n" + reasons);
     err.answers = answers;
+    err.degraded = true;
     throw err;
   }
-  if (good.length < answers.length) notes.push(`${answers.length - good.length} lid/leden gaven geen antwoord (limiet of fout).`);
+  if (failed.length) notes.push(`${failed.length} lid/leden gaven geen antwoord (${failed.map(a => clip(a.error || "leeg", 100)).join("; ")}).`);
+  const degraded = failed.length > 0 && failed.length >= Math.floor(answers.length / 2);
+  if (degraded) notes.push("WAARSCHUWING: de helft of meer van de raad faalde; eindantwoord kan onbevestigd zijn.");
 
   let critique = "", critic = null;
   const freeGood = good.filter(a => a.member.kind === "cloud");
@@ -229,7 +233,7 @@ export async function runCouncilRound({ question, context = "", history = [], me
   }
 
   if (good.length === 1 && !(claudeChair && good[0].member !== claudeChair)) {
-    return { final: good[0].text, chair: good[0].member, answers, critique, critic, notes };
+    return { final: good[0].text, chair: good[0].member, answers, critique, critic, notes, degraded };
   }
   onProgress(claudeChair ? "Claude schrijft het eindantwoord…" : "Voorzitter schrijft het eindantwoord…");
   const chairs = [...(claudeChair ? [claudeChair] : []), ...freeGood.map(a => a.member).filter(m => m !== critic), ...(critic ? [critic] : [])];
@@ -237,9 +241,10 @@ export async function runCouncilRound({ question, context = "", history = [], me
     act(chair, "voorzitter", "Schrijft het eindantwoord…");
     const r = await timed(() => ask(chair, synthesisMessages(question, good, critique, context)));
     act(chair, r.ok && r.text ? "klaar" : "fout", r.ok && r.text ? `Eindantwoord geschreven (${secs(r.ms)})` : "Eindantwoord mislukt: " + clip(r.error || "leeg", 120));
-    if (r.ok && r.text) return { final: r.text, chair, answers, critique, critic, notes };
+    if (r.ok && r.text) return { final: r.text, chair, answers, critique, critic, notes, degraded };
     notes.push(`${memberLabel(chair)} kon geen eindantwoord geven: ${r.error || "leeg"}`);
   }
-  notes.push("Geen voorzitter beschikbaar; het eerste antwoord wordt getoond.");
-  return { final: good[0].text, chair: good[0].member, answers, critique, critic, notes };
+  if (degraded) notes.push("ONBEVESTIGD ANTWOORD: geen voorzitter kon schrijven; eerste werkende antwoord wordt getoond zonder foutencontrole.");
+  else notes.push("Geen voorzitter beschikbaar; het eerste antwoord wordt getoond.");
+  return { final: good[0].text, chair: good[0].member, answers, critique, critic, notes, degraded };
 }

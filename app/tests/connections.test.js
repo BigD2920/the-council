@@ -7,7 +7,8 @@ const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": 
 test("connection prefs are normalised and never hold keys", () => {
   const data = { preferences: { connections: { groq: { model: "llama-3.3-70b-versatile", key: "secret" }, openrouter: { model: "openai/gpt-4o" }, evil: {} } } };
   const prefs = ensureConnectionPrefs(data);
-  assert.deepEqual(Object.keys(prefs).sort(), CLOUD_PROVIDERS.map(p => p.id).sort());
+  const expected = CLOUD_PROVIDERS.filter(p => !p.retired).map(p => p.id).sort();
+  assert.deepEqual(Object.keys(prefs).sort(), expected);
   assert.equal(prefs.groq.model, "llama-3.3-70b-versatile");
   assert.equal(prefs.openrouter.model, "", "paid OpenRouter model is dropped");
   assert.equal(JSON.stringify(data).includes("secret"), false);
