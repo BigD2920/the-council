@@ -124,6 +124,7 @@ export async function councilSubmit({ data, text, imageDataUrl = null, invoke, r
   shell();
   let finalReply = "";
   let rememberWith = [];
+  let handledByTeam = false;
   try {
     await refreshConnections(runtime, invoke);
     const keys = Object.fromEntries(runtime.providers.map(p => [p.id, !!p.has_key]));
@@ -186,37 +187,39 @@ export async function councilSubmit({ data, text, imageDataUrl = null, invoke, r
         data.chat.push({ role: "assistant", text: res.final, projectId, at: at(), council });
         logMessage("assistant", res.final);
         addLog(`Top-3 ${res.role.label}: ${council.answers.filter(a => a.ok).length}/${council.answers.length} specialisten + foutencontrole`);
-        return finalReply;
+        handledByTeam = true;
       } else if (imageDataUrl) {
         throw new Error("Geen verbonden vision-model gevonden voor deze screenshot. Koppel een Gemini- of OpenRouter :free vision-model bij AI-verbindingen of wijs een Top-3 Schermteam toe bij Council-leden.");
       }
     }
 
-    const { members, claudeChair, substitutes, benchPool } = roundMembers(data, { keys, claudeAvailable });
-    const result = await runCouncilRound({
-      question, context: combinedContext, history, members, claudeChair, benchPool,
-      ask: makeAsk(invoke),
-      onProgress: t => { councilStatus.text = t; shell(); },
-      onActivity: (label, state, text, bloc) => { recordActivity(councilStatus, label, state, text, bloc); shell(); },
-    });
-    if (substitutes) result.notes.push(`${substitutes} invaller(s) van de bank deden mee.`);
-    for (const n of applyRoundHealth(data, result.answers)) { result.notes.push(n); addLog(n); }
-    for (const a of result.answers) {
-      recordMetric?.({ kind: "council", provider: a.member.provider || a.member.tool || "cli", model: a.member.model || a.member.label || "claude", ok: !!(a.ok && a.text), ms: a.ms || 0, error: a.ok ? "" : a.error });
+    if (!handledByTeam) {
+      const { members, claudeChair, substitutes, benchPool } = roundMembers(data, { keys, claudeAvailable });
+      const result = await runCouncilRound({
+        question, context: combinedContext, history, members, claudeChair, benchPool,
+        ask: makeAsk(invoke),
+        onProgress: t => { councilStatus.text = t; shell(); },
+        onActivity: (label, state, text, bloc) => { recordActivity(councilStatus, label, state, text, bloc); shell(); },
+      });
+      if (substitutes) result.notes.push(`${substitutes} invaller(s) van de bank deden mee.`);
+      for (const n of applyRoundHealth(data, result.answers)) { result.notes.push(n); addLog(n); }
+      for (const a of result.answers) {
+        recordMetric?.({ kind: "council", provider: a.member.provider || a.member.tool || "cli", model: a.member.model || a.member.label || "claude", ok: !!(a.ok && a.text), ms: a.ms || 0, error: a.ok ? "" : a.error });
+      }
+      for (const f of files) if (f.error) result.notes.push(`Contextbestand ${f.path} niet gelezen: ${f.error}`);
+      if (files.some(f => f.text)) result.notes.push(`Context: ${files.filter(f => f.text).map(f => f.path).join(", ")}`);
+      const council = {
+        chair: memberLabel(result.chair),
+        critic: result.critic ? memberLabel(result.critic) : "",
+        critique: result.critique,
+        notes: result.notes,
+        answers: result.answers.map(a => ({ label: memberLabel(a.member), ok: a.ok, text: a.ok ? clip(a.text, 8000) : "", error: a.ok ? "" : clip(a.error, 500), ms: a.ms })),
+      };
+      finalReply = result.final;
+      data.chat.push({ role: "assistant", text: result.final, projectId, at: at(), council });
+      logMessage("assistant", result.final);
+      addLog(`Council-ronde: ${council.answers.filter(a => a.ok).length}/${council.answers.length} antwoorden, eindantwoord door ${council.chair}`);
     }
-    for (const f of files) if (f.error) result.notes.push(`Contextbestand ${f.path} niet gelezen: ${f.error}`);
-    if (files.some(f => f.text)) result.notes.push(`Context: ${files.filter(f => f.text).map(f => f.path).join(", ")}`);
-    const council = {
-      chair: memberLabel(result.chair),
-      critic: result.critic ? memberLabel(result.critic) : "",
-      critique: result.critique,
-      notes: result.notes,
-      answers: result.answers.map(a => ({ label: memberLabel(a.member), ok: a.ok, text: a.ok ? clip(a.text, 8000) : "", error: a.ok ? "" : clip(a.error, 500), ms: a.ms })),
-    };
-    finalReply = result.final;
-    data.chat.push({ role: "assistant", text: result.final, projectId, at: at(), council });
-    logMessage("assistant", result.final);
-    addLog(`Council-ronde: ${council.answers.filter(a => a.ok).length}/${council.answers.length} antwoorden, eindantwoord door ${council.chair}`);
   } catch (error) {
     if (error?.answers) {
       for (const n of applyRoundHealth(data, error.answers)) addLog(n);
