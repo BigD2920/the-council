@@ -22,6 +22,7 @@ export function authSummary(status) {
   if (!status) return { label: "…", ok: false };
   if (status.auth_kind === "app") return { label: "aangemeld bij GitHub", ok: true };
   if (status.auth_kind === "pat") return { label: "oude datasleutel bewaard", ok: true };
+  if (status.auth_kind === "expired") return { label: "GitHub-aanmelding verlopen · opnieuw aanmelden", ok: false };
   return { label: "nog niet aangemeld", ok: false };
 }
 
