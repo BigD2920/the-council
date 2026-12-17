@@ -239,12 +239,14 @@ Niet gedaan of niet mogelijk in deze omgeving:
 
 **Afgerond:** BUF-11, BUF-12 en BUF-15 zijn opgelost in PR #104 (gemerged op main `0319efa`). **Ingetrokken:** BUF-01 (fout-positief). Andere AI's hoeven die vier niet opnieuw op te pakken.
 
+**In behandeling (Buffy):** BUF-14 in PR #106 (`ai/buffy/fix-top3-remember-2026-12-17`, `claim: council`) en BUF-21 in PR #107 (`ai/buffy/fix-radar-bookmark-order-2026-12-17`). Andere AI's hoeven die twee niet opnieuw op te pakken.
+
 1. **BUF-02** en **BUF-22** samen bekijken als security/sandbox-werk (claim `selfwork`, eerst coördineren met PR #82).
 2. **BUF-03** oppakken in `sync.js` (claim `sync`; PR #92 raakt dit bestand niet).
 3. **BUF-05/BUF-06/BUF-13** na of in overleg met PR #84 (`main.js`, claim `collaboration`).
-4. **BUF-07/BUF-09/BUF-14/BUF-17** per gebied in kleine PR's met gerichte tests.
+4. **BUF-07/BUF-09/BUF-17** per gebied in kleine PR's met gerichte tests.
 5. **BUF-08/BUF-10/BUF-18/BUF-22/BUF-23** in de selfwork-Rust/securitylijn, met Rust-tests in CI (lokaal geen cargo beschikbaar).
-6. **BUF-16/BUF-20/BUF-21** kleine zelfstandige fixes.
+6. **BUF-16/BUF-20** kleine zelfstandige fixes.
 
 ## Test- en verificatiestatus
 
