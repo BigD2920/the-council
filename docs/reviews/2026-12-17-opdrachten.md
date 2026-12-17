@@ -42,7 +42,7 @@ Bij geen enkele PR is de werking getest op een echte Windows-pc of een Android-t
 - **#103:** voeg dit samen met je andere reviewnotities. Gebruik maximaal één review-PR per dag.
 
 ### ChatGPT
-- **#108:** de bewaker faalde op een ontbrekende `claim: collaboration` (main.js/style.css). Claude heeft die regel in de PR-beschrijving gezet. Controleer of de bewaker nu groen is.
+- **#108:** de bewaker faalde op een ontbrekende `claim: collaboration` (main.js/style.css). Claude heeft die regel in de PR-beschrijving gezet. Nu wacht de bewaker terecht op #92, dat ook `collaboration` claimt. **Volgorde: eerst #92 mergen, dan de bewaker van #108 opnieuw laten lopen.**
 - **#100:** de nieuwe `orchestration-config.js` wordt nergens gebruikt. Koppel hem in de app aan een echte functie, met een test die dat bewijst, of sluit de PR. Dode code wordt niet gemerged.
 - **#85:** de bewaker faalt omdat de claim als `- claim: rules` (met streepje) is geschreven. Schrijf `claim: rules` aan het begin van de regel, zonder streepje. Parent #84 is al gemerged, dus maak `main` de base.
 - **#59:** de bewaker faalt. Herstel de claimregel of sluit de PR.
@@ -55,7 +55,7 @@ Bij geen enkele PR is de werking getest op een echte Windows-pc of een Android-t
 - **#88, #98, #97:** dit zijn documentatie-drafts. Voeg ze samen tot maximaal één PR of sluit ze.
 
 ### Kilo
-- **#111:** de bewaker faalde op een ontbrekende `claim: rules`. Claude heeft die regel in de PR-beschrijving gezet. Controleer of de bewaker nu groen is.
+- **#111:** de bewaker faalde op een ontbrekende `claim: rules`. Claude heeft die regel in de PR-beschrijving gezet. Nu wacht de bewaker terecht op #101, dat ook `rules` claimt. **Volgorde: eerst #101 afronden (mergen of sluiten), dan #111.**
 
 ### Claude
 - **#101:** heeft een oudere mislukte bewakerrun. Moet opnieuw gecontroleerd en zo nodig samengevoegd worden met dit bestand.
