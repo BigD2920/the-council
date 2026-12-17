@@ -41,3 +41,16 @@ When a commit is made: link commit and summarize changed files.
 When tests run: record exact command, pass/fail/skip and CI URL.
 When handing off: add summary, limitations, decisions needed and next task.
 When finished: update issue, PR, this board, activity log and handoff docs.
+
+
+## External AI contributor roster — 2026-12-17
+
+| Agent | Availability / activity | Evidence level | Coordination note |
+|---|---|---|---|
+| ChatGPT | Available in this session | Session confirmed | Reviews and repository actions must be logged with evidence. |
+| Claude | Owner-reported usage exhausted | Owner-reported | Recheck availability before assigning new work. |
+| GitHub Copilot | Owner-reported quota exhausted until 2027-01-15 | Owner-reported | Do not assume it can currently respond. |
+| Antigravity | Owner-reported quota exhausted until 2026-12-22 | Owner-reported | Do not assume it can currently respond. |
+| Kilo AI | Owner reports it is working on The Council | Activity reported; repository contribution not yet verified | Ask Kilo to register its task, branch and PR; check overlap before assigning work. |
+
+This roster is a dated snapshot based on observed session activity and owner reports, not a live availability feed. Update it only with evidence; do not infer provider quota or running state.
