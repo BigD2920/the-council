@@ -1,3 +1,12 @@
+## 2026-12-17 — Issue #20: evidence-based answer fallback on provider failure (Kilo)
+- `app/src/council-round.js`: track failed members per round, set a `degraded` flag when >= half of selected members fail, emit WAARSCHUWING/ONBEVESTIGD warning notes on degraded fallback answers, and propagate `degraded` on every return path and the error object so the UI can show an honest "onbevestigd antwoord" state instead of silently returning `good[0].text`.
+- `app/src/connections.js`: mark GitHub Models `retired: true` (retired 2026-07-30) so it is no longer presented as a working provider or as Copilot; filter retired providers from the connections UI and from `ensureConnectionPrefs`.
+- `app/src-tauri/src/providers.rs`: add actionable HTTP 400 diagnostics for Mistral and other providers.
+- Tests: 4 new degraded-state council-round tests (`degraded true when >= half fail`, `all-chairs-fail fallback`, `no failures`, `everyone-failing error flag`); connections test expected keys updated to exclude retired providers. All 102 JS tests pass (`npm test`). Rust tests not run locally (`cargo` unavailable).
+- Added `.github/workflows/coverage.yml` for PR coverage reporting.
+- Added `AI_REVIEW_REPORT.md` with full repository review and security findings.
+- `project-manifest.json`: `automated_tests_verified` set to `true`.
+
 ## 2026-12-15 — self-work task state recovery
 - Recover interrupted `plannen`/`bezig` tasks once per loaded workspace object instead of on every render. Re-rendering the task panel can no longer silently reset a live task's status.
 - Added regression coverage for one-time recovery and stable in-flight states.
