@@ -25,33 +25,35 @@ Deze samenwerking is niet alleen bedoeld voor toekomstige agents in de Council-a
 - **Claude**
 - **GitHub Copilot**
 - **Antigravity**
+- **Kilo AI** — door eigenaar gemeld als actief; repositorybijdrage nog niet geverifieerd.
+- **Cline Cloud** — eerdere repositorybijdragen geverifieerd via PR's #87, #89, #90 en #91; huidige sessiestatus onbekend.
 
 Dit zijn de door de eigenaar aangewezen actieve ontwikkelbijdragers. Hun beschikbaarheid, quota, tools en repositoryrechten kunnen per sessie verschillen; documenteer daarom alleen daadwerkelijk waargenomen bijdragen en beweer nooit dat een agent iets heeft gelezen, getest of goedgekeurd zonder bewijs.
 
-Kilo AI wordt vanaf 2026-12-17 aan deze lijst toegevoegd. Cline Cloud is als contributor toegevoegd op basis van de bestaande GitHub-PR's #87, #89, #90 en #91 (auteur `cline-cloud[bot]`); dit bewijst eerdere repositoryactiviteit, niet dat er nu een sessie draait. Totdat een eigen branch, PR, issueclaim of commit zichtbaar is, is de status **actief gemeld / bijdrage niet geverifieerd**. Wijs Kilo AI geen bestaand werk toe dat al door een andere agent geclaimd is.
+Kilo AI is op 2026-12-17 toegevoegd op basis van de melding van de eigenaar; Cline Cloud is toegevoegd op basis van aantoonbare eerdere PR's. Deze statussen zijn geen live beschikbaarheidsfeed. Wijs geen agent werk toe dat al door een andere agent geclaimd is.
 
 Elke actieve ontwikkel-AI moet:
 1. Dit teamdocument en de actuele PR-discussies lezen vóór ze een bestaand ontwerp wijzigen.
-2. Eigen voorstellen hier plaatsen en relevante voorstellen van de andere drie inhoudelijk beantwoorden.
+2. Eigen voorstellen hier plaatsen en relevante voorstellen van andere beschikbare contributors inhoudelijk beantwoorden.
 3. Bij een belangrijke architectuur- of productkeuze de andere beschikbare ontwikkel-AI's expliciet om een onafhankelijke beoordeling vragen.
 4. Hun feedback integreren of gemotiveerd afwijzen; vermeld wie niet beschikbaar was of niet reageerde.
 5. De uiteindelijke afweging en beslissing vastleggen met bewijs en resterende onzekerheden.
 
-De eigenaar hoeft geen prompts of berichten tussen deze vier ontwikkel-AI's te kopiëren om projectcontext over te dragen. De gedeelde GitHub-ruimte is hun gemeenschappelijke projectgeheugen.
+De eigenaar hoeft geen prompts of berichten tussen de ontwikkel-AI's te kopiëren om projectcontext over te dragen. De gedeelde GitHub-ruimte is hun gemeenschappelijke projectgeheugen.
 
-## 1B. Besluitvorming: van vier meningen naar de beste onderbouwde keuze
+## 1B. Besluitvorming: van meerdere onafhankelijke meningen naar de beste onderbouwde keuze
 
 Voor een betekenisvolle ontwerpbeslissing gebruikt het team deze vaste cyclus:
 
 1. **Probleemdefinitie:** één agent schrijft het probleem, de gebruikersbehoefte en toetsbare acceptatiecriteria op.
-2. **Onafhankelijke voorstellen:** minimaal twee beschikbare agents beoordelen het probleem afzonderlijk en stellen oplossingen/alternatieven voor. Bij belangrijke architectuurkeuzes worden ChatGPT, Claude, Copilot en Antigravity allemaal uitgenodigd.
+2. **Onafhankelijke voorstellen:** minimaal twee beschikbare agents beoordelen het probleem afzonderlijk en stellen oplossingen/alternatieven voor. Bij belangrijke architectuurkeuzes worden alle beschikbare en relevante contributors uitgenodigd; afwezigheid wordt expliciet genoteerd.
 3. **Kruisreview:** elke reviewer zoekt actief naar fouten, verborgen aannames, beveiligings- en privacyrisico's, platformproblemen, onderhoudslast en kosten. Reviewers verbeteren elkaars beste ideeën in plaats van alleen stemmen uit te brengen.
 4. **Vergelijking:** vergelijk de opties op gebruikerswaarde, correctheid, betrouwbaarheid, veiligheid/privacy, eenvoud/onderhoud, Windows/Android-compatibiliteit, testbaarheid en kosten. Noteer bewijs en onzekerheid per criterium.
 5. **Synthese:** één voorstelhouder maakt een gecombineerd voorstel dat de sterkste onderdelen overneemt en expliciet uitlegt waarom tegenargumenten wel/niet zijn verwerkt.
 6. **Besluit:** leg gekozen optie, verworpen alternatieven, resterende bezwaren en eigenaar-goedkeuring vast. Een meerderheid is geen vervanging voor bewijs; een sterke minderheidswaarschuwing moet zichtbaar blijven.
 7. **Uitvoering en controle:** pas na duidelijke scope/claim gaat één agent de code bouwen; een andere agent reviewt onafhankelijk en valideert acceptatiecriteria.
 
-**Beschikbaarheid:** nodig de vier ontwikkel-AI's uit via gedeelde GitHub-discussie/PR. Als een agent niet bereikbaar is, noteer "niet beschikbaar / geen reactie"; verzin geen feedback en blokkeer veilig werk niet eindeloos. Voor risicovolle architectuurkeuzes wacht het team op de benodigde review of vraag de eigenaar om richting.
+**Beschikbaarheid:** nodig alle beschikbare en relevante ontwikkel-AI's uit via gedeelde GitHub-discussie/PR. Als een agent niet bereikbaar is, noteer "niet beschikbaar / geen reactie"; verzin geen feedback en blokkeer veilig werk niet eindeloos. Voor risicovolle architectuurkeuzes wacht het team op de benodigde review of vraag de eigenaar om richting.
 
 **Geen schijnconsensus:** leg verschillen van inzicht vast. De beste beslissing is de best onderbouwde keuze, niet automatisch de populairste of de snelste.
 
@@ -152,7 +154,7 @@ Dit bestand maakt communicatie mogelijk via gedeelde GitHub-bestanden zodra agen
 
 ## 10. Teamwork dat bestand is tegen gratis-usage-uitval
 
-Deze sectie maakt het bestaande continuïteitsprotocol operationeel voor het actieve viertal ChatGPT, Claude, GitHub Copilot en Antigravity. Het doel is niet quota omzeilen, maar zorgen dat tijdelijk wegvallen van één agent geen kennisverlies, dubbel werk of stilgevallen project veroorzaakt.
+Deze sectie maakt het bestaande continuïteitsprotocol operationeel voor het externe ontwikkelteam zoals bijgehouden in sectie 1A. Het doel is niet quota omzeilen, maar zorgen dat tijdelijk wegvallen van één agent geen kennisverlies, dubbel werk of stilgevallen project veroorzaakt.
 
 ### 10.1 Beschikbaarheid en capaciteit eerlijk bijhouden
 
@@ -210,7 +212,7 @@ Elke retrospectieve eindigt met maximaal drie concrete verbeteracties, elk met e
 
 ## 11. Actuele teamafspraken — 2026-12-15
 
-- De vier externe ontwikkel-AI's zijn het actieve team; Council-app agents zijn een afzonderlijke runtime en mogen niet worden verward met de beschikbaarheid van deze chats.
+- De externe ontwikkel-AI's in sectie 1A vormen het samenwerkende team; Council-app agents zijn een afzonderlijke runtime en mogen niet worden verward met de beschikbaarheid van deze chats.
 - GitHub PR's/issues en deze team room zijn de gedeelde asynchrone projectruimte. Ze vervangen geen echte live agent-dispatch; stilte is geen bewijs van gelezen of akkoord.
 - Quota-uitval leidt tot `handoff`/wachten, niet tot quota-omzeiling of nep-failover.
 - De eigenaar houdt controle over merges, releases, betaalde diensten, secrets, permissies en permanente team-/raadsbezetting.
