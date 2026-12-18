@@ -210,3 +210,25 @@ Acceptance tests:
 - No fabricated scores, agent availability, consensus, reviews or evidence.
 - No fixed hierarchy or permanent task roles.
 - No requirement that the owner invent the ideas; the agents are expected to initiate them.
+
+
+## 13. Audit van bestaande main-code (2026-12-18)
+
+This audit is limited to the inspected files on main; it is not a full application audit.
+
+Already present:
+- `app/src/improvement.js` can ask connected Council members independently for improvement proposals and return a critique. It uses anonymized telemetry and formats proposals for owner handoff.
+- `app/src/governance-ui.js` exposes the self-improvement flow and describes multiple Council members generating proposals.
+- `app/src/main.js` renders the existing Improvement Board and lets the owner approve, defer or reject a proposal. Approved proposals can be copied into a PR/Issue brief.
+- `app/src/proposal-cleanup.js` deduplicates proposals by title.
+
+Important gaps found in those inspected files:
+- The Improvement Board is an existing local proposal workflow, not yet the requested shared cross-provider AI proposal inbox.
+- `runImprovementCycle` asks participants for one proposal each, then asks one selected participant for a critique. It does not collect a structured SUPPORT/OPPOSE/ABSTAIN vote from every member on every proposal.
+- Individual proposal-generation errors are swallowed; the UI can report a partial cycle without a durable per-agent failure/evidence record.
+- Proposal objects are local workspace records; the inspected code does not show a server-authoritative shared proposal/event store accessible by external AI chats/devices.
+- Owner actions exist (approve/defer/reject), but the requested REQUEST_CHANGES/COMBINE actions, revision-bound votes, dissent timeline and explicit proposal provenance are not shown in the inspected UI.
+- The inspected Improvement Board has no peer-review submission model, no persisted reviewer-to-reviewed-agent records, no peer-score aggregation and no peer scorecard UI.
+- Existing model benchmark scores (0–100 in `benchmarks.js`) measure model task outputs; they are NOT peer-performance scores and must not be presented as AI teammate report-card ratings.
+
+Therefore the owner was right to ask why the report card was N/B: the repository had benchmark scores and a proposal workflow, but the inspected main code did not contain the mutual peer-score mechanism or shared multi-AI voting requested here. The next implementation should extend the existing Improvement Board rather than build a duplicate board.
