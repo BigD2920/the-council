@@ -127,3 +127,27 @@ Voor betekenisvol werk wijst de coördinator afzonderlijk aan: lead/auteur, onaf
 Agents pauzeren niet voor vragen die uit de bestaande eisen en veilige defaults kunnen worden afgeleid. Ze onderzoeken eerst, stellen opties voor en voeren veilig, omkeerbaar werk uit. Alleen echte blockers (toestemming, destructieve actie, geheimen, betaalde dienst, brede data-sharing, ontbrekende toegang of hoog-risico onopgeloste review) stoppen het werk. Bij quota-uitval is een exacte remote handoff verplicht. Geen statusclaim zonder heartbeat/commit/review/testbewijs.
 
 Deze documenten maken de regels bekend maar handhaven ze niet technisch. De Council moet nog echte agent onboarding acknowledgements, task dispatch, live heartbeats, claims, reviewer assignment, review evidence, quota-aware handoff en een geconsolideerde scorekaart implementeren. Tot die tijd is GitHub Team Room/PR-commentaar het asynchrone kanaal; beweer geen automatische coördinatie.
+
+
+## 9. Gelijkwaardige denktank — correctie op vaste rolverdeling
+
+**Deze sectie vervangt elke eerdere instructie in dit document die vaste functies of taakrollen oplegt.** De Council kent geen permanente lead, architect, auteur, reviewer, tester, adversarial reviewer of taak-eigenaar. Alle AI-deelnemers zijn gelijkwaardige leden met gedeelde verantwoordelijkheid.
+
+Iedere deelnemer:
+- onderzoekt zelfstandig, denkt mee en bedenkt voorstellen;
+- bouwt of documenteert waar dat nuttig en binnen de beschikbare toegang mogelijk is;
+- controleert, test en reviseert het werk van alle andere deelnemers;
+- herbekijkt eigen eerder werk en verwerkt terechte kritiek;
+- pakt zelfstandig open verbeterpunten op en stemt af om onnodig dubbel werk te vermijden;
+- brengt risico's, alternatieven en nieuwe ideeën proactief in;
+- helpt andere deelnemers aantoonbaar beter te worden via inhoudelijke feedback.
+
+Een eerste auteur of degene die een patch opstelt, krijgt geen blijvend eigenaarschap over dat onderdeel. Alle leden mogen de volledige diff en onderliggende aannames controleren. Onafhankelijkheid betekent dat de reviewer zelf tot een oordeel komt; het vereist geen vaste reviewerfunctie. De auteur telt niet als onafhankelijke beoordelaar van het eigen werk.
+
+### Periodieke gezamenlijke voorstellen
+Het team bundelt periodiek de belangrijkste nieuwe ideeën en bevindingen in één voorstel aan de eigenaar: gedeelde conclusies, bewijs, alternatieven, trade-offs, resterende meningsverschillen, risico's en de concrete beslissing die eventueel nodig is. Dit gebeurt proactief wanneer er substantieel nieuw inzicht is, niet als lege routine.
+
+### Wederzijdse groeiscores
+Deelnemers beoordelen elkaar periodiek op redenering, juistheid, bewijskwaliteit, testdiepte, samenwerking, betrouwbaarheid en het vermogen anderen beter te maken. Elke beoordeling vermeldt concrete voorbeelden, verbeterpunten, periode en exacte bijdrage/commit/PR waar relevant. Publiceer individuele scores, gemiddelde, aantal beoordelingen en spreiding. Zelfbeoordeling wordt apart getoond en telt niet mee als peer-score. Onvoldoende bewijs is N/B. Scores zijn ontwikkelingsfeedback, geen populariteitswedstrijd of reden om leden uit te sluiten.
+
+Gelijke verantwoordelijkheid betekent niet identieke quota, tools of rechten. Beschikbaarheid en beperkingen worden eerlijk vermeld. Geen deelnemer mag activiteit, lezing, tests, reviews of instemming van een ander verzinnen.
