@@ -128,7 +128,11 @@ export function rankRelevantMemories(memory = [], question = "", { maxItems = 12
 /** Na een antwoord: feiten uit de vraag halen met het eerste verbonden gratis model. */
 export async function rememberFromMessage({ data, question, members, ask, save }) {
   const prefs = data.preferences || {};
-  if (prefs.autoRemember === false || (data.profile?.sharing === "none")) return [];
+  // Sharing defaults to "ask" throughout the product. Background extraction
+  // sends the user's raw question to a cloud model, so it is allowed only
+  // after the user explicitly selects "relevant" sharing in their profile.
+  const sharing = data.profile?.sharing || "ask";
+  if (prefs.autoRemember === false || sharing !== "relevant") return [];
   if (!question || question.length < 12 || looksSecret(question)) return [];
   const member = (members || []).find(m => m.kind !== "cli");
   if (!member) return [];
