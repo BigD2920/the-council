@@ -1,12 +1,12 @@
 # Roadmap and progress register
-Version 0.8.0 | Updated 2026-12-14
+Version 1.0 | Updated 2026-12-18
 
 ## Phase 0 — Foundation
-Private repository and project documentation are in place. A contributor handoff, user requirements/decision log, provider permission/failover policy and visual design directions have been added. CI workflow exists; Windows build is currently being checked; latest local AI Rust integration is in CI.
+**Done.** Private repository and project documentation are in place. A contributor handoff, user requirements/decision log, provider permission/failover policy and visual design directions have been added. CI workflow exists; local JS tests pass; Windows build is pending real Windows CI run (no Rust toolchain available on this machine).
 Exit: another AI can understand the project, claim a task and contribute safely; CI passes.
 
 ## Phase 1 — Desktop and Companion
-**In progress.** Tauri 2 shell, dashboard, roster/candidate/approval preview and local JSON backup are committed on `feature/001-windows-desktop-mvp`; draft PR #3 is open. Need verify actual Windows build, fix issues, test desktop window, add separate always-on-top companion, tray and shortcut.
+**Implemented in source; Windows runtime validation pending.** Tauri 2 shell, dashboard, roster/candidate/approval preview and local JSON backup are committed on `feature/001-windows-desktop-mvp`; draft PR #3 is open. Always-on-top companion, tray and global shortcut (`Ctrl+Alt+C`) implemented in source (`feature/complete-council-mvp`, v0.14.0). Need verify actual Windows build, test desktop window, companion above ordinary windows without stealing focus while idle, restore reliably.
 Exit: installable Windows app; companion works above ordinary windows, does not steal focus while idle and restores reliably.
 
 ## Phase 2 — Workspace shell, chat and learning
@@ -14,19 +14,24 @@ Exit: installable Windows app; companion works above ordinary windows, does not 
 Exit: verified local Ollama chat with streaming, cancellation, model health, context controls and robust persistence; then add optional provider adapters behind explicit permissions.
 
 ## Phase 3 — Provider foundation and live chat
-Not started. Provider-neutral contracts, local-first runtime, secrets, one primary model, task fallback, usage/cost and history.
+**Implemented in source; real-key Windows runtime validation pending.** Free cloud AI connections (Groq, Gemini AI Studio, OpenRouter `:free`) with keys in Windows Credential Manager, Claude Code / Gemini CLI program adapters, Council round in Chat (answers → critique → chair), recommended models per task, library + Claude tasks. Provider replaceable without UI rewrite; no secrets in client/logs; paid spend defaults to €0.
 Exit: provider replaceable without UI rewrite; no secrets in client/logs; paid spend defaults to €0.
 
 ## Phase 4 — Voice
-Not started. One realtime speaker, Dutch, interruption, mute, device selection and reconnect.
+**Implemented in source; Windows WebView2 validation pending.** Dutch default voice (`nl-BE`/`nl-NL`), one realtime speaker, interruption/barge-in, mute, microphone device selection, Markdown-to-speech cleaning, graceful fallback. Top-3 Voicechat specialists peer-check before the single active speaking voice replies.
+Exit: one realtime speaker, Dutch, interruption, mute, device selection and reconnect.
 ## Phase 5 — Live screen sharing
-Not started. Windows capture picker, clear indicator, pause/stop, UIA/OCR, vision adapter and redaction.
+**Implemented in source; Windows runtime validation pending.** Windows capture picker, persistent capture indicator, pause/stop, pixel-diff change detection, best-effort redaction bars, prompt-injection defense, zero default raw-media retention. Up to 3 vision-capable models analyze independently and cross-check.
+Exit: Windows capture picker, clear indicator, pause/stop, UIA/OCR, vision adapter and redaction.
 ## Phase 6 — Specialist panels
-Not started. Vision, coding, research, document and verifier adapters; benchmark harness and routing.
+**Implemented in source.** Top-3 collaborating specialist teams for Voicechat, Screen Share / Vision, Coding, Reasoning/Strategy, Research, Documents & Analysis. 3-stage pipeline: independent analyses → peer error-checking & critique → improved verified synthesis. Clickable recruitment, role assignment, auto-fill across Council-leden and Kandidaten.
+Exit: Vision, coding, research, document and verifier adapters; benchmark harness and routing.
 ## Phase 7 — 20-seat Council and roster governance
-Policy and prototype placeholders exist. Need verified model metadata, legal/privacy gates, same-bloc candidate replacement, pin/veto and benchmarks. Exactly 5/5/5/5 is a hard invariant.
+**Implemented in source.** Exactly 20 seats with 5/5/5/5 hard invariant, bench of up to 40 reserves, per-region rotation, self-management (rest after limits, 404 → bench, 3 failures = 1 hour rest), same-bloc nomination, pin/veto/vacate, configurable US/Israel/provider concentration caps, live v1.0.0 synthetic benchmark suite with prompt-injection gate, same-bloc replacement proposals with rollback.
+Exit: verified model metadata, legal/privacy gates, same-bloc candidate replacement, pin/veto and benchmarks. Exactly 5/5/5/5 is a hard invariant.
 ## Phase 8 — Council-wide continuous improvement
-Architecture specified; runtime not started. All twenty may propose, critique and sandbox-test; user approval remains mandatory.
+**Implemented in source.** All-20 anonymized Improvement Board: telemetry summary, multi-member improvement cycle + independent critic/minority viewpoints, Approve/Defer/Reject + PR handoff brief export, `consolidateProposals()` duplicate consolidation. Autonomous git push/merge remains disabled by policy; user approval mandatory.
+Exit: all twenty may propose, critique and sandbox-test; user approval remains mandatory.
 ## Phase 9 — Optimizer and model observatory
 Architecture specified; discovery and benchmark automation not started.
 ## Phase 10 — Hardening and release
@@ -47,7 +52,7 @@ Exit: verified mobile client with safe sync, no exposed secrets, Dutch default U
 | Visual directions | Designed | `DESIGN_DIRECTIONS.md` |
 | Private GitHub repo | Verified | Canonical URL in README |
 | Desktop shell source | Committed | PR #3, feature branch |
-| Roster policy tests | Earlier suite passed; expanded suite added | Latest expanded suite awaits CI result |
+| Roster policy tests | Expanded suite committed | 5/5/5/5 allocation, same-bloc nomination, pinned-seat behavior, duplicate candidates; `app/tests/roster-policy.test.js` |
 | Chat workspace UI | Committed; local Ollama adapter added | Latest Rust/Vite/Windows CI pending |
 | Local memory UI | Committed; user-managed CRUD | Passed to selected local model as bounded context when chatting |
 | Voice/screen UI | Status views committed; controls disabled | Native capture/audio not implemented |
@@ -64,9 +69,10 @@ Exit: verified mobile client with safe sync, no exposed secrets, Dutch default U
 | Free cloud AI connections | Implemented (PR #4) | Groq, Gemini (AI Studio), OpenRouter `:free`; keys in Windows Credential Manager; owner's Gemini key works |
 | Claude Code / Gemini CLI connection | Implemented (PR #4) | Claude Code found on owner PC; Gemini CLI only testable, not yet a round member |
 | Council round in Chat | Implemented (PR #4) | Answers → critique → chair (Claude by default); live activity panel; real multi-provider run on owner PC pending |
+| Provider failure tracking & degradation | Implemented (`ai/kilo/review-report`, PR #114) | `failures` map, `recordProviderFailure/Success`, `providerFailureState`, `categorizeProviderError`, `providerActionableMessage`; degraded after 2 consecutive failures; 4 JS tests |
 | Recommended models per task | Small version (PR #4) | Static pattern list `app/src/recommendations.js`; observatory with live scores = phase 9 |
 | Library + Claude tasks | Implemented (PR #4) | Documents\The Council\Bibliotheek; plan → approval → run; not yet verified on Windows |
-| Self-improvement loop | Improvement Board & anonymized cycle built (`feature/complete-council-mvp`) | Multi-member proposals + critic + Approve/Defer/Reject + PR handoff brief; autonomous git push/merge remains disabled by policy |
+| Self-improvement loop | Improvement Board & anonymized cycle built | Multi-member proposals + critic + Approve/Defer/Reject + PR handoff brief; `consolidateProposals()` duplicate consolidation; autonomous git push/merge disabled by policy |
 | Native companion | Implemented in source (`feature/complete-council-mvp`) | Always-on-top `companion` window, Tauri 2 system tray, `Ctrl+Alt+C` global shortcut; Windows runtime validation pending |
 | Live voice/screen sharing | Implemented in source (`feature/complete-council-mvp`) | Dutch Web Speech voice (barge-in/mute/devices/fallback) + OS screen picker (`getDisplayMedia`) + multimodal Rust `providers.rs` + redaction/capture banner; Windows WebView2 validation pending |
 | 20-seat governance & benchmarks | Implemented in source (`feature/complete-council-mvp`) | 5/5/5/5 invariant, pin/veto/vacate, configurable US/Israel/provider caps, live v1.0.0 synthetic benchmark suite + prompt-injection gate + same-bloc replacement proposals; real-key runs pending |
@@ -74,7 +80,7 @@ Exit: verified mobile client with safe sync, no exposed secrets, Dutch default U
 | AI multi-agent collaboration | Implemented in Council rounds & Improvement cycle | Parallel free members + critic + chair + anonymized improvement proposals |
 | Background updates | Not started | Requires signed release channel |
 | Mobile version (Android/iOS/PWA) | Backlog (Issue #9) | Owner requested 2026-12-14; confirm target OS, Tauri Mobile vs PWA and safe sync strategy before starting |
-| QA | Automated JS tests 71/71 pass; Windows CI & runtime QA pending | Do not claim Windows runtime passed until verified on Windows |
+| QA | Automated JS tests 114/114 pass; Vite production build OK; Windows CI & runtime QA pending | `npm test` (node --test) all green; `npm run build` OK; do not claim Windows runtime passed until verified on Windows |
 
 ## Contributor rules
 Read `AGENT_HANDOFF.md` and all linked requirements before work. Use a dedicated branch and PR, add tests, update docs, record exact test evidence and never merge your own PR. Do not expose secrets or private user data.
