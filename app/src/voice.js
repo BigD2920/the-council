@@ -46,6 +46,14 @@ export function pickDutchVoice(voices, preferredName = "") {
   );
 }
 
+/** Haalt een bewaarde zin eruit nadat een lopend antwoord klaar is. */
+export function takeQueuedUtterance(rt) {
+  if (!rt) return "";
+  const queued = String(rt.pendingUtterance || "").trim();
+  rt.pendingUtterance = "";
+  return queued;
+}
+
 /** Voegt opeenvolgende spraakfragmenten netjes samen voordat de stilte-timer ze verstuurt. */
 export function mergeUtteranceBuffer(pending, next) {
   const a = String(pending || "").trim();
@@ -126,7 +134,8 @@ export function ensureVoicePrefs(data) {
     : (data.preferences.voice = {});
   v.mode = v.mode === "ptt" ? "ptt" : "handsfree";
   v.pauseMs = PAUSE_OPTIONS.some(p => p.value === Number(v.pauseMs)) ? Number(v.pauseMs) : 700;
-  v.rate = Number.isFinite(Number(v.rate)) ? Math.max(0.7, Math.min(1.5, Number(v.rate))) : 1.0;
+  const rawRate = v.rate === "" || v.rate === null || v.rate === undefined ? NaN : Number(v.rate);
+  v.rate = Number.isFinite(rawRate) ? Math.max(0.7, Math.min(1.5, rawRate)) : 1.0;
   v.autoSpeak = v.autoSpeak !== false;
   v.lang = ["nl-BE", "nl-NL", "en-US"].includes(v.lang) ? v.lang : "nl-BE";
   v.voiceName = typeof v.voiceName === "string" ? v.voiceName.slice(0, 120) : "";
@@ -460,7 +469,12 @@ export function bindVoice({ getData, rt, connectionRuntime, invoke, askAssistant
 
   const sendUtterance = async text => {
     const clean = String(text || "").trim();
-    if (!clean || rt.busy) return;
+    if (!clean) return;
+    if (rt.busy) {
+      // Bewaar een nieuwe zin tijdens een lopend antwoord in plaats van hem te verliezen.
+      rt.pendingUtterance = mergeUtteranceBuffer(rt.pendingUtterance, clean);
+      return;
+    }
     clearPauseTimer(rt);
     rt.pendingUtterance = "";
     rt.interim = "";
@@ -523,7 +537,9 @@ export function bindVoice({ getData, rt, connectionRuntime, invoke, askAssistant
       rt.status = "Fout bij beantwoorden.";
     } finally {
       rt.busy = false;
-      rerender();
+      const queued = takeQueuedUtterance(rt);
+      if (queued) sendUtterance(queued);
+      else rerender();
     }
   };
 
