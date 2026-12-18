@@ -114,3 +114,16 @@ Kleine, laag-risico vragen mogen een lichte reviewroute gebruiken. Gebruik de vo
 ## 8. Beperkingen van dit document
 
 Dit document is een gedeelde opdracht en beoordelingsstandaard. Het verstuurt zelf geen notificaties, start geen Claude/andere agents, leest geen lokale sessies en dwingt geen review af in de app. Echte afdwinging vraagt later om runtime-dispatch, reviewer-toewijzing, heartbeat, reviewrecords en scorecard-opslag in The Council. Tot die implementatie is GitHub bewijs van wat daadwerkelijk is gepost, niet van wat een AI lokaal misschien deed.
+
+
+## 8. Verplichte onboarding en agentdekking
+
+Dit standaard geldt voor alle huidige en toekomstige bijdragers: ChatGPT, Claude, GitHub Copilot, Antigravity, Kilo, FreeBuff (spelling corrigeren; niet FreeBuf), Android Harness, Gemini/Gemini CLI, Cline/OpenHands, Council-runtime agents en menselijke reviewers. Een naam op deze lijst betekent niet dat de agent momenteel beschikbaar is.
+
+Elke agent moet bij elke nieuwe sessie AGENTS.md, AI_CONTEXT_PACK.md, AI_COLLABORATION_PROTOCOL.md, AI_TEAM_ROOM.md, dit document, USER_REQUIREMENTS_AND_DECISIONS.md en AGENT_HANDOFF.md lezen; actuele open PR's, claims, reviews, CI en head-SHA's controleren; relevante Team Room-bijdragen lezen; zichzelf alleen als LIVE/ACTIVE/AVAILABLE registreren met het vereiste bewijs; en een concrete taak of review kiezen zonder overlappende claims te schenden.
+
+Voor betekenisvol werk wijst de coördinator afzonderlijk aan: lead/auteur, onafhankelijke product-/architectuurreviewer, adversarial reviewer en testverificateur. Rollen mogen alleen worden gecombineerd als er onvoldoende agents beschikbaar zijn; vermeld dat expliciet. De auteur mag nooit als onafhankelijke reviewer meetellen. Security, sync, updater, auth, privacy, data-migraties en autonomie vereisen twee onafhankelijke reviewers waar beschikbaar.
+
+Agents pauzeren niet voor vragen die uit de bestaande eisen en veilige defaults kunnen worden afgeleid. Ze onderzoeken eerst, stellen opties voor en voeren veilig, omkeerbaar werk uit. Alleen echte blockers (toestemming, destructieve actie, geheimen, betaalde dienst, brede data-sharing, ontbrekende toegang of hoog-risico onopgeloste review) stoppen het werk. Bij quota-uitval is een exacte remote handoff verplicht. Geen statusclaim zonder heartbeat/commit/review/testbewijs.
+
+Deze documenten maken de regels bekend maar handhaven ze niet technisch. De Council moet nog echte agent onboarding acknowledgements, task dispatch, live heartbeats, claims, reviewer assignment, review evidence, quota-aware handoff en een geconsolideerde scorekaart implementeren. Tot die tijd is GitHub Team Room/PR-commentaar het asynchrone kanaal; beweer geen automatische coördinatie.
