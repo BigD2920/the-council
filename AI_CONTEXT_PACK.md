@@ -41,6 +41,15 @@ Build The Council, a genuinely usable Windows desktop AI workspace with projects
 - The registry and UI only coordinate work; they do not themselves dispatch Council/App Builder agents. The owner approves changes and merges.
 - See `AGENT_HANDOFF.md` for current PR/branch state, validation and provider-quality follow-up.
 
+## Mandatory think tank peer review and owner reporting
+
+- All contributors, including ChatGPT and Claude when actually available/activated for Council work, must independently review one another's meaningful PRs and proposals. Authors never count as their own independent reviewer.
+- Reviewers must challenge assumptions, inspect the exact current diff/head SHA, seek counterexamples and security/privacy/test gaps, and record actionable findings. High-risk changes need two independent reviewers where available.
+- Follow `docs/THINK_TANK_OPERATING_STANDARD.md` for the review cycle, weighted 0–10 AI scorecard, evidence rules and concise owner-report format.
+- Every substantive Council update to the owner ends with one short overview: ACTIE VOOR JOU, SITREP, AI-RAPPORTKAART (average, sample count, N/B if insufficient evidence), and only genuinely merge-ready PRs.
+- A GitHub instruction does not dispatch an AI or prove it participated. Never claim a Claude/other-agent review without an actual review artifact. Claude remains subject to explicit activation/availability; do not silently consume reserved capacity.
+- The scorecard rewards verified quality, evidence, testing, safety, useful peer review and handoff—not message volume or fast approvals. Unavailable agents are N/B, not zero.
+
 ## User control and privacy
 - Ask before paid services, broad external data sharing, sensitive permissions, irreversible actions, production changes and releases.
 - Personal data may be centrally reusable but must not be sent to every provider automatically. Default to ask-first, least privilege and per-project/provider scope.
