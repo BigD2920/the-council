@@ -111,14 +111,79 @@ export function looksLikeKey(key) {
 }
 
 export function createRuntime() {
-  return { loaded: false, providers: [], cli: [], models: {}, results: {}, busy: {} };
+  return { loaded: false, providers: [], cli: [], models: {}, results: {}, busy: {}, failures: {} };
+}
+
+const MAX_CONSECUTIVE_FAILURES = 2;
+
+export function failureKey(providerId, model) {
+  return String(providerId ?? "") + "|" + String(model ?? "");
+}
+
+export function recordProviderSuccess(runtime, providerId, model) {
+  if (!runtime || !runtime.failures) return;
+  delete runtime.failures[failureKey(providerId, model)];
+}
+
+export function recordProviderFailure(runtime, providerId, model, error) {
+  if (!runtime) return;
+  runtime.failures ??= {};
+  const key = failureKey(providerId, model);
+  const now = Date.now();
+  const entry = runtime.failures[key] || { consecutiveFailures: 0, firstFailAt: now, lastError: "", lastFailAt: now };
+  entry.consecutiveFailures += 1;
+  entry.lastError = errText(error);
+  entry.lastFailAt = now;
+  runtime.failures[key] = entry;
+  return entry;
+}
+
+export function providerFailureState(runtime, providerId, model) {
+  if (!runtime || !runtime.failures) return { consecutiveFailures: 0, degraded: false, lastError: "" };
+  const entry = runtime.failures[failureKey(providerId, model)];
+  if (!entry) return { consecutiveFailures: 0, degraded: false, lastError: "" };
+  return {
+    consecutiveFailures: entry.consecutiveFailures,
+    degraded: entry.consecutiveFailures >= MAX_CONSECUTIVE_FAILURES,
+    lastError: entry.lastError || "",
+    firstFailAt: entry.firstFailAt,
+    lastFailAt: entry.lastFailAt,
+  };
+}
+
+export function categorizeProviderError(error) {
+  const txt = String(errText(error)).toLowerCase();
+  if (/limiet|quota|rate.?limit|teveel verzoek/i.test(txt)) return "quota";
+  if (/niet beschikbaar|biedt .* niet|model.*niet|404/i.test(txt)) return "model";
+  if (/sleutel|weigert|401|403|ongeldige sleutel|auth/i.test(txt)) return "auth";
+  if (/storing|5\d\d|server.*fout|interne fout/i.test(txt)) return "server";
+  if (/niet bereikbaar|internet|netwerk|verbinding|timeout|kan niet worden gestart/i.test(txt)) return "network";
+  return "other";
+}
+
+export function providerActionableMessage(providerId, model, error) {
+  const category = categorizeProviderError(error);
+  const label = (CLOUD_PROVIDERS.find(p => p.id === providerId) || {}).label || providerId;
+  const m = String(model ?? "").trim();
+  const base = m ? ` bij model ${m}` : "";
+  switch (category) {
+    case "quota": return `De gratis limiet van ${label}${base} is bereikt. Probeer later opnieuw of kies een andere aanbieder (★ = aanbevolen).`;
+    case "auth": return `${label}${base} weigert de API-sleutel. Plak een geldige sleutel of kies een andere aanbieder.`;
+    case "model": return `${label}${base} biedt dit model niet met je (gratis) sleutel. Kies een ander model of een andere aanbieder.`;
+    case "server": return `${label} heeft een storing${base}. Probeer later opnieuw.`;
+    case "network": return `${label}${base} is niet bereikbaar. Controleer je internetverbinding of kies een andere aanbieder.`;
+    default: return `${label}${base} gaf een fout: ${errText(error)}. Probeer een andere aanbieder of lokaal model (Ollama).`;
+  }
 }
 
 const statusPill = (ok, yes, no) => `<span class="pill conn-${ok ? "ok" : "off"}">${ok ? "✓ " + yes : "○ " + no}</span>`;
 
 function resultBlock(esc, result) {
   if (!result) return "";
-  return `<div class="conn-result ${result.ok ? "ok" : "err"}"><small>${result.ok ? "Antwoord" : "Fout"}${result.ms ? " · " + (result.ms / 1000).toFixed(1) + " s" : ""}</small><p>${esc(result.text)}</p></div>`;
+  const tail = result.degraded
+    ? ` · ${result.consecutiveFailures}x mislukt (uitgeschakeld tot volgende test)`
+    : result.ms ? ` · ${(result.ms / 1000).toFixed(1)} s` : "";
+  return `<div class="conn-result ${result.ok ? "ok" : "err"}${result.degraded ? " degraded" : ""}"><small>${result.ok ? "Antwoord" : "Fout"}${tail}</small><p>${esc(result.text)}</p></div>`;
 }
 
 export function connectionsView(data, runtime, esc) {
@@ -297,9 +362,20 @@ export function bindConnections({ getData, runtime, invoke, save, addLog, rerend
       const started = performance.now();
       try {
         const text = await invoke("cloud_chat", { provider: id, model, messages: [{ role: "user", content: TEST_PROMPT }] });
+        recordProviderSuccess(runtime, id, model);
         runtime.results[id] = { ok: true, text, ms: performance.now() - started };
         addLog("Verbinding getest: " + id + " · " + model);
-      } catch (e) { runtime.results[id] = { ok: false, text: errText(e), ms: performance.now() - started }; }
+      } catch (e) {
+        const state = recordProviderFailure(runtime, id, model, e);
+        runtime.results[id] = {
+          ok: false,
+          text: providerActionableMessage(id, model, e),
+          ms: performance.now() - started,
+          degraded: state.degraded,
+          consecutiveFailures: state.consecutiveFailures,
+        };
+        addLog("Verbinding mislukt: " + id + " · " + model + " (" + state.consecutiveFailures + "x)");
+      }
     });
   });
 

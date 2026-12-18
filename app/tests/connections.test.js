@@ -111,3 +111,46 @@ test("refreshConnections blijft niet hangen als een controle nooit antwoordt", a
   assert.equal(rt.providers[0].has_key, true);
   assert.match(rt.loadError, /CLI zoeken/);
 });
+
+import { categorizeProviderError, providerActionableMessage, recordProviderFailure, recordProviderSuccess, providerFailureState } from "../src/connections.js";
+
+test("categorizeProviderError herkent foutcategorieën", () => {
+  assert.equal(categorizeProviderError({ message: "De gratis limiet van Groq is bereikt" }), "quota");
+  assert.equal(categorizeProviderError({ message: "Groq weigert de API-sleutel" }), "auth");
+  assert.equal(categorizeProviderError({ message: "biedt dit model niet met je (gratis) sleutel" }), "model");
+  assert.equal(categorizeProviderError({ message: "heeft een storing (HTTP 503)" }), "server");
+  assert.equal(categorizeProviderError({ message: "is niet bereikbaar" }), "network");
+  assert.equal(categorizeProviderError({ message: "iets onbekends" }), "other");
+});
+
+test("providerActionableMessage geeft actieve Nederlandse boodschap", () => {
+  const quota = providerActionableMessage("groq", "llama-3.3-70b-versatile", { message: "limiet bereikt" });
+  assert.ok(quota.includes("limiet"));
+  assert.ok(quota.includes("llama-3.3-70b-versatile"));
+  assert.ok(quota.includes("aanbieder"));
+  const auth = providerActionableMessage("mistral", "mistral-small-latest", { message: "sleutel" });
+  assert.ok(auth.includes("sleutel"));
+  assert.ok(auth.includes("mistral-small-latest"));
+  const net = providerActionableMessage("openrouter", "x:free", { message: "niet bereikbaar" });
+  assert.ok(net.includes("niet bereikbaar"));
+});
+
+test("recordProviderFailure bouwt degradatie op en is na 2x degraded", () => {
+  const rt = createRuntime();
+  const e1 = recordProviderFailure(rt, "groq", "llama", { message: "limiet" });
+  assert.equal(e1.consecutiveFailures, 1);
+  assert.equal(providerFailureState(rt, "groq", "llama").degraded, false);
+  const e2 = recordProviderFailure(rt, "groq", "llama", { message: "limiet" });
+  assert.equal(e2.consecutiveFailures, 2);
+  assert.equal(providerFailureState(rt, "groq", "llama").degraded, true);
+  assert.equal(providerFailureState(rt, "gemini", "flash").degraded, false);
+});
+
+test("recordProviderSuccess wisst de foutstatus", () => {
+  const rt = createRuntime();
+  recordProviderFailure(rt, "groq", "llama", { message: "limiet" });
+  recordProviderFailure(rt, "groq", "llama", { message: "limiet" });
+  assert.equal(providerFailureState(rt, "groq", "llama").degraded, true);
+  recordProviderSuccess(rt, "groq", "llama");
+  assert.equal(providerFailureState(rt, "groq", "llama").degraded, false);
+});
