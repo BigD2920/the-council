@@ -150,7 +150,7 @@ Append-only, sanitized project activity log. It is not a transcript of private u
 - PR #105 was opened as an isolated updater hotfix, but the collaboration guard correctly rejected its duplicate `claim: updater` while PR #92 owns that area. Closed #105 as a duplicate; its implementation is already included in PR #92.
 - Current v0.2.32 release tag was checked: it still contains the old token-gated updater. No release or merge has been performed.
 - Validation: static code review only for these latest edits. Windows build, Android APK build and Samenwerkingsbewaker are running on current PR #92 head; real GitHub Device Flow, Contents:write, keystore and PC↔Android round-trip remain untested.
-- Next: wait for all three checks on the latest PR #92 head, review the final diff, then run real-device acceptance tests before owner merge/release.## 2026-12-18 22:xx UTC — ChatGPT — embedded browser workspace implementation
+- Next: wait for all three checks on the latest PR #92 head, review the final diff, then run real-device acceptance tests before owner merge/release.## 2026-12-18 UTC — ChatGPT — embedded browser workspace implementation
 - Task / issue / PR: dependent implementation PR targeting parent PR #92; claim: collaboration.
 - Status before → after: no in-app browser surface → desktop embedded browser child-webview implementation added on a dependent branch.
 - Summary: Added a Browser navigation page, address/search field, back/forward/reload controls, HTTPS-only URL validation, persistent isolated browser profile, native child webview commands and resize/scroll geometry tracking. Remote browser webview is not included in the Council capability allowlist.
