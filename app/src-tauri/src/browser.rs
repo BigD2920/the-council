@@ -3,7 +3,7 @@
 //! The browser child webview deliberately receives no Tauri capability. It can
 //! browse HTTPS sites, but cannot invoke Council commands or access local files.
 
-use tauri::{AppHandle, Manager};
+use tauri::{AppHandle, Emitter, Manager};
 
 const BROWSER_LABEL: &str = "council-browser";
 
@@ -52,9 +52,16 @@ pub fn browser_create(app: AppHandle, url: String, x: f64, y: f64, width: f64, h
         let data_dir = app.path().app_data_dir()
             .map_err(|e| format!("Browserprofielmap niet beschikbaar: {e}"))?
             .join("browser-profile");
+        let browser_app = app.clone();
         let builder = tauri::WebviewBuilder::new(BROWSER_LABEL, WebviewUrl::External(target))
             .data_directory(data_dir)
-            .on_navigation(|next| next.scheme() == "https");
+            .on_navigation(move |next| {
+                let allowed = next.scheme() == "https";
+                if allowed {
+                    let _ = browser_app.emit("browser:navigation", next.to_string());
+                }
+                allowed
+            });
         parent.add_child(
             builder,
             LogicalPosition::new(x, y),
@@ -81,7 +88,7 @@ pub fn browser_navigate(app: AppHandle, url: String) -> Result<(), String> {
 #[tauri::command]
 pub fn browser_back(app: AppHandle) -> Result<(), String> {
     #[cfg(desktop)]
-    { get_browser(&app)?.eval("history.back()").map_err(|e| format!("Terug navigeren mislukt: {e}")) }
+    { get_browser(&app)?.go_back().map_err(|e| format!("Terug navigeren mislukt: {e}")) }
     #[cfg(mobile)]
     { let _ = app; Err("Browser niet beschikbaar op dit platform.".into()) }
 }
@@ -89,7 +96,7 @@ pub fn browser_back(app: AppHandle) -> Result<(), String> {
 #[tauri::command]
 pub fn browser_forward(app: AppHandle) -> Result<(), String> {
     #[cfg(desktop)]
-    { get_browser(&app)?.eval("history.forward()").map_err(|e| format!("Vooruit navigeren mislukt: {e}")) }
+    { get_browser(&app)?.go_forward().map_err(|e| format!("Vooruit navigeren mislukt: {e}")) }
     #[cfg(mobile)]
     { let _ = app; Err("Browser niet beschikbaar op dit platform.".into()) }
 }
@@ -97,7 +104,7 @@ pub fn browser_forward(app: AppHandle) -> Result<(), String> {
 #[tauri::command]
 pub fn browser_reload(app: AppHandle) -> Result<(), String> {
     #[cfg(desktop)]
-    { get_browser(&app)?.eval("location.reload()").map_err(|e| format!("Vernieuwen mislukt: {e}")) }
+    { get_browser(&app)?.reload().map_err(|e| format!("Vernieuwen mislukt: {e}")) }
     #[cfg(mobile)]
     { let _ = app; Err("Browser niet beschikbaar op dit platform.".into()) }
 }
