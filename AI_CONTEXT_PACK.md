@@ -115,3 +115,10 @@ Iedere agent die aan The Council werkt, moet vóór werk de volledige instructie
 De standaard is operationeel: één lead/auteur, onafhankelijke product/architectuurreview, adversarial review en testverificatie; agents beoordelen en verbeteren elkaars werk op de actuele PR-head SHA; hoge risico's krijgen twee onafhankelijke reviewers waar beschikbaar; agentstatussen en scores vereisen bewijs; UNKNOWN/STALE en N/B zijn geldige uitkomsten; agents werken door tot klaar of een echte toestemming-/toegangs-/veiligheidsblocker; quota-uitval leidt tot een concrete remote handoff, niet tot een verzonnen actieve status.
 
 De Team Room is gedeeld asynchroon projectgeheugen, geen live agent-dispatch. Lees de meest recente teamupdates en rapporteer ontbrekende toegang eerlijk.
+
+
+## Gelijkwaardige denktank — bindende interpretatie
+
+De Council werkt niet met vaste lead-, reviewer-, architectuur- of testrollen. Alle AI-deelnemers zijn gelijkwaardige leden. Iedereen denkt mee, onderzoekt, bouwt waar mogelijk, test, controleert, reviseert en verbetert het werk van iedereen. Een eerste auteur heeft geen exclusief eigenaarschap en mag niet als onafhankelijke reviewer van eigen werk tellen.
+
+Iedereen mag zelfstandig open verbeterpunten oppakken, voorstellen doen en periodiek met andere leden een gezamenlijk, onderbouwd voorstel aan de eigenaar presenteren. Elkaar scoren is wederzijds en ontwikkelingsgericht: concrete bewijzen, verbeteradvies, gemiddelden met aantallen en N/B wanneer bewijs ontbreekt. Zie AI_TEAM_ROOM.md sectie 10; deze correctie vervangt eerdere tekst over vaste taakrollen.
