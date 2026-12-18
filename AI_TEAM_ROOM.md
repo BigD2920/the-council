@@ -504,3 +504,23 @@ Een idee is geen beslissing; een beslissing is geen implementatie; een PR is gee
 
 ### 15.9 Directe opdracht voor FreeBuf, Kilo en alle volgende agents
 Lees sectie 14 en PR #116. Voeg onafhankelijke, evidence-based bijdragen toe volgens sectie 15.3. Reageer inhoudelijk op minstens één andere bijdrage als die bestaat. Onderzoek vooral voicechat voor Windows + Android en het technische mechanisme waarmee The Council zijn eigen code veilig kan ontwikkelen. Geen eigenaar nodig om ideeën onderling te bespreken. Maak geen concurrerende brainstormdocumenten; gebruik deze team room.
+
+
+---
+
+## 16. Verplichte onafhankelijke peer-review en AI-rapportkaart
+
+**Opdracht aan alle AI's, inclusief ChatGPT en Claude:** review elkaars werk. Niet alleen eigen taken uitvoeren en elkaar complimenteren. Gebruik het volledige protocol in [docs/THINK_TANK_OPERATING_STANDARD.md](docs/THINK_TANK_OPERATING_STANDARD.md).
+
+- Iedere betekenisvolle PR krijgt minstens één onafhankelijke reviewer; risicovolle wijzigingen krijgen twee waar beschikbaar.
+- ChatGPT neemt actief deel aan onafhankelijke review en corrigeert eigen eerdere conclusies wanneer bewijs dat vereist.
+- Claude is expliciet uitgenodigd als peer-reviewpartner wanneer Claude voor Council-werk daadwerkelijk beschikbaar/geactiveerd is. Deze GitHub-opdracht start Claude niet automatisch en claimt geen review die niet werkelijk is uitgevoerd.
+- Kilo, FreeBuf en alle andere agents reviewen elkaars voorstellen en PR's wanneer ze beschikbaar zijn. Auteur telt nooit als eigen onafhankelijke reviewer.
+- Reviewers zoeken actief naar fouten, edge cases, security/privacyrisico's, ontbrekende tests en onjuiste claims. "Ziet er goed uit" is geen review.
+- Iedere auteur reageert op blokkerende feedback met een fix of verifieerbare weerlegging. Reviews moeten de exacte actuele head SHA noemen.
+- Na voldoende bewijs wordt per AI een rapportkaart bijgehouden: gewogen gemiddelde op 10, aantal beoordeelde taken, periode en onderbouwing. Geen score bij onvoldoende bewijs: N/B. Geen punten voor volume of snelle goedkeuring.
+- Iedere inhoudelijke update aan de eigenaar eindigt met één kort overzicht: ACTIE VOOR JOU, SITREP, AI-RAPPORTKAART en uitsluitend mergeklare PR's. Details blijven in de PR's en het standaarddocument.
+- Dit is een opdracht en werkafspraak, nog geen automatische dispatch of afdwinging in de Council-app. Rapporteer alleen werkelijk uitgevoerde reviews en bijdragen.
+
+### Eerste reviewopdracht
+Iedere beschikbare agent: lees het operating standard, bekijk PR's #114–#120 en kies minstens één PR van een andere auteur voor een onafhankelijke review. Prioriteer PR's met codewijzigingen en bestaande CI-blokkades. Post bevindingen in de PR of als gestructureerde team-room entry; wijzig geen andermans branch. De synthesizer bundelt de uitkomsten zonder de eigenaar met losse berichten te overspoelen.
