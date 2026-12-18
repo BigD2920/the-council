@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { mergeSnapshots, buildSnapshot, parseNlDate, deviceId, SYNC_FORMAT, ensureSyncPrefs } from "../src/sync.js";
+import { mergeSnapshots, buildSnapshot, parseNlDate, deviceId, SYNC_FORMAT, ensureSyncPrefs, stampIds, mergeTombstones, syncStatus, detectConflicts } from "../src/sync.js";
 
 const msg = (role, text, at, extra = {}) => ({ role, text, at, projectId: "p1", ...extra });
 
@@ -245,6 +245,77 @@ test("snelle sync-interval (60s) + verwijder-tombstones (Issue #71): verwijderde
   assert.deepEqual(pc.apps.map(a => a.name), ["Herstelde app"]);
 });
 
+test("stampIds kent ids toe aan items er zonder en is idempotent", () => {
+  const d = {
+    chat: [{ role: "user", text: "hallo" }, { role: "assistant", text: "hi", id: "bestaand-id" }],
+    memory: [{ text: "geen id" }],
+  };
+  stampIds(d);
+  assert.ok(d.chat[0].id && d.chat[0].id.length >= 8);
+  assert.equal(d.chat[1].id, "bestaand-id");
+  assert.ok(d.memory[0].id && d.memory[0].id.length >= 8);
+  const idA = d.chat[0].id;
+  const idM = d.memory[0].id;
+  stampIds(d);
+  assert.equal(d.chat[0].id, idA);
+  assert.equal(d.memory[0].id, idM);
+});
+
+test("mergeTombstones alleen geldige tijdstempels en newest-wins", () => {
+  const merged = mergeTombstones([
+    { d: { syncTombstones: { projects: { "p-1": "2026-12-15T09:00:00Z" }, memory: { "m-1": "ongeldig" } } } },
+    { d: { syncTombstones: { projects: { "p-1": "2026-12-15T10:00:00Z", "p-2": "2026-12-15T08:00:00Z" } } } },
+  ]);
+  assert.deepEqual(merged.projects, { "p-1": "2026-12-15T10:00:00Z", "p-2": "2026-12-15T08:00:00Z" });
+  assert.equal(Object.keys(merged.memory).length, 0, "ongeldige tijdstempel wordt genegeerd");
+});
+
+test("syncNow geslaagde ronde: pull levert bestanden, merge slaagt, push slaagt, pendingPush=false", async () => {
+  const phone = {
+    chat: [],
+    memory: [],
+    preferences: { sync: { enabled: true, pendingPush: false, lastError: "" } },
+    syncSavedAt: "2026-12-15T08:00:00Z",
+  };
+  let pushed = null;
+  let pulled = 0;
+  const invoke = async (cmd, opts) => {
+    if (cmd === "sync_pull") {
+      pulled++;
+      return [{ name: "pc-1.json", content: JSON.stringify({ format: SYNC_FORMAT, device: "pc-1", savedAt: "2026-12-15T08:05:00Z", data: { chat: [{ role: "user", text: "van pc", at: "2026-12-15T08:06:00Z", id: "m-pc-1" }] } }) }];
+    }
+    if (cmd === "sync_push") { pushed = opts && opts.content ? JSON.parse(opts.content) : null; return "ok"; }
+    throw new Error("onbekend commando: " + cmd);
+  };
+  let logged = "";
+  const res = await syncNow({ data: phone, invoke, save() {}, addLog: m => { logged = m; }, storage: { getItem: () => "mob-x", setItem() {} } });
+  assert.equal(res.ok, true);
+  assert.equal(pulled, 1);
+  assert.ok(pushed, "push aangeroep met snapshot");
+  assert.equal(phone.preferences.sync.pendingPush, false);
+  assert.equal(phone.preferences.sync.lastError, "");
+  assert.deepEqual(phone.chat.map(m => m.text), ["van pc"]);
+  assert.match(logged, /samengevoegd/);
+});
+
+test("syncNow push-mislukking zet pendingPush=true en bewaart fout", async () => {
+  const phone = {
+    chat: [],
+    memory: [],
+    preferences: { sync: { enabled: true, pendingPush: false, lastError: "" } },
+    syncSavedAt: "2026-12-15T08:00:00Z",
+  };
+  const invoke = async (cmd, opts) => {
+    if (cmd === "sync_pull") return [];
+    if (cmd === "sync_push") throw new Error("GitHub rate-limited");
+    throw new Error("onbekend: " + cmd);
+  };
+  const res = await syncNow({ data: phone, invoke, save() {}, addLog() {}, storage: { getItem: () => "mob-x", setItem() {} } });
+  assert.equal(res.ok, false);
+  assert.equal(phone.preferences.sync.pendingPush, true);
+  assert.match(phone.preferences.sync.lastError, /rate-limited/);
+});
+
 test("bindSyncAutoTriggers (online/visibilitychange) en summarizeSyncDevices voor 3 apparaten", async () => {
   const winListeners = new Map();
   const docListeners = new Map();
@@ -305,6 +376,90 @@ test("bindSyncAutoTriggers (online/visibilitychange) en summarizeSyncDevices voo
   assert.equal(info.desktopCount, 2);
   assert.equal(info.mobileCount, 1);
   assert.match(info.summary, /3 apparaten gesynchroniseerd/);
+});
+
+test("syncStatus geeft duidelijke Nederlandse status: uitgeschakeld, offline, pending push, gesynchroniseerd", () => {
+  // Uitgeschakeld.
+  const off = syncStatus({ preferences: { sync: { enabled: false } } });
+  assert.equal(off.enabled, false);
+  assert.match(off.summary, /uitgeschakeld/);
+
+  // Pending push.
+  const pending = syncStatus({ preferences: { sync: { enabled: true, pendingPush: true, lastSync: "2026-12-15T12:00:00Z" } } });
+  assert.equal(pending.enabled, true);
+  assert.equal(pending.pendingPush, true);
+  assert.match(pending.summary, /wijzigingen klaar om te uploaden/);
+
+  // Offline.
+  const offline = syncStatus({ preferences: { sync: { enabled: true, pendingPush: false, lastSync: "2026-12-15T12:00:00Z" } } });
+  // navigator.onLine in test-omgeving is true; we test alleen dat online-veld bestaat.
+  assert.equal(typeof offline.online, "boolean");
+
+  // Gesynchroniseerd met 2 apparaten.
+  const synced = syncStatus({
+    preferences: {
+      sync: { enabled: true, pendingPush: false, lastSync: new Date().toISOString(), knownDevices: [{ device: "a" }, { device: "b" }] },
+    },
+  });
+  assert.equal(synced.enabled, true);
+  assert.equal(synced.pendingPush, false);
+  assert.equal(synced.deviceCount, 2);
+  assert.match(synced.summary, /2 apparaten gesynchroniseerd/);
+});
+
+test("detectConflicts vindt overlappende wijzigingen van twee apparaten aan hetzelfde item", () => {
+  const now = Date.now();
+  const snapA = {
+    device: "pc-aaa",
+    savedAt: new Date(now - 1000).toISOString(),
+    data: {
+      projects: [{ id: "p-1", name: "Project A", at: new Date(now).toISOString() }],
+      memory: [{ id: "m-1", text: "van pc-a", at: new Date(now).toISOString() }],
+    },
+  };
+  const snapB = {
+    device: "pc-bbb",
+    savedAt: new Date(now - 1000).toISOString(),
+    data: {
+      projects: [{ id: "p-1", name: "Project B", at: new Date(now + 1000).toISOString() }],
+      apps: [{ id: "app-1", name: "App X", at: new Date(now).toISOString() }],
+    },
+  };
+  // Geen conflict voor app-1 (alleen in snapB).
+  const res = detectConflicts([snapA, snapB]);
+  assert.equal(res.length, 1, "alleen project p-1 is een conflict");
+  assert.equal(res[0].kind, "projects");
+  assert.equal(res[0].id, "p-1");
+  assert.deepEqual(res[0].devices.sort(), ["pc-aaa", "pc-bbb"]);
+});
+
+test("detectConflicts meldt geen conflict bij hetzelfde apparaat of ruime tijdsafstand", () => {
+  const now = Date.now();
+  const snapA = {
+    device: "pc-aaa",
+    savedAt: new Date(now).toISOString(),
+    data: { projects: [{ id: "p-1", name: "Project A", at: new Date(now).toISOString() }] },
+  };
+  // Zelfde apparaat, andere tijd → geen conflict.
+  const snapB = {
+    device: "pc-aaa",
+    savedAt: new Date(now + 2_000).toISOString(),
+    data: { projects: [{ id: "p-1", name: "Project B", at: new Date(now + 2_000).toISOString() }] },
+  };
+  assert.deepEqual(detectConflicts([snapA, snapB]), []);
+
+  // Twee apparaten maar 1 uur uit elkaar → geen conflict (boven de 15 min drempel).
+  const snapC = {
+    device: "pc-bbb",
+    savedAt: new Date(now + 60 * 60_000).toISOString(),
+    data: { projects: [{ id: "p-1", name: "Project C", at: new Date(now + 60 * 60_000).toISOString() }] },
+  };
+  assert.deepEqual(detectConflicts([snapA, snapC]), []);
+});
+
+test("detectConflicts negeert ongeldige of lege snapshots", () => {
+  assert.deepEqual(detectConflicts([null, { format: "ander" }, { device: "x", data: {} }]), []);
+  assert.deepEqual(detectConflicts([]), []);
 });
 
 

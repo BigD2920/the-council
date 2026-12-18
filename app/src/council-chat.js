@@ -4,7 +4,7 @@ import { messagesForProject } from "./project-chat.js";
 import { readContextFiles, buildFileContext, ensureLibraryData } from "./library.js";
 import { ensureCouncilPrefs, roundMembers, runCouncilRound, messagesToPrompt, memberLabel, clip, MAX_QUESTION_CHARS, applyRoundHealth } from "./council-round.js";
 import { devTeamFor, DEV_ROLES, ensureApps } from "./apps.js";
-import { knowledgeContext, rememberFromMessage } from "./personal-memory.js";
+import { knowledgeContext, memoryConsentFor, rememberFromMessage } from "./personal-memory.js";
 import { SPECIALIST_ROLES, ensureSpecialistTeams, runSpecialistCollaboration, entryLabel, SCREEN_INJECTION_GUARD, isVisionModel } from "./specialist-teams.js";
 
 export const councilStatus = { text: "", members: [], timeline: [], running: false };
@@ -133,7 +133,8 @@ export async function councilSubmit({ data, text, imageDataUrl = null, invoke, r
     const teams = ensureSpecialistTeams(data);
     const selectedTeam = imageDataUrl ? "screen" : (prefs.chatTeam || "all");
 
-    const personal = personalContext(data, typeof globalThis.confirm === "function" ? m => globalThis.confirm(m) : null);
+    const memoryConsent = memoryConsentFor(data, typeof globalThis.confirm === "function" ? m => globalThis.confirm(m) : null);
+    const personal = personalContext(data, () => memoryConsent);
     const files = await readContextFiles(data, invoke);
     const fileContext = buildLibraryContext(files, question);
     const combinedContext = [projectContext(activeProject()), personal, fileContext].filter(Boolean).join("\n\n");
@@ -237,7 +238,7 @@ export async function councilSubmit({ data, text, imageDataUrl = null, invoke, r
     shell();
   }
   // Blijvende feiten uit de vraag onthouden (op de achtergrond, faalt stil).
-  if (finalReply && !imageDataUrl) rememberFromMessage({ data, question, members: rememberWith, ask: makeAsk(invoke), save })
+  if (finalReply && !imageDataUrl) rememberFromMessage({ data, question, members: rememberWith, ask: makeAsk(invoke), save, memoryConsent })
     .then(f => { if (f.length) { addLog(`${f.length} nieuw(e) feit(en) onthouden in Mijn geheugen`); shell(); } });
   return finalReply;
 }
