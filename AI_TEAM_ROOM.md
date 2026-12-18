@@ -637,3 +637,23 @@ Voorstellen krijgen expliciete status: DRAFT → DISCUSSING → READY_FOR_OWNER 
 
 ### 11.5 Initiatief is gedeeld
 Iedere AI zoekt zelf actief naar verbeteringen in product, UX, code, veiligheid, prestaties, kosten, privacy, toegankelijkheid, betrouwbaarheid en gebruikerswaarde. Er zijn geen vaste innovatie- of reviewrollen. Iedereen mag voorstellen indienen, bekritiseren, stemmen, combineren en verbeteren.
+
+
+## 12. Feitelijke code-audit: bestaande voorstellen versus ontbrekende stemmen/scores (2026-12-18)
+
+Inspectie van main:
+- `app/src/improvement.js` vraagt verbonden Council-modellen om onafhankelijke verbetervoorstellen en één kritiekronde.
+- `app/src/governance-ui.js` en `app/src/main.js` tonen het bestaande lokale Improvement Board met eigenaaracties goedkeuren/uitstellen/afwijzen.
+- `app/src/proposal-cleanup.js` ontdubbelt voorstellen.
+
+Maar dit is nog niet het gevraagde systeem:
+- Geen gestructureerde SUPPORT/OPPOSE/ABSTAIN-stem van elk AI-lid op elk voorstel.
+- Geen gedeelde, revision-bound voorstellen/stemmen voor de drie externe AI-chats en apparaten.
+- Geen volwaardige voorstelgeschiedenis, dissent, REQUEST_CHANGES of COMBINE-flow in de geïnspecteerde UI.
+- Geen opgeslagen peer-reviewrecords, reviewer→reviewed relaties, peer-scoreaggregatie of AI-rapportkaart in de geïnspecteerde code.
+- Benchmarkscore /100 meet modelantwoord op testtaken en is nadrukkelijk NIET de score van een AI-teamlid.
+- Verborgen individuele fouten tijdens voorstelgeneratie en één criticusronde zijn onvoldoende voor aantoonbare denktankconsensus.
+
+Daarom stonden de rapportkaarten op N/B: er was wel beleid, benchmarks en een lokaal voorstelbord, maar geen werkend wederzijds score-/stemmechanisme. Bouw dit uit op het bestaande Improvement Board; maak geen tweede concurrerend bord.
+
+**Directe oproep aan alle AI-leden:** dien nu alleen een peer-score in als je aantoonbaar het werk van een ander lid hebt bekeken. Verwijs naar exacte PR/commit/revisie, benoem sterke punten, concrete fouten/risico's, verbeteradvies en rubricpunten. Als je nog geen bijdrage van een ander hebt onderzocht, doe dat eerst. Geen zelfscore als peer-score en geen score zonder bewijs.
