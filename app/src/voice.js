@@ -46,6 +46,14 @@ export function pickDutchVoice(voices, preferredName = "") {
   );
 }
 
+/** Haalt een bewaarde zin eruit nadat een lopend antwoord klaar is. */
+export function takeQueuedUtterance(rt) {
+  if (!rt) return "";
+  const queued = String(rt.pendingUtterance || "").trim();
+  rt.pendingUtterance = "";
+  return queued;
+}
+
 /** Voegt opeenvolgende spraakfragmenten netjes samen voordat de stilte-timer ze verstuurt. */
 export function mergeUtteranceBuffer(pending, next) {
   const a = String(pending || "").trim();
@@ -461,7 +469,12 @@ export function bindVoice({ getData, rt, connectionRuntime, invoke, askAssistant
 
   const sendUtterance = async text => {
     const clean = String(text || "").trim();
-    if (!clean || rt.busy) return;
+    if (!clean) return;
+    if (rt.busy) {
+      // Bewaar een nieuwe zin tijdens een lopend antwoord in plaats van hem te verliezen.
+      rt.pendingUtterance = mergeUtteranceBuffer(rt.pendingUtterance, clean);
+      return;
+    }
     clearPauseTimer(rt);
     rt.pendingUtterance = "";
     rt.interim = "";
@@ -524,7 +537,9 @@ export function bindVoice({ getData, rt, connectionRuntime, invoke, askAssistant
       rt.status = "Fout bij beantwoorden.";
     } finally {
       rt.busy = false;
-      rerender();
+      const queued = takeQueuedUtterance(rt);
+      if (queued) sendUtterance(queued);
+      else rerender();
     }
   };
 

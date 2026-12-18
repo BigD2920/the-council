@@ -120,7 +120,7 @@ test("voice microfoon-niveaumeter & Spatiebalk Push-to-Talk sneltoets", () => {
   assert.equal(rt.meterCtx, null);
 });
 
-import { splitSpeechSentences, ensureVoicePrefs, saveVoicePrefs, syncVoicePrefsToRuntime, formatTranscriptMarkdown, speakText, cancelSpeech } from "../src/voice.js";
+import { splitSpeechSentences, ensureVoicePrefs, saveVoicePrefs, syncVoicePrefsToRuntime, formatTranscriptMarkdown, speakText, cancelSpeech, takeQueuedUtterance } from "../src/voice.js";
 
 test("voice zin-voor-zin voorleesrij, barge-in annuleren, persistente voorkeuren & transcript-export", () => {
   const chunks = splitSpeechSentences("Eerste zin over Whisper AI. Tweede zin die heel lang is en daarom netjes op woordgrenzen gesplitst moet worden zodat Windows WebView2 en Android Chrome nooit halverwege afbreken!", 70);
@@ -181,6 +181,15 @@ test("voice zin-voor-zin voorleesrij, barge-in annuleren, persistente voorkeuren
   assert.equal(ensureVoicePrefs({ preferences: { voice: { rate: null } } }).rate, 1.0);
   assert.equal(ensureVoicePrefs({ preferences: { voice: {} } }).rate, 1.0);
   assert.equal(ensureVoicePrefs({ preferences: { voice: { rate: "1.15" } } }).rate, 1.15);
+
+  // Een zin die binnenkomt terwijl een antwoord loopt, blijft bewaard en wordt daarna verstuurd.
+  const rtQ = createVoiceRuntime();
+  assert.equal(takeQueuedUtterance(rtQ), "", "lege wachtrij moet leeg blijven");
+  rtQ.pendingUtterance = mergeUtteranceBuffer(rtQ.pendingUtterance, "Eerste zin");
+  rtQ.pendingUtterance = mergeUtteranceBuffer(rtQ.pendingUtterance, "Tweede zin");
+  assert.equal(takeQueuedUtterance(rtQ), "Eerste zin Tweede zin");
+  assert.equal(rtQ.pendingUtterance, "", "wachtrij is na ophalen leeg");
+  assert.equal(takeQueuedUtterance(null), "");
 
   // Cross-device fallback: als een gesyncte desktopstem niet op Android bestaat, valt pickDutchVoice terug op de lokale nl-BE/nl stem
   const androidVoices = [{ name: "Android EN", lang: "en-US" }, { name: "Android BE", lang: "nl-BE" }];
