@@ -64,11 +64,11 @@ export function decideAction(proposal, approved, now = Date.now()) {
 }
 
 export function verifyAndConsumeApproval(proposal, actionToRun, now = Date.now()) {
+  if (proposal?.consumed) {
+    return { ok: false, error: "Goedkeuringstoken is al één keer gebruikt." };
+  }
   if (!proposal || proposal.status !== "approved") {
     return { ok: false, error: "Actie is niet expliciet goedgekeurd door de gebruiker." };
-  }
-  if (proposal.consumed) {
-    return { ok: false, error: "Goedkeuringstoken is al één keer gebruikt." };
   }
   if (now > proposal.expiresAt) {
     proposal.status = "expired";
