@@ -275,8 +275,52 @@ body.companion-body #app{display:block;min-height:100vh}
 .obs-get-link{font-size:12px;padding:5px 9px;border:1px solid #3a3f63;border-radius:8px;color:#c9c3ff;text-decoration:none}
 .obs-get-link:hover{background:#262a48}
 
+/* ---------- Moderne sidebar iconen ---------- */
 nav button.nav-sub{padding-left:34px;font-size:.92em;opacity:.95}
 .nav-caret{display:inline-block;width:12px;margin-right:2px;opacity:.7}
+.nav-icon{position:relative;width:18px;height:18px;display:inline-block;margin-right:10px;flex-shrink:0;vertical-align:middle;opacity:0.85;transition:opacity 0.2s,transform 0.2s;}
+nav button.sel .nav-icon{opacity:1;}
+.nav-icon::before,.nav-icon::after{content:"";position:absolute;background:currentColor;}
+.nav-icon.dashboard::before{top:2px;left:2px;width:14px;height:14px;border:2px solid currentColor;border-radius:2px;}
+.nav-icon.dashboard::after{top:6px;left:6px;width:6px;height:6px;background:currentColor;border-radius:50%;}
+.nav-icon.projects::before{top:2px;left:1px;width:16px;height:14px;border:2px solid currentColor;border-radius:3px;}
+.nav-icon.projects::after{top:10px;left:5px;width:6px;height:4px;background:currentColor;}
+.nav-icon.chat::before{top:2px;left:2px;width:14px;height:12px;border:2px solid currentColor;border-radius:3px;}
+.nav-icon.chat::after{top:14px;left:2px;width:12px;height:2px;background:currentColor;border-radius:2px;}
+.nav-icon.voice::before{top:3px;left:5px;width:8px;height:12px;border:2px solid currentColor;border-top-left-radius:8px;border-top-right-radius:8px;}
+.nav-icon.voice::after{top:15px;left:6px;width:6px;height:2px;background:currentColor;border-radius:2px;}
+.nav-icon.screen::before{top:2px;left:2px;width:14px;height:10px;border:2px solid currentColor;border-radius:2px;}
+.nav-icon.screen::after{top:12px;left:6px;width:2px;height:2px;background:currentColor;}
+.nav-icon.memory::before{top:3px;left:4px;width:10px;height:10px;border:2px solid currentColor;border-radius:50%;}
+.nav-icon.memory::after{top:13px;left:5px;width:8px;height:2px;background:currentColor;border-radius:2px;}
+.nav-icon.profile::before{top:2px;left:5px;width:6px;height:6px;border:2px solid currentColor;border-radius:50%;}
+.nav-icon.profile::after{top:8px;left:2px;width:14px;height:8px;border:2px solid currentColor;border-bottom-left-radius:8px;border-bottom-right-radius:8px;}
+.nav-icon.apps::before{top:2px;left:2px;width:4px;height:4px;background:currentColor;border-radius:1px;}
+.nav-icon.apps::after{top:2px;left:7px;width:4px;height:4px;background:currentColor;border-radius:1px;}
+.nav-icon.apps::before{box-shadow:6px 0 0 currentColor,-6px 0 0 currentColor;}
+.nav-icon.apps::after{top:9px;left:5px;width:6px;height:6px;background:currentColor;border-radius:2px;}
+.nav-icon.library::before{top:2px;left:2px;width:4px;height:14px;background:currentColor;}
+.nav-icon.library::after{top:2px;left:7px;width:4px;height:14px;background:currentColor;}
+.nav-icon.library::before{box-shadow:10px 0 0 currentColor;}
+.nav-icon.learn::before{top:2px;left:2px;width:14px;height:10px;border:2px solid currentColor;border-radius:2px;}
+.nav-icon.learn::after{top:12px;left:2px;width:10px;height:2px;background:currentColor;border-radius:1px;}
+.nav-icon.connections::before{top:3px;left:4px;width:4px;height:4px;background:currentColor;border-radius:50%;}
+.nav-icon.connections::after{top:9px;left:10px;width:4px;height:4px;background:currentColor;border-radius:50%;}
+.nav-icon.connections::before{box-shadow:6px 0 0 currentColor,12px 0 0 currentColor;}
+.nav-icon.council::before{top:2px;left:2px;width:14px;height:14px;border:2px solid currentColor;border-radius:50%;}
+.nav-icon.council::after{top:6px;left:6px;width:2px;height:6px;background:currentColor;}
+.nav-icon.candidates::before{top:2px;left:4px;width:6px;height:6px;border:2px solid currentColor;border-radius:50%;}
+.nav-icon.candidates::after{top:10px;left:8px;width:6px;height:4px;background:currentColor;border-radius:2px;}
+.nav-icon.improvement::before{top:2px;left:2px;width:14px;height:14px;border:2px solid currentColor;border-radius:3px;}
+.nav-icon.improvement::after{top:6px;left:6px;width:2px;height:6px;background:currentColor;}
+.nav-icon.collab::before{top:3px;left:3px;width:12px;height:12px;border:2px solid currentColor;border-radius:50%;}
+.nav-icon.collab::after{top:15px;left:8px;width:2px;height:1px;background:currentColor;}
+.nav-icon.selfwork::before{top:3px;left:3px;width:2px;height:12px;background:currentColor;}
+.nav-icon.selfwork::after{top:15px;left:2px;width:14px;height:2px;background:currentColor;}
+.nav-icon.activity::before{top:3px;left:6px;width:6px;height:6px;border:2px solid currentColor;border-radius:50%;}
+.nav-icon.activity::after{top:11px;left:2px;width:14px;height:2px;background:currentColor;}
+.nav-icon.settings::before{top:2px;left:2px;width:14px;height:14px;border:2px solid currentColor;border-radius:50%;}
+.nav-icon.settings::after{top:6px;left:6px;width:4px;height:4px;background:currentColor;border-radius:50%; box-shadow:2px 0 0 currentColor,-2px 0 0 currentColor,0 2px 0 currentColor,0 -2px 0 currentColor;}
 .obs-role-help{font-size:12px;margin-top:6px}
 .obs-role-help ul{margin:6px 0 0 16px;padding:0;display:grid;gap:4px}
 
