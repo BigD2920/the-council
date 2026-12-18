@@ -43,7 +43,7 @@ function readConfig(env) {
 }
 
 function truncateUtf8(value) {
-  if (encoder.encode(value).length <= MAX_ATTR_BYTES) return value;
+  if (encoder.encode(value).length <= MAX_ATTR_BYTES) return { value, truncated: false };
   let out = "";
   let bytes = 0;
   for (const ch of value) {
@@ -52,7 +52,7 @@ function truncateUtf8(value) {
     out += ch;
     bytes += size;
   }
-  return out;
+  return { value: out, truncated: true };
 }
 
 function cleanString(value) {
@@ -61,10 +61,16 @@ function cleanString(value) {
 
 function buildAttrs(input, defaultService) {
   const attrs = {};
+  const truncated = [];
+  function setStringAttr(name, raw) {
+    const result = truncateUtf8(raw);
+    attrs[name] = result.value;
+    if (result.truncated) truncated.push(name);
+  }
   const service = cleanString(typeof input.service === "string" ? input.service : defaultService);
-  if (service) attrs.service = truncateUtf8(service);
+  if (service) setStringAttr("service", service);
   const requestId = cleanString(typeof input.request_id === "string" ? input.request_id : "");
-  if (requestId) attrs.request_id = truncateUtf8(requestId);
+  if (requestId) setStringAttr("request_id", requestId);
   const level = cleanString(typeof input.level === "string" ? input.level : "info").toLowerCase();
   attrs.level = ALLOWED_LEVELS.has(level) ? level : "info";
   if (Number.isInteger(input.status) && input.status >= 100 && input.status <= 599) {
@@ -72,8 +78,10 @@ function buildAttrs(input, defaultService) {
   }
   if (typeof input.error_type === "string") {
     const errorType = cleanString(input.error_type).toLowerCase().replace(/[^a-z0-9_.-]/g, "_");
-    if (errorType) attrs.error_type = truncateUtf8(errorType);
+    if (errorType) setStringAttr("error_type", errorType);
   }
+  // API contract: never truncate silently; mark which attributes were shortened.
+  if (truncated.length > 0) attrs.truncated_attributes = truncated;
   return attrs;
 }
 
@@ -269,8 +277,13 @@ export function createLogmothExporter({
       const status = response?.status;
       if (status === 200) {
         if (await hasValidReceipt(response, batch.length)) return;
-        reportDrop(batch.length, "invalid_response");
-        return;
+        if (attempt >= maxRetries) {
+          reportDrop(batch.length, "invalid_response");
+          return;
+        }
+        await sleep(nextDelay(attempt, null));
+        attempt += 1;
+        continue;
       }
       if (isRedirect(status)) {
         reportDrop(batch.length, "redirect_rejected");

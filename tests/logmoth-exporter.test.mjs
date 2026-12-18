@@ -99,7 +99,7 @@ test("Logmoth exporter retries a 429 with identical bytes and keeps request_id c
   assert.ok(sleeps.length >= 1);
   assert.ok(sleeps[0] >= 1000, "Retry-After is honored");
 
-  const allowed = ["service", "request_id", "level", "status", "error_type"];
+  const allowed = ["service", "request_id", "level", "status", "error_type", "truncated_attributes"];
   for (const event of events) {
     for (const key of Object.keys(event.attrs)) assert.ok(allowed.includes(key), key);
   }
@@ -213,9 +213,28 @@ test("Logmoth exporter rejects redirects and malformed receipts", async () => {
     env: { LOGMOTH_INSTANCE_URL: INSTANCE_URL, LOGMOTH_INGEST_KEY: INGEST_KEY },
     transport: async () => jsonResponse(200, { accepted: 0, events: [] }),
     onDrop: (drop) => partialDrops.push(drop),
+    sleep: async () => {},
     flushIntervalMs: 60_000,
   });
   partialExporter.record({ request_id: "req-partial", level: "info", status: 200 });
   await partialExporter.close();
   assert.deepEqual(partialDrops, [{ count: 1, reason: "invalid_response" }]);
+});
+
+test("Logmoth exporter marks truncated attributes and cuts on a UTF-8 boundary", async () => {
+  const calls = [];
+  const exporter = createLogmothExporter({
+    env: { LOGMOTH_INSTANCE_URL: INSTANCE_URL, LOGMOTH_INGEST_KEY: INGEST_KEY },
+    transport: async (request) => {
+      calls.push(request);
+      return jsonResponse(200, { accepted: 1, events: [{ event_id: "e1" }] });
+    },
+    flushIntervalMs: 60_000,
+  });
+  exporter.record({ request_id: "ë".repeat(200), level: "info", status: 200 });
+  await exporter.close();
+  const event = JSON.parse(calls[0].body.trim());
+  assert.ok(Buffer.byteLength(event.attrs.request_id, "utf8") <= 256);
+  assert.equal(event.attrs.request_id, "ë".repeat(128));
+  assert.deepEqual(event.attrs.truncated_attributes, ["request_id"]);
 });
