@@ -126,7 +126,8 @@ export function ensureVoicePrefs(data) {
     : (data.preferences.voice = {});
   v.mode = v.mode === "ptt" ? "ptt" : "handsfree";
   v.pauseMs = PAUSE_OPTIONS.some(p => p.value === Number(v.pauseMs)) ? Number(v.pauseMs) : 700;
-  v.rate = Number.isFinite(Number(v.rate)) ? Math.max(0.7, Math.min(1.5, Number(v.rate))) : 1.0;
+  const rawRate = v.rate === "" || v.rate === null || v.rate === undefined ? NaN : Number(v.rate);
+  v.rate = Number.isFinite(rawRate) ? Math.max(0.7, Math.min(1.5, rawRate)) : 1.0;
   v.autoSpeak = v.autoSpeak !== false;
   v.lang = ["nl-BE", "nl-NL", "en-US"].includes(v.lang) ? v.lang : "nl-BE";
   v.voiceName = typeof v.voiceName === "string" ? v.voiceName.slice(0, 120) : "";

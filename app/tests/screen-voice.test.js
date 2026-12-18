@@ -176,6 +176,12 @@ test("voice zin-voor-zin voorleesrij, barge-in annuleren, persistente voorkeuren
   assert.equal(rtB.lang, "nl-NL");
   assert.equal(rtB.voiceName, "Dutch NL");
 
+  // Lege of ontbrekende opgeslagen snelheid valt terug op normaal (1.0), niet op 0.7.
+  assert.equal(ensureVoicePrefs({ preferences: { voice: { rate: "" } } }).rate, 1.0);
+  assert.equal(ensureVoicePrefs({ preferences: { voice: { rate: null } } }).rate, 1.0);
+  assert.equal(ensureVoicePrefs({ preferences: { voice: {} } }).rate, 1.0);
+  assert.equal(ensureVoicePrefs({ preferences: { voice: { rate: "1.15" } } }).rate, 1.15);
+
   // Cross-device fallback: als een gesyncte desktopstem niet op Android bestaat, valt pickDutchVoice terug op de lokale nl-BE/nl stem
   const androidVoices = [{ name: "Android EN", lang: "en-US" }, { name: "Android BE", lang: "nl-BE" }];
   assert.equal(pickDutchVoice(androidVoices, rtB.voiceName).name, "Android BE");
