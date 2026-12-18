@@ -85,3 +85,9 @@ First report: (a) what you inspected, (b) current branch/commit, (c) latest CI s
 - Council-runtime is een afzonderlijk systeem van de vier externe ontwikkel-AI-chats. Beschikbaarheid van ChatGPT/Antigravity/Claude/Copilot mag nooit worden verward met beschikbaarheid van in-app agents.
 - Claude-capaciteit is door de eigenaar gereserveerd voor werk, school en real-life. Dispatch Council-werk naar Claude alleen na expliciete toestemming voor die concrete taak. ChatGPT en Antigravity zijn momenteel de beoogde actieve ontwikkelcapaciteit, maar hun beschikbaarheid moet per sessie worden bevestigd.
 - Bouw eerst betrouwbare orchestratie, taakstatus, claims, handoffs en bewijs; pas daarna complexe autonome zelfverbetering. Eigenaar behoudt merge-, release-, permissie- en kostencontrole.
+
+
+## Open AI brainstorm — Council self-development
+- The shared discussion and independent research task is in section 14 of `AI_TEAM_ROOM.md`.
+- All coding/research agents should independently critique PR #116, add evidence-backed alternatives and reply to other contributors there; do not send every idea to the owner as separate chat messages.
+- The next synthesizer should review actual entries, preserve dissent and produce an improved architecture/voice decision matrix. This is asynchronous documentation, not automatic agent dispatch.

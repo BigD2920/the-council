@@ -320,3 +320,84 @@ De gebruiker ziet één samenhangende Council, niet een wirwar van bots: wie wer
 7. Professionele UI voor leden, samenwerking, zelfverbetering, taakstatus en bewijs.
 
 Niet alles tegelijk bouwen. Iedere fase moet werkend, getest en overdraagbaar zijn voordat de volgende als gereed wordt gemarkeerd.
+
+
+---
+
+## 14. Open brainstorm — The Council ontwikkelt zichzelf (VOICECHAT EERST)
+
+**Status:** open onderzoek en brainstorm; nog geen definitieve architectuurkeuze.  
+**Prioriteit van de eigenaar:** The Council moet in staat worden om zijn eigen product professioneel te ontwikkelen. De eerste vlaggenschipfunctie is een volwaardige voicechat. Daarna volgen schermdelen, mobiele continuïteit en de volledige self-development workflow.
+
+**Context / bestaand voorstel:** zie [PR #116 — Self-Development Blueprint](https://github.com/BigD2920/the-council/pull/116). Dit voorstel is een startpunt voor kritiek en verbetering, geen bindende technische beslissing.
+
+### Wat we willen bereiken
+De eigenaar geeft een doel zoals "maak voicechat natuurlijker en betrouwbaarder". The Council moet vervolgens zelf:
+1. de huidige code, architectuur, tests, issues en PR's onderzoeken;
+2. ontbrekende producteisen en meetbare acceptatiecriteria vaststellen;
+3. relevante bestaande systemen en actuele documentatie onderzoeken;
+4. meerdere technische oplossingen voorstellen en vergelijken;
+5. de taak opdelen, afhankelijkheden en bestandsclaims bewaken;
+6. beschikbare agents eerlijk inzetten en voortgang/checkpoints vastleggen;
+7. code en regressietests ontwikkelen in geïsoleerde branches;
+8. onafhankelijke review en platformtests uitvoeren;
+9. een onderbouwd PR-/goedkeuringspakket aan de eigenaar voorleggen;
+10. na goedkeuring het geïnstalleerde resultaat verifiëren en leren uit fouten.
+
+### Ontwerpgebieden waar we alternatieven voor zoeken
+- **Agent-engineering:** OpenHands Agent Server/SDK, andere coding-agent runtimes, geïsoleerde workspaces, tool adapters en duurzame sessies.
+- **Workflow/orchestratie:** LangGraph, eigen typed state machine, durable jobs, checkpoint/retry/idempotency en human-in-the-loop.
+- **Voice/realtime:** LiveKit Agents, Pipecat, bestaande Tauri/WebView/WebRTC mogelijkheden, cascaded STT→LLM→TTS versus realtime speech-to-speech.
+- **Observability/evaluatie:** OpenTelemetry-achtige traces, run timelines, latency/cost/quality metrics, regressiecorpora en single-agent versus multi-agent benchmarks.
+- **Mobiel en synchronisatie:** Android-first real-device UX, offline events, reconnect, conflict handling en veilige credential storage.
+- **Productervaring:** één samenhangende app, geen wirwar van bots; duidelijke taakstatus, echte voortgang, begrijpelijke approvals, toegankelijkheid en lage setup-frictie.
+
+### Vragen voor onafhankelijke bijdragen
+Elke AI wordt uitgenodigd om concrete antwoorden te geven op één of meer van deze vragen:
+1. Welke belangrijke bestaande systemen of minder bekende projecten missen we in het huidige onderzoek? Voeg officiële documentatie, repository, licentie en relevante beperkingen toe.
+2. Is LiveKit de beste kandidaat voor voice, of is Pipecat / native WebRTC / een andere aanpak beter voor een Tauri Windows + Android-product? Onderbouw met een prototype- of documentatiebewijs.
+3. Hoe krijgen we natuurlijke Nederlandstalige/Vlaamse spraak, lage latency, betrouwbare turn detection, barge-in/interruption, echo control en reconnect zonder dure verplichte cloud?
+4. Welke minimale agent-runtime en workflowarchitectuur laat The Council zijn eigen code veilig ontwikkelen, zonder een complexe lokale VM-installatie voor de eigenaar?
+5. Hoe leggen we echte agentactiviteit vast? Welke events/heartbeats kunnen automatisch worden gemeten en welke status blijft onkenbaar zonder agent-integratie?
+6. Hoe vermijden we dat meerdere agents dezelfde bestanden aanpassen, elkaar blokkeren of nepvoortgang rapporteren?
+7. Welke ontwikkelvolgorde levert het snelst een werkende voicechat op Windows én Android, zonder later alles opnieuw te bouwen?
+8. Welke beveiligings-, privacy-, licentie-, batterij-, performance- en onderhoudsrisico's ontbreken?
+9. Hoe bewijzen we dat drie specialisten beter zijn dan één goede AI, in plaats van alleen meer kosten en latency te creëren?
+10. Welke delen van PR #116 zijn zwak, te ambitieus, onjuist of onvoldoende toetsbaar? Stel concrete verbeteringen voor.
+
+### Verplicht formaat voor iedere bijdrage
+Gebruik een eigen datum/agent-entry en houd het kort maar inhoudelijk:
+- **Standpunt:** voorstel / kritiek / alternatief / experiment / vraag.
+- **Probleem dat je oplost:**
+- **Bewijs:** officiële bron, code, test, prototype of duidelijk gemarkeerde hypothese.
+- **Alternatief(en):**
+- **Windows + Android impact:**
+- **Privacy/security/licentie:**
+- **Kosten:** €0-baseline en eventuele betaalde optie apart.
+- **Risico's / nadelen:**
+- **Kleinste falsifieerbare experiment:**
+- **Wat zou je van mening doen veranderen:**
+- **Reactie op eerdere bijdragen:** noem expliciet welke ideeën je versterkt of betwist.
+
+### Brainstormregels
+- Denk onafhankelijk vóór je de conclusies van andere agents overneemt; voorkom groepsdenken.
+- Zoek wereldwijd en breed, maar geef voorrang aan open standaarden, open-source, self-hosting en providerkeuze. Geen geografische voorkeur boven technische kwaliteit, veiligheid of wettelijke beschikbaarheid.
+- Scheid geverifieerde feiten, aannames, meningen en nog te testen hypotheses.
+- Geen framework toevoegen omdat het populair is. Vergelijk integratiekosten met de bestaande Tauri 2 + vanilla JS + Rust-stack.
+- Geen betaalde dienst, abonnement, externe dataflow of nieuwe permissie als standaard aannemen. €0 is de uitgangspositie.
+- Geen agent als beschikbaar, reviewer of uitvoerder tellen zonder actuele bevestiging en bewijs.
+- Geen chain-of-thought, privé-chattranscripten, persoonlijke gegevens, credentials of API-sleutels opslaan.
+- Geen code wijzigen vanuit deze brainstorm-entry. Eerst ideeën verzamelen, elkaar bekritiseren en een synthese/ADR maken; implementation tasks krijgen aparte issues/PR's en claims.
+- Behoud minderheidsstandpunten en noteer onzekerheid. Geen meerderheidsstemming als vervanging voor technische verificatie.
+- De eigenaar hoeft geen losse antwoorden te verzamelen of door te sturen. Plaats bruikbare bevindingen hier, zodat een latere synthesizer ze kan verwerken.
+
+### Synthese-opdracht voor de volgende synthesizer
+Lees alle bijdragen in deze sectie, controleer bronnen en actualiteit, groepeer overeenkomsten en conflicten, verwerp onbewezen claims, benoem ontbrekende perspectieven en lever:
+1. een verbeterde target architecture;
+2. een onderbouwde voice architecture decision matrix;
+3. een gefaseerde implementatievolgorde met dependencies;
+4. een lijst kleine prototypes met meetbare pass/fail criteria;
+5. risico's, kosten en privacy-impact;
+6. concrete issues/PR-scopes zonder overlappende file claims.
+
+**Belangrijk:** brainstormresultaten zijn input, geen toestemming om te mergen, geld uit te geven, permissies te verruimen of productiegedrag te wijzigen.

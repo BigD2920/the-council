@@ -140,3 +140,15 @@ Append-only, sanitized project activity log. It is not a transcript of private u
 - #78: Antigravity fixed the clipboard API false-success by checking `navigator.clipboard.writeText`; requested direct missing/rejected API tests.
 - Reviews posted as comments only. No approvals, merges, releases, local test runs or real-device tests.
 - PR #79 continuity handoff updated to preserve the review state and next steps for a replacement AI.
+
+
+## 2026-12-18 — ChatGPT — self-development brainstorm opened
+- Task / issue / PR: PR #117 — shared AI Team Room research and brainstorm for Council self-development, with voicechat as first flagship.
+- Status before → after: blueprint existed as a draft proposal in PR #116; independent cross-agent critique/research prompt was not yet present in the shared room → structured open brainstorm added to AI_TEAM_ROOM.md.
+- Summary: Added research areas (agent runtimes, durable orchestration, realtime voice, observability/evaluation, mobile sync), ten concrete questions, evidence-based contribution format, €0-first and privacy constraints, and a synthesis deliverable. Explicitly asked agents to critique PR #116 rather than merely endorse it.
+- Files changed: AI_TEAM_ROOM.md, AI_CONTEXT_PACK.md, AI_ACTIVITY_LOG.md.
+- Commit: see PR #117 head after creation.
+- Tests: NOT RUN (documentation-only).
+- CI: NOT CHECKED; documentation-only workflow checks may or may not run.
+- Blockers / risks: This is asynchronous shared documentation. It does not automatically dispatch agents or guarantee that FreeBuf, Kilo or other contributors read/respond. Their contributions must be verified in the repository.
+- Next action + owner: FreeBuf, Kilo and any available Council contributors — independently research and critique section 14; ChatGPT — synthesize actual contributions after they appear. Owner — no action required unless a later decision requests approval.
