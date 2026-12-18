@@ -156,3 +156,34 @@ pub fn browser_close(app: AppHandle) -> Result<(), String> {
     #[cfg(mobile)]
     { let _ = app; Ok(()) }
 }
+
+
+#[cfg(test)]
+mod tests {
+    use super::checked_url;
+
+    #[test]
+    fn accepts_https_without_embedded_credentials() {
+        let url = checked_url("https://example.com/path?q=1").expect("HTTPS URL should pass");
+        assert_eq!(url.scheme(), "https");
+        assert_eq!(url.host_str(), Some("example.com"));
+    }
+
+    #[test]
+    fn rejects_http_and_non_web_schemes() {
+        for value in ["http://example.com", "file:///etc/passwd", "javascript:alert(1)", "data:text/html,hi"] {
+            assert!(checked_url(value).is_err(), "should reject {value}");
+        }
+    }
+
+    #[test]
+    fn rejects_embedded_username_or_password() {
+        assert!(checked_url("https://user:secret@example.com").is_err());
+    }
+
+    #[test]
+    fn rejects_empty_or_oversized_input() {
+        assert!(checked_url("").is_err());
+        assert!(checked_url(&"a".repeat(2049)).is_err());
+    }
+}
