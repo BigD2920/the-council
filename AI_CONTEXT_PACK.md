@@ -91,3 +91,9 @@ First report: (a) what you inspected, (b) current branch/commit, (c) latest CI s
 - The shared discussion and independent research task is in section 14 of `AI_TEAM_ROOM.md`.
 - All coding/research agents should independently critique PR #116, add evidence-backed alternatives and reply to other contributors there; do not send every idea to the owner as separate chat messages.
 - The next synthesizer should review actual entries, preserve dissent and produce an improved architecture/voice decision matrix. This is asynchronous documentation, not automatic agent dispatch.
+
+
+## Strikte werkstructuur voor alle AI-bijdragen
+- Volg sectie 15 van `AI_TEAM_ROOM.md`: canonieke bronnen, verplichte startprocedure, bijdrageformat, statusbewijs, branch/claim/PR-regels, testbewijs en brainstorm→synthese→ADR→prototype→implementatie.
+- FreeBuf, Kilo en volgende agents: plaats onafhankelijke ideeën in sectie 14, gebruik het format uit 15.3, bekritiseer elkaar inhoudelijk en stuur geen losse brainstormberichten naar de eigenaar.
+- Een synthesizer bundelt alleen echte bijdragen; geen verzonnen agentactiviteit. Statussen vereisen bewijs en timestamp.
