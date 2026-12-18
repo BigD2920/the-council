@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { CLOUD_PROVIDERS, ensureConnectionPrefs, isValidModelName, pickDefaultModel, looksLikeKey, connectionsView, createRuntime } from "../src/connections.js";
+import { CLOUD_PROVIDERS, ensureConnectionPrefs, isValidModelName, filterProviderModels, pickDefaultModel, looksLikeKey, connectionsView, createRuntime } from "../src/connections.js";
 
 const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
 
@@ -37,6 +37,14 @@ test("default model prefers current, then preferred list, then first", () => {
   assert.equal(pickDefaultModel("groq", ["a", "llama-3.3-70b-versatile"], "gone"), "llama-3.3-70b-versatile");
   assert.equal(pickDefaultModel("groq", ["z", "y"]), "z");
   assert.equal(pickDefaultModel("groq", []), "");
+});
+
+test("OpenRouter houdt betaalde modellen buiten de lijst en de standaardkeuze", () => {
+  const listed = ["openai/gpt-4o", "deepseek/deepseek-r1:free", "meta-llama/llama-3.3-70b-instruct:free", "whisper-large-v3"];
+  assert.deepEqual(filterProviderModels("openrouter", listed), ["deepseek/deepseek-r1:free", "meta-llama/llama-3.3-70b-instruct:free"]);
+  assert.deepEqual(filterProviderModels("openrouter", null), []);
+  assert.equal(pickDefaultModel("openrouter", ["openai/gpt-4o", "deepseek/deepseek-r1:free"]), "deepseek/deepseek-r1:free", "betaald model mag nooit de standaard worden");
+  assert.equal(pickDefaultModel("openrouter", ["openai/gpt-4o"]), "", "alleen betaalde modellen betekent geen standaardkeuze");
 });
 
 test("key shape check matches the Rust validation", () => {
