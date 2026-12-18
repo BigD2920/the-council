@@ -36,6 +36,25 @@ test("rememberFromMessage bewaart feiten en respecteert uitzetten", async () => 
   assert.deepEqual(await rememberFromMessage({ data, question: "Ik verhuis volgende maand naar een andere stad", members: [{ provider: "groq", model: "x" }], ask, save() {} }), []);
 });
 
+test("automatisch geheugen respecteert standaard 'eerst vragen' en deelt niets zonder expliciete toestemming", async () => {
+  for (const profile of [{}, { sharing: "ask" }, { sharing: "none" }]) {
+    const data = { profile, preferences: {}, memory: [] };
+    let calls = 0;
+    let saves = 0;
+    const result = await rememberFromMessage({
+      data,
+      question: "Ik wil een nieuw persoonlijk project starten",
+      members: [{ provider: "groq", model: "test-model" }],
+      ask: async () => { calls++; return "- Wil een persoonlijk project starten"; },
+      save: () => { saves++; },
+    });
+    assert.deepEqual(result, []);
+    assert.equal(calls, 0, "geen cloudmodel aanroepen zonder expliciete toestemming");
+    assert.equal(saves, 0, "geen geheugen opslaan zonder expliciete toestemming");
+    assert.deepEqual(data.memory, []);
+  }
+});
+
 test("deduplicateMemories, searchMemories en rankRelevantMemories werken lokaal en veilig", () => {
   const mems = [
     { text: "Gebruikt TypeScript en Rust", category: "Werk" },
