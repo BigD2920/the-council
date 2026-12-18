@@ -106,6 +106,7 @@ export function voiceView({ data, rt, esc }) {
   return `<div class="intro">
   <div><h2>Council Voice (Top-3 team · Nederlands)</h2><p>Één consistente Nederlandse stem spreekt het antwoord uit (met Engelse vaktermen), terwijl je Top-3 Voice-specialisten elkaar op de achtergrond controleren op fouten en verbeteren.</p></div>
   <b class="pill ${rt.active ? (rt.muted ? "st-chair" : "st-busy") : ""}">${rt.active ? (rt.muted ? "● Gedempt" : rt.speaking ? "🔊 Spreekt" : "🎙️ Luistert") : "○ Uitgeschakeld"}</b>
+  ${rt.active && !rt.muted ? `<span class="voice-rec-indicator">● Opname bezig — spreek of typ</span>` : ""}
 </div>
 ${rt.error ? `<div class="conn-result err"><p>${esc(rt.error)}</p></div>` : ""}
 <div class="panel">
@@ -121,7 +122,7 @@ ${rt.error ? `<div class="conn-result err"><p>${esc(rt.error)}</p></div>` : ""}
       <div class="conn-row" style="margin-top:10px">
         ${!rt.active
           ? `<button class="primary" id="voice-start" ${!hasStt ? "disabled title=\"Spraakherkenning niet beschikbaar\"" : ""}>● Start voicechat</button>`
-          : `<button class="reject" id="voice-stop">■ Stop voicechat</button><button id="voice-mute">${rt.muted ? "🎙️ Dempen opheffen" : "🔇 Dempen"}</button>`}
+          : `<button class="reject voice-stop-btn" id="voice-stop">■ Stop voicechat</button><button id="voice-mute">${rt.muted ? "🎙️ Dempen opheffen" : "🔇 Dempen"}</button>`}
         <button id="voice-interrupt" ${rt.speaking ? "" : "disabled"}>✋ Onderbreken (barge-in)</button>
         <button id="voice-devices-refresh">Microfoons zoeken</button>
       </div>
