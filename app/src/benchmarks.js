@@ -155,6 +155,14 @@ export function generateReplacementProposals(data, { minDelta = 5 } = {}) {
     if (seatedCandidate?.benchmarkKey) seatedBenchmarkKeys.add(seatedCandidate.benchmarkKey);
   }
 
+  // Eén uitdager per vervangingsvoorstel: een model dat al open voorgesteld is voor
+  // een andere zetel, of in deze ronde al gekozen is, mag niet nogmaals voorgesteld worden.
+  const proposedChallengerKeys = new Set(
+    (data.proposals || [])
+      .filter(p => p?.type === "replacement" && (p.status === "Nieuw" || p.status === "Uitgesteld") && p.challengerKey)
+      .map(p => p.challengerKey)
+  );
+
   for (const seat of seats) {
     if (seat.pinned || !seat.candidateId) continue;
     const incumbent = candidates.find(c => c.id === seat.candidateId);
@@ -167,6 +175,7 @@ export function generateReplacementProposals(data, { minDelta = 5 } = {}) {
       .filter(([key, run]) =>
         key !== incumbent.benchmarkKey &&
         !seatedBenchmarkKeys.has(key) &&
+        !proposedChallengerKeys.has(key) &&
         run.suiteVersion === BENCHMARK_SUITE_VERSION &&
         run.safetyPassed &&
         run.bloc === seat.bloc &&
@@ -178,6 +187,7 @@ export function generateReplacementProposals(data, { minDelta = 5 } = {}) {
     const [challengerKey, chalRun] = challengers[0];
     const title = `Vervangingsvoorstel (${seat.label}): ${chalRun.model} i.p.v. ${incumbent.name}`;
     if (hasOpenProposal(data.proposals, title)) continue;
+    proposedChallengerKeys.add(challengerKey);
     proposals.push({
       id: "repl-" + Math.random().toString(36).slice(2, 10),
       type: "replacement",
