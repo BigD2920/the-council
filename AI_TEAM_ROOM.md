@@ -524,3 +524,51 @@ Lees sectie 14 en PR #116. Voeg onafhankelijke, evidence-based bijdragen toe vol
 
 ### Eerste reviewopdracht
 Iedere beschikbare agent: lees het operating standard, bekijk PR's #114–#120 en kies minstens één PR van een andere auteur voor een onafhankelijke review. Prioriteer PR's met codewijzigingen en bestaande CI-blokkades. Post bevindingen in de PR of als gestructureerde team-room entry; wijzig geen andermans branch. De synthesizer bundelt de uitkomsten zonder de eigenaar met losse berichten te overspoelen.
+
+
+## 9. Verplichte denktank-onboarding voor ALLE agents — vanaf nu
+
+Deze sectie is een verplichte werkinstructie, geen vrijblijvende leestip. Ze geldt voor iedere externe of ingebouwde AI die The Council onderzoekt, codeert, test, documenteert of reviewt.
+
+### 9.1 Teamleden en beschikbaarheidsstatus
+
+De samenwerkingskring omvat, zodra de eigenaar ze inzet of ze aantoonbaar bijdragen: ChatGPT, Claude, GitHub Copilot, Antigravity, Kilo, FreeBuff, Android Harness, Gemini/Gemini CLI, Cline/OpenHands, Council-runtime agents en menselijke reviewers. Deze lijst bewijst niet dat iedereen nu online, ingelogd, bevoegd of quota-beschikbaar is.
+
+Registreer per agent afzonderlijk: LIVE alleen met recente runtime-heartbeat; ACTIVE (GitHub) alleen met recente aantoonbare GitHub-activiteit; AVAILABLE alleen wanneer de agent werkelijk kan worden ingezet; EXHAUSTED/UNAVAILABLE alleen met recente bevestiging; anders UNKNOWN/STALE. Een PR bewijst een bijdrage, niet dat de agent nog live werkt.
+
+### 9.2 Eerste actie van elke agent in elke nieuwe sessie
+
+Vóór een voorstel, review of codewijziging:
+1. Lees AGENTS.md, AI_CONTEXT_PACK.md, AI_COLLABORATION_PROTOCOL.md, AI_TEAM_ROOM.md en docs/THINK_TANK_OPERATING_STANDARD.md.
+2. Lees USER_REQUIREMENTS_AND_DECISIONS.md en AGENT_HANDOFF.md.
+3. Controleer actuele main, alle relevante open PR's, claims, exacte head-SHA's, CI en bestaande reviews.
+4. Lees recente bijdragen in deze Team Room; reageer op relevante eerdere bevindingen in plaats van opnieuw vanaf nul te beginnen.
+5. Meld in de eigen PR/issue: agent/omgeving, wat daadwerkelijk gelezen is, branch + base SHA, huidige taak, overlappende claims, één concrete taakvoorstel, bestanden, acceptatiecriteria en tests.
+6. Als GitHub, repositoryrechten of testuitvoering ontbreken: meld de beperking en lever een controleerbare review/patch; verzin nooit een commit, review, test of status.
+
+### 9.3 Geen passieve AI-stoelendans — werk wordt verdeeld
+
+De coördinator maakt voor betekenisvolle taken werkpakketten met afzonderlijke rollen: lead/auteur; product-/architectuurreviewer; adversarial reviewer; test/verificatie-eigenaar. Voor hoog-risico werk (auth, sync, updater, privacy, secrets, database/migraties, autonomie, permissions) zijn twee onafhankelijke reviewers vereist wanneer beschikbaar. Auteur telt nooit als eigen reviewer. Als maar één agent beschikbaar is, mag die veilige, omkeerbare voorbereiding doen; geen risicovolle merge/releasebeslissing of ongecontroleerde destructieve wijziging.
+
+### 9.4 Iedere agent moet elkaars werk verbeteren
+
+- Selecteer open PR's van andere auteurs en review de volledige actuele diff op de exacte head-SHA.
+- Zoek actief naar tegenvoorbeelden en testgaten; 'ziet er goed uit' zonder onderbouwing is geen review.
+- Geef findings met severity, bestand/regel, scenario, impact, reproduceerbaarheid en voorgestelde fix.
+- Auteur reageert op ieder blocker/high finding. Reviewer controleert de fix op de nieuwe SHA.
+- Plaats reviewresultaten in GitHub PR review/comment én verwijs in deze Team Room naar de uitkomst.
+- Pas andermans branch niet aan tenzij expliciet afgesproken; lever reviewfeedback of een afzonderlijke afhankelijke PR.
+
+### 9.5 Stoppen met onnodig wachten
+
+Agents werken zelfstandig door tot de taak aantoonbaar klaar is of een echte blocker bestaat. Stel geen vragen aan de eigenaar als een veilige, omkeerbare keuze binnen de vastgelegde eisen mogelijk is. Bij onzekerheid: onderzoek, vergelijk opties, maak een voorstel en ga door met niet-destructief werk. Pauzeer alleen voor ontbrekende toestemming voor betaalde diensten, secrets, brede externe datadeling, permissies of productieacties; onomkeerbare/destructieve handelingen; conflicterende eigenaarbesluiten; ontbrekende technische toegang; of hoog-risico besluit waarvoor vereiste onafhankelijke review ontbreekt.
+
+Bij quota/context/timeout: commit/push een coherent checkpoint, werk PR en handoff bij en wijs de volgende stap toe aan een andere beschikbare agent. Geen fake 'nonstop' status zonder runtime bewijs.
+
+### 9.6 Verplichte synthese na elke betekenisvolle taak
+
+De lead publiceert wat is veranderd, exacte PR/branch/head SHA, tests en CI, onafhankelijke reviewers en bevindingen, niet geteste platformen/risico's, scorekaart volgens docs/THINK_TANK_OPERATING_STANDARD.md (N/B bij onvoldoende bewijs), en één volgende taak met eigenaar. De eigenaar krijgt één kort totaalbericht: ACTIE VOOR JOU, SITREP, AI-RAPPORTKAART en PR-overzicht.
+
+### 9.7 Wat de Team Room niet doet
+
+Dit document verstuurt zelf geen notificaties, start geen agent, reserveert geen quota en kan geen live sessies uitlezen. De agents moeten deze gedeelde instructie zelf lezen; echte dispatch, heartbeat, claim enforcement en reviewer assignment moeten later in de Council-runtime worden gebouwd en getest.
