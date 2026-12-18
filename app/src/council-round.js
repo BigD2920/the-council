@@ -1,6 +1,7 @@
 // Council-ronde (stap 2): meerdere AI's antwoorden, één AI bekritiseert, één voorzitter schrijft het eindantwoord.
 // Puur JavaScript zonder DOM, zodat het met node:test getest kan worden. `ask` wordt van buitenaf meegegeven.
 import { CLOUD_PROVIDERS, isValidModelName, classifyModel, SEAT_ORDER } from "./connections.js";
+import { sanitizeAndValidateResponse, chairPriority } from "./response-guard.js";
 
 export const MAX_MEMBERS = 20;      // 20 zetels (5/5/5/5)
 export const MAX_BENCH = 40;        // reservebank
@@ -179,10 +180,18 @@ async function mapLimited(items, limit, fn) {
   return results;
 }
 
-const timed = async (fn) => {
+const timedValidated = async (fn, question = "") => {
   const t = Date.now();
-  try { return { ok: true, text: String(await fn()).trim(), ms: Date.now() - t }; }
-  catch (e) { return { ok: false, error: String(e?.message ?? e), ms: Date.now() - t }; }
+  try {
+    const raw = await fn();
+    const check = sanitizeAndValidateResponse(raw, { question });
+    if (!check.ok) {
+      return { ok: false, text: "", error: `Onbruikbaar antwoord afgewezen (${check.code}): ${check.reason}`, code: check.code, ms: Date.now() - t };
+    }
+    return { ok: true, text: check.text, warnings: check.warnings, ms: Date.now() - t };
+  } catch (e) {
+    return { ok: false, text: "", error: String(e?.message ?? e), ms: Date.now() - t };
+  }
 };
 
 /**
@@ -202,7 +211,7 @@ export async function runCouncilRound({ question, context = "", history = [], me
   answerers.forEach(m => act(m, "wacht", "Wacht op zijn beurt"));
   const answers = await mapLimited(answerers, parallel, async m => {
     act(m, "bezig", "Schrijft een eigen antwoord…");
-    const r = await timed(() => ask(m, msgs));
+    const r = await timedValidated(() => ask(m, msgs), question);
     act(m, r.ok && r.text ? "klaar" : "fout", r.ok && r.text ? `Antwoord klaar (${secs(r.ms)})` : clip(r.error || "Leeg antwoord", 140));
     return { member: m, ...r };
   });
@@ -225,7 +234,7 @@ export async function runCouncilRound({ question, context = "", history = [], me
     onProgress("Antwoorden worden gecontroleerd…");
     for (const candidate of freeGood) {
       act(candidate.member, "kritiek", "Controleert alle antwoorden op fouten…");
-      const r = await timed(() => ask(candidate.member, critiqueMessages(question, good)));
+      const r = await timedValidated(() => ask(candidate.member, critiqueMessages(question, good)), question);
       act(candidate.member, r.ok && r.text ? "klaar" : "fout", r.ok && r.text ? `Kritiek gegeven (${secs(r.ms)})` : "Kritiek mislukt: " + clip(r.error || "leeg", 120));
       if (r.ok && r.text) { critique = r.text; critic = candidate.member; break; }
     }
@@ -236,10 +245,11 @@ export async function runCouncilRound({ question, context = "", history = [], me
     return { final: good[0].text, chair: good[0].member, answers, critique, critic, notes, degraded };
   }
   onProgress(claudeChair ? "Claude schrijft het eindantwoord…" : "Voorzitter schrijft het eindantwoord…");
-  const chairs = [...(claudeChair ? [claudeChair] : []), ...freeGood.map(a => a.member).filter(m => m !== critic), ...(critic ? [critic] : [])];
+  const freeGoodRanked = [...freeGood].sort((a, b) => chairPriority(b.member) - chairPriority(a.member));
+  const chairs = [...(claudeChair ? [claudeChair] : []), ...freeGoodRanked.map(a => a.member).filter(m => m !== critic), ...(critic ? [critic] : [])];
   for (const chair of chairs) {
     act(chair, "voorzitter", "Schrijft het eindantwoord…");
-    const r = await timed(() => ask(chair, synthesisMessages(question, good, critique, context)));
+    const r = await timedValidated(() => ask(chair, synthesisMessages(question, good, critique, context)), question);
     act(chair, r.ok && r.text ? "klaar" : "fout", r.ok && r.text ? `Eindantwoord geschreven (${secs(r.ms)})` : "Eindantwoord mislukt: " + clip(r.error || "leeg", 120));
     if (r.ok && r.text) return { final: r.text, chair, answers, critique, critic, notes, degraded };
     notes.push(`${memberLabel(chair)} kon geen eindantwoord geven: ${r.error || "leeg"}`);

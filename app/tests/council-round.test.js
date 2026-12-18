@@ -229,3 +229,52 @@ test("everyone failing: error includes degraded flag", async () => {
     assert.ok(e.answers);
   }
 });
+
+test("incoherent answer (gibberish) is rejected and falls back to other members", async () => {
+  const claude = { kind: "cli", tool: "claude", label: "Claude (premium)" };
+  const ask = async (member, msgs) => {
+    if (member.model === "gibberish") return "aaaaaaa bbbbbb cccccc"; // gibberish
+    if (member.tool === "claude") return "eindantwoord van claude";
+    return "antwoord van " + member.model;
+  };
+  const r = await runCouncilRound({
+    question: "Leg uit waarom de hemel blauw is in detail.",
+    members: [m("gibberish"), m("ok1"), m("ok2")],
+    claudeChair: claude,
+    ask,
+  });
+  assert.ok(r.final.includes("ok1") || r.final.includes("ok2") || r.final.includes("claude"), "final from working member or claude: " + r.final);
+  assert.ok(r.notes.some(n => n.includes("geen antwoord") || n.includes("afgewezen")), "note about rejected answer: " + JSON.stringify(r.notes));
+});
+
+test("incoherent answer (repeated word) is rejected and not used as final", async () => {
+  const claude = { kind: "cli", tool: "claude", label: "Claude (premium)" };
+  const ask = async (member, msgs) => {
+    if (member.model === "repeater") return "nee nee nee nee nee nee";
+    if (member.tool === "claude") return "eindantwoord van claude";
+    return "antwoord van " + member.model;
+  };
+  const r = await runCouncilRound({
+    question: "Leg uit waarom de hemel blauw is in detail.",
+    members: [m("repeater"), m("ok1")],
+    claudeChair: claude,
+    ask,
+  });
+  assert.ok(!r.final.includes("nee nee nee"), "repeated-word answer should not be in final: " + r.final);
+});
+
+test("incoherent answer (empty) is rejected and counted as failure", async () => {
+  const claude = { kind: "cli", tool: "claude", label: "Claude (premium)" };
+  const ask = async (member, msgs) => {
+    if (member.model === "empty") return "";
+    if (member.tool === "claude") return "eindantwoord van claude";
+    return "antwoord van " + member.model;
+  };
+  const r = await runCouncilRound({
+    question: "Wat is 2+2?",
+    members: [m("empty"), m("ok1")],
+    claudeChair: claude,
+    ask,
+  });
+  assert.ok(r.final.includes("ok1") || r.final.includes("claude"), "final from working member: " + r.final);
+});
