@@ -106,3 +106,12 @@ First report: (a) what you inspected, (b) current branch/commit, (c) latest CI s
 - Volg sectie 15 van `AI_TEAM_ROOM.md`: canonieke bronnen, verplichte startprocedure, bijdrageformat, statusbewijs, branch/claim/PR-regels, testbewijs en brainstorm→synthese→ADR→prototype→implementatie.
 - FreeBuf, Kilo en volgende agents: plaats onafhankelijke ideeën in sectie 14, gebruik het format uit 15.3, bekritiseer elkaar inhoudelijk en stuur geen losse brainstormberichten naar de eigenaar.
 - Een synthesizer bundelt alleen echte bijdragen; geen verzonnen agentactiviteit. Statussen vereisen bewijs en timestamp.
+
+
+## Verplichte denktankwerkwijze — niet overslaan
+
+Iedere agent die aan The Council werkt, moet vóór werk de volledige instructies in AI_TEAM_ROOM.md sectie 9 en docs/THINK_TANK_OPERATING_STANDARD.md lezen. Dit geldt ook voor ChatGPT, Claude, Copilot, Antigravity, Kilo, FreeBuff, Android Harness, Gemini/Gemini CLI, Cline/OpenHands en Council-runtime agents wanneer zij daadwerkelijk worden ingezet.
+
+De standaard is operationeel: één lead/auteur, onafhankelijke product/architectuurreview, adversarial review en testverificatie; agents beoordelen en verbeteren elkaars werk op de actuele PR-head SHA; hoge risico's krijgen twee onafhankelijke reviewers waar beschikbaar; agentstatussen en scores vereisen bewijs; UNKNOWN/STALE en N/B zijn geldige uitkomsten; agents werken door tot klaar of een echte toestemming-/toegangs-/veiligheidsblocker; quota-uitval leidt tot een concrete remote handoff, niet tot een verzonnen actieve status.
+
+De Team Room is gedeeld asynchroon projectgeheugen, geen live agent-dispatch. Lees de meest recente teamupdates en rapporteer ontbrekende toegang eerlijk.
