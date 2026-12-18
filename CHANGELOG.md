@@ -1,3 +1,9 @@
+## 2026-12-18 — Improvement Board duplicate-consolidatie en provider-foutdiagnostiek (Kilo)
+- `app/src/connections.js`: `failures` map in `createRuntime()`, `failureKey()`, `recordProviderSuccess()`, `recordProviderFailure()`, `providerFailureState()`, `categorizeProviderError()`, `providerActionableMessage()`; `MAX_CONSECUTIVE_FAILURES = 2`; cloud-test knop registreert succes/fout/degraded state; `resultBlock()` toont degradatie-ui.
+- `app/src/improvement.js`: `consolidateProposals()` groepeert voorstellen met gelijkaardige titels (gedeelde trefwoorden) zodat de Improvement Board-voorzitter duplicaten kan samenvoegen en minderheidsstandpunten kan bewaren (03_AI_COUNCIL_AND_BENCHMARKS.md).
+- Tests: 4 nieuwe `consolidateProposals`-tests (groepering, onverwante titels apart, lege input, veldbewaring); alle 114 JS tests passen (`npm test`); Vite productie-build OK.
+- Commit `dacf44d` op `ai/kilo/review-report`, gepusht naar PR #114.
+
 ## 2026-12-17 — Issue #20: evidence-based answer fallback on provider failure (Kilo)
 - `app/src/council-round.js`: track failed members per round, set a `degraded` flag when >= half of selected members fail, emit WAARSCHUWING/ONBEVESTIGD warning notes on degraded fallback answers, and propagate `degraded` on every return path and the error object so the UI can show an honest "onbevestigd antwoord" state instead of silently returning `good[0].text`.
 - `app/src/connections.js`: mark GitHub Models `retired: true` (retired 2026-07-30) so it is no longer presented as a working provider or as Copilot; filter retired providers from the connections UI and from `ensureConnectionPrefs`.
