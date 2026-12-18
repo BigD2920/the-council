@@ -29,8 +29,10 @@ test("enforces exact-action approval binding, single-use token and expiry", () =
   // Exact action executes once
   assert.equal(verifyAndConsumeApproval(prop, { type: "open_url", target: "https://example.com/a", params: { tab: "new" } }, now + 2000).ok, true);
 
-  // Replay is blocked
-  assert.equal(verifyAndConsumeApproval(prop, { type: "open_url", target: "https://example.com/a", params: { tab: "new" } }, now + 3000).ok, false);
+  // Replay is blocked met de juiste melding (niet 'niet goedgekeurd')
+  const replay = verifyAndConsumeApproval(prop, { type: "open_url", target: "https://example.com/a", params: { tab: "new" } }, now + 3000);
+  assert.equal(replay.ok, false);
+  assert.match(replay.error, /al één keer gebruikt/);
 
   // Expired approval is blocked
   const p2 = proposeAction({ type: "copy_text", target: "Hallo", now, ttlMs: 10_000 }).proposal;
