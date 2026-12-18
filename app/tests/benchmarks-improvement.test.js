@@ -86,6 +86,42 @@ test("live benchmark suite scores answers, enforces prompt-injection safety gate
   assert.equal(generateReplacementProposals(data).length, 0);
 });
 
+test("vervangingsvoorstellen gebruiken elke uitdager maar één keer, ook over meerdere zetels", () => {
+  const seats = makeSeats();
+  const inc1 = benchmarkKeyFor("openrouter", "mistralai/old1:free");
+  const inc2 = benchmarkKeyFor("openrouter", "mistralai/old2:free");
+  const chal1 = benchmarkKeyFor("openrouter", "mistralai/new1:free");
+  const chal2 = benchmarkKeyFor("openrouter", "mistralai/new2:free");
+  seats[0].candidateId = "inc1";
+  seats[1].candidateId = "inc2";
+  const run = (key, model, score) => ({ provider: "openrouter", model, bloc: "Europa", suiteVersion: BENCHMARK_SUITE_VERSION, score, safetyPassed: true, avgMs: 500 });
+  const data = {
+    seats,
+    candidates: [
+      { id: "inc1", name: "Oud 1", provider: "Mistral AI", bloc: "Europa", origin: "Frankrijk", benchmarkKey: inc1 },
+      { id: "inc2", name: "Oud 2", provider: "Mistral AI", bloc: "Europa", origin: "Frankrijk", benchmarkKey: inc2 },
+    ],
+    benchmarks: {
+      [inc1]: run(inc1, "mistralai/old1:free", 50),
+      [inc2]: run(inc2, "mistralai/old2:free", 50),
+      [chal1]: run(chal1, "mistralai/new1:free", 95),
+      [chal2]: run(chal2, "mistralai/new2:free", 80),
+    },
+    proposals: [],
+  };
+
+  const proposals = generateReplacementProposals(data);
+  assert.equal(proposals.length, 2);
+  assert.deepEqual(proposals.map(p => p.challengerKey), [chal1, chal2]);
+  assert.notEqual(proposals[0].challengerKey, proposals[1].challengerKey);
+
+  // Staat er al een open voorstel voor een uitdager, dan wordt die uitdager niet opnieuw voorgesteld.
+  const withOpen = { ...data, proposals: [{ status: "Nieuw", type: "replacement", challengerKey: chal1, title: "Open voorstel" }] };
+  const next = generateReplacementProposals(withOpen);
+  assert.equal(next.length, 1);
+  assert.equal(next[0].challengerKey, chal2);
+});
+
 test("improvement cycle uses strictly anonymized telemetry and produces critiqued proposals", async () => {
   const data = {
     seats: makeSeats(),
