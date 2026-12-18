@@ -2,7 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { BLOCS, ensureGovernance, analyzeConcentration, checkCandidatePolicy } from "../src/roster-policy.js";
 import { BENCHMARK_SUITE_VERSION, runModelBenchmark, generateReplacementProposals, benchmarkKeyFor } from "../src/benchmarks.js";
-import { buildAnonymizedTelemetry, runImprovementCycle, formatProposalHandoffBrief } from "../src/improvement.js";
+import { buildAnonymizedTelemetry, runImprovementCycle, formatProposalHandoffBrief, consolidateProposals } from "../src/improvement.js";
 
 const makeSeats = () => BLOCS.flatMap((bloc, b) => Array.from({ length: 5 }, (_, i) => ({ id: b * 5 + i + 1, bloc, label: `${bloc} · 0${i + 1}`, pinned: false, candidateId: null })));
 
@@ -122,4 +122,47 @@ test("improvement cycle uses strictly anonymized telemetry and produces critique
   const brief = formatProposalHandoffBrief(res.proposals[0]);
   assert.match(brief, /Kostenimpact: €0/);
   assert.match(brief, /aparte branch/);
+});
+
+test("consolidateProposals groepeert voorstellen met gelijkaardige titels", () => {
+  const proposals = [
+    { id: "a", title: "Snellere rate-limit herkenning", detail: "A" },
+    { id: "b", title: "Rate-limits sneller detecteren en melden", detail: "B" },
+    { id: "c", title: "Benchmarks uitbreiden met visie-taken", detail: "C" },
+    { id: "d", title: "UX verbeteren op de startpagina", detail: "D" },
+  ];
+  const consolidated = consolidateProposals(proposals);
+  assert.equal(consolidated.length, 3);
+  const first = consolidated.find(p => p.id === "a");
+  assert.ok(first);
+  assert.equal(first.duplicateCount, 1);
+  assert.ok(first.duplicates.some(d => d.id === "b"));
+});
+
+test("consolidateProposals houdt onverwante titels apart", () => {
+  const proposals = [
+    { id: "a", title: "Rate-limits sneller detecteren", detail: "A" },
+    { id: "b", title: "Visie-benchmarks toevoegen", detail: "B" },
+    { id: "c", title: "Stemherkenningslatentie verlagen", detail: "C" },
+  ];
+  const consolidated = consolidateProposals(proposals);
+  assert.equal(consolidated.length, 3);
+  for (const p of consolidated) assert.equal(p.duplicateCount, 0);
+});
+
+test("consolidateProposals geeft lege array bij lege input", () => {
+  assert.deepEqual(consolidateProposals([]), []);
+  assert.deepEqual(consolidateProposals(null), []);
+});
+
+test("consolidateProposals bewaart alle oorspronkelijke velden van primary", () => {
+  const proposals = [
+    { id: "a", title: "Rate-limit herkenning verbeteren", category: "Betrouwbaarheid", cost: "€0", status: "Nieuw", detail: "Detail A" },
+    { id: "b", title: "Rate-limit detectie sneller maken", category: "Betrouwbaarheid", cost: "€0", status: "Nieuw", detail: "Detail B" },
+  ];
+  const consolidated = consolidateProposals(proposals);
+  assert.equal(consolidated[0].category, "Betrouwbaarheid");
+  assert.equal(consolidated[0].cost, "€0");
+  assert.equal(consolidated[0].status, "Nieuw");
+  assert.equal(consolidated[0].detail, "Detail A");
 });

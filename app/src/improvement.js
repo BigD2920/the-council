@@ -132,3 +132,46 @@ export function formatProposalHandoffBrief(proposal) {
     `- Veiligheidsregel: Werk op een aparte branch, open een PR met testbewijs; merge en release blijven bij de eigenaar.`,
   ].filter(Boolean).join("\n");
 }
+
+/**
+ * Groepeert voorstellen met gelijkaardige titels (gedeelde trefwoorden) zodat
+ * de voorzitter duplicaten kan samenvoegen en minderheidsstandpunten kan
+ * bewaren (03_AI_COUNCIL_AND_BENCHMARKS.md: "consolideert duplicaten").
+ */
+export function consolidateProposals(proposals) {
+  if (!Array.isArray(proposals) || !proposals.length) return [];
+  const items = proposals.map((p, idx) => ({ ...p, _origIndex: idx }));
+  const used = new Set();
+  const groups = [];
+  for (let i = 0; i < items.length; i++) {
+    if (used.has(i)) continue;
+    const group = { primary: items[i], duplicates: [] };
+    used.add(i);
+    const keys = titleKeywords(items[i].title);
+    for (let j = i + 1; j < items.length; j++) {
+      if (used.has(j)) continue;
+      if (sharedKeywordCount(keys, titleKeywords(items[j].title)) >= 1) {
+        group.duplicates.push(items[j]);
+        used.add(j);
+      }
+    }
+    groups.push(group);
+  }
+  return groups.map(g => ({
+    ...g.primary,
+    duplicateCount: g.duplicates.length,
+    duplicates: g.duplicates.map(d => ({ id: d.id, title: d.title })),
+  }));
+}
+
+function titleKeywords(title) {
+  const stop = new Set(["met","een","de","het","en","of","voor","naar","op","in","aan","bij","over","door","uit","van","is","zijn","waar","hoe","wat","welke","die","dat"]);
+  return String(title || "").toLowerCase()
+    .split(/[^a-z0-9]+/)
+    .filter(w => w.length > 3 && !stop.has(w));
+}
+
+function sharedKeywordCount(a, b) {
+  const setB = new Set(b);
+  return a.filter(w => setB.has(w)).length;
+}
