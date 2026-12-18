@@ -445,3 +445,21 @@ nav button.nav-sub{padding-left:34px;font-size:.92em;opacity:.95}
 
 
 
+
+
+/* Embedded browser workspace */
+.browser-workspace{display:flex;flex-direction:column;gap:10px;min-height:0}
+.browser-toolbar{display:flex;align-items:center;gap:8px;flex-wrap:wrap;padding:10px;border:1px solid #30374b;border-radius:12px;background:#151b29}
+.browser-nav-actions{display:flex;gap:5px}
+.browser-nav-actions button,.browser-toolbar>#browser-close{min-width:36px;height:36px;border:1px solid #343d52;border-radius:8px;background:#20283a;color:#dce3f2;font-size:16px;cursor:pointer}
+.browser-address-form{display:flex;align-items:center;gap:8px;flex:1;min-width:220px;padding:0 8px;border:1px solid #343d52;border-radius:9px;background:#0e1420}
+.browser-address-form span{color:#8f9ab0}
+.browser-address-form input{flex:1;min-width:0;height:36px;border:0;outline:0;background:transparent;color:#eef0f7;font-size:12px}
+.browser-address-form button{padding:8px 14px}
+.browser-security-note{font-size:10px;color:#8f9ab0;padding:0 4px}
+.browser-security-note .dot{background:#45c68a}
+.browser-viewport{position:relative;width:100%;height:min(68vh,760px);min-height:420px;overflow:hidden;border:1px solid #30374b;border-radius:12px;background:#fff}
+.browser-loading{display:grid;place-items:center;height:100%;color:#697386;font-size:13px}
+.browser-footnote{margin:0;color:#7f8ba2;font-size:10px;line-height:1.6}
+.browser-error{min-height:0;color:#ff9c9c;font-size:11px;white-space:pre-wrap}
+@media(max-width:720px){.browser-viewport{height:58vh;min-height:320px}.browser-toolbar{align-items:stretch}.browser-address-form{order:2;flex-basis:100%}.browser-toolbar>#browser-close{margin-left:auto}}
