@@ -283,7 +283,13 @@ export async function refreshConnections(runtime, invoke, ms = 8000) {
     runtime.models.ollama = names;
     runtime.ollamaRunning = true;
     runtime.providers = [...runtime.providers.filter(p => p.id !== "ollama"), { id: "ollama", label: "Ollama (lokaal)", has_key: names.length > 0 }];
-  } catch { runtime.ollamaRunning = false; }
+  } catch {
+    runtime.ollamaRunning = false;
+    // Geen oude modellen of "gekoppeld"-status laten staan als Ollama niet bereikbaar is.
+    runtime.models ??= {};
+    runtime.models.ollama = [];
+    runtime.providers = (runtime.providers || []).filter(p => p.id !== "ollama");
+  }
   runtime.loaded = true;
 }
 

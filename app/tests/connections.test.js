@@ -119,6 +119,30 @@ test("refreshConnections blijft niet hangen als een controle nooit antwoordt", a
   assert.match(rt.loadError, /CLI zoeken/);
 });
 
+test("refreshConnections wist verouderde Ollama-modellen als Ollama niet meer draait", async () => {
+  const rt = {};
+  let up = true;
+  const invoke = async cmd => {
+    if (cmd === "provider_list") return [{ id: "groq", has_key: true }];
+    if (cmd === "cli_status") return [];
+    if (cmd === "ollama_list_models") {
+      if (!up) throw new Error("Ollama offline");
+      return [{ name: "llama3.1:8b" }];
+    }
+    return [];
+  };
+  await refreshForTimeout(rt, invoke, 200);
+  assert.equal(rt.ollamaRunning, true);
+  assert.deepEqual(rt.models.ollama, ["llama3.1:8b"]);
+  assert.equal(rt.providers.find(p => p.id === "ollama")?.has_key, true);
+
+  up = false;
+  await refreshForTimeout(rt, invoke, 200);
+  assert.equal(rt.ollamaRunning, false);
+  assert.deepEqual(rt.models.ollama, []);
+  assert.equal(rt.providers.some(p => p.id === "ollama"), false);
+});
+
 test("summarizeConnectionHealth & pruneUnavailableCouncilMembers verplaatsen onbereikbare leden veilig naar de reservebank", () => {
   const data = {
     preferences: {
