@@ -25,4 +25,12 @@ test("companionView toont snel-acties, kopieerknop per Council-antwoord en naar-
   assert.match(html, /data-comp-quick="selfbuild"/);
   assert.match(html, /data-comp-copy="1"/);
   assert.match(html, /id="comp-scroll-bottom"/);
+
+  // Kopiëren markeert het juiste bericht, ook als er later een bericht bijkomt.
+  const copied = data.chat[1];
+  rt.copiedMsg = copied;
+  data.chat.unshift({ role: "user", projectId: "p1", at: "14:02", text: "Nieuw bericht" });
+  const html2 = companionView({ data, rt, esc, chatBusy: false, chatQueue: null, privacyHint: "Lokaal" });
+  assert.equal((html2.match(/✓ Gekopieerd/g) || []).length, 1);
+  assert.match(html2, /data-comp-copy="2"[^>]*>✓ Gekopieerd/);
 });
