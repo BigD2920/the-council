@@ -143,12 +143,21 @@ Append-only, sanitized project activity log. It is not a transcript of private u
 
 
 ## 2026-12-18 — ChatGPT — self-development brainstorm opened
-- Task / issue / PR: PR #117 — shared AI Team Room research and brainstorm for Council self-development, with voicechat as first flagship.
+- Task / issue / PR: PR #118 — shared AI Team Room research and brainstorm for Council self-development, with voicechat as first flagship.
 - Status before → after: blueprint existed as a draft proposal in PR #116; independent cross-agent critique/research prompt was not yet present in the shared room → structured open brainstorm added to AI_TEAM_ROOM.md.
 - Summary: Added research areas (agent runtimes, durable orchestration, realtime voice, observability/evaluation, mobile sync), ten concrete questions, evidence-based contribution format, €0-first and privacy constraints, and a synthesis deliverable. Explicitly asked agents to critique PR #116 rather than merely endorse it.
 - Files changed: AI_TEAM_ROOM.md, AI_CONTEXT_PACK.md, AI_ACTIVITY_LOG.md.
-- Commit: see PR #117 head after creation.
+- Commit: see PR #118 head after creation.
 - Tests: NOT RUN (documentation-only).
 - CI: NOT CHECKED; documentation-only workflow checks may or may not run.
 - Blockers / risks: This is asynchronous shared documentation. It does not automatically dispatch agents or guarantee that FreeBuf, Kilo or other contributors read/respond. Their contributions must be verified in the repository.
 - Next action + owner: FreeBuf, Kilo and any available Council contributors — independently research and critique section 14; ChatGPT — synthesize actual contributions after they appear. Owner — no action required unless a later decision requests approval.
+
+
+## 2026-12-18 — ChatGPT — structure and contribution protocol tightened
+- PR: #118 (same draft branch).
+- Added section 15 to AI_TEAM_ROOM.md: canonical sources, agent start checklist, contribution template, evidence-based statuses, branch/file-claim/PR rules, test evidence, brainstorm-to-ADR workflow and synthesizer duties.
+- Updated AI_CONTEXT_PACK.md so agents are directed to the mandatory structure.
+- Corrected the activity-log reference from PR #117 to PR #118.
+- Tests: NOT RUN (documentation-only).
+- Limitation: this protocol defines how agents should collaborate; it does not itself implement automatic dispatch, heartbeat collection or enforcement in the app.
