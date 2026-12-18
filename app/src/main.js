@@ -1,5 +1,6 @@
 import "./style.css";
 import { renderMarkdown } from "./chat-render.js";
+import { browserView, bindBrowser, hideBrowser } from "./browser.js";
 import { messagesForProject } from "./project-chat.js";
 import { CANDIDATE_CATALOG_VERSION, createDefaultCandidates, migrateWorkspaceState } from "./workspace-migration.js";
 import { invoke } from "@tauri-apps/api/core";
@@ -203,6 +204,7 @@ async function submitChatPrompt(text,imageDataUrl=null){
 }
 
 function shell(opts={}){
+  if(page!=="Browser")hideBrowser();
   const preserveDraft=opts.preserveDraft!==false;
   const prevInput=document.querySelector("#chat-input");
   const wasFocused=Boolean(prevInput&&document.activeElement===prevInput);
@@ -223,7 +225,7 @@ function shell(opts={}){
     if(wasFocused||opts.focusChat){const nextInput=document.querySelector("#chat-input");if(nextInput){nextInput.focus();const pos=opts.focusChat?nextInput.value.length:selStart;const end=opts.focusChat?nextInput.value.length:selEnd;if(typeof pos==="number"&&typeof end==="number")nextInput.setSelectionRange(pos,end);}}
     return;
   }
-  document.querySelector("#app").innerHTML=`<aside><div class="brand"><div class="logo">♛</div><div><b>THE COUNCIL</b><small>AI command workspace</small></div></div><label class="muted">WERKRUIMTE</label><nav>${["Overzicht","Projecten","Chat","Voice","Scherm delen","Mijn geheugen","Mijn profiel","Apps","Bibliotheek","Leercentrum","AI-verbindingen","Council-leden","Kandidaten","Verbeteringen","Samenwerking","Zelf verbeteren","Activiteit","Instellingen"].filter(x=>!AI_SUBPAGES.includes(x)||AI_GROUP.includes(page)).map(x=>`<button data-page="${x}" class="${page===x?"sel":""}${AI_SUBPAGES.includes(x)?" nav-sub":""}">${x==="AI-verbindingen"?`<span class="nav-caret">${AI_GROUP.includes(page)?"▾":"▸"}</span>`:""}${({Overzicht:"▦",Projecten:"▣",Chat:"▤",Voice:"◖", "Scherm delen":"▣","Mijn geheugen":"◇","Mijn profiel":"◎",Apps:"⊞",Bibliotheek:"▥",Leercentrum:"⌘","AI-verbindingen":"⚡","Council-leden":"♧",Kandidaten:"⌕",Verbeteringen:"✧",Samenwerking:"⇄","Zelf verbeteren":"⟳",Activiteit:"◷",Instellingen:"⚙"})[x]}　${x}</button>`).join("")}</nav><div class="sidefoot"><span class="dot"></span> Lokale modus <small>VERSIE ${esc(updateRuntime.status?.current||"?")} · PREVIEW</small><a target="_blank" href="https://github.com/BigD2920/the-council">GitHub repository ↗</a></div></aside><main>${screenCaptureBanner(screenRuntime,esc)}<header><div><small>PERSOONLIJKE AI-WERKRUIMTE</small><h1>${page}</h1></div><div class="header-actions"><button class="pill-btn" id="open-companion" title="Open altijd-bovenop mini-venster (Ctrl+Alt+C)">📌 Companion</button><span class="pill"><i class="dot"></i> Offline-vriendelijk · ${data.projects.length} projecten</span></div></header><section id="view">${view()}</section><footer>THE COUNCIL PREVIEW · v${esc(updateRuntime.status?.current||"?")} <span>LOKALE GEGEVENS · JIJ BESLIST</span></footer></main>`;
+  document.querySelector("#app").innerHTML=`<aside><div class="brand"><div class="logo">♛</div><div><b>THE COUNCIL</b><small>AI command workspace</small></div></div><label class="muted">WERKRUIMTE</label><nav>${["Overzicht","Projecten","Chat","Browser","Voice","Scherm delen","Mijn geheugen","Mijn profiel","Apps","Bibliotheek","Leercentrum","AI-verbindingen","Council-leden","Kandidaten","Verbeteringen","Samenwerking","Zelf verbeteren","Activiteit","Instellingen"].filter(x=>!AI_SUBPAGES.includes(x)||AI_GROUP.includes(page)).map(x=>`<button data-page="${x}" class="${page===x?"sel":""}${AI_SUBPAGES.includes(x)?" nav-sub":""}">${x==="AI-verbindingen"?`<span class="nav-caret">${AI_GROUP.includes(page)?"▾":"▸"}</span>`:""}${({Overzicht:"▦",Projecten:"▣",Chat:"▤",Browser:"🌐",Voice:"◖", "Scherm delen":"▣","Mijn geheugen":"◇","Mijn profiel":"◎",Apps:"⊞",Bibliotheek:"▥",Leercentrum:"⌘","AI-verbindingen":"⚡","Council-leden":"♧",Kandidaten:"⌕",Verbeteringen:"✧",Samenwerking:"⇄","Zelf verbeteren":"⟳",Activiteit:"◷",Instellingen:"⚙"})[x]}　${x}</button>`).join("")}</nav><div class="sidefoot"><span class="dot"></span> Lokale modus <small>VERSIE ${esc(updateRuntime.status?.current||"?")} · PREVIEW</small><a target="_blank" href="https://github.com/BigD2920/the-council">GitHub repository ↗</a></div></aside><main>${screenCaptureBanner(screenRuntime,esc)}<header><div><small>PERSOONLIJKE AI-WERKRUIMTE</small><h1>${page}</h1></div><div class="header-actions"><button class="pill-btn" id="open-companion" title="Open altijd-bovenop mini-venster (Ctrl+Alt+C)">📌 Companion</button><span class="pill"><i class="dot"></i> Offline-vriendelijk · ${data.projects.length} projecten</span></div></header><section id="view">${view()}</section><footer>THE COUNCIL PREVIEW · v${esc(updateRuntime.status?.current||"?")} <span>LOKALE GEGEVENS · JIJ BESLIST</span></footer></main>`;
   document.querySelectorAll("[data-page]").forEach(b=>b.onclick=()=>{page=b.dataset.page;shell()});
   bind();
   if(wasFocused||opts.focusChat){
@@ -248,6 +250,7 @@ function metricsPanel(){
 
 function view(){const active=data.seats.filter(s=>s.candidateId).length,open=data.proposals.filter(p=>p.status==="Nieuw").length,projectChat=messagesForProject(data.chat,data.activeProjectId);
 if(page==="Overzicht")return statusPanel(data,esc)+`<div class="hero"><div><small>GOEDENDAG</small><h2>Jouw Council.<br><em>Jouw beslissingen.</em></h2><p>Een centrale plek om je AI-team samen te stellen, voorstellen te beoordelen en de ontwikkeling te volgen.</p></div><div class="orb">♛<span>AI</span></div></div><div class="stats">${[["Zetelplaatsen","20","5 plaatsen per geografisch blok"],["Onderzochte kandidaten",data.candidates.length,"Kandidaten in het observatorium"],["Open voorstellen",open,"Wachten op jouw beslissing"],["Gekoppelde zetels",active+"/20","Toewijzing is nog geen modeltest"]].map(x=>`<article><small>${x[0]}</small><b>${x[1]}</b><span>${x[2]}</span></article>`).join("")}</div>${metricsPanel()}<div class="panel"><div class="paneltitle"><h3>Geografische balans</h3><button data-page="Council-leden">Bekijk leden →</button></div>${blocs.map(b=>{const assigned=data.seats.filter(s=>s.bloc===b&&s.candidateId).length;return `<div class="balance"><b>${b}</b><div class="track"><i class="${cls(b)}" style="width:${assigned/5*100}%"></i></div><strong>${assigned}/5</strong><small>${assigned} gekoppeld</small></div>`}).join("")}</div><div class="panel"><div class="paneltitle"><h3>Verbeteringen ter beoordeling</h3><button data-page="Verbeteringen">Alle voorstellen →</button></div>${proposalList(data.proposals.filter(p=>p.status==="Nieuw").slice(0,3))}</div>`;
+if(page==="Browser")return browserView(esc);
 if(page==="AI-verbindingen")return connectionsView(data,connectionRuntime,esc);
 if(page==="Apps")return appsView(data,esc);
 if(page==="Bibliotheek")return libraryView(data,libraryRuntime,esc,data.projects);
@@ -279,6 +282,7 @@ document.querySelectorAll("[data-veto]").forEach(b=>b.onclick=()=>{const id=b.da
 document.querySelectorAll("[data-remove]").forEach(b=>b.onclick=()=>{const id=b.dataset.remove;if(data.seats.some(seat=>seat.candidateId===id)){alert("Deze kandidaat is momenteel aan een Council-zetel gekoppeld. Gebruik eerst een goedgekeurd vervangingsvoorstel.");return;}data.candidates=data.candidates.filter(c=>c.id!==id);addLog("Niet-actieve kandidaat verwijderd");shell()});
 }
 function bind(){
+if(page==="Browser")bindBrowser();
 bindScreenBanner({rt:screenRuntime,addLog,rerender:shell});
 for(const el of [document.querySelector("#open-companion"),document.querySelector("#settings-open-companion")].filter(Boolean)){
   el.onclick=async()=>{try{await invoke("open_companion_window");addLog("Council Companion geopend");}catch(e){alert("Companion-venster kon niet worden geopend: "+String(e));}};
