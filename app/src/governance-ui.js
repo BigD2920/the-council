@@ -28,7 +28,7 @@ function connectableChoices(data, connRuntime) {
   const seen = new Set();
   const list = [];
   const push = (id, label) => { if (!seen.has(id)) { seen.add(id); list.push({ id, label }); } };
-  const claudeOk = !connRuntime?.cli?.length || !!connRuntime.cli.find(c => c.tool === "claude")?.available;
+  const claudeOk = !!connRuntime?.cli?.find(c => c.tool === "claude")?.available;
   if (claudeOk) push("cli|claude", "Claude (premium)");
   for (const m of data.preferences?.councilMembers || []) push(`${m.provider}|${m.model}`, `${m.model} · ${m.provider} (raad)`);
   for (const m of data.preferences?.bench || []) push(`${m.provider}|${m.model}`, `${m.model} · ${m.provider} (bank)`);
