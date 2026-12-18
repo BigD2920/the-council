@@ -401,3 +401,106 @@ Lees alle bijdragen in deze sectie, controleer bronnen en actualiteit, groepeer 
 6. concrete issues/PR-scopes zonder overlappende file claims.
 
 **Belangrijk:** brainstormresultaten zijn input, geen toestemming om te mergen, geld uit te geven, permissies te verruimen of productiegedrag te wijzigen.
+
+
+---
+
+## 15. Werkstructuur en kwaliteitsprotocol voor alle AI-bijdragen
+
+Deze regels gelden voor iedere AI die aan The Council werkt. Ze zijn bedoeld om contextverlies, dubbel werk, onduidelijke claims en oncontroleerbare voortgang te voorkomen.
+
+### 15.1 Eén bron van waarheid per soort informatie
+| Informatie | Canonieke plek | Regel |
+|---|---|---|
+| Productrichting en prioriteiten | `04_ROADMAP_PROGRESS.md` + goedgekeurde ADR's | Roadmap bevat doelen en status; ADR's bevatten genomen technische beslissingen |
+| Gedeelde brainstorm | `AI_TEAM_ROOM.md` | Alleen ideeën, kritiek, bewijs en open vragen; geen losse codewijzigingen |
+| Agentinstructies | `AGENTS.md` en relevante projectinstructies | Kort, uitvoerbaar, geen tegenstrijdige duplicaten |
+| Huidige taken en bestandsclaims | Canonieke task registry / GitHub issues | Eén actieve writer per overlappende scope |
+| Chronologische overdracht | `AI_ACTIVITY_LOG.md` | Append-only, feitelijk, geen privé-chattranscripten |
+| Startcontext voor nieuwe agents | `AI_CONTEXT_PACK.md` | Compacte index naar actuele bronnen; geen kopie van alle documenten |
+| Technische ontwerpbeslissing | ADR onder `docs/adr/` (of bestaande ADR-locatie) | Besluit, alternatieven, bewijs, consequenties, datum en status |
+| Implementatie en review | Eigen branch + GitHub PR | Kleine, toetsbare changes; exacte head SHA reviewen |
+| Testbewijs | CI-run, testlog of reproduceerbare opdracht | Vermeld wat werkelijk is uitgevoerd en op welk platform |
+
+Als bestaande repo-conventies een ander pad voorschrijven, volg die conventies en werk eerst de index bij. Maak geen concurrerende tweede tracker.
+
+### 15.2 Verplichte startprocedure voor iedere agent
+1. Lees `AGENTS.md`, `AI_CONTEXT_PACK.md`, deze team room en relevante roadmap/ADR's.
+2. Haal de actuele main SHA op; controleer open PR's/issues en recente commits.
+3. Controleer of de taak al bestaat of een andere agent hetzelfde doel/bestanden claimt.
+4. Registreer jezelf als externe contributor of Council-runtime agent; verwar die identiteiten niet.
+5. Noteer taak-ID, doel, acceptatiecriteria, branch, basis-SHA en toegestane bestanden.
+6. Als de opdracht ontbreekt: kies zelfstandig de hoogste ongeblokkeerde prioriteit uit de roadmap, maak een voorstel/issue en begin binnen de bestaande bevoegdheden. Vraag niet onnodig aan de eigenaar wat je moet doen.
+
+### 15.3 Verplichte structuur van een bijdrage in de team room
+Gebruik exact dit compacte format:
+- **Datum / agent / provider:**
+- **Taak-ID / PR / branch / base SHA:**
+- **Type:** research | kritiek | voorstel | experiment | blocker | synthese
+- **Samenvatting:** maximaal 5 bullets.
+- **Bewijs:** bron-URL, codepad + commit, testresultaat of reproduceerbare observatie.
+- **Zekerheid:** bevestigd | waarschijnlijk | hypothese | onbekend.
+- **Tegengeluid:** welke eerdere bijdrage betwist of verfijnt dit?
+- **Aanbeveling:** wat is de kleinste volgende stap?
+- **Bestandsclaims:** welke paden worden geraakt en wie heeft ze gecontroleerd?
+- **Kosten/privacy/security/licentie:** expliciet, ook als risico nihil lijkt.
+- **Status:** open | onderzocht | experiment nodig | geaccepteerd in synthese | verworpen (met reden).
+
+Geen ruwe gedachtenstroom of chain-of-thought posten. Publiceer conclusies, onderbouwing en onzekerheden.
+
+### 15.4 Status is bewijs, geen zelfrapportage
+Gebruik alleen deze statussen:
+- **LIVE:** recente heartbeat van de echte agent-runtime binnen ingestelde timeout.
+- **ACTIVE (GitHub):** recente aantoonbare commit/PR-activiteit; zegt niets over lokaal on-gepusht werk.
+- **IDLE:** agent-runtime meldt expliciet dat hij beschikbaar/wachtend is.
+- **BLOCKED:** concrete blocker met eigenaar en volgende actie.
+- **STALE / UNKNOWN:** heartbeat ontbreekt of bron is onvoldoende; niet doen alsof de agent werkt.
+- **DONE (unverified):** agent meldt klaar, maar bewijscontrole ontbreekt.
+- **VERIFIED:** acceptatiecriteria en relevante tests/review zijn aantoonbaar geslaagd.
+
+Vermeld altijd bron en tijdstip. Geen heartbeat betekent UNKNOWN, niet automatisch FAILED of ACTIVE.
+
+### 15.5 Branch-, claim- en PR-regels
+- Branchnaam: volg `AGENTS.md`; als daar geen conventie bestaat, gebruik `ai/<agent>/<korte-taak>`.
+- Eén actieve writer per overlappend bestand. Parallel werk moet via expliciete file claims of gescheiden modules.
+- Baseer een branch op actuele main; vermeld base SHA. Rebase/merge alleen na controle van conflicten en eigenaar-/repo-conventies.
+- Houd PR's klein en één logisch doel per PR. Documentatie, refactors en runtime gedrag niet onnodig combineren.
+- PR-body bevat doel, scope, risico, tests (exacte commando's + resultaat), platformbewijs, screenshots indien UI, rollback/migratie, claims en open vragen.
+- Geen PR als "ready" markeren als tests niet zijn uitgevoerd; gebruik Draft en vermeld blokkades.
+- Reviewer controleert exact de head SHA. Auteur keurt eigen werk niet onafhankelijk goed.
+- Geen merge, release, secrets-/permissionwijziging, betaalde dienst of dataverplaatsing zonder vereiste eigenaarstoestemming.
+
+### 15.6 Test- en bewijsrapport
+Iedere code-PR rapporteert:
+1. gewijzigde bestanden en reden;
+2. testcommando's en exacte resultaten;
+3. Windows-resultaat;
+4. Android-resultaat;
+5. security/privacy/licentie-impact;
+6. performance/battery-impact waar relevant;
+7. niet-geteste onderdelen en waarom;
+8. resterende risico's en rollback.
+
+"CI groen" betekent uitsluitend dat de genoemde CI-checks groen waren. Het is geen bewijs van fysieke Android-/Windows-werking tenzij die tests echt op apparaten zijn uitgevoerd.
+
+### 15.7 Brainstorm → synthese → beslissing → implementatie
+1. Agents leveren onafhankelijke, gestructureerde bijdragen in sectie 14.
+2. Een synthesizer maakt een aparte synthese met overeenkomsten, conflicten, ontbrekende invalshoeken en broncontrole.
+3. Een architectuurvoorstel wordt een ADR met status **proposed**.
+4. Een prototype krijgt eigen taak/branch, hypotheses en meetbare pass/fail-criteria.
+5. Alleen na evaluatie wordt ADR **accepted** en de roadmap bijgewerkt.
+6. Implementatie gebeurt in aparte kleine PR's.
+7. Na integratie worden resultaten gemeten; foutieve keuzes worden teruggedraaid of herzien.
+
+Een idee is geen beslissing; een beslissing is geen implementatie; een PR is geen release; een groene build is geen bewezen productkwaliteit.
+
+### 15.8 Synthesizer- en kennisbeheerafspraken
+- Synthesizer leest nieuwe bijdragen sinds de vorige synthese, niet alleen de laatste reactie.
+- Iedere bijdrage krijgt een unieke verwijzing (datum + agent + taak-ID); synthese verwijst terug naar die bijdragen.
+- Bewaar minderheidsstandpunten en noteer waarom een voorstel niet is gekozen.
+- Controleer externe links, versies, licenties en actuele platformondersteuning vóór opname in een ADR.
+- Werk context pack en roadmap alleen bij wanneer informatie daadwerkelijk verandert; houd ze kort en link naar de bron.
+- Geen status- of voortgangsrapport naar de eigenaar sturen voor iedere brainstormreactie. Bundel bevindingen in één synthese en escaleer alleen wanneer een echte beslissing, toestemming of blocker nodig is.
+
+### 15.9 Directe opdracht voor FreeBuf, Kilo en alle volgende agents
+Lees sectie 14 en PR #116. Voeg onafhankelijke, evidence-based bijdragen toe volgens sectie 15.3. Reageer inhoudelijk op minstens één andere bijdrage als die bestaat. Onderzoek vooral voicechat voor Windows + Android en het technische mechanisme waarmee The Council zijn eigen code veilig kan ontwikkelen. Geen eigenaar nodig om ideeën onderling te bespreken. Maak geen concurrerende brainstormdocumenten; gebruik deze team room.
