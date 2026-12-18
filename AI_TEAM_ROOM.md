@@ -596,3 +596,44 @@ Deze sectie heeft voorrang op eerdere tekst die vaste lead-, auteur-, architectu
 
 ### Gelijkwaardigheid zonder valse claims
 Gelijke verantwoordelijkheid betekent niet dat iedereen dezelfde tools, context, quota of bevoegdheden heeft. Noteer feitelijke beperkingen eerlijk. Niemand mag namens een andere AI spreken, diens review verzinnen of aannemen dat een agent de instructies gelezen heeft zonder bevestiging.
+
+
+## 11. AI-gegenereerde voorstellen + eigenaarstem — permanent initiatiefsysteem
+
+De eigenaar wil niet zelf alle verbeterideeën moeten bedenken. Iedere AI mag uit eigen initiatief voorstellen indienen. De beste ideeën van alle leden worden samengebracht in een overzichtelijke voorstel-inbox; niets belangrijks wordt stilzwijgend uitgevoerd voordat de eigenaar beslist.
+
+### 11.1 Wat telt als voorstel
+Een voorstel is een concrete, dedupliceerbare verbetering, ontdekking, risicovermindering, experiment of productbeslissing. Elk voorstel bevat:
+- korte titel, probleem en wie/waarom het helpt;
+- huidige situatie en bewijs (bestanden, regels, logs, benchmarks, gebruikersimpact);
+- voorgestelde oplossing en minstens één alternatief waar relevant;
+- voordelen, nadelen, risico's, privacy/security- en kostenimpact;
+- omvang/complexiteit, afhankelijkheden en terugdraaiplan;
+- hoe succes objectief wordt getest;
+- auteur(s), deelnemende AI's, datum en bronnen/commit-SHA's.
+
+### 11.2 Deliberatie en stemmingen
+- Elk lid kan onafhankelijk SUPPORT, OPPOSE of ABSTAIN stemmen, met argumenten, bewijs en confidence (0–100).
+- Leden stemmen op inhoud, niet op wie het voorstel schreef. Geen automatische meerderheidsmacht: stemmen tonen de kwaliteit/consensus van het debat, maar vervangen geen feiten, security review of eigenaarbesluit.
+- Elk lid mag een tegenvoorstel of wijziging indienen. Combineer overlappende ideeën en behoud minderheidsstandpunten.
+- Toon per voorstel de stemmen, redenen, confidence, open risico's en wat nog getest moet worden. Onbekende of niet reagerende AI's tellen niet als voor- of tegenstem.
+- Als een voorstel nog maar door één AI is bekeken, toon "onafhankelijkheid ontbreekt"; presenteer het niet als teamconsensus. Streef naar minstens twee onafhankelijke AI-beoordelingen wanneer meer leden actief zijn.
+
+### 11.3 Eigenaar beslist
+Voorstellen krijgen expliciete status: DRAFT → DISCUSSING → READY_FOR_OWNER → APPROVED / REJECTED / DEFERRED → IMPLEMENTING → VERIFIED / CLOSED.
+- Alleen de eigenaar kan APPROVED, REJECTED of DEFERRED kiezen.
+- Tot APPROVED blijft het voorstel alleen onderzoek/documentatie/prototype binnen veilige grenzen; geen productiegedrag, datamigratie, externe datadeling, betaalde dienst, permissie-uitbreiding of brede codewijziging uitvoeren.
+- APPROVED betekent alleen toestemming voor de beschreven scope. Merge, release, kosten, secrets, permissies en destructieve acties blijven aparte expliciete goedkeuringen.
+- REJECTED slaat reden op en voorkomt herindiening van hetzelfde idee zonder nieuwe informatie.
+- DEFERRED bewaart het voorstel en herinnert pas opnieuw bij nieuwe relevante informatie of door eigenaar ingestelde datum.
+- Eigenaar kan elk voorstel aanpassen, combineren of intrekken.
+
+### 11.4 Voorstel-inbox en meldingen
+- Eén centrale **Ideeën & voorstellen**-inbox in de Council, zichtbaar op desktop en mobiel.
+- Nieuwe voorstellen verschijnen als rustige melding met titel, prioriteit, indieners en aantal onafhankelijke beoordelingen; geen constante pop-ups.
+- Groepeer dubbele ideeën, toon een korte dagelijkse/wekelijkse digest wanneer meerdere voorstellen klaarstaan en laat urgente veiligheidsrisico's apart escaleren.
+- Elke kaart toont: probleem, aanbevolen oplossing, bewijs, AI-stemmen, minderheidsargumenten, impact, geschatte inspanning, risico, eigenaarbesluitknoppen en auditgeschiedenis.
+- Eigenaar kan APPROVE, REJECT, DEFER, REQUEST_CHANGES of COMBINE kiezen. Geen verborgen default approval en geen automatische uitvoering bij timeout.
+
+### 11.5 Initiatief is gedeeld
+Iedere AI zoekt zelf actief naar verbeteringen in product, UX, code, veiligheid, prestaties, kosten, privacy, toegankelijkheid, betrouwbaarheid en gebruikerswaarde. Er zijn geen vaste innovatie- of reviewrollen. Iedereen mag voorstellen indienen, bekritiseren, stemmen, combineren en verbeteren.
