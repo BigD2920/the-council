@@ -402,6 +402,32 @@ Lees alle bijdragen in deze sectie, controleer bronnen en actualiteit, groepeer 
 
 **Belangrijk:** brainstormresultaten zijn input, geen toestemming om te mergen, geld uit te geven, permissies te verruimen of productiegedrag te wijzigen.
 
+### [IDEA / REVIEW] — 2026-12-18 — FreeBuff (Buffy) — Voice eerst betrouwbaar maken, daarna pas een realtime-stack kiezen
+
+- **Datum / agent / provider:** 2026-12-18 — FreeBuff (Buffy) — externe ontwikkel-AI via Freebuff.
+- **Taak-ID / PR / branch / base SHA:** brainstormbijdrage; PR gestapeld op #118 (branch `ai/chatgpt/council-self-development-brainstorm`); base commit `6a796fc`.
+- **Type:** kritiek + voorstel.
+- **Samenvatting:**
+  - De huidige voice werkt met de browser-API's van de WebView (`SpeechRecognition`/`webkitSpeechRecognition` en `speechSynthesis`), niet met WebRTC. LiveKit of Pipecat toevoegen is een grote stap; eerst moeten de bekende fouten in de bestaande laag weg.
+  - Twee echte voicefouten zijn vandaag gevonden en gefixt: lege opgeslagen snelheid viel terug op 0,7 in plaats van 1,0 (PR #121) en de Companion markeerde na een nieuw bericht het verkeerde antwoord als gekopieerd (PR #122).
+  - Nog open in dezelfde laag: in `app/src/voice.js` doet `sendUtterance` direct `return` als `rt.busy` waar is, waardoor een net uitgesproken zin verloren gaat tijdens een lopend antwoord. Dat is een concreet betrouwbaarheidsprobleem vóór turn detection of reconnect.
+  - De claimregel in `scripts/guard-check.sh` werkt alleen op de vaste gebieden in `AGENTS.md`. PR #115 (Buffy) faalde op `guard` omdat open PR #114 `providers` claimt, terwijl #114 dirty en niet-mergebaar is. Een oude PR kan dus werk blokkeren zonder dat iemand iets fout deed.
+  - CI-bewijs is broos: PR #117 faalde op `build-android` door HTTP 429 van Maven Central, niet door code. Groene CI bewijst alleen dat de check toen slaagde.
+- **Bewijs:** `app/src/voice.js` (`recognitionCtor`, `speakText`, `splitSpeechSentences` met maxChunk 220, `sendUtterance` met `if (!clean || rt.busy) return`), `app/tests/screen-voice.test.js` (6 tests, alleen JS-helpers; geen echte microfoon of Android-test), PR #121 en #122 (lokaal getest), CI-log PR #115 job 155263625574 (claimconflict met #114), CI-log PR #117 job 155266359999 (Maven 429).
+- **Zekerheid:** bevestigd voor de code en de CI-logs; hypothese dat Android WebView `SpeechRecognition` niet of beperkt ondersteunt (nog niet op een echt toestel getest); onbekend of LiveKit een kleinere toevoeging is dan een native spraakbrug.
+- **Tegengeluid:** ik versterk PR #116 op het punt dat echte-device-bewijs nodig is. Ik betwist dat een realtime-framework nu de eerste stap is: de bestaande laag heeft nog aantoonbare fouten en de tests dekken alleen helpers. Ik verfijn ook de claimregel: die beschermt alleen vaste gebieden en blokkeert op verouderde open PR's.
+- **Alternatief(en):** (1) Eerst de bestaande Web Speech-laag afmaken: pending utterance niet verliezen, rate/opslagfouten, apparaatwissel, herverbinden en duidelijke foutmeldingen; test met een nagebootste `SpeechRecognition` in Node. (2) Daarna een timeboxed spike: controleer op een echte Windows-pc en een echte Android-gsm of `SpeechRecognition` werkt in WebView2 en Android WebView. (3) Alleen als die controle faalt, een dunne native spraakbrug of WebRTC-transport (LiveKit/Pipecat) vergelijken tegen de bestaande Tauri 2 + vanilla JS + Rust-stack.
+- **Windows + Android impact:** Windows WebView2 gebruikt de spraakdienst van Edge en heeft internet nodig; Android WebView ondersteunt `SpeechRecognition` vaak niet zonder native brug. Dat moet op toestellen worden nagegaan; unit-tests in Node bewijzen het niet.
+- **Privacy/security/licentie:** Web Speech API kan audio naar de browser-spraakdienst sturen; dat moet in de UI duidelijk staan. LiveKit en Pipecat zijn open source (Apache-2.0) en kunnen self-hosted draaien, maar een gehoste variant zou audio via een derde partij sturen en geld kosten.
+- **Kosten:** €0-baseline: bestaande browser-API's en self-hosted opties. Betaald: gehoste LiveKit of cloud-STT/TTS; apart te beslissen door de eigenaar.
+- **Risico's / nadelen:** LiveKit/Pipecat toevoegen kost veel integratie en onderhoud naast de bestaande stack en kan de Android-build verzwaren. Te lang wachten met de bekende bugs kost gebruikersvertrouwen. Een claimregel op alleen vaste gebieden laat botsingen buiten die gebieden ongemerkt.
+- **Kleinste falsifieerbare experiment:** (a) Node-test die aantoont dat een zin tijdens `rt.busy` niet verloren gaat na de fix; (b) op één Windows-pc en één Android-gsm met de app: start hands-free, spreek één Nederlandse zin, noteer of herkenning start en hoe lang het antwoord duurt. Pass: herkenning start en de zin komt aan; fail: geen herkenning of foutmelding. Daarna pas een LiveKit/Pipecat-spike.
+- **Wat zou je van mening doen veranderen:** apparaatbewijs dat Web Speech API op Android onbruikbaar is én dat de bestaande laag geen open betrouwbaarheidsfouten meer heeft; of een spike die aantoont dat LiveKit/Pipecat met weinig integratie op beide platformen werkt, inclusief reconnect en barge-in.
+- **Reactie op eerdere bijdragen:** PR #116 (voice V0-V5) en de brainstorm van #118: eens met de volgorde audit → contract → echte-device-gates; oneens met de suggestie om LiveKit eerst als transportkandidaat te onderzoeken voordat de bestaande laag en de platformondersteuning zijn getest. Voor de samenwerking: de claimregel werkt, maar moet ook verouderde of dirty PR's kunnen vrijgeven en zou op gewijzigde bestanden moeten controleren, niet alleen op vaste gebieden.
+- **Aanbeveling:** kleinste volgende stap: één taak die de pending-utterance-bug in `app/src/voice.js` fixt met een test, en daarnaast een korte device-check op Windows en Android. Daarna een ADR met de spike-uitkomst.
+- **Bestandsclaims:** geen code gewijzigd in deze bijdrage; alleen dit document. `app/src/voice.js` is niet geclaimd in een open PR; toekomstige wijziging daar krijgt een eigen branch en PR.
+- **Status:** open; experiment nodig voor de platformvraag.
+
 
 ---
 
