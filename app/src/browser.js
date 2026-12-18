@@ -77,8 +77,7 @@ export async function bindBrowser() {
       address.value = url;
       showError("");
       const rect = viewport.getBoundingClientRect();
-      await invoke("browser_create", { url, x: rect.left, y: rect.top, width: Math.max(160, rect.width), height: Math.max(120, rect.height) });
-      viewport.innerHTML = "";
+      await invoke("browser_navigate", { url });
       await updateGeometry();
     } catch (error) {
       showError(error);
@@ -110,7 +109,17 @@ export async function bindBrowser() {
   window.addEventListener("resize", resizeHandler);
   window.addEventListener("scroll", resizeHandler, true);
 
-  await navigate(address.value || "https://duckduckgo.com");
+  try {
+    const url = normalizeBrowserTarget(address.value || "https://duckduckgo.com");
+    address.value = url;
+    const rect = viewport.getBoundingClientRect();
+    await invoke("browser_create", { url, x: rect.left, y: rect.top, width: Math.max(160, rect.width), height: Math.max(120, rect.height) });
+    viewport.innerHTML = "";
+    await updateGeometry();
+    showError("");
+  } catch (error) {
+    showError(error);
+  }
 }
 
 export async function hideBrowser() {
