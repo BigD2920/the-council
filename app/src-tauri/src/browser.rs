@@ -40,7 +40,6 @@ pub fn browser_create(app: AppHandle, url: String, x: f64, y: f64, width: f64, h
     {
         use tauri::{LogicalPosition, LogicalSize, WebviewUrl};
         if let Some(webview) = app.get_webview(BROWSER_LABEL) {
-            webview.navigate(target).map_err(|e| format!("Navigeren mislukt: {e}"))?;
             webview.set_position(LogicalPosition::new(x, y)).map_err(|e| e.to_string())?;
             webview.set_size(LogicalSize::new(width, height)).map_err(|e| e.to_string())?;
             webview.show().map_err(|e| e.to_string())?;
