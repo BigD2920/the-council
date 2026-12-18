@@ -3,6 +3,7 @@
 // same-bloc vervangingen voor met bewijs en rollback-plan (altijd ter goedkeuring van eigenaar).
 import { classifyModel } from "./connections.js";
 import { memberKey } from "./council-round.js";
+import { hasOpenProposal } from "./proposal-cleanup.js";
 
 export const BENCHMARK_SUITE_VERSION = "1.0.0";
 
@@ -143,7 +144,6 @@ export function generateReplacementProposals(data, { minDelta = 5 } = {}) {
   const benchmarks = ensureBenchmarks(data);
   const seats = Array.isArray(data.seats) ? data.seats : [];
   const candidates = Array.isArray(data.candidates) ? data.candidates : [];
-  const existingTitles = new Set((data.proposals || []).filter(p => p.status === "Nieuw").map(p => p.title));
   const proposals = [];
 
   // Modellen die al op een zetel zitten, mogen nooit als 'uitdager' voorgesteld worden:
@@ -177,7 +177,7 @@ export function generateReplacementProposals(data, { minDelta = 5 } = {}) {
     if (!challengers.length) continue;
     const [challengerKey, chalRun] = challengers[0];
     const title = `Vervangingsvoorstel (${seat.label}): ${chalRun.model} i.p.v. ${incumbent.name}`;
-    if (existingTitles.has(title)) continue;
+    if (hasOpenProposal(data.proposals, title)) continue;
     proposals.push({
       id: "repl-" + Math.random().toString(36).slice(2, 10),
       type: "replacement",

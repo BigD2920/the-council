@@ -57,6 +57,12 @@ test("toggleRadarFlag and createProposalFromTopic manage bookmarks, read state, 
   const p2 = createProposalFromTopic(data, topic);
   assert.equal(p2.ok, false);
   assert.equal(data.proposals.length, 1);
+
+  // Een uitgesteld voorstel voor hetzelfde onderwerp telt ook als open.
+  data.proposals[0].status = "Uitgesteld";
+  const p3 = createProposalFromTopic(data, topic);
+  assert.equal(p3.ok, false);
+  assert.equal(data.proposals.length, 1);
 });
 
 test("learningView renders radar, saved briefings, and basics tabs safely with HTML escaping", () => {
