@@ -11,6 +11,19 @@ export function createUpdateRuntime() {
 /** Eén klik, geen sleutel: GitHub toont een korte code die je op github.com/login/device bevestigt. */
 export const DEVICE_LOGIN_URL = "https://github.com/login/device";
 
+/** Tekst voor de startbalk als er een update klaarstaat. De app installeert nooit stil. */
+export function availableUpdateNotice(info) {
+  return info?.available
+    ? `Nieuwe versie ${info.latest} is beschikbaar. Ga naar Instellingen → Updates en synchronisatie en klik daar op Bijwerken.`
+    : "";
+}
+
+/** Vraagt de eigenaar om bevestiging voordat de app installeert en opnieuw start. */
+export function confirmInstall(info, confirmFn) {
+  const message = `Nieuwe versie ${info?.latest} installeren? The Council sluit af en start na de installatie opnieuw.`;
+  return typeof confirmFn === "function" && confirmFn(message) === true;
+}
+
 /** "ABCD-1234" → nette weergave; alles wat geen aanmeldcode lijkt wordt geweigerd (nooit HTML injecteren). */
 export function formatUserCode(code) {
   const c = String(code || "").trim().toUpperCase();
@@ -138,9 +151,18 @@ export function bindUpdates({ getData, rt, invoke, save, addLog, rerender }) {
     rt.checking = true; rt.error = ""; rerender();
     try {
       const info = await invoke("update_check");
-      rt.message = info.available ? `Nieuwe versie ${info.latest} gevonden; wordt geïnstalleerd…` : `Je hebt de nieuwste versie (${info.current}).`;
-      rerender();
-      if (info.available) rt.message = await invoke("update_install");
+      if (!info.available) {
+        rt.message = `Je hebt de nieuwste versie (${info.current}).`;
+      } else {
+        const confirmFn = typeof globalThis.confirm === "function" ? m => globalThis.confirm(m) : null;
+        if (!confirmInstall(info, confirmFn)) {
+          rt.message = `Update naar ${info.latest} is niet geïnstalleerd.`;
+        } else {
+          rt.message = `Nieuwe versie ${info.latest} wordt gedownload en geïnstalleerd…`;
+          rerender();
+          rt.message = await invoke("update_install");
+        }
+      }
     } catch (e) { rt.error = String(e?.message ?? e); }
     rt.checking = false; rerender();
   };
@@ -171,13 +193,10 @@ export async function startupUpdatesAndSync({ getData, rt, invoke, save, addLog,
   rerender();
   try {
       const info = await invoke("update_check");
-      if (info.available) {
-        setBanner(`Nieuwe versie ${info.latest} wordt geïnstalleerd. The Council start zo opnieuw…`);
-        addLog(`Automatische update naar ${info.latest} gestart`);
-        save();
-        const msg = await invoke("update_install");
-        setBanner(msg);
-        return;
+      const notice = availableUpdateNotice(info);
+      if (notice) {
+        setBanner(notice);
+        addLog(`Nieuwe versie ${info.latest} beschikbaar`);
       }
     } catch (e) {
       const error = String(e?.message ?? e);
