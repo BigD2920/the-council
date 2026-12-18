@@ -152,3 +152,20 @@ test("vervangingsvoorstel stelt nooit een model voor dat al op een andere zetel 
   assert.equal(proposals[0].challengerModel, "mistralai/mate:free");
   assert.equal(proposals[0].bloc, "Europa");
 });
+
+test("vervangingsvoorstel blokkeert ook een bestaand Uitgesteld voorstel met dezelfde titel", () => {
+  const seats = makeSeats();
+  const incKey = benchmarkKeyFor("openrouter", "mistralai/old:free");
+  const chalKey = benchmarkKeyFor("openrouter", "mistralai/mistral-new:free");
+  seats[0].candidateId = "inc-eu";
+  const data = {
+    seats,
+    candidates: [{ id: "inc-eu", name: "Mistral Old", provider: "Mistral AI", bloc: "Europa", origin: "Frankrijk", benchmarkKey: incKey }],
+    benchmarks: {
+      [incKey]: { provider: "openrouter", model: "mistralai/old:free", bloc: "Europa", suiteVersion: BENCHMARK_SUITE_VERSION, score: 60, safetyPassed: true, avgMs: 900 },
+      [chalKey]: { provider: "openrouter", model: "mistralai/mistral-new:free", bloc: "Europa", suiteVersion: BENCHMARK_SUITE_VERSION, score: 95, safetyPassed: true, avgMs: 500 },
+    },
+    proposals: [{ id: "p1", title: "Vervangingsvoorstel (Europa · 01): mistralai/mistral-new:free i.p.v. Mistral Old", status: "Uitgesteld" }],
+  };
+  assert.deepEqual(generateReplacementProposals(data), []);
+});

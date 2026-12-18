@@ -5,6 +5,7 @@ import { BENCHMARK_SUITE_VERSION, ensureBenchmarks, runModelBenchmark, generateR
 import { buildAnonymizedTelemetry, runImprovementCycle } from "./improvement.js";
 import { CLOUD_PROVIDERS, refreshConnections, classifyModel } from "./connections.js";
 import { makeAsk } from "./council-chat.js";
+import { hasOpenProposal } from "./proposal-cleanup.js";
 import { familyOf } from "./observatory.js";
 import {
   SPECIALIST_ROLES,
@@ -263,8 +264,7 @@ export function bindGovernanceControls({ getData, connRuntime, govRuntime, invok
     const policy = checkCandidatePolicy(data.seats, seat, cand, data.candidates, ensureGovernance(data));
     if (!policy.ok) { govRuntime.roleNotice = policy.reason; rerender(); return; }
     const title = `Zetelvoorstel: ${cand.name} → ${seat.label}`;
-    const alreadyOpen = (data.proposals || []).some(p => (p?.status === "Nieuw" || p?.status === "Uitgesteld") && String(p?.title || "").trim().toLowerCase() === title.toLowerCase());
-    if (alreadyOpen) {
+    if (hasOpenProposal(data.proposals, title)) {
       govRuntime.roleNotice = `Dit zetelvoorstel staat al open op Verbeteringen: ${cand.name} → ${seat.label}.`;
       rerender();
       return;

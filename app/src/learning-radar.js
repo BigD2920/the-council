@@ -6,6 +6,7 @@ import { refreshConnections } from "./connections.js";
 import { ensureCouncilPrefs, roundMembers, clip } from "./council-round.js";
 import { makeAsk } from "./council-chat.js";
 import { ensureSpecialistTeams, runSpecialistCollaboration } from "./specialist-teams.js";
+import { hasOpenProposal } from "./proposal-cleanup.js";
 
 export const RADAR_UPDATED = "2026-12-14";
 
@@ -228,7 +229,7 @@ export function toggleRadarFlag(data, field, topicId) {
 export function createProposalFromTopic(data, topic) {
   data.proposals ??= [];
   const title = `AI Radar idee: ${topic.title}`;
-  if (data.proposals.some(p => p.title === title && p.status === "Nieuw")) {
+  if (hasOpenProposal(data.proposals, title)) {
     return { ok: false, message: "Dit idee staat al open op Verbeteringen." };
   }
   data.proposals.unshift({

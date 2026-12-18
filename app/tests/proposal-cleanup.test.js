@@ -1,6 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import {
+  normalizeTitle,
   hasOpenProposal,
   dedupeProposals,
   clearHandledProposals,
@@ -29,6 +30,26 @@ test("dedupeProposals ruimt dubbele Zetelvoorstellen op (exact scenario uit scre
   assert.equal(ws.proposals[0].status, "Goedgekeurd");
   assert.equal(ws.proposals[1].id, "p4");
   assert.equal(ws.proposals[1].status, "Nieuw");
+});
+
+test("normalizeTitle en hasOpenProposal negeren hoofdletters, extra spaties en Uitgesteld", () => {
+  assert.equal(normalizeTitle("  Zetelvoorstel:  Qwen   →  Azië · 02 "), "zetelvoorstel: qwen → azië · 02");
+  assert.equal(normalizeTitle(null), "");
+  const proposals = [
+    { title: "Zetelvoorstel: Qwen → Azië · 02", status: "Uitgesteld" },
+    { title: "Oud voorstel", status: "Afgewezen" },
+  ];
+  assert.equal(hasOpenProposal(proposals, "  zetelvoorstel:   Qwen → Azië · 02 "), true);
+  assert.equal(hasOpenProposal(proposals, "Oud voorstel"), false);
+
+  // Bezet zetelvoorstel met extra spaties in de titel wordt ook opgeruimd.
+  const ws = {
+    seats: [{ id: 1, label: "Azië · 02", candidateId: "c-q" }],
+    candidates: [{ id: "c-q", name: "Qwen" }],
+    proposals: [{ id: "p1", title: "Zetelvoorstel:  Qwen  →  Azië · 02", status: "Nieuw" }],
+  };
+  assert.equal(dedupeProposals(ws).removed, 1);
+  assert.equal(ws.proposals.length, 0);
 });
 
 test("hasOpenProposal, clearHandledProposals, rejectAllOpenProposals en migrateWorkspaceState werken samen", () => {

@@ -1,12 +1,16 @@
 // Voorkomt en schoont dubbele voorstellen op het Verbeteringen-bord (o.a. dubbele Zetelvoorstellen).
 
+export function normalizeTitle(title) {
+  return String(title || "").trim().replace(/\s+/g, " ").toLowerCase();
+}
+
 export function proposalKey(p) {
-  return String(p?.title || "").trim().replace(/\s+/g, " ").toLowerCase();
+  return normalizeTitle(p?.title);
 }
 
 export function hasOpenProposal(proposals, title) {
   if (!Array.isArray(proposals)) return false;
-  const key = String(title || "").trim().replace(/\s+/g, " ").toLowerCase();
+  const key = normalizeTitle(title);
   if (!key) return false;
   return proposals.some(p => (p?.status === "Nieuw" || p?.status === "Uitgesteld") && proposalKey(p) === key);
 }
@@ -31,7 +35,7 @@ export function dedupeProposals(workspace) {
       if (!s?.candidateId) continue;
       const cand = workspace.candidates.find(c => c.id === s.candidateId);
       if (cand && s.label) {
-        settledSeatTitles.add(`zetelvoorstel: ${String(cand.name || "").trim().toLowerCase()} → ${String(s.label || "").trim().toLowerCase()}`);
+        settledSeatTitles.add(normalizeTitle(`Zetelvoorstel: ${cand.name} → ${s.label}`));
       }
     }
   }
