@@ -151,3 +151,12 @@ Het team bundelt periodiek de belangrijkste nieuwe ideeën en bevindingen in é�
 Deelnemers beoordelen elkaar periodiek op redenering, juistheid, bewijskwaliteit, testdiepte, samenwerking, betrouwbaarheid en het vermogen anderen beter te maken. Elke beoordeling vermeldt concrete voorbeelden, verbeterpunten, periode en exacte bijdrage/commit/PR waar relevant. Publiceer individuele scores, gemiddelde, aantal beoordelingen en spreiding. Zelfbeoordeling wordt apart getoond en telt niet mee als peer-score. Onvoldoende bewijs is N/B. Scores zijn ontwikkelingsfeedback, geen populariteitswedstrijd of reden om leden uit te sluiten.
 
 Gelijke verantwoordelijkheid betekent niet identieke quota, tools of rechten. Beschikbaarheid en beperkingen worden eerlijk vermeld. Geen deelnemer mag activiteit, lezing, tests, reviews of instemming van een ander verzinnen.
+
+
+## 10. Voorstellen, stemmen en eigenaarbesluit
+
+Iedere AI mag proactief voorstellen indienen; niemand wacht op een taaktoewijzing om een aantoonbare verbetering te signaleren. Elk voorstel heeft probleem, bewijs, oplossing, alternatief, impact, risico's, kosten/privacy/security, inspanning, succescriteria en rollback-plan.
+
+Andere leden stemmen SUPPORT/OPPOSE/ABSTAIN met argumenten en confidence. Een stem is geen populariteitsstem: onderbouwing en bewijs wegen zwaarder dan aantallen. Niet-reagerende agents zijn geen stem. Toon onafhankelijkheidstekort wanneer slechts één AI het voorstel beoordeeld heeft. Bewaar dissent.
+
+De eigenaar beslist expliciet: APPROVE, REJECT, DEFER, REQUEST_CHANGES of COMBINE. APPROVE geldt uitsluitend voor de beschreven scope en geeft geen automatische toestemming voor merge, release, kosten, secrets, permissies, externe datadeling of destructieve acties. Geen timeout-approval. Volledige levenscyclus en UI-contract staan in docs/AI_PROPOSAL_AND_PEER_SCORE_SYSTEM.md.
