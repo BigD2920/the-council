@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { mergeSnapshots, buildSnapshot, parseNlDate, deviceId, SYNC_FORMAT, ensureSyncPrefs, stampIds, mergeTombstones } from "../src/sync.js";
+import { mergeSnapshots, buildSnapshot, parseNlDate, deviceId, SYNC_FORMAT, ensureSyncPrefs, stampIds, mergeTombstones, syncStatus, detectConflicts } from "../src/sync.js";
 
 const msg = (role, text, at, extra = {}) => ({ role, text, at, projectId: "p1", ...extra });
 
@@ -376,6 +376,90 @@ test("bindSyncAutoTriggers (online/visibilitychange) en summarizeSyncDevices voo
   assert.equal(info.desktopCount, 2);
   assert.equal(info.mobileCount, 1);
   assert.match(info.summary, /3 apparaten gesynchroniseerd/);
+});
+
+test("syncStatus geeft duidelijke Nederlandse status: uitgeschakeld, offline, pending push, gesynchroniseerd", () => {
+  // Uitgeschakeld.
+  const off = syncStatus({ preferences: { sync: { enabled: false } } });
+  assert.equal(off.enabled, false);
+  assert.match(off.summary, /uitgeschakeld/);
+
+  // Pending push.
+  const pending = syncStatus({ preferences: { sync: { enabled: true, pendingPush: true, lastSync: "2026-12-15T12:00:00Z" } } });
+  assert.equal(pending.enabled, true);
+  assert.equal(pending.pendingPush, true);
+  assert.match(pending.summary, /wijzigingen klaar om te uploaden/);
+
+  // Offline.
+  const offline = syncStatus({ preferences: { sync: { enabled: true, pendingPush: false, lastSync: "2026-12-15T12:00:00Z" } } });
+  // navigator.onLine in test-omgeving is true; we test alleen dat online-veld bestaat.
+  assert.equal(typeof offline.online, "boolean");
+
+  // Gesynchroniseerd met 2 apparaten.
+  const synced = syncStatus({
+    preferences: {
+      sync: { enabled: true, pendingPush: false, lastSync: new Date().toISOString(), knownDevices: [{ device: "a" }, { device: "b" }] },
+    },
+  });
+  assert.equal(synced.enabled, true);
+  assert.equal(synced.pendingPush, false);
+  assert.equal(synced.deviceCount, 2);
+  assert.match(synced.summary, /2 apparaten gesynchroniseerd/);
+});
+
+test("detectConflicts vindt overlappende wijzigingen van twee apparaten aan hetzelfde item", () => {
+  const now = Date.now();
+  const snapA = {
+    device: "pc-aaa",
+    savedAt: new Date(now - 1000).toISOString(),
+    data: {
+      projects: [{ id: "p-1", name: "Project A", at: new Date(now).toISOString() }],
+      memory: [{ id: "m-1", text: "van pc-a", at: new Date(now).toISOString() }],
+    },
+  };
+  const snapB = {
+    device: "pc-bbb",
+    savedAt: new Date(now - 1000).toISOString(),
+    data: {
+      projects: [{ id: "p-1", name: "Project B", at: new Date(now + 1000).toISOString() }],
+      apps: [{ id: "app-1", name: "App X", at: new Date(now).toISOString() }],
+    },
+  };
+  // Geen conflict voor app-1 (alleen in snapB).
+  const res = detectConflicts([snapA, snapB]);
+  assert.equal(res.length, 1, "alleen project p-1 is een conflict");
+  assert.equal(res[0].kind, "projects");
+  assert.equal(res[0].id, "p-1");
+  assert.deepEqual(res[0].devices.sort(), ["pc-aaa", "pc-bbb"]);
+});
+
+test("detectConflicts meldt geen conflict bij hetzelfde apparaat of ruime tijdsafstand", () => {
+  const now = Date.now();
+  const snapA = {
+    device: "pc-aaa",
+    savedAt: new Date(now).toISOString(),
+    data: { projects: [{ id: "p-1", name: "Project A", at: new Date(now).toISOString() }] },
+  };
+  // Zelfde apparaat, andere tijd → geen conflict.
+  const snapB = {
+    device: "pc-aaa",
+    savedAt: new Date(now + 2_000).toISOString(),
+    data: { projects: [{ id: "p-1", name: "Project B", at: new Date(now + 2_000).toISOString() }] },
+  };
+  assert.deepEqual(detectConflicts([snapA, snapB]), []);
+
+  // Twee apparaten maar 1 uur uit elkaar → geen conflict (boven de 15 min drempel).
+  const snapC = {
+    device: "pc-bbb",
+    savedAt: new Date(now + 60 * 60_000).toISOString(),
+    data: { projects: [{ id: "p-1", name: "Project C", at: new Date(now + 60 * 60_000).toISOString() }] },
+  };
+  assert.deepEqual(detectConflicts([snapA, snapC]), []);
+});
+
+test("detectConflicts negeert ongeldige of lege snapshots", () => {
+  assert.deepEqual(detectConflicts([null, { format: "ander" }, { device: "x", data: {} }]), []);
+  assert.deepEqual(detectConflicts([]), []);
 });
 
 

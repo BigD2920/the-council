@@ -626,3 +626,71 @@ export async function syncNow({ data, invoke, save, addLog, storage }) {
     return { ok: false, error: s.lastError, pendingPush: true };
   }
 }
+
+/** Geeft een duidelijke Nederlandse synchronisatiestatus voor de UI. */
+export function syncStatus(data) {
+  const s = ensureSyncPrefs(data);
+  const now = Date.now();
+  const lastSyncMs = Date.parse(s.lastSync || "") || 0;
+  const staleMinutes = Number.isFinite(lastSyncMs) ? Math.round((now - lastSyncMs) / 60_000) : null;
+  const online = globalThis.navigator?.onLine !== false;
+  const pendingPush = s.pendingPush === true;
+  const deviceCount = Array.isArray(s.knownDevices) ? s.knownDevices.length : 0;
+  let summary;
+  if (!s.enabled) {
+    summary = "Synchronisatie is uitgeschakeld.";
+  } else if (pendingPush) {
+    summary = "Er staan wijzigingen klaar om te uploaden — probeert opnieuw zodra er verbinding is.";
+  } else if (!online) {
+    summary = "Geen internetverbinding — wijzigingen worden lokaal bewaard en gesynchroniseerd bij herstel.";
+  } else if (staleMinutes !== null && staleMinutes > 120) {
+    summary = `Laatste synchronisatie was ${staleMinutes} minuten geleden.`;
+  } else if (deviceCount >= 2) {
+    summary = `${deviceCount} apparaten gesynchroniseerd.`;
+  } else if (deviceCount === 1) {
+    summary = "1 apparaat actief — koppel een tweede pc, laptop of gsm om automatisch te syncen.";
+  } else {
+    summary = "Nog geen gesynchroniseerde apparaten bekend.";
+  }
+  return {
+    enabled: s.enabled === true,
+    online,
+    pendingPush,
+    lastSync: s.lastSync || "",
+    lastError: s.lastError || "",
+    deviceCount,
+    staleMinutes,
+    summary,
+  };
+}
+
+/** Detecteert conflicts: twee apparaten die hetzelfde item (project, app of herinnering)
+ *  op overlappende tijden hebben gewijzigd. Retourneert een lijst met conflict-objecten. */
+export function detectConflicts(snapshots) {
+  const conflicts = [];
+  const byKind = {};
+  for (const s of snapshots) {
+    if (!s || !s.data || typeof s.data !== "object") continue;
+    for (const kind of ["projects", "apps", "memory"]) {
+      const list = Array.isArray(s.data[kind]) ? s.data[kind] : [];
+      for (const item of list) {
+        if (!item || typeof item !== "object" || !item.id) continue;
+        const key = `${kind}|${item.id}`;
+        if (!byKind[key]) byKind[key] = [];
+        byKind[key].push({ device: s.device, at: itemTimestampMs(item, Date.parse(s.savedAt || "") || 0), item });
+      }
+    }
+  }
+  for (const [key, entries] of Object.entries(byKind)) {
+    if (entries.length < 2) continue;
+    const [kind, id] = key.split("|");
+    // Sorteer op tijdstempel; als de twee nieuwste van verschillende apparaten zijn en binnen 15 min van elkaar, is het een conflict.
+    entries.sort((a, b) => b.at - a.at);
+    const newest = entries[0];
+    const second = entries[1];
+    if (newest.device !== second.device && Math.abs(newest.at - second.at) <= 15 * 60_000) {
+      conflicts.push({ kind, id, devices: [newest.device, second.device], newestAt: newest.at, secondAt: second.at });
+    }
+  }
+  return conflicts;
+}
