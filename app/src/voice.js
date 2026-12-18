@@ -151,10 +151,12 @@ ${rt.error ? `<div class="conn-result err"><p>${esc(rt.error)}</p></div>` : ""}
 <div class="panel">
   <h3>Spreek of typ een voice-vraag</h3>
   <form id="voice-text-form" class="chat-compose" style="border:0;padding:8px 0 0;background:transparent">
-    <textarea id="voice-text-input" rows="2" placeholder="Typ hier een bericht (Enter = versturen en voorlezen, Shift+Enter = nieuwe regel)…">${esc(rt.draftText)}</textarea>
-    <div>
-      <small>Geen audio-opname opgeslagen op schijf. Top-3 specialisten checken elkaar op fouten vóór het uitspreken.</small>
-      <button class="primary" type="submit" ${rt.busy ? "disabled" : ""}>${rt.busy ? "Bezig…" : "Stuur en lees voor"}</button>
+    <textarea id="voice-text-input" rows="2" placeholder="Typ hier je vraag…">${esc(rt.draftText)}</textarea>
+    <div style="display:flex;gap:8px;align-items:center;margin-top:10px">
+      <button class="primary voice-send-btn" type="submit" ${rt.busy ? "disabled" : ""}>
+        ${rt.busy ? "Bezig…" : "➤ Stuur en lees voor"}
+      </button>
+      <small style="color:#8590a5">Enter = versturen · Shift+Enter = nieuwe regel</small>
     </div>
   </form>
 </div>
@@ -316,7 +318,6 @@ export function bindVoice({ getData, rt, connectionRuntime, invoke, askAssistant
 
   const draft = $("#voice-text-input");
   if (draft) {
-    draft.oninput = () => { rt.draftText = draft.value; };
     draft.onkeydown = e => {
       if (e.key === "Enter" && !e.shiftKey && !e.isComposing) {
         e.preventDefault();
@@ -327,8 +328,9 @@ export function bindVoice({ getData, rt, connectionRuntime, invoke, askAssistant
   const form = $("#voice-text-form");
   if (form) form.onsubmit = async e => {
     e.preventDefault();
-    const text = (rt.draftText || "").trim();
+    const text = ($("#voice-text-input")?.value || "").trim();
     if (!text) return;
+    $("#voice-text-input").value = "";
     rt.draftText = "";
     await sendUtterance(text);
   };
