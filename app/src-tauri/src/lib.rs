@@ -5,6 +5,7 @@ mod sync;
 mod selfwork;
 mod task_registry;
 mod secret_store;
+mod browser;
 
 #[cfg(desktop)]
 const COMPANION_LABEL: &str = "companion";
@@ -211,7 +212,10 @@ pub fn run() {
             updater::update_status, updater::update_save_token, updater::update_delete_token, updater::update_check, updater::update_install,
             sync::sync_pull, sync::sync_push, sync::sync_knowledge,
             selfwork::self_status, selfwork::self_prepare, selfwork::self_work,
-            task_registry::task_registry_pull, task_registry::task_registry_claim, task_registry::task_registry_update])
+            task_registry::task_registry_pull, task_registry::task_registry_claim, task_registry::task_registry_update,
+            browser::browser_create, browser::browser_navigate, browser::browser_back, browser::browser_forward,
+            browser::browser_reload, browser::browser_geometry, browser::browser_show, browser::browser_hide,
+            browser::browser_close])
         .run(tauri::generate_context!())
         .expect("error while running The Council");
 }
