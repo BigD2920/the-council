@@ -1,9 +1,3 @@
-## Unreleased — ingebouwde browserwerkruimte (desktop, afhankelijk van PR #92)
-- Added a first embedded browser workspace in the main Council window: address/search bar, back/forward/reload, persistent isolated browser profile, and geometry tracking when the workspace resizes.
-- Browser navigation is HTTPS-only; the remote browser child webview receives no Council capability and is not granted access to local app files, provider keys or app commands.
-- Tauri child-webview support is currently an unstable desktop API. This implementation is desktop-only; Android browser-panel parity and real Windows WebView2 runtime validation remain open.
-- Tests added for safe URL normalization and browser URL policy. CI/runtime results are pending; do not treat this as release-ready until Windows build and manual login/navigation checks pass.
-
 
 ## Unreleased — interruption-resilient AI collaboration
 - Every AI contributor must record a scoped plan and acceptance criteria before coding, then commit and push coherent checkpoints regularly.
