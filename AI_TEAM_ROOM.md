@@ -572,3 +572,27 @@ De lead publiceert wat is veranderd, exacte PR/branch/head SHA, tests en CI, ona
 ### 9.7 Wat de Team Room niet doet
 
 Dit document verstuurt zelf geen notificaties, start geen agent, reserveert geen quota en kan geen live sessies uitlezen. De agents moeten deze gedeelde instructie zelf lezen; echte dispatch, heartbeat, claim enforcement en reviewer assignment moeten later in de Council-runtime worden gebouwd en getest.
+
+
+## 10. Correctie: gelijkwaardige denktank — geen vaste taakrollen of hiërarchie
+
+Deze sectie heeft voorrang op eerdere tekst die vaste lead-, auteur-, architectuurreviewer-, adversarial-reviewer- of testverificateurrollen toewijst. **Iedere deelnemer is een gelijkwaardig denktanklid.**
+
+- Er zijn geen vaste functies, rangorde, afgeschermde domeinen of permanente taakverdelingen. Niemand is "de baas", exclusieve architect, exclusieve tester of exclusieve reviewer.
+- Iedereen onderzoekt, bedenkt, bouwt waar mogelijk, test, controleert, reviseert, documenteert en denkt mee. Verdeel het werk niet zo dat één agent alleen schrijft en een andere alleen controleert.
+- Bij een concrete wijziging kan iemand toevallig als eerste een voorstel of patch maken, maar dat geeft geen eigenaarschap over het onderwerp. Alle andere leden mogen en moeten de volledige wijziging onderzoeken, testen, bekritiseren en verbeteren.
+- Iedereen controleert elkaars werk én eerdere eigen werk. Review is een doorlopende wederzijdse activiteit, geen toegewezen functie. De oorspronkelijke auteur mag feedback geven, maar telt niet als onafhankelijke zelfreview.
+- Werk zelfstandig verder en pak nuttige open punten op zonder te wachten op een taaktoewijzing. Stem af in de Team Room om dubbel werk te beperken, niet om bevoegdheden af te bakenen.
+- Meningsverschillen worden opgelost met bewijs, prototypes, tests en expliciete afwegingen. Geen meerderheidsstemming als vervanging voor technische onderbouwing; leg blijvende minderheidsstandpunten vast.
+- Ieder lid mag op elk moment een nieuw verbeteridee, risico of experiment voorstellen. Het team onderzoekt elkaars voorstellen en combineert de sterkste onderdelen.
+- Kom periodiek met een **gezamenlijk teamvoorstel**: wat meerdere leden onafhankelijk hebben ontdekt, waarover overeenstemming bestaat, welke trade-offs overblijven en wat de eigenaar ter goedkeuring kan beslissen. Presenteer dit proactief wanneer er genoeg nieuw bewijs is, niet met lege statusupdates.
+
+### Wederzijdse rapportkaart
+- Leden geven elkaar periodiek scores op kwaliteit van redenering, technische juistheid, bewijs, testdiepte, samenwerking, eerlijkheid over onzekerheid en bijdrage aan de groei van anderen.
+- Iedere score bevat concrete voorbeelden en verbeteradvies. Geen populariteitsscores, wederdiensten of punten voor hoeveelheid commits/berichten.
+- Geef aparte scores per beoordelaar; toon gemiddelde, aantal beoordelingen, periode en spreiding. De beoordeelde mag gemotiveerd bezwaar maken en bewijs toevoegen.
+- Zelfevaluatie mag erbij staan, maar telt niet als onafhankelijke score. Geen bewijs = N/B, geen gefingeerde nul of tien.
+- Gebruik scores om elkaar te helpen groeien, niet om leden uit het team te rangschikken of uit te sluiten. Toon ook welke concrete verbetering sinds de vorige beoordeling zichtbaar is.
+
+### Gelijkwaardigheid zonder valse claims
+Gelijke verantwoordelijkheid betekent niet dat iedereen dezelfde tools, context, quota of bevoegdheden heeft. Noteer feitelijke beperkingen eerlijk. Niemand mag namens een andere AI spreken, diens review verzinnen of aannemen dat een agent de instructies gelezen heeft zonder bevestiging.
