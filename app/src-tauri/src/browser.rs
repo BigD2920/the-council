@@ -87,7 +87,7 @@ pub fn browser_navigate(app: AppHandle, url: String) -> Result<(), String> {
 #[tauri::command]
 pub fn browser_back(app: AppHandle) -> Result<(), String> {
     #[cfg(desktop)]
-    { get_browser(&app)?.go_back().map_err(|e| format!("Terug navigeren mislukt: {e}")) }
+    { get_browser(&app)?.eval("window.history.back()").map_err(|e| format!("Terug navigeren mislukt: {e}")) }
     #[cfg(mobile)]
     { let _ = app; Err("Browser niet beschikbaar op dit platform.".into()) }
 }
@@ -95,7 +95,7 @@ pub fn browser_back(app: AppHandle) -> Result<(), String> {
 #[tauri::command]
 pub fn browser_forward(app: AppHandle) -> Result<(), String> {
     #[cfg(desktop)]
-    { get_browser(&app)?.go_forward().map_err(|e| format!("Vooruit navigeren mislukt: {e}")) }
+    { get_browser(&app)?.eval("window.history.forward()").map_err(|e| format!("Vooruit navigeren mislukt: {e}")) }
     #[cfg(mobile)]
     { let _ = app; Err("Browser niet beschikbaar op dit platform.".into()) }
 }
