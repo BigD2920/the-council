@@ -36,6 +36,14 @@ Build The Council, a genuinely usable Windows desktop AI workspace with projects
 - `AI_TEAM_ROOM.md` is the shared asynchronous space for ideas, peer reviews, improvements, counterarguments, experiments and decisions. Every agent must read recent entries and contribute useful updates; the owner should not have to relay messages between AI chats.
 - It complements (does not replace) issues/task registry, PR reviews, `AGENT_HANDOFF.md` and `AI_ACTIVITY_LOG.md`. It does not itself dispatch agents or provide real-time notifications.
 
+## Mandatory AI report system (van kracht 2026-12-19)
+
+- De eigenaar leest **nooit** lange antwoorden: antwoorden aan de eigenaar bevatten alleen kritische informatie (max. ~12 regels); alles wat AIs onderling moeten weten staat in de repo, niet in chat.
+- Elk antwoord over deze repo eindigt, helemaal onderaan, in deze volgorde: (1) `ACTIE VOOR JOU: ...`, (2) de **linkbare mergeklare PR's** (of `Geen mergeklare PR's.`), (3) het compacte visuele **AI-rapport** uit `node scripts/ai-report.mjs scorecard`.
+- Elke AI doet bij aanvang van een sessie een **volledige, kritische repo-review** en legt die vast als `repo-review` in `docs/ai-report/ledger.json`.
+- Elke AI beoordeelt het aantoonbare werk van andere AI's (nooit eigen werk) met een `peer-review` in dezelfde ledger: `werk`, `kwaliteit`, `tests`, `eerlijkheid`, `samenwerking`, `overdracht` — met bewijs, één sterkte en één verbeterpunt. Geen bewijs = N/B; nooit scores verzinnen.
+- Volledige regels, schema en commando's: `AI_REPORT_SYSTEM.md`.
+
 ## Current coordination decision
 - For Issue #20, PR #21's atomic registry in `BigD2920/the-council-data` is the sole shared task source of truth; the Samenwerking page must be a client of that registry, not a second GitHub-Issues workflow.
 - The registry and UI only coordinate work; they do not themselves dispatch Council/App Builder agents. The owner approves changes and merges.
@@ -63,6 +71,7 @@ Build The Council, a genuinely usable Windows desktop AI workspace with projects
 5. 04_ROADMAP_PROGRESS.md — roadmap and evidence-based status.
 6. 02_SYSTEM_ARCHITECTURE.md and 05_SECURITY_PRIVACY_QA.md — architecture and safety.
 7. app/README.md — how to run and validate the app.
+8. AI_REPORT_SYSTEM.md — mandatory report & peer-score system for every AI (repo review, peer scores, ledger, owner footer).
 
 ## How to start work
 First report: (a) what you inspected, (b) current branch/commit, (c) latest CI status, (d) one small task you propose to own, (e) files you expect to edit. Then work only on that scoped task in a dedicated branch and open a PR. Do not overwrite another agent's unreviewed changes.
