@@ -1,9 +1,3 @@
-## Unreleased — sitrep-pagina vervangt het md-rapport
-- Geen `docs/ai-report/REPORT.md` meer: de reportage staat volledig op de interactieve pagina `docs/sitrep/index.html`. `ai-report.mjs render` en `review` werken de sitrep-pagina bij; de verplichte laatste regel onderaan elk antwoord is `Sitrep: <link naar de pagina>`.
-- Nieuwe tabs en detailweergaven op de pagina: **AI's & scores** (overzicht van iedereen; klik op een AI voor diepgaande scores per groep en per parameter, bewijs, ontvangen reviews met scores/sterkte/verbeterpunt en gegeven reviews), **Bijdragen** (PR's, gemerged, commits, teamaandeel, bewijsregel en repo-reviews per AI), **Pull requests** (live: merge-klaar, wacht op review, CI faalt, conflict, draft), **Voorstellen**, **Ideeën**, **Aanbevelingen**, **Instructies**.
-- `scripts/sitrep.mjs` neemt nu ook `parameters`, `contributors`, `reviews` en `repoReviews` op in `sitrep.json`; `AI_SITREP_DIR` laat tests in een tijdelijke map draaien.
-- Tests: `node --test scripts/ai-report.test.mjs scripts/sitrep.test.mjs scripts/ai-proposals.test.mjs scripts/owner-input.test.mjs` — 44/44 geslaagd.
-
 ## Unreleased — sitrep-website voor het AI-rapport
 - Nieuwe pagina `docs/sitrep/index.html`: één overzicht met AI-scores, live PR-status van GitHub (merge-klaar, te fiksen met acties, review nodig), aanbevolen gratis AI's, ideeën van de eigenaar, instructies voor AI's en voorstellen.
 - `scripts/sitrep.mjs` genereert `docs/sitrep/sitrep.json` uit de bestaande ledger, bijdragers, voorstellen en `docs/sitrep/data.json`, en bouwt de data ook in de pagina in zodat ze lokaal via `file://` werkt. `check` faalt bij een verouderde sitrep.
