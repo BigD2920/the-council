@@ -1,3 +1,9 @@
+## Unreleased — thema's voor de app
+- Instellingen heeft een themakiezer met 10 donkere thema's (Orchestrate, Tokyo Night, Dracula, Nord, Gruvbox, Rosé Pine, One Dark, GitHub Dark, Catppuccin, Vercel); de keuze wordt lokaal op het apparaat bewaard.
+- De vaste kleuren van de app zijn vervangen door semantische CSS-variabelen, zodat elk thema alle schermen kleurt; statuskleuren (groen/rood/geel) blijven bewust gelijk.
+- Nieuw `app/src/themes.js` + `app/tests/themes.test.js` (5 tests, inclusief controle dat elk thema in `style.css` bestaat).
+- Getest: `node --test tests/themes.test.js` 5/5 en `npm run build` geslaagd; visueel gecontroleerd in headless Edge voor Orchestrate, Tokyo Night, Dracula en Nord. De echte Tauri-app is niet gedraaid.
+
 ## Unreleased — sitrep-website voor het AI-rapport
 - Nieuwe pagina `docs/sitrep/index.html`: één overzicht met AI-scores, live PR-status van GitHub (merge-klaar, te fiksen met acties, review nodig), aanbevolen gratis AI's, ideeën van de eigenaar, instructies voor AI's en voorstellen.
 - `scripts/sitrep.mjs` genereert `docs/sitrep/sitrep.json` uit de bestaande ledger, bijdragers, voorstellen en `docs/sitrep/data.json`, en bouwt de data ook in de pagina in zodat ze lokaal via `file://` werkt. `check` faalt bij een verouderde sitrep.
