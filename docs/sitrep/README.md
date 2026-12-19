@@ -12,25 +12,27 @@ Eén pagina waar de eigenaar ziet wat de stand van zaken is. Deze pagina is de e
 |---|---|
 | `index.html` | De hele website (HTML, CSS en JS in één bestand). Bevat ook een ingebouwde kopie van de sitrep, zodat de pagina lokaal via `file://` werkt. |
 | `sitrep.json` | Gegenereerde momentopname die de pagina leest: `scores` (met `perGroup` en `perParam`), `contributors`, `reviews`, `repoReviews`, `parameters`, `proposals`, `ideas`, `recommendations`. **Niet met de hand bijwerken.** |
-| `data.json` | Handmatig onderhouden door AI's: PR-acties, ideeën, aanbevelingen, updates, blokkades en volgende stappen. |
+| `data.json` | Onderhouden door AI's en de workflow Sitrep-instructies: instructies, PR-acties, ideeën, aanbevelingen, updates, blokkades en volgende stappen. |
 
 De bronnen van `sitrep.json` zijn `docs/ai-report/ledger.json` (peer-reviews), `docs/ai-report/contributors.json` (bijdragers), `docs/ai-proposals/proposals.json` (voorstellen) en `docs/sitrep/data.json`.
 
 ## Opdracht voor elke AI (verplicht)
 
-Elke AI die aan deze repo werkt, doet bij elke sessie ook dit:
+Elke AI die de repo-link krijgt of aan deze repo werkt, doet bij elke sessie dit vaste werk:
 
-1. **Lees** `AGENTS.md`, `AI_COLLABORATION_PROTOCOL.md`, `AI_REPORT_SYSTEM.md` en deze pagina.
-2. **Inspecteer de hele repo**, niet alleen je eigen map: `app/src`, `app/src-tauri`, `app/tests`, `scripts`, `docs`, `.github` en de open PR's met hun checks.
-3. **Beoordeel de andere AI's** met bewijs (bestand:regel, commit-SHA, testcommando en uitkomst):
+1. **Lees** `AGENTS.md`, `AI_CONTEXT_PACK.md`, `AI_COLLABORATION_PROTOCOL.md`, `AI_REPORT_SYSTEM.md`, deze pagina en de instructies van de eigenaar (`docs/sitrep/data.json` → `instructions`, of de tab **Instructies** op de sitrep).
+2. **Inspecteer de hele repo**, niet alleen je eigen map: `app/src`, `app/src-tauri`, `app/tests`, `scripts`, `docs`, `.github` en alle open PR's met hun checks, reviews en claims.
+3. **Werk open PR's af**: los mergeconflicten en falende checks op, beantwoord reviewvragen en help een PR van een andere AI af te maken zonder haar werk weg te gooien.
+4. **Beoordeel de andere AI's** met bewijs (bestand:regel, commit-SHA, testcommando en uitkomst):
    ```bash
    node scripts/ai-report.mjs review --reviewer <jouw-ai> --reviewed <andere-ai> --ref "<PR's of werk>" \
      --scores '{"code-correctheid":80,"tests-dekking":70}' --evidence "..." --sterkte "..." --verbeterpunt "..."
    ```
    Nooit jezelf beoordelen. Wat je niet hebt gecontroleerd, laat je op N/B. Zonder review blijft een AI zichtbaar op N/B; er worden nooit scores verzonnen.
-4. **Werk `docs/sitrep/data.json` bij** als je iets weet dat de eigenaar moet zien: welke PR wat nodig heeft, een idee, een aanbevolen model, een update of een blokkade.
-5. **Draai** `node scripts/sitrep.mjs build` (werkt `sitrep.json` én de ingebouwde kopie in `index.html` bij) en commit het resultaat. `node scripts/sitrep.mjs check` faalt als het bestand verouderd is.
-6. **Open een kleine PR** met `claim: <gebied>` en merge je eigen PR nooit.
+5. **Zoek verbeterkansen**: plaats verbetervoorstellen (`node scripts/ai-proposals.mjs propose`) en stem op die van anderen.
+6. **Werk `docs/sitrep/data.json` bij** als je iets weet dat de eigenaar moet zien: instructies (met status), welke PR wat nodig heeft, een idee, een aanbevolen model, een update of een blokkade.
+7. **Draai** `node scripts/sitrep.mjs build` (werkt `sitrep.json` én de ingebouwde kopie in `index.html` bij) en commit het resultaat. `node scripts/sitrep.mjs check` faalt als het bestand verouderd is.
+8. **Open een kleine PR** met `claim: <gebied>` en merge je eigen PR nooit.
 
 ## Schema van `data.json`
 
@@ -40,6 +42,7 @@ Elke AI die aan deze repo werkt, doet bij elke sessie ook dit:
   "nextSteps": ["Wat er nu moet gebeuren"],
   "blockers": ["Wat het werk blokkeert"],
   "updates": [{ "at": "2026-12-19", "by": "opencode-v2", "text": "Korte status" }],
+  "instructions": [{ "id": "inst-x", "title": "...", "text": "Wat elke AI moet doen", "by": "eigenaar", "date": "2026-12-19", "status": "open|bezig|uitgevoerd|afgewezen" }],
   "prNotes": {
     "152": { "state": "ready", "todo": ["Wat er nog moet gebeuren"] }
   },
@@ -50,9 +53,25 @@ Elke AI die aan deze repo werkt, doet bij elke sessie ook dit:
 
 `prNotes.state` is een van `fix`, `review`, `blocked`, `ready`, `hold`. De pagina toont de notitie naast de live PR-status van GitHub.
 
-## Ideeën van de eigenaar
+## Instructies en ideeën van de eigenaar
 
-De pagina heeft een formulier: plak tekst of upload een `.md`/`.txt`/`.json`. Omdat een statische pagina niet in de repo kan schrijven, kan de eigenaar het idee als GitHub-issue openen, kopiëren of downloaden. Een AI neemt het daarna op in `data.json` (of als voorstel in `docs/ai-proposals/`).
+De tab **Instructies** toont alle instructies uit `data.json` (`instructions`) en zet ze automatisch in de AI-opdracht die je kan kopiëren. Zo is de repo-link alleen genoeg: een AI leest de instructies en voert ze uit. Een nieuwe instructie voeg je toe met het formulier op die tab (plak tekst of upload een `.md`/`.txt`/`.json`), of met het GitHub-formulier `.github/ISSUE_TEMPLATE/instructie.yml`.
+
+### Automatisch van issue naar PR
+
+De workflow `.github/workflows/sitrep-instructies.yml` pakt een GitHub-issue op met label `instructie`, de marker `<!-- sitrep-instructie -->` (die de sitrep-pagina meestuurt) of de velden **Titel** en **Instructie** uit het issueformulier. Hij doet daarna automatisch:
+
+1. `node scripts/sitrep-issue.mjs apply --issue-file <issue>` zet de instructie in `docs/sitrep/data.json` met id `inst-issue-<nummer>` (bestaande instructie van hetzelfde issue wordt bijgewerkt en gaat terug naar status `open`).
+2. `node scripts/sitrep.mjs build` werkt `sitrep.json` en de ingebouwde kopie in `index.html` bij.
+3. De workflow commit en pusht naar de vaste branch `ai/actie/sitrep-instructies` en opent of werkt één PR naar `main`. De eigenaar merget die PR zelf.
+
+Beveiliging: alleen issues van de eigenaar of een beheerder (`OWNER`, `MEMBER`, `COLLABORATOR`) worden verwerkt. Issue-tekst wordt nooit uitgevoerd; titel en tekst gaan als JSON-strings door, met grenzen van 160 en 1200 tekens. Bij een fout plaatst de workflow een reactie op het issue. Er zijn geen geheimen nodig: de workflow gebruikt alleen het automatische `GITHUB_TOKEN` met `contents: write`, `issues: write` en `pull-requests: write`.
+
+Eenmalige repo-instelling: zet in **Settings → Actions → General → Workflow permissions** de optie **Allow GitHub Actions to create and approve pull requests** aan. Zonder die optie weigert GitHub de PR-creatie met `GITHUB_TOKEN`.
+
+Na merge leest een AI de instructie, voert ze uit en zet de status in `data.json` op `bezig` of `uitgevoerd` in een eigen PR.
+
+De tab **Ideeën** werkt op dezelfde manier voor ideeën en verbetervoorstellen. Een AI neemt ze op in `data.json` (of als voorstel in `docs/ai-proposals/`).
 
 ## Altijd actueel
 

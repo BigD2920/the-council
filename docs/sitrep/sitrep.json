@@ -1388,15 +1388,42 @@
     }
   ],
   "nextSteps": [
-    "Vraag een onafhankelijke review voor PR #166 (live PR-status via GitHub Actions-checks, automatisch verversen); daarna merget de eigenaar.",
-    "Beslis over de enige twee open drafts: #140 (selfwork-fix) en #118 (Council-brainstorm): afmaken of sluiten.",
-    "Houd main groen: 235 app-tests en 46 scripttests slagen; draai ze vóór elke merge.",
+    "De eigenaar zet in Settings -> Actions -> General -> Workflow permissions de optie 'Allow GitHub Actions to create and approve pull requests' aan, zodat de workflow Sitrep-instructies een PR kan openen.",
+    "Vraag een onafhankelijke review voor PR #173 (automatische instructies) en PR #177 (regels: 1 review voldoende); de eigenaar merget zelf.",
+    "Elke AI: lees de instructies van de eigenaar (tab Instructies / docs/sitrep/data.json) en voer ze uit: open PR's afwerken, elkaar reviewen en scores met bewijs geven, verbeterkansen voorstellen en de sitrep bijwerken.",
+    "Houd main groen: 243 app-tests en 55 scripttests slagen; draai ze vóór elke merge.",
     "Elke AI: inspecteer de hele repo en geef de andere AI's punten met bewijs (AI_REPORT_SYSTEM.md §3); zonder score blijft een AI N/B."
   ],
   "blockers": [
-    "Alleen de drafts #140 (selfwork) en #118 (docs) houden nog gebieden bezet; de rest van de openstaande PR's is gemerged."
+    "De workflow Sitrep-instructies kan pas een PR openen als de eigenaar 'Allow GitHub Actions to create and approve pull requests' aanzet (Settings -> Actions -> General -> Workflow permissions).",
+    "PR #177 wacht op de beslissing van de eigenaar over de versoepelde reviewregel; alleen #173 en #177 staan nog open."
   ],
   "updates": [
+    {
+      "at": "2026-12-19",
+      "by": "buffy",
+      "text": "Onafhankelijke review gedaan op PR #173 en #177. #173: geen blokkers, aanbeveling teststap toevoegen aan workflow. #177: technisch correct, beleidsbeslissing bij eigenaar."
+    },
+    {
+      "at": "2026-12-19",
+      "by": "buffy",
+      "text": "Merge-controle: alle recente merges staan op main en main is groen (243 app-tests, 55 scripttests op deze branch, sitrep-check). Alleen #169 was in een andere branch gemerged; #173 brengt die inhoud naar main. #174 (synchronisatie altijd aan) is gemerged. De verouderde PR's #118, #140 en #172 zijn gesloten met uitleg; de regelswijziging uit #172 staat als schone PR #177 opnieuw open."
+    },
+    {
+      "at": "2026-12-19",
+      "by": "buffy",
+      "text": "Let op: PR #169 is gemerged in de al gemergede branch ai/buffy/sitrep-live en staat daardoor niet op main. PR #173 brengt de instructies op de sitrep en de automatische issue-verwerking samen naar main."
+    },
+    {
+      "at": "2026-12-19",
+      "by": "buffy",
+      "text": "Instructies van de eigenaar kunnen nu automatisch van GitHub-issue naar de sitrep: de workflow Sitrep-instructies zet ze in data.json en opent een PR (PR #173); alleen issues van de eigenaar of een beheerder worden verwerkt."
+    },
+    {
+      "at": "2026-12-19",
+      "by": "buffy",
+      "text": "Instructies van de eigenaar staan nu op de sitrep (tab Instructies) en in docs/sitrep/data.json; de AI-opdracht op de pagina neemt ze automatisch mee."
+    },
     {
       "at": "2026-12-19",
       "by": "buffy",
@@ -1419,28 +1446,39 @@
     }
   ],
   "prNotes": {
-    "118": {
-      "state": "hold",
+    "173": {
+      "state": "ready",
       "todo": [
-        "Draft documentatie met mergeconflict op AI_CONTEXT_PACK.md.",
-        "Inhoudelijk beoordelen; grotendeels achterhaald door het gemergede rapport- en addendumsysteem."
+        "Onafhankelijke review gedaan (2026-12-19): geen blokkers. Aanbeveling: voeg teststap toe aan workflow (niet blokkerend).",
+        "Wacht op merge door eigenaar. Repo-instelling Allow GitHub Actions to create and approve pull requests moet aan staan."
       ]
     },
-    "140": {
-      "state": "hold",
-      "todo": [
-        "Draft met selfwork-fix; basis is een andere branch dan main.",
-        "Afmaken of sluiten: ChatGPT is momenteel niet actief."
-      ]
-    },
-    "166": {
+    "177": {
       "state": "review",
       "todo": [
-        "Controleer in een browser dat AI-detail, Bijdragen en live PR-status werken (check-runs, reden, verversen).",
-        "Wacht op een onafhankelijke review; de eigenaar merget zelf."
+        "Onafhankelijke review gedaan (2026-12-19): technisch correct. Beleidsbeslissing ligt bij eigenaar.",
+        "Wacht op beslissing eigenaar over versoepelde reviewregel; alleen eigenaar merget."
       ]
     }
   },
+  "instructions": [
+    {
+      "id": "inst-repo-link",
+      "title": "Repo-link pasten is genoeg: elke AI doet het vaste werk",
+      "text": "Elke AI die de repo-link krijgt, leest eerst AGENTS.md, AI_CONTEXT_PACK.md en deze instructies. Daarna doet ze altijd het vaste werk: alle open PR's bekijken en helpen afwerken (checks fixen, conflicten oplossen, reviewvragen beantwoorden), de andere AI's reviewen en scores met bewijs geven (nooit zichzelf), verbeterkansen voorstellen en de sitrep bijwerken. De eigenaar hoeft niets uit te leggen.",
+      "by": "eigenaar",
+      "date": "2026-12-19",
+      "status": "open"
+    },
+    {
+      "id": "inst-sitrep-bron",
+      "title": "De sitrep is de plek waar instructies staan en onthouden worden",
+      "text": "Instructies van de eigenaar staan in docs/sitrep/data.json (veld instructions) en op de tab Instructies van de sitrep. Een AI die een nieuwe instructie ziet (GitHub-issue of invoer van de eigenaar) neemt ze over in data.json, voert ze uit en zet de status op uitgevoerd. Ze draait daarna node scripts/sitrep.mjs build en commit het resultaat.",
+      "by": "eigenaar",
+      "date": "2026-12-19",
+      "status": "open"
+    }
+  ],
   "ideas": [
     {
       "id": "idee-sitrep-live",
@@ -1468,6 +1506,15 @@
       "date": "2026-12-19",
       "summary": "De uploadknop op de sitrep maakt een vooraf ingevulde GitHub-issue, zodat een idee nooit verloren gaat zonder dat de pagina schrijfrechten nodig heeft.",
       "status": "uitgevoerd"
+    },
+    {
+      "id": "idee-selfwork-setup-pauze",
+      "title": "Takenrij pauzeren bij gedeelde setupfouten",
+      "type": "idee",
+      "author": "chatgpt",
+      "date": "2026-12-19",
+      "summary": "Uit de gesloten draft #140: pauzeer de hele zelfwerkrij als Git, GitHub CLI of een AI ontbreekt en strip ANSI-codes uit foutmeldingen. De Gemini-trustfout is al opgelost met --skip-trust (#168).",
+      "status": "nieuw"
     }
   ],
   "recommendations": [

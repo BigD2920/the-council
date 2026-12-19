@@ -11,6 +11,8 @@ on:
       - "docs/ai-proposals/**"
       - "docs/sitrep/**"
       - ".github/workflows/scripts-tests.yml"
+      - ".github/workflows/sitrep-instructies.yml"
+      - ".github/ISSUE_TEMPLATE/instructie.yml"
   push:
     branches: [main]
     paths:
@@ -20,6 +22,8 @@ on:
       - "docs/ai-proposals/**"
       - "docs/sitrep/**"
       - ".github/workflows/scripts-tests.yml"
+      - ".github/workflows/sitrep-instructies.yml"
+      - ".github/ISSUE_TEMPLATE/instructie.yml"
 permissions:
   contents: read
 jobs:
@@ -32,7 +36,7 @@ jobs:
           node-version: 22
       - name: Scripttests en verificaties
         run: |
-          node --test scripts/ai-report.test.mjs scripts/ai-proposals.test.mjs scripts/owner-input.test.mjs scripts/sitrep.test.mjs
+          node --test scripts/ai-report.test.mjs scripts/ai-proposals.test.mjs scripts/owner-input.test.mjs scripts/sitrep.test.mjs scripts/sitrep-issue.test.mjs
           node scripts/ai-report.mjs verify
           node scripts/ai-proposals.mjs verify
           node scripts/owner-input.mjs verify

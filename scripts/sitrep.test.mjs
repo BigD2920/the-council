@@ -28,6 +28,32 @@ test("normalizeData laat ongeldige velden vallen en begrenst tekst", () => {
   assert.equal(data.recommendations[1].url, "", "onveilige link wordt verwijderd");
 });
 
+test("normalizeData bewaart de instructies van de eigenaar veilig en begrensd", () => {
+  const data = normalizeData({
+    instructions: [
+      { id: "inst-1", title: "Doe X", text: "Tekst", by: "eigenaar", date: "2026-12-19", status: "uitgevoerd" },
+      { title: "Onbekende status", status: "onzin" },
+      { title: "" }, null,
+    ],
+  });
+  assert.equal(data.instructions.length, 2);
+  assert.equal(data.instructions[0].status, "uitgevoerd");
+  assert.equal(data.instructions[1].status, "open");
+  assert.equal(data.instructions[1].by, "eigenaar");
+  assert.equal(data.instructions[1].id, "instr-2");
+});
+
+test("de instructies van de eigenaar staan in de sitrep en in de AI-opdracht", () => {
+  const html = readFileSync(HTML_PATH, "utf8");
+  assert.ok(html.includes("openInstructions"), "de AI-opdracht leest de instructies uit de sitrep");
+  assert.ok(html.includes('data-action="inst-issue"'), "de eigenaar kan een instructie toevoegen op de pagina");
+  assert.ok(html.includes("Instructies van de eigenaar"), "de tab toont de instructies van de eigenaar");
+  assert.ok(html.includes("data-action=\"inst-issue\"") && html.includes("docs/sitrep/data.json"), "de pagina zegt waar instructies bewaard worden");
+  const existing = JSON.parse(readFileSync(OUTPUT_PATH, "utf8"));
+  assert.ok(Array.isArray(existing.instructions) && existing.instructions.length >= 1, "de sitrep bevat de vastgelegde instructies");
+  assert.ok(existing.instructions.every(i => i.title && i.text && i.status), "elke instructie heeft titel, tekst en status");
+});
+
 test("buildSitrep koppelt scores aan bijdragers en toont wie nog N/B is", () => {
   const sitrep = buildSitrep({
     ledger: { entries: [peer("a", "b"), peer("a", "c")] },

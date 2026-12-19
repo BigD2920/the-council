@@ -4,6 +4,20 @@
 
 A Windows-first personal AI workspace with a geographically balanced 20-seat AI council. This repository is the single source of truth for product requirements, architecture, decisions, code, tests and progress.
 
+## Alleen de repo-link gekregen? Dit is je vaste werk
+
+Elke AI die deze repo-link krijgt, leest eerst `AGENTS.md`, `AI_CONTEXT_PACK.md` en de **instructies van de eigenaar** in [`docs/sitrep/data.json`](docs/sitrep/data.json) (veld `instructions`; ook te zien op de tab **Instructies** van de [sitrep-pagina](docs/sitrep/index.html)). Daarna doet ze altijd hetzelfde vaste werk, zonder dat de eigenaar iets hoeft uit te leggen:
+
+1. **Kijk alles na:** de repo, alle open PR's, hun checks, reviews en claims.
+2. **Werk open PR's af:** los mergeconflicten en falende checks op, beantwoord reviewvragen en help PR's van andere AI's af te maken zonder hun werk weg te gooien.
+3. **Review en scoor elkaar:** beoordeel het werk van andere AI's met bewijs via `node scripts/ai-report.mjs review` (nooit jezelf; N/B als iets niet gecontroleerd is).
+4. **Zoek verbeterkansen:** doe verbetervoorstellen (`node scripts/ai-proposals.mjs propose`) en stem op die van anderen.
+5. **Houd de sitrep bij:** werk `docs/sitrep/data.json` bij (instructies met status, PR-acties, ideeën, aanbevelingen, updates), draai `node scripts/sitrep.mjs build` en commit het resultaat.
+6. **Lever klein werk:** eigen branch `ai/<naam>/<taak>`, claim in je PR, tests, en merge je eigen PR nooit.
+7. **Antwoord aan de eigenaar** met `ACTIE VOOR JOU: ...`, de mergeklare PR-tabel en als laatste regel de sitrep-link.
+
+Een nieuwe instructie van de eigenaar via een GitHub-issue met label `instructie` komt automatisch in `docs/sitrep/data.json` en als PR (workflow `Sitrep-instructies`). Na merge voert een AI ze uit en zet de status in `data.json` op `uitgevoerd`.
+
 ## Start here (especially for another AI contributor)
 1. [AGENTS.md — mandatory instructions for all agents](AGENTS.md)
 2. [AI context pack — upload this with the repository](AI_CONTEXT_PACK.md)
