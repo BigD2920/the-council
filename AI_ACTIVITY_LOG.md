@@ -155,7 +155,7 @@ Append-only, sanitized project activity log. It is not a transcript of private u
 
 ## 2026-12-19 — Buffy — PR #180: updates volledig automatisch
 
-- `app/src/updates-ui.js`: nieuwe functie `autoUpdateOnce` die na `update_check` direct `update_install` aanroept; geen knop, bevestiging of banner meer. `startupUpdatesAndSync` plant de controle 3 seconden na het starten en daarna elke 12 uur. `autoUpdateAllowed` schakelt automatisch installeren uit in een ontwikkelbuild (vite dev). De Rust-updater (`app/src-tauri/src/updater.rs`) is niet gewijzigd: Ed25519, SHA-256 en de databaseback-up blijven.
+- `app/src/updates-ui.js`: nieuwe functie `autoUpdateOnce` die na `update_check` direct `update_install` aanroept; geen knop, bevestiging of banner meer. `startupUpdatesAndSync` plant de controle 3 seconden na het starten en daarna elke 6 uur. `autoUpdateAllowed` schakelt automatisch installeren uit in een ontwikkelbuild (vite dev). De Rust-updater (`app/src-tauri/src/updater.rs`) is niet gewijzigd: Ed25519, SHA-256 en de databaseback-up blijven.
 - `app/tests/updates-ui.test.js`: oude tests voor melding en bevestiging vervangen door tests voor automatisch gedrag; 13/13 groen. `update-signing.test.js` groen.
 - CHANGELOG-vermelding kon niet in deze PR: `CHANGELOG.md` valt onder gebied `rules` en open PR #177 claimt dat gebied. De CHANGELOG is teruggezet naar de inhoud van `main`.
 - PR #180 (branch `ai/buffy/auto-update`, `claim: updater`): Samenwerkingsbewaker en Android-build groen; Windows-build liep nog bij de laatste controle; 0 reviews.
