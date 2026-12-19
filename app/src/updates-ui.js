@@ -1,4 +1,5 @@
 // Instellingen-kaart "Updates en synchronisatie" + automatische start-up flow.
+import { confirm as tauriConfirm } from "@tauri-apps/plugin-dialog";
 import { ensureSyncPrefs, syncNow, deviceId, SYNC_INTERVAL_MS } from "./sync.js";
 
 export const TOKEN_HELP_URL = "https://github.com/settings/personal-access-tokens/new";
@@ -85,6 +86,22 @@ export async function autoUpdateOnce({ invoke, rt, onChange = () => {}, addLog =
   rt.checking = false; rt.installing = false;
   onChange();
   return result;
+}
+
+/**
+ * Vraagt de eigenaar om bevestiging voordat de app installeert en opnieuw start.
+ * Gebruikt de native Tauri-dialoog: WebView2's window.confirm gaf in de praktijk
+ * "geannuleerd" terug, ook als de eigenaar op OK klikte, waardoor updates nooit installeerden.
+ * Ontbreekt de dialoog, dan wordt niets geïnstalleerd (fail closed).
+ */
+export async function confirmInstall(info, confirmFn = tauriConfirm) {
+  const message = `Nieuwe versie ${info?.latest} installeren? The Council sluit af en start na de installatie opnieuw.`;
+  if (typeof confirmFn !== "function") return false;
+  try {
+    return (await confirmFn(message, { title: "The Council", kind: "warning" })) === true;
+  } catch {
+    return false;
+  }
 }
 
 /** "ABCD-1234" → nette weergave; alles wat geen aanmeldcode lijkt wordt geweigerd (nooit HTML injecteren). */

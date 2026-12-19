@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { runDeviceLogin, formatUserCode, authSummary, updatesCard, createUpdateRuntime, DEVICE_LOGIN_URL, autoUpdateOnce, autoUpdateAllowed, startupUpdatesAndSync, UPDATE_START_DELAY_MS, UPDATE_CHECK_INTERVAL_MS } from "../src/updates-ui.js";
+import { runDeviceLogin, formatUserCode, authSummary, updatesCard, createUpdateRuntime, DEVICE_LOGIN_URL, autoUpdateOnce, autoUpdateAllowed, startupUpdatesAndSync, UPDATE_START_DELAY_MS, UPDATE_CHECK_INTERVAL_MS, confirmInstall } from "../src/updates-ui.js";
 
 const START = { device_code: "3584d83530557fdd1f46af8289938c8ef79f9dc5", user_code: "WDJB-MJHT", verification_uri: "https://github.com/login/device", expires_in: 900, interval: 5 };
 
@@ -205,6 +205,16 @@ test("de instellingenkaart heeft geen updateknop: updates gaan vanzelf", () => {
   assert.doesNotMatch(html, /Nu op updates controleren/);
   assert.match(html, /Updates gaan vanzelf/);
   assert.match(html, /achtergrond/);
+});
+
+test("installeren en herstarten vraagt eerst bevestiging", async () => {
+  const info = { available: true, latest: "9.9.9" };
+  assert.equal(await confirmInstall(info, null), false, "zonder bevestiging geen installatie");
+  assert.equal(await confirmInstall(info, async () => false), false);
+  assert.equal(await confirmInstall(info, async () => { throw new Error("dialoog kapot"); }), false, "een kapotte dialoog installeert niets");
+  let asked = "";
+  assert.equal(await confirmInstall(info, async m => { asked = m; return true; }), true);
+  assert.match(asked, /opnieuw/);
 });
 
 import { updateProgressView } from "../src/updates-ui.js";
