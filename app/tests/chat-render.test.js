@@ -39,6 +39,14 @@ test("renders simple Markdown tables",()=>{
  assert.ok(html.includes("<td>Claude</td><td>95</td>"));
 });
 
+test("geescapete pijp in een tabelcel blijft in dezelfde cel",()=>{
+ const html=renderMarkdown("| Expressie | Uitleg |\n| --- | --- |\n| a \\| b | of-expressie |\n| c | d \\| e |",esc);
+ assert.ok(html.includes("<tr><th>Expressie</th><th>Uitleg</th></tr>"),html);
+ assert.ok(html.includes("<td>a | b</td><td>of-expressie</td>"),html);
+ assert.ok(html.includes("<td>c</td><td>d | e</td>"),html);
+ assert.ok(!html.includes("<td>a \\</td>"),html);
+});
+
 test("preserves inline code and snake_case identifiers without corrupting underscores or links",()=>{
  const html=renderMarkdown("Gebruik `the_council_lib` en `[geen link](https://example.com)` en `*letterlijk*` bij save_app_state met _echte nadruk_.",esc);
  assert.ok(html.includes("<code>the_council_lib</code>"),html);
