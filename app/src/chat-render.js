@@ -47,7 +47,7 @@ export function renderMarkdown(value, escapeHtml) {
       const header = cells(line);
       out.push("<table><thead><tr>" + header.map(cell => "<th>" + inline(cell, escapeHtml) + "</th>").join("") + "</tr></thead><tbody>");
       i += 2;
-      while (i < lines.length && lines[i].includes("|") && lines[i].trim()) {
+      while (i < lines.length && lines[i].includes("|") && lines[i].trim() && !/^\s*(?:#{1,6}\s|```|~~~|>\s?|[-*+]\s+|\d+[.)]\s+|(?:---+|___+|\*\*\*+)\s*$)/.test(lines[i])) {
         out.push("<tr>" + cells(lines[i]).map(cell => "<td>" + inline(cell, escapeHtml) + "</td>").join("") + "</tr>");
         i++;
       }
