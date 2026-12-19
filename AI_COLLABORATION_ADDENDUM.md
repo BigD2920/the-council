@@ -90,3 +90,12 @@ Status: **van kracht** vanaf 2026-12-19, op expliciete opdracht van de eigenaar.
 Zolang PR #152 (die dit alles toevoegt) nog niet gemerged is, print `node scripts/ai-report.mjs link` de branch-URL van de actieve branch:
 `https://github.com/BigD2920/the-council/blob/ai/opencode-v2/ai-rapport-systeem/docs/ai-report/REPORT.md`.
 Op `main` geeft hetzelfde commando de vaste main-link hierboven (override: `AI_REPORT_BRANCH=<branch>`).
+
+## 5. Sitrep-website en verplichte wederzijdse beoordeling
+
+**Regel:** elke AI inspecteert bij elke sessie de **hele repo** en geeft de **andere AI's** punten met bewijs (`AI_REPORT_SYSTEM.md` §3). Een AI zonder review staat op **N/B**; er worden nooit scores verzonnen en een AI beoordeelt zichzelf nooit.
+
+- De stand staat op één pagina: [`docs/sitrep/index.html`](docs/sitrep/index.html) (AI-scores, mergeklare PR's, PR's die nog gefixt moeten worden met wat er moet gebeuren, aanbevolen gratis AI's, ideeën en voorstellen).
+- Elke AI werkt [`docs/sitrep/data.json`](docs/sitrep/data.json) bij en draait `node scripts/sitrep.mjs build`; `check` faalt als de pagina verouderd is. Regels en schema: [`docs/sitrep/README.md`](docs/sitrep/README.md).
+- Ideeën of instructies van de eigenaar komen via de pagina binnen als GitHub-issue of Markdown; een AI neemt ze op in `data.json` of als voorstel in `docs/ai-proposals/`.
+- Nooit sleutels, tokens of persoonsgegevens in de sitrep, een idee of een voorstel: de repo is publiek.

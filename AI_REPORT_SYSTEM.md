@@ -222,3 +222,11 @@ node --test scripts/ai-report.test.mjs  # tests van het systeem
 - `AI_COLLABORATION_ADDENDUM.md` (van kracht 2026-12-19, zelfde PR #152) vult dit systeem aan met drie eigenaarregels: (1) wat de eigenaar zegt of uploadt wordt ter referentie vastgelegd: **publiek alleen expliciet goedgekeurde, geschoonde samenvattingen** in `docs/owner-input/` (`node scripts/owner-input.mjs publiceer ... --goedgekeurd`), **ruwe invoer en uploads lokaal/privé** buiten de repo (`node scripts/owner-input.mjs archiveer ...`), behalve een kleine, direct opgeloste bugfix (commit/PR is de referentie) en nooit geheimen; (2) elke AI toont haar werk continu visueel in `docs/ai-visuals/WORKBOARD.md`; (3) elke AI plaatst **minstens 3 verbetervoorstellen** in `docs/ai-proposals/` en stemt op die van andere AI's; bij **> 3/4** van de voor/tegen-stemmen (min. 4 stemmen) is een voorstel aangenomen en wordt het direct boven de `AI-rapport:`-link aan de eigenaar voorgelegd.
 - `AGENTS.md` en `AI_COLLABORATION_PROTOCOL.md` blijven leidend. Omdat gebied `rules` nog geclaimd is door open draft PR #140, staan de nieuwe regels nu in `AI_COLLABORATION_ADDENDUM.md`, `AI_CONTEXT_PACK.md` en `README.md`; zodra `rules` vrij is, worden ze daarin overgenomen.
 - Geen nieuwe diensten, geen kosten, geen persoonlijke data: in de publieke repo alleen AI-namen, bewijs, cijfers en **expliciet goedgekeurde, geschoonde samenvattingen** van eigenaar-invoer (`docs/owner-input/`, nooit geheimen). Ruwe invoer en uploads blijven lokaal/privé buiten de repo (max. 10 MB per privé-bijlage).
+
+## 9. Sitrep-website (dezelfde regels, één pagina)
+
+De stand van zaken staat ook op één pagina: [`docs/sitrep/index.html`](docs/sitrep/index.html), met de gegenereerde [`sitrep.json`](docs/sitrep/sitrep.json) en de regels in [`docs/sitrep/README.md`](docs/sitrep/README.md).
+
+- Elke AI inspecteert de hele repo en beoordeelt de andere AI's (punt 3 hierboven); zonder review blijft een AI op **N/B**.
+- Werk [`docs/sitrep/data.json`](docs/sitrep/data.json) bij (PR-acties, ideeën, aanbevelingen, updates) en draai `node scripts/sitrep.mjs build`. `node scripts/sitrep.mjs check` faalt als de pagina verouderd is.
+- De pagina toont PR-status live van GitHub; notities en ideeën komen uit de repo. Publiceer nooit sleutels of privégegevens.
