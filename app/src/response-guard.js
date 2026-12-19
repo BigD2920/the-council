@@ -4,6 +4,8 @@
 
 const CONTROL_CHARS = /[\x00-\x08\x0B\x0C\x0E-\x1F\x7F]/;
 const REPLACEMENT_CHAR = /\uFFFD/;
+// Onzichtbare tekens midden in een woord (zero-width, word joiner, BOM) wijzen op corrupte of verborgen tekst.
+const HIDDEN_WORD_CHARS = /[A-Za-z\u00C0-\u024F][\u200B-\u200D\u2060\uFEFF]+[A-Za-z\u00C0-\u024F]/;
 const LEAKED_SPECIAL_TOKENS = /<\|(?:im_start|im_end|eot_id|begin_of_text|end_of_text|endoftext|start_header_id|end_header_id|assistant|user|system)\|>/i;
 const GLUED_EXOTIC_DASH = /[A-Za-z\u00C0-\u024F][\u2012\u2015\u2043\uFE63][A-Za-z\u00C0-\u024F]/;
 const MIXED_SCRIPT_WORD = /(?:[A-Za-z\u00C0-\u024F][\u0400-\u04FF\u0600-\u06FF\u4E00-\u9FFF\u3040-\u30FF\u0E00-\u0E7F]|[\u0400-\u04FF\u0600-\u06FF\u4E00-\u9FFF\u3040-\u30FF\u0E00-\u0E7F][A-Za-z\u00C0-\u024F])/;
@@ -79,6 +81,15 @@ export function sanitizeAndValidateResponse(rawText, { question = "" } = {}) {
       ok: false,
       code: "control_chars",
       reason: "Antwoord bevat ongeldige besturingstekens (mogelijk beschadigde stream).",
+      diagnostics: diag,
+    };
+  }
+
+  if (HIDDEN_WORD_CHARS.test(text)) {
+    return {
+      ok: false,
+      code: "hidden_chars",
+      reason: "Antwoord bevat onzichtbare tekens midden in woorden (mogelijk corrupte of verborgen tekst).",
       diagnostics: diag,
     };
   }

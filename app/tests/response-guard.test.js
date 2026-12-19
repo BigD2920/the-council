@@ -44,6 +44,11 @@ test("rejects the real-world allam-2-7b gibberish, U+FFFD, control chars, leaked
   assert.equal(stray.ok, false);
   assert.equal(stray.code, "stray_script_tokens");
 
+  // Onzichtbare tekens midden in een woord
+  const hidden = sanitizeAndValidateResponse("Hallo\u200Bwereld, dit is verstopt.", { question: "Hallo" });
+  assert.equal(hidden.ok, false);
+  assert.equal(hidden.code, "hidden_chars");
+
   // Repetition loop
   const loop = sanitizeAndValidateResponse("Dit is een herhaling. ".repeat(8), { question: "Samenvatting?" });
   assert.equal(loop.ok, false);
@@ -77,6 +82,10 @@ test("accepts valid Dutch/English Markdown, strips <think> blocks cleanly, and a
   assert.equal(code.ok, true);
 
   assert.equal(stripThinkingBlocks("<think>a</think>OK").text, "OK");
+
+  // Emoji met zero-width joiner (bijv. een familie-emoji) is geen corruptie.
+  const emoji = sanitizeAndValidateResponse("Leuk h\u00E9, een familie: \u{1F468}\u200D\u{1F469}\u200D\u{1F467}.", { question: "Welke emoji?" });
+  assert.equal(emoji.ok, true, JSON.stringify(emoji));
 });
 
 test("isUsefulModel filters out allam-2-7b and chairPriority ranks strong Dutch models above tiny/niche ones", () => {
