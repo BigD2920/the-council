@@ -1,3 +1,8 @@
+## Unreleased — voortgangsbalkje bij updates
+- Rechtsboven verschijnt een klein voortgangsbalkje zolang een update wordt gecontroleerd of geïnstalleerd, met de fase en het aantal verstreken seconden. Zo is zichtbaar dat het nog bezig is in plaats van stil te vallen.
+- De balk rendert niet de hele pagina opnieuw (geen focusverlies); alleen de tijd wordt bijgewerkt.
+- Test toegevoegd in `app/tests/updates-ui.test.js`; de app-tests en de build slagen.
+
 ## Unreleased — synchronisatie staat altijd aan
 - De schakelaar "Synchroniseer chats, herinneringen, projecten, taken en raad tussen mijn apparaten" is weg: synchronisatie gebeurt altijd zodra je bent aangemeld (bij het opstarten en elke minuut), zoals de eigenaar wil.
 - De lange uitleg onder de knop is verwijderd; alleen de knop "Nu synchroniseren" met de laatste synchronisatiestatus blijft.

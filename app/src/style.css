@@ -582,3 +582,11 @@ body.pet-body{background:transparent;min-width:0;overflow:hidden}
 .switch:hover{background:var(--panel)}
 .switch.on{background:#2d6cdf;border-color:#2d6cdf}
 .switch.on i{left:21px;background:#fff}
+
+/* Voortgangsbalkje updates rechtsboven (2026-12-19). */
+.upd-progress{display:flex;flex-direction:column;gap:4px;min-width:140px;max-width:200px}
+.upd-progress-bar{height:4px;border-radius:4px;background:var(--panel-2);overflow:hidden}
+.upd-progress-bar i{display:block;height:100%;width:38%;border-radius:4px;background:linear-gradient(90deg,var(--accent),var(--accent-soft));animation:upd-slide 1.15s ease-in-out infinite}
+@keyframes upd-slide{0%{transform:translateX(-110%)}100%{transform:translateX(300%)}}
+.upd-progress small{font-size:9px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+@media (prefers-reduced-motion:reduce){.upd-progress-bar i{animation:none;width:100%;opacity:.7}}

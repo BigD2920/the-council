@@ -118,3 +118,15 @@ test("installeren en herstarten vraagt eerst bevestiging", () => {
   assert.equal(confirmInstall(info, m => { asked = m; return true; }), true);
   assert.match(asked, /opnieuw/);
 });
+
+import { updateProgressView } from "../src/updates-ui.js";
+test("update-voortgangsbalkje verschijnt alleen tijdens controleren of installeren", () => {
+  const esc = s => String(s ?? "");
+  assert.equal(updateProgressView({ checking: false, installing: false }, esc), "");
+  const checking = updateProgressView({ checking: true, installing: false, startedAt: 1000 }, esc);
+  assert.match(checking, /id="upd-progress"/);
+  assert.match(checking, /Update controleren/);
+  assert.match(checking, /data-since="1000"/);
+  const installing = updateProgressView({ checking: false, installing: true, startedAt: 2000 }, esc);
+  assert.match(installing, /Update installeren/);
+});
