@@ -566,7 +566,9 @@ export function ensureTasks(data) {
       t.state = t.plan ? "goedgekeurd" : "nieuw";
       t.finishedAt = 0;
       t.retryAfter = 0;
-      t.error = queueBlocker ? "" : blocker;
+      t.error = queueBlocker
+        ? ""
+        : `Eerder gemelde setupblokkade (mogelijk verouderd): ${blocker} Controleer of dit nog geldt; de takenrij blijft gepauzeerd tot je die handmatig hervat.`;
       if (!queueBlocker) queueBlocker = blocker;
     }
     if (queueBlocker) data.selfWorkPaused = true;
