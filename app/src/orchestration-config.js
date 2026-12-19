@@ -28,7 +28,9 @@ const FORBIDDEN_KEYS = [
 ];
 
 function isPlainObject(value) {
-  return !!value && typeof value === "object" && !Array.isArray(value);
+  if (!value || typeof value !== "object" || Array.isArray(value)) return false;
+  const proto = Object.getPrototypeOf(value);
+  return proto === Object.prototype || proto === null;
 }
 
 function badKeys(object, allowed) {
@@ -82,15 +84,15 @@ export function validateAgentRolesConfig(input) {
     errors.push(`Onbekende of verboden topsleutel: '${key}'.`);
   }
   for (const key of TOP_KEYS) {
-    if (!(key in doc)) errors.push(`Verplichte topsleutel ontbreekt: '${key}'.`);
+    if (!Object.hasOwn(doc, key)) errors.push(`Verplichte topsleutel ontbreekt: '${key}'.`);
   }
 
-  if ("schemaVersion" in doc && doc.schemaVersion !== AGENT_ROLES_SCHEMA_VERSION) {
+  if (Object.hasOwn(doc, "schemaVersion") && doc.schemaVersion !== AGENT_ROLES_SCHEMA_VERSION) {
     errors.push(`Niet-ondersteunde schemaVersion: ${JSON.stringify(doc.schemaVersion)}. Verwacht: ${AGENT_ROLES_SCHEMA_VERSION}.`);
   }
 
   let roles = null;
-  if ("roles" in doc) {
+  if (Object.hasOwn(doc, "roles")) {
     if (!Array.isArray(doc.roles)) {
       errors.push("'roles' moet een lijst zijn.");
     } else if (doc.roles.length === 0) {
@@ -122,14 +124,14 @@ export function validateAgentRolesConfig(input) {
         if (typeof role.instructions !== "string" || !role.instructions.trim() || role.instructions.length > MAX_INSTRUCTION_CHARS) {
           errors.push(`${at}.instructions moet een niet-lege tekst zijn van maximaal ${MAX_INSTRUCTION_CHARS} tekens.`);
         }
-        if ("maxRetries" in role && (!isPositiveInteger(role.maxRetries) || role.maxRetries > MAX_RETRIES_LIMIT)) {
+        if (Object.hasOwn(role, "maxRetries") && (!isPositiveInteger(role.maxRetries) || role.maxRetries > MAX_RETRIES_LIMIT)) {
           errors.push(`${at}.maxRetries moet een geheel getal zijn van 0 tot en met ${MAX_RETRIES_LIMIT}.`);
         }
-        if ("timeoutSeconds" in role && (!isPositiveInteger(role.timeoutSeconds) || role.timeoutSeconds < MIN_TIMEOUT_SECONDS || role.timeoutSeconds > MAX_TIMEOUT_SECONDS)) {
+        if (Object.hasOwn(role, "timeoutSeconds") && (!isPositiveInteger(role.timeoutSeconds) || role.timeoutSeconds < MIN_TIMEOUT_SECONDS || role.timeoutSeconds > MAX_TIMEOUT_SECONDS)) {
           errors.push(`${at}.timeoutSeconds moet een geheel getal zijn van ${MIN_TIMEOUT_SECONDS} tot en met ${MAX_TIMEOUT_SECONDS}.`);
         }
         for (const forbidden of FORBIDDEN_KEYS) {
-          if (forbidden in role && !ROLE_KEYS.includes(forbidden)) {
+          if (Object.hasOwn(role, forbidden) && !ROLE_KEYS.includes(forbidden)) {
             errors.push(`${at}: verboden sleutel '${forbidden}' is niet toegestaan in configuratie.`);
           }
         }
@@ -137,15 +139,15 @@ export function validateAgentRolesConfig(input) {
           id: role.id,
           label: typeof role.label === "string" ? role.label.trim() : "",
           instructions: typeof role.instructions === "string" ? role.instructions.trim() : "",
-          ...(("maxRetries" in role) ? { maxRetries: role.maxRetries } : {}),
-          ...(("timeoutSeconds" in role) ? { timeoutSeconds: role.timeoutSeconds } : {}),
+          ...(Object.hasOwn(role, "maxRetries") ? { maxRetries: role.maxRetries } : {}),
+          ...(Object.hasOwn(role, "timeoutSeconds") ? { timeoutSeconds: role.timeoutSeconds } : {}),
         });
       });
     }
   }
 
   let workflow = null;
-  if ("workflow" in doc) {
+  if (Object.hasOwn(doc, "workflow")) {
     if (!isPlainObject(doc.workflow)) {
       errors.push("'workflow' moet een object zijn.");
     } else {
@@ -154,9 +156,9 @@ export function validateAgentRolesConfig(input) {
         errors.push(`workflow: onbekende of verboden sleutel '${key}'.`);
       }
       for (const key of WORKFLOW_KEYS) {
-        if (!(key in wf)) errors.push(`workflow: verplichte sleutel '${key}' ontbreekt.`);
+        if (!Object.hasOwn(wf, key)) errors.push(`workflow: verplichte sleutel '${key}' ontbreekt.`);
       }
-      if ("stages" in wf) {
+      if (Object.hasOwn(wf, "stages")) {
         if (!Array.isArray(wf.stages) || wf.stages.length === 0 || wf.stages.length > MAX_STAGES) {
           errors.push(`workflow.stages moet een lijst van 1 tot en met ${MAX_STAGES} fasen zijn.`);
         } else {
@@ -172,7 +174,7 @@ export function validateAgentRolesConfig(input) {
           }
         }
       }
-      if ("maxReviewRounds" in wf && (!isPositiveInteger(wf.maxReviewRounds) || wf.maxReviewRounds > MAX_RETRIES_LIMIT)) {
+      if (Object.hasOwn(wf, "maxReviewRounds") && (!isPositiveInteger(wf.maxReviewRounds) || wf.maxReviewRounds > MAX_RETRIES_LIMIT)) {
         errors.push(`workflow.maxReviewRounds moet een geheel getal zijn van 0 tot en met ${MAX_RETRIES_LIMIT}.`);
       }
       workflow = {

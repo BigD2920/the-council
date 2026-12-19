@@ -159,6 +159,27 @@ test("begrenst retries, timeouts, reviewrondes en documentgrootte", () => {
   assert.equal(validateAgentRolesConfig("x".repeat(MAX_CONFIG_CHARS + 1)).ok, false);
 });
 
+test("weigert objecten met een aangepast prototype en geërfde verplichte velden", () => {
+  const base = validConfig();
+  const inherited = Object.create({ schemaVersion: base.schemaVersion, roles: base.roles, workflow: base.workflow });
+  const res = validateAgentRolesConfig(inherited);
+  assert.equal(res.ok, false);
+  assert.ok(res.errors.some(e => e.includes("Verplichte topsleutel ontbreekt")));
+
+  const customProto = Object.create({ extra: true });
+  Object.assign(customProto, base);
+  assert.equal(validateAgentRolesConfig(customProto).ok, false);
+
+  const roleInherited = validConfig();
+  roleInherited.roles[0] = Object.create({ label: "Geerfd" });
+  Object.assign(roleInherited.roles[0], { id: "planner", instructions: "Doe iets nuttigs." });
+  assert.equal(validateAgentRolesConfig(roleInherited).ok, false);
+
+  const wfInherited = validConfig();
+  wfInherited.workflow = Object.create({ stages: ["plan"], maxReviewRounds: 1 });
+  assert.equal(validateAgentRolesConfig(wfInherited).ok, false);
+});
+
 test("loadAgentRolesConfig gooit een duidelijke fout bij ongeldige configuratie", () => {
   assert.throws(() => loadAgentRolesConfig("{kapot"), /Ongeldige rolconfiguratie/);
   assert.equal(loadAgentRolesConfig(validConfig()).schemaVersion, AGENT_ROLES_SCHEMA_VERSION);
