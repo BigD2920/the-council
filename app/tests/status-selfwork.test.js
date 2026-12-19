@@ -52,7 +52,7 @@ test("zelfwerk: setupfouten worden opgeschoond en geven concrete Gemini-trustins
   assert.equal(cleanSelfWorkError("\u001b[31mFOUT\u001b[0m\u0007"), "FOUT");
   const blocker = selfWorkSetupBlocker("FatalUntrustedWorkspaceError: The current folder is not trusted", { folder: "C:/Council" }, false, true);
   assert.match(blocker, /Gemini CLI vertrouwt de Council-werkmap niet/);
-  assert.match(blocker, /C:\\/Council/);
+  assert.ok(blocker.includes("C:/Council"));
   assert.match(blocker, /interactief/);
   assert.match(blocker, /geen --skip-trust/);
 });
