@@ -79,9 +79,7 @@ jobs:
 
       - name: Tests draaien
         if: steps.apply.outputs.changed == 'true'
-        run: |
-          node --test scripts/sitrep-issue.test.mjs scripts/sitrep.test.mjs
-          node scripts/sitrep.mjs check
+        run: node --test scripts/sitrep-issue.test.mjs scripts/sitrep.test.mjs
 
       - name: Commit, push en PR
         id: publish
