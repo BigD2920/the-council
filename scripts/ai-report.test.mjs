@@ -1,21 +1,26 @@
-// Tests voor scripts/ai-report.mjs — node --test scripts/ai-report.test.mjs
+// Tests voor scripts/ai-report.mjs (v2) — node --test scripts/ai-report.test.mjs
 import test from "node:test";
 import assert from "node:assert/strict";
 import { execFileSync } from "node:child_process";
-import { mkdtempSync, writeFileSync, readFileSync, existsSync, rmSync } from "node:fs";
+import { mkdtempSync, readFileSync, existsSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join, dirname, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import {
   PARAMETERS,
+  GROUPS,
   MAX_REVIEWS,
+  REPORT_URL,
+  SCORE_MIN,
+  SCORE_MAX,
   weightedTotal,
   bar,
   validateLedger,
   buildPeerReview,
   aggregate,
   formatScorecard,
-  renderScorecard,
+  footerLink,
+  renderReport,
   loadLedger,
 } from "./ai-report.mjs";
 
@@ -23,9 +28,10 @@ const HERE = dirname(fileURLToPath(import.meta.url));
 const ROOT = resolve(HERE, "..");
 const SCRIPT = join(HERE, "ai-report.mjs");
 const SHIPPED_LEDGER = join(ROOT, "docs", "ai-report", "ledger.json");
-const SHIPPED_SCORECARD = join(ROOT, "docs", "ai-report", "SCORECARD.md");
+const SHIPPED_REPORT = join(ROOT, "docs", "ai-report", "REPORT.md");
 
-const scores = (value = 8) => Object.fromEntries(PARAMETERS.map(p => [p.key, value]));
+const KEYS = PARAMETERS.map(p => p.key);
+const scores = (value = 80) => Object.fromEntries(PARAMETERS.map(p => [p.key, value]));
 
 function peerReview(over = {}) {
   return {
@@ -35,7 +41,7 @@ function peerReview(over = {}) {
     reviewer: "alice",
     reviewed: "bob",
     ref: "PR #1",
-    scores: scores(8),
+    scores: scores(80),
     evidence: "Diff gelezen en tests gedraaid: 12/12 pass.",
     sterkte: "Correcte, kleine fix.",
     verbeterpunt: "Voeg een regressietest toe.",
@@ -58,38 +64,52 @@ function repoReview(over = {}) {
   };
 }
 
-const ledgerOf = (...entries) => ({ version: 1, entries });
+const ledgerOf = (...entries) => ({ version: 2, entries });
 
-test("parameters: zes gewichten die samen 100 zijn", () => {
-  assert.equal(PARAMETERS.length, 6);
+test("parameters: 24 parameters in 6 groepen, gewichten tellen op tot 100", () => {
+  assert.equal(PARAMETERS.length, 24);
+  assert.equal(GROUPS.length, 6);
+  assert.equal(SCORE_MIN, 0);
+  assert.equal(SCORE_MAX, 100);
+  assert.equal(GROUPS.reduce((a, g) => a + g.weight, 0), 100);
   assert.equal(PARAMETERS.reduce((a, p) => a + p.weight, 0), 100);
-  assert.deepEqual(PARAMETERS.map(p => p.key), ["werk", "kwaliteit", "tests", "eerlijkheid", "samenwerking", "overdracht"]);
+  assert.equal(new Set(KEYS).size, 24);
+  for (const g of GROUPS) {
+    const inGroup = PARAMETERS.filter(p => p.group === g.key);
+    assert.ok(inGroup.length >= 3, `groep ${g.key} heeft te weinig parameters`);
+    assert.equal(inGroup.reduce((a, p) => a + p.weight, 0), g.weight, `groep ${g.key}`);
+  }
+  for (const p of PARAMETERS) assert.ok(p.label && p.uitleg && p.weight > 0, `parameter ${p.key}`);
+  for (const key of ["code-correctheid", "code-kwaliteit", "comm-helderheid", "review-diepte", "review-bewijs", "bijdrage", "idee-kwaliteit", "idee-impact", "omvang", "tests-dekking"]) {
+    assert.ok(KEYS.includes(key), `verplichte parameter ${key}`);
+  }
 });
 
-test("weightedTotal: gewogen gemiddelde, N/B telt niet mee, geen scores is null", () => {
-  assert.equal(weightedTotal(scores(8)), 8);
-  assert.equal(weightedTotal({ werk: 9 }), 9, "enige gescoorde parameter wordt genormaliseerd");
-  assert.equal(weightedTotal({ werk: null, kwaliteit: null }), null);
+test("weightedTotal: gewogen gemiddelde 0-100, N/B telt niet mee", () => {
+  assert.equal(weightedTotal(scores(80)), 80);
+  assert.equal(weightedTotal({ "code-correctheid": 100 }), 100);
+  // gewichten 8 en 6: (100*8 + 50*6)/14 = 78.57
+  assert.equal(weightedTotal({ "code-correctheid": 100, "code-kwaliteit": 50 }), 78.57);
+  assert.equal(weightedTotal({ ...scores(80), bijdrage: null }), 80);
+  assert.equal(weightedTotal({ bijdrage: null }), null);
   assert.equal(weightedTotal(null), null);
-  // 10*20 + 6*25 + 8*15 + 8*15 + 8*15 = 710 over gewicht 90 (overdracht N/B) => 7.89
-  assert.equal(weightedTotal({ werk: 10, kwaliteit: 6, tests: 8, eerlijkheid: 8, samenwerking: 8, overdracht: null }), 7.89);
-  // 6*20 + 8*25 + 7*15 + 7*15 + 6*15 + 5*10 = 670 => 6.7
-  assert.equal(weightedTotal({ werk: 6, kwaliteit: 8, tests: 7, eerlijkheid: 7, samenwerking: 6, overdracht: 5 }), 6.7);
 });
 
-test("bar: 10 cellen, afgerond op hele blokjes", () => {
-  assert.equal(bar(6.7), "███████░░░");
+test("bar: 10 cellen voor een schaal van 0-100", () => {
   assert.equal(bar(0), "░░░░░░░░░░");
-  assert.equal(bar(10), "██████████");
-  assert.equal(bar(4.4), "████░░░░░░");
+  assert.equal(bar(100), "██████████");
+  assert.equal(bar(50), "█████░░░░░");
+  assert.equal(bar(61.3), "██████░░░░");
   assert.equal(bar(99), "██████████");
+  assert.equal(bar(150), "██████████");
 });
 
-test("validateLedger: geldige peer-review, repo-review en reactie", () => {
+test("validateLedger: geldige ledger met peer-review, repo-review en reactie", () => {
   assert.deepEqual(validateLedger(ledgerOf(repoReview(), peerReview())), []);
   assert.deepEqual(validateLedger(ledgerOf(repoReview())), []);
   assert.deepEqual(validateLedger(ledgerOf(peerReview(), { kind: "reactie", id: "re-2026-12-19-bob", date: "2026-12-19", author: "bob", op: "pr-2026-12-19-alice-bob", text: "Eens; ik voeg de test toe." })), []);
-  assert.deepEqual(validateLedger({ version: 1, entries: [] }), []);
+  assert.deepEqual(validateLedger({ version: 2, entries: [] }), []);
+  assert.ok(validateLedger({ version: 1, entries: [] }).some(e => e.includes("version moet 2")));
 });
 
 test("validateLedger: zelfbeoordeling, foute scores en ontbrekend bewijs worden afgewezen", () => {
@@ -100,12 +120,14 @@ test("validateLedger: zelfbeoordeling, foute scores en ontbrekend bewijs worden 
   has([peerReview({ reviewed: "alice" })], "zelfbeoordeling");
   has([peerReview({ id: "x" })], "id ongeldig");
   has([peerReview({ date: "19-12-2026" })], "date moet JJJJ-MM-DD");
-  has([peerReview({ scores: { ...scores(8), werk: 11 } })], "moet 0-10 zijn");
-  has([peerReview({ scores: { ...scores(8), werk: -1 } })], "moet 0-10 zijn");
-  has([peerReview({ scores: { ...scores(8), onbekend: 5 } })], "onbekende scoreparameter");
-  const missing = scores(8); delete missing.overdracht;
-  has([peerReview({ scores: missing })], "score 'overdracht' ontbreekt");
-  has([peerReview({ scores: { ...scores(null) } })], "minstens één score moet een getal zijn");
+  has([peerReview({ scores: { ...scores(80), "code-correctheid": 101 } })], "moet 0-100 zijn");
+  has([peerReview({ scores: { ...scores(80), "code-correctheid": -1 } })], "moet 0-100 zijn");
+  has([peerReview({ scores: { ...scores(80), "code-correctheid": "85" } })], "moet 0-100 zijn");
+  has([peerReview({ scores: { ...scores(80), onbekend: 5 } })], "onbekende scoreparameter");
+  const missing = scores(80);
+  delete missing.omvang;
+  has([peerReview({ scores: missing })], "score 'omvang' ontbreekt");
+  has([peerReview({ scores: scores(null) })], "minstens één score moet een getal zijn");
   has([peerReview({ evidence: "kort" })], "evidence ontbreekt");
   has([peerReview({ sterkte: "" })], "sterkte ontbreekt");
   has([peerReview({ verbeterpunt: " " })], "verbeterpunt ontbreekt");
@@ -113,7 +135,7 @@ test("validateLedger: zelfbeoordeling, foute scores en ontbrekend bewijs worden 
   has([peerReview({ ref: "" })], "ref ontbreekt");
   has([peerReview({ confidence: "zeker" })], "confidence moet");
   has([peerReview(), peerReview()], "dubbele id");
-  assert.deepEqual(validateLedger(ledgerOf(peerReview({ scores: { ...scores(8), overdracht: null } }))), [], "null (N/B) is een geldige score");
+  assert.deepEqual(validateLedger(ledgerOf(peerReview({ scores: { ...scores(80), bijdrage: null } }))), [], "null (N/B) is een geldige score");
 });
 
 test("validateLedger: repo-review en reactie", () => {
@@ -132,7 +154,7 @@ test("validateLedger: repo-review en reactie", () => {
 });
 
 test("buildPeerReview: unieke id's per reviewer/beoordeelde", () => {
-  const base = { reviewer: "alice", reviewed: "bob", ref: "PR #1", scores: scores(8), evidence: "Diff en tests gecontroleerd; 12/12 pass.", sterkte: "Goede fix", verbeterpunt: "Meer tests", date: "2026-12-19" };
+  const base = { reviewer: "alice", reviewed: "bob", ref: "PR #1", scores: scores(80), evidence: "Diff en tests gecontroleerd; 12/12 pass.", sterkte: "Goede fix", verbeterpunt: "Meer tests", date: "2026-12-19" };
   const a = buildPeerReview(base);
   assert.equal(a.id, "pr-2026-12-19-alice-bob");
   const b = buildPeerReview({ ...base, existingIds: [a.id] });
@@ -140,118 +162,185 @@ test("buildPeerReview: unieke id's per reviewer/beoordeelde", () => {
   assert.equal(validateLedger(ledgerOf(a, b)).length, 0);
 });
 
-test("aggregate: één review is voorlopig, geen teamgemiddelde", () => {
+test("aggregate: één review is voorlopig, geen teamgemiddelde, alle groepen gescoord", () => {
   const agg = aggregate([peerReview()]);
-  assert.equal(agg.agents.length, 1);
   const bob = agg.agents[0];
+  assert.equal(agg.agents.length, 1);
   assert.equal(bob.name, "bob");
-  assert.equal(bob.avg, 8);
+  assert.equal(bob.avg, 80);
   assert.equal(bob.n, 1);
   assert.equal(bob.provisional, true);
   assert.equal(bob.reviewers, 1);
   assert.equal(agg.teamAverage, null);
+  assert.equal(bob.bijdrageAandeel, null);
+  assert.equal(bob.perParam.bijdrage, 80);
+  for (const g of GROUPS) assert.equal(bob.perGroup[g.key], 80, `groep ${g.key}`);
   assert.equal(agg.reviewCount, 1);
 });
 
-test("aggregate: teamgemiddelde vanaf twee beoordeelde AI's, gesorteerd op score", () => {
+test("aggregate: teamgemiddelde vanaf twee AI's, gesorteerd op totaal, bijdrage-aandeel genormaliseerd", () => {
   const entries = [
-    peerReview({ id: "pr-1", reviewed: "bob", scores: scores(6) }),
-    { ...peerReview({ id: "pr-2", reviewed: "carol", scores: scores(9) }), reviewer: "dave" },
+    peerReview({ id: "pr-1", reviewed: "bob", scores: { ...scores(60), bijdrage: 60 } }),
+    { ...peerReview({ id: "pr-2", reviewed: "carol", scores: { ...scores(90), bijdrage: 20 } }), reviewer: "dave", date: "2026-12-20" },
   ];
   const agg = aggregate(entries);
   assert.deepEqual(agg.agents.map(a => a.name), ["carol", "bob"]);
-  assert.equal(agg.teamAverage, 7.5);
-  assert.equal(agg.agents[0].provisional, true);
+  // carol: 90*96 + 20*4 = 8720/100 = 87.2; bob: 60.0
+  assert.equal(agg.agents[0].avg, 87.2);
+  assert.equal(agg.teamAverage, 73.6);
+  const bob = agg.agents.find(a => a.name === "bob");
+  const carol = agg.agents.find(a => a.name === "carol");
+  assert.equal(bob.bijdrage, 60);
+  assert.equal(carol.bijdrage, 20);
+  assert.equal(bob.bijdrageAandeel, 75);
+  assert.equal(carol.bijdrageAandeel, 25);
+  assert.equal(bob.provisional, true);
+  assert.equal(carol.provisional, true);
 });
 
-test(`aggregate: laatste ${MAX_REVIEWS} reviews tellen, per parameter gemiddeld`, () => {
+test(`aggregate: laatste ${MAX_REVIEWS} reviews tellen, per parameter en per groep`, () => {
   const entries = [];
   for (let i = 1; i <= 6; i++) {
-    entries.push(peerReview({ id: `pr-${i}`, date: `2026-12-0${i}`, scores: scores(i) }));
+    entries.push(peerReview({ id: `pr-${i}`, date: `2026-12-0${i}`, scores: scores(i * 10) }));
   }
-  const agg = aggregate(entries);
-  const bob = agg.agents[0];
+  const bob = aggregate(entries).agents[0];
   assert.equal(bob.n, 5, "venster van 5");
-  assert.equal(bob.avg, 4, "gemiddelde van scores 2..6");
+  assert.equal(bob.avg, 40, "gemiddelde van de totale scores 20..60");
   assert.equal(bob.provisional, false);
   assert.equal(bob.lastDate, "2026-12-06");
-  assert.equal(bob.perParam.werk, 4);
+  assert.equal(bob.perParam["code-correctheid"], 40);
+  assert.equal(bob.perGroup.coderen, 40);
 });
 
-test("aggregate: unique reviewers en N/B-parameter in het gemiddelde", () => {
+test("aggregate: N/B telt niet mee, blijft wel zichtbaar als N/B", () => {
   const entries = [
-    peerReview({ id: "pr-a", reviewer: "alice", scores: { werk: 10, kwaliteit: 6, tests: 8, eerlijkheid: 8, samenwerking: 8, overdracht: null } }),
-    peerReview({ id: "pr-b", reviewer: "carol", date: "2026-12-20", scores: scores(8) }),
+    peerReview({ id: "pr-a", reviewer: "alice", scores: { ...scores(80), "code-correctheid": null } }),
+    peerReview({ id: "pr-b", reviewer: "carol", date: "2026-12-20", scores: { ...scores(80), "code-correctheid": 70 } }),
   ];
-  const agg = aggregate(entries);
-  const bob = agg.agents[0];
+  const bob = aggregate(entries).agents[0];
   assert.equal(bob.reviewers, 2);
-  assert.equal(bob.avg, 7.95, "gemiddelde van 7.89 en 8.00");
-  assert.equal(bob.perParam.overdracht, 8, "alleen de review die overdracht scoorde telt");
+  assert.equal(bob.perParam["code-correctheid"], 70, "alleen de review met een cijfer telt");
+  assert.equal(bob.perParam["code-kwaliteit"], 80);
+  assert.equal(bob.perGroup.reviewen, 80);
+  // coderen: review a 22 gewicht op 80, review b 30 gewicht (70*8 + 80*22) => 4080/52 = 78.46
+  assert.equal(bob.perGroup.coderen, 78.46);
+  assert.equal(bob.n, 2);
 });
 
-test("formatScorecard: compact, visueel en eerlijk bij geen data", () => {
-  const agile = aggregate([peerReview({ scores: { werk: 6, kwaliteit: 8, tests: 7, eerlijkheid: 7, samenwerking: 6, overdracht: 5 } })]);
-  const text = formatScorecard(agile, { datum: "2026-12-19" });
-  assert.match(text, /AI-rapport · 2026-12-19 · 1 peer-review/);
+test("formatScorecard: compact met 24 parameters en /100; leeg blijft eerlijk", () => {
+  const agg = aggregate([peerReview({ scores: { ...scores(60), bijdrage: null } })]);
+  const text = formatScorecard(agg, { datum: "2026-12-19" });
+  assert.match(text, /AI-rapport · 2026-12-19 · 24 parameters · 1 peer-review/);
   assert.match(text, /voorlopig/);
-  assert.match(text, /bob\s+███████░░░\s+6\.7\/10/);
+  assert.match(text, /bob\s+██████░░░░\s+60\.0\/100/);
   const empty = formatScorecard(aggregate([]), { datum: "2026-12-19" });
   assert.match(empty, /Nog geen peer-reviews — alle scores N\/B\./);
 });
 
-test("renderScorecard: volledige scorecard met cijfers, repo-reviews en peer-reviews", () => {
-  const md = renderScorecard(ledgerOf(repoReview(), peerReview()), { datum: "2026-12-19" });
-  assert.match(md, /# AI-rapport — gegenereerd uit de ledger/);
-  assert.match(md, /\| bob \| 8\.0 \| 1 \| 1 \| voorlopig \(1 review\) \|/);
-  assert.match(md, /Teamgemiddelde: \*\*N\/B\*\*/);
-  assert.match(md, /### rr-2026-12-19-alice — alice/);
-  assert.match(md, /\*\*HIGH\*\* `app\/x\.js:1`/);
-  assert.match(md, /\| 2026-12-19 \| alice → bob \| PR #1 \| 8\.0 \|/);
+test("footerLink: de vaste laatste regel voor onderaan elk bericht", () => {
+  assert.equal(footerLink(), "AI-rapport: https://github.com/BigD2920/the-council/blob/main/docs/ai-report/REPORT.md");
+  assert.match(REPORT_URL, /\/blob\/main\/docs\/ai-report\/REPORT\.md$/);
 });
 
-test("CLI: verify, review, scorecard en render werken end-to-end in een tijdelijke map", () => {
+test("renderReport: diepgaand rapport met alle secties, alle 24 parameters en de link", () => {
+  const md = renderReport(ledgerOf(repoReview(), peerReview({ scores: { ...scores(80), "code-veiligheid": null, bijdrage: 70 } })), { datum: "2026-12-19" });
+  for (const fragment of [
+    "# AI-rapport — diepgaand",
+    `**Vaste link voor onderaan elk bericht aan de eigenaar:** ${footerLink()}`,
+    "24 parameters",
+    "## Scorebord",
+    "## Procentuele bijdrage",
+    "## Per AI — diepgaand",
+    "### bob — ",
+    "#### Coderen",
+    "#### Ideeën & verbeteringen",
+    "## Volledige rubriek — 24 parameters",
+    "## Verplichte repo-reviews",
+    "## Peer-reviews — details",
+    "## Reacties",
+    "## Commando's",
+    "### rr-2026-12-19-alice — alice",
+    "**HIGH** `app/x.js:1`",
+    "**Bewijs:** Diff gelezen en tests gedraaid: 12/12 pass.",
+    "Teamgemiddelde: **N/B**",
+    "| 1 | bob |",
+  ]) assert.ok(md.includes(fragment), `mist: ${fragment}`);
+  for (const p of PARAMETERS) {
+    const token = "`" + p.key + "`";
+    assert.ok(md.split(token).length - 1 >= 2, `parameter ${p.key} moet in de per-AI-tabel én de rubriek staan`);
+  }
+  assert.ok(md.endsWith("\n"));
+});
+
+test("CLI: verify, link, review, scorecard en render werken end-to-end in een tijdelijke map", () => {
   const dir = mkdtempSync(join(tmpdir(), "ai-report-"));
   const ledgerFile = join(dir, "ledger.json");
-  const scorecardFile = join(dir, "SCORECARD.md");
-  const env = { ...process.env, AI_REPORT_LEDGER: ledgerFile, AI_REPORT_SCORECARD: scorecardFile };
+  const reportFile = join(dir, "REPORT.md");
+  const env = { ...process.env, AI_REPORT_LEDGER: ledgerFile, AI_REPORT_OUTPUT: reportFile };
   const run = (...args) => execFileSync(process.execPath, [SCRIPT, ...args], { env, encoding: "utf8" });
+  const runFail = (...args) => assert.throws(() => execFileSync(process.execPath, [SCRIPT, ...args], { env, encoding: "utf8", stdio: "pipe" }));
   try {
     assert.match(run("verify"), /OK: 0 records/);
-    const args = [
+    assert.equal(run("link").trim(), footerLink());
+    const scoreJson = JSON.stringify({ ...scores(80), "code-correctheid": 90, bijdrage: 60 });
+    const added = run(
       "review", "--reviewer", "alice", "--reviewed", "bob", "--ref", "PR #1", "--sha", "abc1234",
-      "--werk", "8", "--kwaliteit", "9", "--tests", "8", "--eerlijkheid", "8", "--samenwerking", "7", "--overdracht", "6",
-      "--evidence", "Diff gelezen; tests gedraaid: 12/12 pass.", "--sterkte", "Correcte fix", "--verbeterpunt", "Voeg regressietest toe",
+      "--scores", scoreJson,
+      "--evidence", "Diff gelezen; tests gedraaid: 12/12 pass.",
+      "--sterkte", "Correcte fix", "--verbeterpunt", "Voeg regressietest toe",
       "--confidence", "middel", "--datum", "2026-12-19",
-    ];
-    const added = run(...args);
+    );
     assert.match(added, /Toegevoegd: pr-2026-12-19-alice-bob/);
-    assert.match(added, /bob\s+████████░░\s+7\.9\/10/);
+    assert.match(added, /bob\s+████████░░\s+80\.0\/100/);
     assert.ok(existsSync(ledgerFile));
-    assert.ok(existsSync(scorecardFile));
+    assert.ok(existsSync(reportFile));
     const ledger = JSON.parse(readFileSync(ledgerFile, "utf8"));
+    assert.equal(ledger.version, 2);
     assert.equal(ledger.entries.length, 1);
-    assert.equal(ledger.entries[0].scores.overdracht, 6);
+    assert.equal(ledger.entries[0].scores["code-correctheid"], 90);
+    assert.equal(ledger.entries[0].scores.bijdrage, 60);
     assert.equal(ledger.entries[0].confidence, "middel");
+    assert.equal(readFileSync(reportFile, "utf8"), renderReport(ledger));
     assert.match(run("verify"), /OK: 1 records/);
-    assert.match(run("scorecard", "--datum", "2026-12-19"), /AI-rapport · 2026-12-19/);
-    run(...args);
+    assert.match(run("scorecard", "--datum", "2026-12-19"), /24 parameters · 1 peer-review/);
+
+    // tweede review via losse parameter-flags; niet genoemde parameters worden N/B
+    const second = run(
+      "review", "--reviewer", "alice", "--reviewed", "bob", "--ref", "PR #2",
+      "--code-correctheid", "70", "--review-diepte", "nb",
+      "--evidence", "Tweede bijdrage gecontroleerd; 3/3 tests pass.",
+      "--sterkte", "Werkt", "--verbeterpunt", "Meer docs", "--datum", "2026-12-19",
+    );
+    assert.match(second, /Toegevoegd: pr-2026-12-19-alice-bob-2/);
+    const after = JSON.parse(readFileSync(ledgerFile, "utf8"));
+    assert.equal(after.entries.length, 2);
+    assert.equal(after.entries[1].scores["code-correctheid"], 70);
+    assert.equal(after.entries[1].scores["review-diepte"], null);
+    assert.equal(after.entries[1].scores["tests-dekking"], null);
+    assert.equal(readFileSync(reportFile, "utf8"), renderReport(after));
+
+    // ongeldige reviews (zelfbeoordeling, score > 100) schrijven niets weg
+    runFail("review", "--reviewer", "alice", "--reviewed", "alice", "--ref", "PR #3", "--scores", scoreJson, "--evidence", "Eigen werk gecontroleerd; 3/3 tests pass.", "--sterkte", "Goed", "--verbeterpunt", "Meer tests");
     assert.equal(JSON.parse(readFileSync(ledgerFile, "utf8")).entries.length, 2);
-    assert.equal(JSON.parse(readFileSync(ledgerFile, "utf8")).entries[1].id, "pr-2026-12-19-alice-bob-2");
-    assert.throws(() => execFileSync(process.execPath, [SCRIPT, ...args.slice(0, 2), "--reviewer", "alice", "--reviewed", "alice", ...args.slice(4)], { env, encoding: "utf8", stdio: "pipe" }));
-    assert.equal(JSON.parse(readFileSync(ledgerFile, "utf8")).entries.length, 2, "ongeldige review schrijft niets weg");
+    runFail("review", "--reviewer", "carol", "--reviewed", "bob", "--ref", "PR #4", "--scores", JSON.stringify({ "code-correctheid": 150 }), "--evidence", "Iets gecontroleerd met voldoende tekst hier.", "--sterkte", "Goed", "--verbeterpunt", "Meer tests");
+    assert.equal(JSON.parse(readFileSync(ledgerFile, "utf8")).entries.length, 2);
+
     assert.match(run("render"), /Geschreven:/);
-    assert.equal(readFileSync(scorecardFile, "utf8"), renderScorecard(JSON.parse(readFileSync(ledgerFile, "utf8"))));
+    assert.equal(readFileSync(reportFile, "utf8"), renderReport(after));
   } finally {
     rmSync(dir, { recursive: true, force: true });
   }
 });
 
-test("de echte ledger is geldig en SCORECARD.md is exact in sync", () => {
+test("de echte ledger is v2, geldig en REPORT.md is exact in sync", () => {
   const ledger = loadLedger(SHIPPED_LEDGER);
+  assert.equal(ledger.version, 2);
   assert.deepEqual(validateLedger(ledger), []);
   assert.ok(ledger.entries.some(e => e.kind === "repo-review"), "minstens één repo-review");
-  assert.ok(ledger.entries.some(e => e.kind === "peer-review"), "minstens één peer-review");
-  const shipped = readFileSync(SHIPPED_SCORECARD, "utf8").replace(/\r\n/g, "\n");
-  assert.equal(shipped, renderScorecard(ledger), "draai `node scripts/ai-report.mjs render` na elke ledgerwijziging");
+  const peer = ledger.entries.find(e => e.kind === "peer-review");
+  assert.ok(peer, "minstens één peer-review");
+  assert.equal(Object.keys(peer.scores).length, 24);
+  const shipped = readFileSync(SHIPPED_REPORT, "utf8").replace(/\r\n/g, "\n");
+  assert.equal(shipped, renderReport(ledger), "draai `node scripts/ai-report.mjs render` na elke ledgerwijziging");
+  assert.ok(shipped.includes(footerLink()));
 });

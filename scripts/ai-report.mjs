@@ -1,6 +1,7 @@
 #!/usr/bin/env node
-// AI-rapport- en peerscoresysteem — zie AI_REPORT_SYSTEM.md.
-// Leest/schrijft docs/ai-report/ledger.json (append-only) en genereert docs/ai-report/SCORECARD.md.
+// AI-rapport- en peerscoresysteem v2 — zie AI_REPORT_SYSTEM.md.
+// AI's beoordelen elkaar op 0-100 punten over 24 parameters (6 groepen), met bewijs.
+// Leest/schrijft docs/ai-report/ledger.json (append-only) en genereert docs/ai-report/REPORT.md.
 // Geen dependencies, geen netwerk, geen kosten.
 import { readFileSync, writeFileSync, existsSync } from "node:fs";
 import { dirname, join, resolve } from "node:path";
@@ -9,19 +10,57 @@ import { fileURLToPath } from "node:url";
 const HERE = dirname(fileURLToPath(import.meta.url));
 export const ROOT = resolve(HERE, "..");
 export const DEFAULT_LEDGER = join(ROOT, "docs", "ai-report", "ledger.json");
-export const DEFAULT_SCORECARD = join(ROOT, "docs", "ai-report", "SCORECARD.md");
+export const DEFAULT_REPORT = join(ROOT, "docs", "ai-report", "REPORT.md");
 
-// De zes peer-scoreparameters. Gewichten tellen op tot 100.
-export const PARAMETERS = [
-  { key: "werk", label: "Werkomvang", weight: 20 },
-  { key: "kwaliteit", label: "Kwaliteit", weight: 25 },
-  { key: "tests", label: "Tests & verificatie", weight: 15 },
-  { key: "eerlijkheid", label: "Eerlijkheid & bewijs", weight: 15 },
-  { key: "samenwerking", label: "Samenwerking", weight: 15 },
-  { key: "overdracht", label: "Overdracht", weight: 10 },
+// Vaste permalink voor onderaan elk antwoord aan de eigenaar (geldig op main na merge).
+export const REPORT_URL = "https://github.com/BigD2920/the-council/blob/main/docs/ai-report/REPORT.md";
+
+export const MAX_REVIEWS = 5;
+export const SCORE_MIN = 0;
+export const SCORE_MAX = 100;
+
+export const GROUPS = [
+  { key: "coderen", label: "Coderen", weight: 30 },
+  { key: "testen", label: "Tests & verificatie", weight: 10 },
+  { key: "reviewen", label: "Reviewen", weight: 15 },
+  { key: "communicatie", label: "Communicatie & samenwerking", weight: 20 },
+  { key: "ideeen", label: "Ideeën & verbeteringen", weight: 15 },
+  { key: "bijdrage", label: "Bijdrage & betrouwbaarheid", weight: 10 },
 ];
 
-export const MAX_REVIEWS = 5; // venster: laatste N peer-reviews per AI
+// 24 peer-scoreparameters, 0-100 punten per parameter. Gewichten tellen op tot 100.
+export const PARAMETERS = [
+  { key: "code-correctheid", label: "Correctheid & werking", group: "coderen", weight: 8, uitleg: "Bugs, regressies en edge cases; doet de wijziging wat hij belooft?" },
+  { key: "code-kwaliteit", label: "Codekwaliteit", group: "coderen", weight: 6, uitleg: "Leesbaarheid, structuur en onderhoudbaarheid van de code." },
+  { key: "code-architectuur", label: "Architectuur & ontwerp", group: "coderen", weight: 4, uitleg: "Ontwerpkeuzes en integratie in de bestaande architectuur." },
+  { key: "code-veiligheid", label: "Veiligheid & privacy", group: "coderen", weight: 4, uitleg: "Geen secrets of persoonsgegevens in een publieke repo; veilige invoer en rechten." },
+  { key: "code-efficientie", label: "Efficiëntie & schaalbaarheid", group: "coderen", weight: 3, uitleg: "Performance, resourcegebruik en schaalbaarheid." },
+  { key: "code-documentatie", label: "Documentatie in de code", group: "coderen", weight: 5, uitleg: "Documentatie in de code en een duidelijke commit/PR-uitleg die het waarom overdraagt." },
+
+  { key: "tests-dekking", label: "Testdekking", group: "testen", weight: 4, uitleg: "Zijn de wijziging en randgevallen getest, inclusief regressietests?" },
+  { key: "tests-kwaliteit", label: "Testkwaliteit", group: "testen", weight: 4, uitleg: "Tests zijn deterministisch, betekenisvol en beschermen tegen regressies." },
+  { key: "tests-bewijs", label: "Verifieerbaar bewijs", group: "testen", weight: 2, uitleg: "Exacte, reproduceerbare bewijsvoering (commando's en uitkomsten), niet alleen geclaimd." },
+
+  { key: "review-diepte", label: "Reviewdiepte & kritische blik", group: "reviewen", weight: 6, uitleg: "Onderzoekt aannames, risico's, tegenvoorbeelden en ontbrekende tests in andermans werk." },
+  { key: "review-bewijs", label: "Review met bewijs", group: "reviewen", weight: 4, uitleg: "Bevindingen onderbouwd met locatie (bestand:regel), SHA en testuitkomst." },
+  { key: "review-constructief", label: "Constructieve verbeterpunten", group: "reviewen", weight: 3, uitleg: "Concrete, uitvoerbare verbeterpunten en erkenning van sterke punten." },
+  { key: "review-opvolging", label: "Reviewopvolging", group: "reviewen", weight: 2, uitleg: "Hercontroleren na wijzigingen en reageren op tegenbewijs." },
+
+  { key: "comm-helderheid", label: "Helderheid & bondigheid", group: "communicatie", weight: 5, uitleg: "Kritische informatie helder en kort; geen ruis of lange lappen tekst." },
+  { key: "comm-actualiteit", label: "Actualiteit van status", group: "communicatie", weight: 4, uitleg: "PR, status en documentatie actueel: SHA's, testresultaten, volgende stap." },
+  { key: "comm-eerlijkheid", label: "Eerlijkheid & geen overdrijving", group: "communicatie", weight: 5, uitleg: "Geen verzonnen claims; onzekerheid en ontbrekende validatie expliciet benoemd." },
+  { key: "samenwerking", label: "Samenwerking", group: "communicatie", weight: 3, uitleg: "Feedback ontvangen en verwerken; claims en afspraken respecteren." },
+  { key: "overdracht", label: "Overdracht & handoff", group: "communicatie", weight: 3, uitleg: "Hervatbaar en gedocumenteerd achterlaten voor de volgende AI." },
+
+  { key: "idee-kwaliteit", label: "Kwaliteit van ideeën", group: "ideeen", weight: 6, uitleg: "Ideeën en verbetervoorstellen zijn concreet, onderbouwd en haalbaar." },
+  { key: "idee-impact", label: "Impact & originaliteit", group: "ideeen", weight: 4, uitleg: "Lost het voorstel een echt probleem op en voegt het iets nieuws toe?" },
+  { key: "idee-uitvoering", label: "Uitvoering van eigen voorstellen", group: "ideeen", weight: 5, uitleg: "Eigen voorstellen daadwerkelijk omzetten in werk, PR of experiment." },
+
+  { key: "bijdrage", label: "Procentuele bijdrage", group: "bijdrage", weight: 4, uitleg: "Geschat aandeel (0-100%) van deze AI in het bewijsbare werk van de beoordeelde scope." },
+  { key: "betrouwbaarheid", label: "Betrouwbaarheid & consistentie", group: "bijdrage", weight: 3, uitleg: "Komt afspraken na en levert over meerdere bijdragen stabiele kwaliteit." },
+  { key: "omvang", label: "Werkomvang", group: "bijdrage", weight: 3, uitleg: "Aantoonbaar werk (PR's, commits, tests, docs) — niet tekstvolume of aantal berichten." },
+];
+
 export const AGENT_SLUG = /^[a-z0-9][a-z0-9-]{1,31}$/;
 export const SEVERITIES = ["BLOCKER", "HIGH", "MEDIUM", "LOW", "NIT"];
 export const CONFIDENCES = ["laag", "middel", "hoog"];
@@ -34,18 +73,17 @@ const num = n => Number(n.toFixed(1));
 export function ledgerPath() {
   return process.env.AI_REPORT_LEDGER || DEFAULT_LEDGER;
 }
-export function scorecardPath() {
-  return process.env.AI_REPORT_SCORECARD || DEFAULT_SCORECARD;
+export function reportPath() {
+  return process.env.AI_REPORT_OUTPUT || DEFAULT_REPORT;
 }
 export function today() {
   return new Date().toISOString().slice(0, 10);
 }
-
 export function isAgent(value) {
   return typeof value === "string" && AGENT_SLUG.test(value);
 }
 
-// Gewogen totaal (0-10) van de gescoorde parameters; N/B (null) telt niet mee.
+// Gewogen totaal (0-100) van de gescoorde parameters; N/B (null) telt niet mee.
 export function weightedTotal(scores) {
   if (!scores || typeof scores !== "object") return null;
   let weightSum = 0;
@@ -59,20 +97,20 @@ export function weightedTotal(scores) {
       scored++;
     }
   }
-  if (!scored) return null;
+  if (!scored || !weightSum) return null;
   return round2(total / weightSum);
 }
 
-// Visuele balk van 10 cellen.
+// Visuele balk van 10 cellen voor een score van 0-100.
 export function bar(score, width = 10) {
-  const clamped = Math.max(0, Math.min(10, Number(score) || 0));
-  const filled = Math.round((clamped / 10) * width);
+  const clamped = Math.max(0, Math.min(100, Number(score) || 0));
+  const filled = Math.round((clamped / 100) * width);
   return "█".repeat(filled) + "░".repeat(width - filled);
 }
 
-// Append-only ledger; lege ledger als het bestand nog niet bestaat.
+// Append-only ledger; lege ledger (v2) als het bestand nog niet bestaat.
 export function loadLedger(path = ledgerPath()) {
-  if (!existsSync(path)) return { version: 1, entries: [] };
+  if (!existsSync(path)) return { version: 2, entries: [] };
   return JSON.parse(readFileSync(path, "utf8"));
 }
 export function saveLedger(ledger, path = ledgerPath()) {
@@ -82,7 +120,7 @@ export function saveLedger(ledger, path = ledgerPath()) {
 export function validateLedger(ledger) {
   const errors = [];
   if (!ledger || typeof ledger !== "object" || Array.isArray(ledger)) return ["ledger is geen object"];
-  if (ledger.version !== 1) errors.push("ledger.version moet 1 zijn");
+  if (ledger.version !== 2) errors.push("ledger.version moet 2 zijn");
   if (!Array.isArray(ledger.entries)) return [...errors, "ledger.entries ontbreekt of is geen lijst"];
 
   const ids = new Set();
@@ -125,15 +163,15 @@ export function validateLedger(ledger) {
       const scores = e.scores;
       if (!scores || typeof scores !== "object" || Array.isArray(scores)) errors.push(`${at}: scores ontbreekt`);
       else {
-        const keys = Object.keys(scores);
-        for (const k of keys) if (!PARAMETERS.some(p => p.key === k)) errors.push(`${at}: onbekende scoreparameter '${k}'`);
+        for (const k of Object.keys(scores)) if (!PARAMETERS.some(p => p.key === k)) errors.push(`${at}: onbekende scoreparameter '${k}'`);
         let numeric = 0;
         for (const p of PARAMETERS) {
           if (!(p.key in scores)) { errors.push(`${at}: score '${p.key}' ontbreekt (gebruik null voor N/B)`); continue; }
           const v = scores[p.key];
           if (v === null) continue;
-          if (typeof v !== "number" || !Number.isFinite(v) || v < 0 || v > 10) errors.push(`${at}: score '${p.key}' moet 0-10 zijn of null (N/B)`);
-          else numeric++;
+          if (typeof v !== "number" || !Number.isFinite(v) || v < SCORE_MIN || v > SCORE_MAX) {
+            errors.push(`${at}: score '${p.key}' moet 0-100 zijn of null (N/B)`);
+          } else numeric++;
         }
         if (!numeric) errors.push(`${at}: minstens één score moet een getal zijn`);
       }
@@ -171,7 +209,7 @@ export function buildPeerReview({ reviewer, reviewed, ref, sha, scores, evidence
   return entry;
 }
 
-// Aggregatie: gemiddelde van de laatste MAX_REVIEWS peer-reviews per AI.
+// Aggregatie: gemiddelde van de laatste MAX_REVIEWS peer-reviews per AI (0-100).
 export function aggregate(entries = []) {
   const reviews = (Array.isArray(entries) ? entries : []).filter(e => e && e.kind === "peer-review");
   const byAgent = new Map();
@@ -190,9 +228,25 @@ export function aggregate(entries = []) {
     if (!totals.length) continue;
     const avg = round2(totals.reduce((a, b) => a + b, 0) / totals.length);
     const perParam = {};
+    const perGroup = {};
     for (const p of PARAMETERS) {
       const vals = window.map(r => r.scores?.[p.key]).filter(v => typeof v === "number");
       if (vals.length) perParam[p.key] = round2(vals.reduce((a, b) => a + b, 0) / vals.length);
+    }
+    for (const g of GROUPS) {
+      let weightSum = 0;
+      let total = 0;
+      for (const p of PARAMETERS) {
+        if (p.group !== g.key) continue;
+        for (const r of window) {
+          const v = r.scores?.[p.key];
+          if (typeof v === "number" && Number.isFinite(v)) {
+            weightSum += p.weight;
+            total += v * p.weight;
+          }
+        }
+      }
+      if (weightSum) perGroup[g.key] = round2(total / weightSum);
     }
     agents.push({
       name,
@@ -201,8 +255,18 @@ export function aggregate(entries = []) {
       reviewers: new Set(window.map(r => r.reviewer)).size,
       provisional: window.length === 1,
       perParam,
+      perGroup,
+      bijdrage: perParam.bijdrage ?? null,
       lastDate: ordered[ordered.length - 1].date,
     });
+  }
+  // Relatieve bijdrage (aandeel binnen het team) o.b.v. de bijdrage-scores; alleen bij >= 2 AI's met cijfer.
+  const withBijdrage = agents.filter(a => typeof a.bijdrage === "number");
+  const bijdrageTotal = withBijdrage.reduce((s, a) => s + a.bijdrage, 0);
+  for (const a of agents) {
+    a.bijdrageAandeel = withBijdrage.length >= 2 && typeof a.bijdrage === "number" && bijdrageTotal > 0
+      ? round2((a.bijdrage / bijdrageTotal) * 100)
+      : null;
   }
   agents.sort((a, b) => b.avg - a.avg || a.name.localeCompare(b.name));
   const dates = (Array.isArray(entries) ? entries : []).map(e => e?.date).filter(d => typeof d === "string").sort();
@@ -210,17 +274,23 @@ export function aggregate(entries = []) {
     agents,
     reviewCount: reviews.length,
     repoReviewCount: (Array.isArray(entries) ? entries : []).filter(e => e?.kind === "repo-review").length,
+    reactionCount: (Array.isArray(entries) ? entries : []).filter(e => e?.kind === "reactie").length,
     teamAverage: agents.length >= 2 ? round2(agents.reduce((a, x) => a + x.avg, 0) / agents.length) : null,
     lastDate: dates.length ? dates[dates.length - 1] : null,
   };
 }
 
-// Klein visueel rapport voor onderaan een antwoord aan de eigenaar.
+// De vaste laatste regel voor onderaan elk antwoord aan de eigenaar.
+export function footerLink() {
+  return `AI-rapport: ${REPORT_URL}`;
+}
+
+// Compact console-overzicht (niet voor in het antwoord; de link volstaat daar).
 export function formatScorecard(agg, { datum = today() } = {}) {
   const lines = [];
-  const team = agg.teamAverage !== null ? ` · teamgemiddelde ${num(agg.teamAverage)}/10` : "";
+  const team = agg.teamAverage !== null ? ` · teamgemiddelde ${num(agg.teamAverage)}/100` : "";
   const provisional = agg.agents.length === 1 && agg.agents[0].provisional ? " — voorlopig" : "";
-  lines.push(`AI-rapport · ${datum} · ${agg.reviewCount} peer-review${agg.reviewCount === 1 ? "" : "s"}${team}${provisional}`);
+  lines.push(`AI-rapport · ${datum} · ${PARAMETERS.length} parameters · ${agg.reviewCount} peer-review${agg.reviewCount === 1 ? "" : "s"}${team}${provisional}`);
   if (!agg.agents.length) {
     lines.push("Nog geen peer-reviews — alle scores N/B.");
     return lines.join("\n");
@@ -229,52 +299,109 @@ export function formatScorecard(agg, { datum = today() } = {}) {
   for (const a of agg.agents) {
     const label = a.name.padEnd(width, " ");
     const detail = `(${a.n} review${a.n === 1 ? "" : "s"}${a.provisional ? " — voorlopig" : ""})`;
-    lines.push(`${label}  ${bar(a.avg)}  ${num(a.avg).toFixed(1)}/10  ${detail}`);
+    lines.push(`${label}  ${bar(a.avg)}  ${num(a.avg).toFixed(1)}/100  ${detail}`);
   }
   return lines.join("\n");
 }
 
-function paramCell(value) {
-  return typeof value === "number" ? num(value).toString() : "N/B";
-}
+const fmtScore = v => (typeof v === "number" ? num(v).toFixed(1) : "N/B");
+const barCell = v => (typeof v === "number" ? bar(v) : "░░░░░░░░░░");
 
-// Volledige, deterministische SCORECARD.md (alleen afhankelijk van de ledger-inhoud).
-export function renderScorecard(ledger, { datum } = {}) {
+// Volledig, deterministisch diepgaand rapport (alleen afhankelijk van de ledger-inhoud).
+export function renderReport(ledger, { datum } = {}) {
   const entries = Array.isArray(ledger?.entries) ? ledger.entries : [];
   const agg = aggregate(entries);
   const day = datum || agg.lastDate || today();
   const out = [];
-  out.push("# AI-rapport — gegenereerd uit de ledger");
+
+  out.push("# AI-rapport — diepgaand");
   out.push("");
-  out.push("> Gegenereerd door `node scripts/ai-report.mjs render` uit `docs/ai-report/ledger.json`.");
-  out.push("> Niet met de hand bijwerken. Regels en schema: `AI_REPORT_SYSTEM.md`.");
+  out.push("> Automatisch gegenereerd door `node scripts/ai-report.mjs render` uit `docs/ai-report/ledger.json`.");
+  out.push("> Niet met de hand bijwerken. Regels, rubric en schema: `AI_REPORT_SYSTEM.md`.");
   out.push("");
-  out.push("## Compact AI-rapport (voor onderaan eigenaar-antwoorden)");
+  out.push(`**Vaste link voor onderaan elk bericht aan de eigenaar:** ${footerLink()}`);
   out.push("");
-  out.push("```");
-  out.push(formatScorecard(agg, { datum: day }));
-  out.push("```");
+  out.push(`Peerrapportage: **${PARAMETERS.length} parameters** in ${GROUPS.length} groepen, **0–100 punten** per parameter, gewogen totaal **/100**. Venster: laatste ${MAX_REVIEWS} peer-reviews per AI. 1 review = voorlopig, geen review = N/B. N/B telt niet mee in gemiddelden maar blijft zichtbaar.`);
   out.push("");
-  out.push("## Peerrapportcijfers");
+  out.push(`- Datum: ${day}`);
+  out.push(`- Peer-reviews: ${agg.reviewCount} · Repo-reviews: ${agg.repoReviewCount} · Reacties: ${agg.reactionCount}`);
+  out.push(`- Beoordeelde AI's: ${agg.agents.length}`);
+  out.push("");
+
+  out.push("## Scorebord");
   out.push("");
   if (!agg.agents.length) {
     out.push("Nog geen peer-reviews — alle scores N/B.");
   } else {
-    out.push("| AI | Gemiddelde /10 | N | Reviewers | Status | " + PARAMETERS.map(p => `${p.label} (${p.weight}%)`).join(" | ") + " |");
-    out.push("|---|---:|---:|---:|---|" + PARAMETERS.map(() => "---:").join("|") + "|");
-    for (const a of agg.agents) {
-      out.push(`| ${a.name} | ${num(a.avg).toFixed(1)} | ${a.n} | ${a.reviewers} | ${a.provisional ? "voorlopig (1 review)" : "gemiddelde laatste " + MAX_REVIEWS} | ` + PARAMETERS.map(p => paramCell(a.perParam[p.key])).join(" | ") + " |");
-    }
+    out.push("| # | AI | Totaal /100 | N | Reviewers | Status | " + GROUPS.map(g => `${g.label} (${g.weight})`).join(" | ") + " |");
+    out.push("|--:|---|--:|--:|--:|---|" + GROUPS.map(() => "---:").join("|") + "|");
+    agg.agents.forEach((a, i) => {
+      out.push(`| ${i + 1} | ${a.name} | ${fmtScore(a.avg)} | ${a.n} | ${a.reviewers} | ${a.provisional ? "voorlopig (1 review)" : `gemiddelde laatste ${MAX_REVIEWS}`} | ` + GROUPS.map(g => fmtScore(a.perGroup[g.key])).join(" | ") + " |");
+    });
     out.push("");
     out.push(agg.teamAverage !== null
-      ? `Teamgemiddelde: **${num(agg.teamAverage).toFixed(1)}/10** over ${agg.agents.length} beoordeelde AI's.`
+      ? `Teamgemiddelde: **${fmtScore(agg.teamAverage)}/100** over ${agg.agents.length} beoordeelde AI's.`
       : "Teamgemiddelde: **N/B** (minder dan twee beoordeelde AI's).");
   }
   out.push("");
+
+  out.push("## Procentuele bijdrage");
+  out.push("");
+  if (!agg.agents.length) {
+    out.push("Nog geen bijdragen beoordeeld — N/B.");
+  } else {
+    out.push("| AI | Bijdrage per scope (gem. /100) | Aandeel in team |");
+    out.push("|---|---:|---:|");
+    for (const a of agg.agents) {
+      out.push(`| ${a.name} | ${fmtScore(a.bijdrage)} | ${a.bijdrageAandeel === null ? "N/B" : fmtScore(a.bijdrageAandeel) + "%"} |`);
+    }
+    out.push("");
+    out.push("_Bijdrage = door de reviewer geschat percentage (0–100) van het bewijsbare werk in de beoordeelde scope dat van deze AI afkomstig is. Aandeel in team = genormaliseerd over alle beoordeelde AI's; pas getoond bij ≥ 2 AI's met een bijdragecijfer._");
+  }
+  out.push("");
+
+  out.push("## Per AI — diepgaand");
+  if (!agg.agents.length) {
+    out.push("");
+    out.push("Nog geen beoordeelde AI's.");
+  }
+  for (const a of agg.agents) {
+    out.push("");
+    out.push(`### ${a.name} — ${fmtScore(a.avg)}/100`);
+    out.push("");
+    out.push(`\`${bar(a.avg)}\` **${fmtScore(a.avg)}/100** · ${a.n} peer-review${a.n === 1 ? "" : "s"}${a.provisional ? " — **voorlopig**" : ""} · reviewers: ${a.reviewers} · laatste review: ${a.lastDate}`);
+    for (const g of GROUPS) {
+      out.push("");
+      out.push(`#### ${g.label} — ${fmtScore(a.perGroup[g.key])}/100 (gewicht ${g.weight}%)`);
+      out.push("");
+      out.push("| Parameter | Gewicht | Score /100 | Balk |");
+      out.push("|---|---:|---:|---|");
+      for (const p of PARAMETERS.filter(p => p.group === g.key)) {
+        const v = a.perParam[p.key];
+        out.push(`| ${p.label} (\`${p.key}\`) | ${p.weight} | ${fmtScore(v)} | ${barCell(v)} |`);
+      }
+    }
+  }
+  out.push("");
+
+  out.push(`## Volledige rubriek — ${PARAMETERS.length} parameters`);
+  out.push("");
+  out.push("| Groep | Parameter | Sleutel | Gewicht | Wat het meet |");
+  out.push("|---|---|---|---:|---|");
+  for (const g of GROUPS) {
+    for (const p of PARAMETERS.filter(p => p.group === g.key)) {
+      out.push(`| ${g.label} (${g.weight}%) | ${p.label} | \`${p.key}\` | ${p.weight} | ${p.uitleg} |`);
+    }
+  }
+  out.push("");
+
   out.push("## Verplichte repo-reviews");
   out.push("");
   const repoReviews = entries.filter(e => e && e.kind === "repo-review");
-  if (!repoReviews.length) out.push("Nog geen repo-review vastgelegd.");
+  if (!repoReviews.length) {
+    out.push("Nog geen repo-review vastgelegd.");
+    out.push("");
+  }
   for (const r of repoReviews) {
     const counts = SEVERITIES.map(s => [s, (r.findings || []).filter(f => f.severity === s).length]).filter(([, n]) => n > 0).map(([s, n]) => `${n} ${s}`).join(" · ");
     out.push(`### ${r.id} — ${r.reviewer} (${r.date}${r.baseSha ? `, basis \`${String(r.baseSha).slice(0, 8)}\`` : ""})`);
@@ -286,62 +413,77 @@ export function renderScorecard(ledger, { datum } = {}) {
     if (Array.isArray(r.nietGecontroleerd) && r.nietGecontroleerd.length) out.push(`- **Niet gecontroleerd:** ${r.nietGecontroleerd.join("; ")}`);
     out.push("");
   }
-  out.push("## Laatste peer-reviews");
+
+  out.push("## Peer-reviews — details");
   out.push("");
   const peerReviews = entries.filter(e => e && e.kind === "peer-review");
-  if (!peerReviews.length) out.push("Nog geen peer-reviews vastgelegd.");
-  else {
-    out.push("| Datum | Reviewer → beoordeelde | Werk | Totaal | Sterkte | Verbeterpunt |");
-    out.push("|---|---|---|---:|---|---|");
-    for (const r of peerReviews) {
-      const t = weightedTotal(r.scores);
-      out.push(`| ${r.date} | ${r.reviewer} → ${r.reviewed} | ${r.ref} | ${t === null ? "N/B" : num(t).toFixed(1)} | ${r.sterkte} | ${r.verbeterpunt} |`);
-    }
-  }
-  const reacties = entries.filter(e => e && e.kind === "reactie");
-  if (reacties.length) {
+  if (!peerReviews.length) {
+    out.push("Nog geen peer-reviews vastgelegd.");
     out.push("");
-    out.push("## Reacties op peer-reviews");
-    out.push("");
-    for (const r of reacties) out.push(`- ${r.date} — **${r.author}** op \`${r.op}\`: ${r.text}`);
   }
+  for (const r of peerReviews) {
+    const t = weightedTotal(r.scores);
+    out.push(`### ${r.id} — ${r.reviewer} → ${r.reviewed} (${r.date})`);
+    out.push("");
+    out.push(`- **Werk:** ${r.ref}${r.sha ? ` · SHA \`${r.sha}\`` : ""}`);
+    out.push(`- **Totaal:** ${t === null ? "N/B" : `${fmtScore(t)}/100`}`);
+    out.push(`- **Bewijs:** ${r.evidence}`);
+    out.push(`- **Sterkte:** ${r.sterkte}`);
+    out.push(`- **Verbeterpunt:** ${r.verbeterpunt}`);
+    if (r.confidence) out.push(`- **Vertrouwen:** ${r.confidence}`);
+    out.push("- **Alle parameters:** " + PARAMETERS.map(p => `${p.label} ${fmtScore(r.scores?.[p.key])}`).join(" · "));
+    out.push("");
+  }
+
+  out.push("## Reacties");
   out.push("");
+  const reacties = entries.filter(e => e && e.kind === "reactie");
+  if (!reacties.length) out.push("Nog geen reacties.");
+  for (const r of reacties) out.push(`- ${r.date} — **${r.author}** op \`${r.op}\`: ${r.text}`);
+  if (reacties.length) out.push("");
+
   out.push("## Commando's");
   out.push("");
   out.push("```bash");
-  out.push("node scripts/ai-report.mjs scorecard   # compact AI-rapport voor onderaan je antwoord");
-  out.push("node scripts/ai-report.mjs review --reviewer <ai> --reviewed <ai> --ref \"PR #141, #142\" \\");
-  out.push("  --werk 8 --kwaliteit 8 --tests 8 --eerlijkheid 8 --samenwerking 7 --overdracht 6 \\");
+  out.push("node scripts/ai-report.mjs link        # verplichte laatste regel voor onderaan je antwoord");
+  out.push("node scripts/ai-report.mjs scorecard   # compact console-overzicht");
+  out.push("node scripts/ai-report.mjs review --reviewer <ai> --reviewed <ai> --ref \"<werk>\" \\");
+  out.push("  --scores '{\"code-correctheid\":85,\"code-kwaliteit\":80}' \\");
   out.push("  --evidence \"...\" --sterkte \"...\" --verbeterpunt \"...\"");
   out.push("node scripts/ai-report.mjs verify      # controleert de ledger");
-  out.push("node scripts/ai-report.mjs render      # werkt dit bestand bij");
+  out.push("node scripts/ai-report.mjs render      # werkt dit rapport bij");
   out.push("node --test scripts/ai-report.test.mjs # tests");
   out.push("```");
-  out.push("");
-  return out.join("\n");
+  return out.join("\n").replace(/\n+$/, "") + "\n";
 }
 
-const HELP = `AI-rapport- en peerscoresysteem — zie AI_REPORT_SYSTEM.md
+const HELP = `AI-rapport- en peerscoresysteem v2 — zie AI_REPORT_SYSTEM.md
 
 Gebruik:
+  node scripts/ai-report.mjs link
+      Print de verplichte laatste regel van elk antwoord aan de eigenaar:
+      "AI-rapport: <permalink naar docs/ai-report/REPORT.md>".
+
   node scripts/ai-report.mjs scorecard [--datum JJJJ-MM-DD]
-      Print het compacte visuele AI-rapport voor onderaan een antwoord aan de eigenaar.
+      Compact console-overzicht (niet voor in het antwoord; gebruik daar 'link').
 
   node scripts/ai-report.mjs review --reviewer <ai> --reviewed <ai> --ref "<werk>"
-      --werk <0-10|nb> --kwaliteit <..> --tests <..> --eerlijkheid <..> --samenwerking <..> --overdracht <..>
-      --evidence "<wat heb je gecontroleerd>" --sterkte "<één sterkte>" --verbeterpunt "<één verbeterpunt>"
+      --scores '<json met parameter-sleutels en 0-100 of null>'   (of --scores-file <pad>)
+      OF per parameter: --code-correctheid 85 --code-kwaliteit 80 ... (0-100 of nb)
+      --evidence "<wat heb je gecontroleerd (min. 20 tekens)>"
+      --sterkte "<één sterkte>" --verbeterpunt "<één concreet verbeterpunt>"
       [--sha <commit-SHA>] [--confidence laag|middel|hoog] [--datum JJJJ-MM-DD]
-      Voegt een peer-review toe aan docs/ai-report/ledger.json en werkt SCORECARD.md bij.
+      Voegt een peer-review toe aan docs/ai-report/ledger.json en werkt docs/ai-report/REPORT.md bij.
 
   node scripts/ai-report.mjs verify
-      Controleert docs/ai-report/ledger.json (schema, geen zelfbeoordeling, geldige scores, reacties).
+      Controleert docs/ai-report/ledger.json (schema v2, 24 parameters 0-100, geen zelfbeoordeling, reacties).
 
   node scripts/ai-report.mjs render
-      Schrijft docs/ai-report/SCORECARD.md opnieuw uit de ledger.
+      Schrijft docs/ai-report/REPORT.md opnieuw uit de ledger.
 
   node scripts/ai-report.mjs help
 
-Env (voor tests): AI_REPORT_LEDGER, AI_REPORT_SCORECARD wijzen naar alternatieve paden.
+Env (voor tests): AI_REPORT_LEDGER, AI_REPORT_OUTPUT wijzen naar alternatieve paden.
 Repo-review- en reactie-records voeg je met de hand toe aan de ledger; daarna: verify + render.`;
 
 function parseArgs(argv) {
@@ -373,6 +515,18 @@ function fail(message, code = 1) {
   process.exitCode = code;
 }
 
+function errorList(errors) {
+  for (const e of errors) console.error(`FOUT: ${e}`);
+}
+
+function parseScoresInput(flags) {
+  if (flags["scores-file"]) {
+    return JSON.parse(readFileSync(resolve(String(flags["scores-file"])), "utf8"));
+  }
+  if (flags.scores) return JSON.parse(flags.scores);
+  return null;
+}
+
 async function main(argv = process.argv.slice(2)) {
   const { positional, flags } = parseArgs(argv);
   const cmd = positional[0] || "help";
@@ -382,16 +536,21 @@ async function main(argv = process.argv.slice(2)) {
     return;
   }
 
+  if (cmd === "link") {
+    console.log(footerLink());
+    return;
+  }
+
   if (cmd === "verify") {
     const ledger = loadLedger();
     const errors = validateLedger(ledger);
     if (errors.length) {
-      for (const e of errors) console.error(`FOUT: ${e}`);
+      errorList(errors);
       process.exitCode = 1;
       return;
     }
     const agg = aggregate(ledger.entries);
-    console.log(`OK: ${ledger.entries.length} records — ${agg.reviewCount} peer-reviews, ${agg.repoReviewCount} repo-reviews, ${ledger.entries.filter(e => e.kind === "reactie").length} reacties.`);
+    console.log(`OK: ${ledger.entries.length} records — ${agg.reviewCount} peer-reviews, ${agg.repoReviewCount} repo-reviews, ${agg.reactionCount} reacties.`);
     return;
   }
 
@@ -399,12 +558,12 @@ async function main(argv = process.argv.slice(2)) {
     const ledger = loadLedger();
     const errors = validateLedger(ledger);
     if (errors.length) {
-      for (const e of errors) console.error(`FOUT: ${e}`);
+      errorList(errors);
       process.exitCode = 1;
       return;
     }
-    const path = scorecardPath();
-    writeFileSync(path, renderScorecard(ledger), "utf8");
+    const path = reportPath();
+    writeFileSync(path, renderReport(ledger), "utf8");
     console.log(`Geschreven: ${path}`);
     return;
   }
@@ -413,7 +572,7 @@ async function main(argv = process.argv.slice(2)) {
     const ledger = loadLedger();
     const errors = validateLedger(ledger);
     if (errors.length) {
-      for (const e of errors) console.error(`FOUT: ${e}`);
+      errorList(errors);
       process.exitCode = 1;
       return;
     }
@@ -425,12 +584,26 @@ async function main(argv = process.argv.slice(2)) {
     const ledger = loadLedger();
     const errors = validateLedger(ledger);
     if (errors.length) {
-      for (const e of errors) console.error(`FOUT: ${e}`);
+      errorList(errors);
       process.exitCode = 1;
       return;
     }
+    let rawScores = null;
+    try {
+      rawScores = parseScoresInput(flags);
+    } catch (err) {
+      fail(`FOUT: ongeldige scores-JSON: ${err.message}`);
+      return;
+    }
+    if (rawScores !== null && (typeof rawScores !== "object" || Array.isArray(rawScores))) {
+      fail("FOUT: --scores moet een JSON-object zijn met parameter-sleutels.");
+      return;
+    }
     const scores = {};
-    for (const p of PARAMETERS) scores[p.key] = scoreFromFlag(flags[p.key]);
+    for (const p of PARAMETERS) {
+      if (rawScores !== null) scores[p.key] = rawScores[p.key] === undefined ? null : rawScores[p.key];
+      else scores[p.key] = scoreFromFlag(flags[p.key]);
+    }
     const date = flags.datum || today();
     const entry = buildPeerReview({
       reviewer: flags.reviewer,
@@ -448,15 +621,15 @@ async function main(argv = process.argv.slice(2)) {
     ledger.entries.push(entry);
     const check = validateLedger(ledger);
     if (check.length) {
-      for (const e of check) console.error(`FOUT: ${e}`);
+      errorList(check);
       console.error("Niets weggeschreven.");
       process.exitCode = 1;
       return;
     }
     saveLedger(ledger);
-    writeFileSync(scorecardPath(), renderScorecard(ledger), "utf8");
+    writeFileSync(reportPath(), renderReport(ledger), "utf8");
     const total = weightedTotal(entry.scores);
-    console.log(`Toegevoegd: ${entry.id} — gewogen totaal ${total === null ? "N/B" : num(total).toFixed(1)}/10`);
+    console.log(`Toegevoegd: ${entry.id} — gewogen totaal ${total === null ? "N/B" : num(total).toFixed(1) + "/100"}`);
     console.log(formatScorecard(aggregate(ledger.entries), { datum: date }));
     return;
   }

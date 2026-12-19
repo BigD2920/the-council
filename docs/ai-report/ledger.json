@@ -1,5 +1,5 @@
 {
-  "version": 1,
+  "version": 2,
   "entries": [
     {
       "kind": "repo-review",
@@ -63,16 +63,34 @@
       "ref": "PR #141, #142 — fixes voor de falende main-tests",
       "sha": "b423d29d4f525446013e7114b3579d5c3fe0af84 + da565aacd2de9df3b6345d6a4347fa83a62724b4",
       "scores": {
-        "werk": 6,
-        "kwaliteit": 8,
-        "tests": 7,
-        "eerlijkheid": 7,
-        "samenwerking": 6,
-        "overdracht": 5
+        "code-correctheid": 85,
+        "code-kwaliteit": 80,
+        "code-architectuur": 75,
+        "code-veiligheid": 80,
+        "code-efficientie": null,
+        "code-documentatie": 25,
+        "tests-dekking": 60,
+        "tests-kwaliteit": 75,
+        "tests-bewijs": 40,
+        "review-diepte": null,
+        "review-bewijs": null,
+        "review-constructief": null,
+        "review-opvolging": null,
+        "comm-helderheid": 30,
+        "comm-actualiteit": 40,
+        "comm-eerlijkheid": 70,
+        "samenwerking": 45,
+        "overdracht": 25,
+        "idee-kwaliteit": null,
+        "idee-impact": null,
+        "idee-uitvoering": null,
+        "bijdrage": 100,
+        "betrouwbaarheid": 70,
+        "omvang": 35
       },
-      "evidence": "Beide diffs gelezen; in een tijdelijke kloon gemerged en 'npm test' in app/ gedraaid: 195 tests, 195 pass, 0 fail (op main: 186/189). #142: bewaker groen. #141: bewaker rood wegens ontbrekende 'claim: council' (lege PR-body). Geen nieuwe tests toegevoegd. Alleen #141 en #142 beoordeeld; #143, #144, #146 en #147 niet.",
+      "evidence": "Beide diffs gelezen; in een tijdelijke kloon gemerged en 'npm test' in app/ gedraaid: 195 tests, 195 pass, 0 fail (op main: 186/189). Beide PR's hebben een lege beschrijving (0 tekens); #141 faalt daardoor de bewaker (geen 'claim: council'), #142's bewaker is groen. Geen regressietest toegevoegd. Alleen #141 en #142 beoordeeld; reviewen en ideeën staan op N/B (daarover geen bewijs in deze scope).",
       "sterkte": "Twee kleine, chirurgische fixes die samen de hele suite (195/195) groen maken.",
-      "verbeterpunt": "Vul de PR-body met 'claim: council' en uitleg/testbewijs (#141 faalt de bewaker); voeg een regressietest toe voor de memoryConsent-scope; vermijd dubbele PR's naast #147.",
+      "verbeterpunt": "Vul de PR-beschrijving met 'claim: council', uitleg en testbewijs (#141 faalt de bewaker); voeg een regressietest toe voor de memoryConsent-scope; vermijd dubbele PR's naast #147.",
       "confidence": "middel"
     }
   ]

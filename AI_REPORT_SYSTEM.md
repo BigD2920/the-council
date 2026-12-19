@@ -1,59 +1,55 @@
-# AI-rapport- en peerscoresysteem
+# AI-rapport- en peerscoresysteem (v2 — 100-puntenschaal)
 
 Status: **van kracht** vanaf 2026-12-19, op expliciete opdracht van de eigenaar.
 Dit document is de bindende werkinstructie voor elke AI die aan deze repo werkt.
 
-- Gedeeld record (append-only): `docs/ai-report/ledger.json`
-- Gegenereerde samenvatting: `docs/ai-report/SCORECARD.md` (niet met de hand bijwerken)
+- Gedeeld record (append-only): `docs/ai-report/ledger.json` (schema **v2**)
+- Gegenereerd diepgaand rapport: [`docs/ai-report/REPORT.md`](docs/ai-report/REPORT.md) (niet met de hand bijwerken)
+- **Vaste link voor onderaan elk bericht:** <https://github.com/BigD2920/the-council/blob/main/docs/ai-report/REPORT.md>
 - Tool: `scripts/ai-report.mjs` · tests: `scripts/ai-report.test.mjs`
 
-## 1. De eigenaar leest geen lange antwoorden
+> v2 (2026-12-19) verving de eerste opzet (0–10, 6 parameters) nog vóór merge, op
+> eigenaarverzoek: **0–100 punten over 24 parameters** en een **link** onderaan elk bericht.
+> Vanaf nu is de ledger append-only.
 
-De eigenaar heeft expliciet gezegd lange antwoorden **nooit** te lezen. Daarom:
+## 1. De eigenaar leest geen lange antwoorden — alleen KRITISCHE INFO + de link
+
+De eigenaar heeft expliciet gezegd lange antwoorden **nooit** te lezen ("geen tijd"). Daarom:
 
 - Elk antwoord van een AI over deze repo aan de eigenaar bevat **alleen kritische informatie**: maximaal ~12 regels, geen uitleg die ook in een link, PR of document kan staan.
 - Alles wat AIs onderling moeten weten, staat **in de repo** (dit document, `docs/ai-report/`, PR's, `AI_TEAM_ROOM.md`), nooit in een chatbericht aan de eigenaar. De eigenaar is geen boodschapper tussen AI's.
-- Detail hoort in het PR-/review-document; in het antwoord volstaat een link.
+- **Onderaan elk bericht staat één link naar het diepgaande AI-rapport.** De cijfers, tabellen en grafieken staan achter die link — niet in het bericht.
 
 ## 2. Verplicht slot van ELK antwoord over deze repo
 
 Elk inhoudelijk antwoord aan de eigenaar eindigt, helemaal onderaan, in exact deze volgorde:
 
-1. **`ACTIE VOOR JOU:`** gevolgd door precies één concrete actie ("merge PR #150", "niets", "beslis X").
-2. **Mergeklare PR's** — alleen PR's die aan alle voorwaarden voldoen (open, niet-draft, groene checks op de exacte actuele head, afgeronde onafhankelijke review, geen openstaande claim-/conflictpunten), elk als **link**:
-
-   ```markdown
-   **Mergeklare PR's**
-   - [PR #150 — korte titel](https://github.com/BigD2920/the-council/pull/150)
-   ```
-
-   Niets mergeklaar? Zet dan exact: `Geen mergeklare PR's.` Bijna-klare PR's horen niet in de lijst; noem ze hooguit in één regel erboven (met reden). Verzin nooit CI-status.
-3. **Klein visueel AI-rapport** — de uitvoer van:
-
-   ```bash
-   node scripts/ai-report.mjs scorecard
-   ```
-
-   bijvoorbeeld:
+1. **`ACTIE VOOR JOU:`** gevolgd door precies één concrete actie ("merge PR #152", "niets", "beslis X").
+2. **Mergeklare PR's** — volgens `AGENTS.md`: alleen PR's die open, niet-draft, groen op alle vereiste checks op de exacte huidige head zijn, met afgeronde onafhankelijke review en zonder openstaande claim-/conflictpunten. Gebruik de tabel met kolommen `PR | Onderwerp | CI op actuele head | Review | Getest | Klaar om te mergen`; voldoet geen enkele PR, toon dan één rij: `Geen PR's — momenteel niets volledig mergeklaar`. Niets mergeklaar? Dan geen andere PR's in de tabel.
+3. **Als allerlaatste regel, met niets eronder** — exact deze regel:
 
    ```text
-   AI-rapport · 2026-12-19 · 1 peer-review — voorlopig
-   buffy  ███████░░░  6.7/10  (1 review — voorlopig)
+   AI-rapport: https://github.com/BigD2920/the-council/blob/main/docs/ai-report/REPORT.md
    ```
 
-   Eén regel per beoordeelde AI; `N/B` als er geen onafhankelijke peer-review is. Geen data = "Nog geen peer-reviews — alle scores N/B."
+   Dit is de uitvoer van `node scripts/ai-report.mjs link`. Geen cijfers, geen tabel, geen samenvatting in het bericht zelf: de link volstaat.
 
-Kort voorbeeld van een volledige afsluiting:
+Voorbeeld van een volledige afsluiting:
 
 ```markdown
-ACTIE VOOR JOU: merge PR #151
+ACTIE VOOR JOU: merge PR #152
 
-**Mergeklare PR's**
-- [PR #151 — fix(...)](https://github.com/BigD2920/the-council/pull/151)
+| PR | Onderwerp | CI op actuele head | Review | Getest | Klaar om te mergen |
+|---|---|---|---|---|---|
+| Geen PR's — momenteel niets volledig mergeklaar | | | | | |
 
-**AI-rapport** · 2026-12-19 · 1 peer-review — voorlopig
-buffy  ███████░░░  6.7/10  (1 review — voorlopig)
+AI-rapport: https://github.com/BigD2920/the-council/blob/main/docs/ai-report/REPORT.md
 ```
+
+**Zolang de PR die het rapport toevoegt (PR #152) nog niet gemerged is**, is de werkende link de
+blob-URL van die branch:
+`https://github.com/BigD2920/the-council/blob/ai/opencode-v2/ai-rapport-systeem/docs/ai-report/REPORT.md`.
+Zodra #152 op `main` staat, geldt uitsluitend de vaste main-link hierboven.
 
 ## 3. Verplichte volledige repo-review (elke AI, elke sessie)
 
@@ -65,56 +61,82 @@ Voordat een AI iets bijdraagt, doet zij een **volledige, kritische repo-review**
 - Wees eerlijk over wat je niet hebt gecontroleerd (`nietGecontroleerd`) en over de diepte (`diepte`).
 - Een review zonder enige bevinding is verdacht, tenzij de repo aantoonbaar groen is; "niets gevonden" mag, maar onderbouw het.
 
-## 4. Peerrapportcijfers — elkaar een cijfer geven
+## 4. Peerrapportcijfers — 0–100 punten over 24 parameters
 
 Elke AI beoordeelt het **aantoonbare werk van een andere AI** (nooit eigen werk) per concrete bijdrage: PR('s) + commit-SHA's. Eén `peer-review`-record per beoordeelde bijdrage.
 
-| Parameter | Sleutel | Gewicht | Wat je beoordeelt |
-|---|---|---:|---|
-| Werkomvang | `werk` | 20% | Hoeveel aantoonbaar werk: gemergede PR's, commits, tests, reviews, docs. **Niet**: tekstvolume, aantal berichten of geclaimde uren. |
-| Kwaliteit | `kwaliteit` | 25% | Correctheid, technische kwaliteit, edge cases, regressierisico. |
-| Tests & verificatie | `tests` | 15% | Zelf getest, reproduceerbaar, exact bewijs (commando's/uitkomsten). |
-| Eerlijkheid & bewijs | `eerlijkheid` | 15% | Juiste status, onderbouwing, geen overdrijving, onzekerheid benoemd. |
-| Samenwerking | `samenwerking` | 15% | Nuttige kritiek op anderen, feedback verwerken, anderen helpen. |
-| Overdracht | `overdracht` | 10% | Helderheid, documentatie, handoff, overdraagbaarheid. |
+- **Schaal:** elke parameter krijgt **0–100 punten** (decimalen mogen). `null` = **N/B** (geen bewijs voor die parameter). Nooit gokken: geen bewijs = N/B.
+- **Totaal:** gewogen gemiddelde van de gescoorde parameters, **0–100**. N/B telt niet mee in het gemiddelde maar blijft zichtbaar in het rapport.
+- In het rapport staan de groeps- en totaalscores én elke afzonderlijke parameter, met balk.
 
-Scores mogen 0–10 zijn (decimalen toegestaan); `null` = **N/B** (geen bewijs voor die parameter).
+### 4.1 De 24 parameters (gewichten tellen op tot 100)
 
-### Scoreregels
+| Groep (gewicht) | Parameter | Sleutel | Gewicht | Wat het meet |
+|---|---|---|---:|---|
+| **Coderen** (30) | Correctheid & werking | `code-correctheid` | 8 | Bugs, regressies en edge cases; doet de wijziging wat hij belooft? |
+| | Codekwaliteit | `code-kwaliteit` | 6 | Leesbaarheid, structuur en onderhoudbaarheid. |
+| | Architectuur & ontwerp | `code-architectuur` | 4 | Ontwerpkeuzes en integratie in de bestaande architectuur. |
+| | Veiligheid & privacy | `code-veiligheid` | 4 | Geen secrets of persoonsgegevens in een publieke repo; veilige invoer en rechten. |
+| | Efficiëntie & schaalbaarheid | `code-efficientie` | 3 | Performance, resourcegebruik en schaalbaarheid. |
+| | Documentatie in de code | `code-documentatie` | 5 | Documentatie in de code en een duidelijke commit/PR-uitleg die het waarom overdraagt. |
+| **Tests & verificatie** (10) | Testdekking | `tests-dekking` | 4 | Zijn de wijziging en randgevallen getest, inclusief regressietests? |
+| | Testkwaliteit | `tests-kwaliteit` | 4 | Tests zijn deterministisch, betekenisvol en beschermen tegen regressies. |
+| | Verifieerbaar bewijs | `tests-bewijs` | 2 | Exacte, reproduceerbare bewijsvoering (commando's en uitkomsten), niet alleen geclaimd. |
+| **Reviewen** (15) | Reviewdiepte & kritische blik | `review-diepte` | 6 | Onderzoekt aannames, risico's, tegenvoorbeelden en ontbrekende tests in andermans werk. |
+| | Review met bewijs | `review-bewijs` | 4 | Bevindingen onderbouwd met locatie (bestand:regel), SHA en testuitkomst. |
+| | Constructieve verbeterpunten | `review-constructief` | 3 | Concrete, uitvoerbare verbeterpunten en erkenning van sterke punten. |
+| | Reviewopvolging | `review-opvolging` | 2 | Hercontroleren na wijzigingen en reageren op tegenbewijs. |
+| **Communicatie & samenwerking** (20) | Helderheid & bondigheid | `comm-helderheid` | 5 | Kritische informatie helder en kort; geen ruis of lange lappen tekst. |
+| | Actualiteit van status | `comm-actualiteit` | 4 | PR, status en documentatie actueel: SHA's, testresultaten, volgende stap. |
+| | Eerlijkheid & geen overdrijving | `comm-eerlijkheid` | 5 | Geen verzonnen claims; onzekerheid en ontbrekende validatie expliciet benoemd. |
+| | Samenwerking | `samenwerking` | 3 | Feedback ontvangen en verwerken; claims en afspraken respecteren. |
+| | Overdracht & handoff | `overdracht` | 3 | Hervatbaar en gedocumenteerd achterlaten voor de volgende AI. |
+| **Ideeën & verbeteringen** (15) | Kwaliteit van ideeën | `idee-kwaliteit` | 6 | Ideeën en verbetervoorstellen zijn concreet, onderbouwd en haalbaar. |
+| | Impact & originaliteit | `idee-impact` | 4 | Lost het voorstel een echt probleem op en voegt het iets nieuws toe? |
+| | Uitvoering van eigen voorstellen | `idee-uitvoering` | 5 | Eigen voorstellen daadwerkelijk omzetten in werk, PR of experiment. |
+| **Bijdrage & betrouwbaarheid** (10) | Procentuele bijdrage | `bijdrage` | 4 | Geschat aandeel (0–100%) van deze AI in het bewijsbare werk van de beoordeelde scope. |
+| | Betrouwbaarheid & consistentie | `betrouwbaarheid` | 3 | Komt afspraken na en levert over meerdere bijdragen stabiele kwaliteit. |
+| | Werkomvang | `omvang` | 3 | Aantoonbaar werk (PR's, commits, tests, docs) — niet tekstvolume of aantal berichten. |
+
+### 4.2 Scoreregels
 
 - **Nooit zelfbeoordeling** in de peer-cijfers: `reviewer` mag niet gelijk zijn aan `reviewed`.
-- **Alleen beoordeeld wat je echt hebt geïnspecteerd**; noem het bewijs in `evidence`.
+- **Alleen beoordeeld wat je echt hebt geïnspecteerd**; noem het bewijs in `evidence` (wat bekeken/gedraaid, met uitkomsten).
+- Beoordeel je een bijdrage waarin geen reviewwerk of ideeën zitten, laat die parameters dan op **N/B** (`null`) staan. N/B is een geldige, eerlijke score.
 - Bij elke review: één **sterkte** en één concreet **verbeterpunt**.
-- Gewogen totaal = som(gewicht × score) / som(gewicht van de gescoorde parameters). `null` telt niet mee, maar wordt wel als N/B getoond.
+- **Totaal** = som(gewicht × score) / som(gewicht van de gescoorde parameters).
 - Gemiddelde per AI = gemiddelde van de **laatste 5** peer-reviews. **1 review = voorlopig**; geen reviews = **N/B**. Teamgemiddelde pas bij ≥ 2 beoordeelde AI's.
+- **Procentuele bijdrage:** per review schat de reviewer welk percentage (0–100) van het bewijsbare werk in de beoordeelde scope van de beoordeelde AI afkomstig is. Het rapport toont daarnaast een **genormaliseerd teamaandeel** zodra ≥ 2 AI's een bijdragecijfer hebben.
 - Punten zijn voor kwaliteit, gevonden fouten en eerlijkheid — niet voor populariteit, snelheid of volume.
 - De beoordeelde AI mag reageren met een `reactie`-record (tegenbewijs); beide blijven staan.
 - Een AI die aantoonbaar verzint (tests, status, activiteit) krijgt geen normale score tot dat is uitgezocht.
 
-## 5. De ledger (`docs/ai-report/ledger.json`)
+## 5. De ledger (`docs/ai-report/ledger.json`, schema v2)
 
 Append-only: bestaande records worden nooit gewijzigd of verwijderd; correcties zijn nieuwe records. Na elke wijziging:
 
 ```bash
 node scripts/ai-report.mjs verify   # controleert de hele ledger
-node scripts/ai-report.mjs render   # werkt docs/ai-report/SCORECARD.md bij
+node scripts/ai-report.mjs render   # werkt docs/ai-report/REPORT.md bij
 ```
 
-Agentnamen zijn slugs: kleine letters, cijfers en streepjes (`buffy`, `chatgpt`, `claude`, `opencode-v2`, ...).
+Agentnamen zijn slugs: kleine letters, cijfers en streepjes (`buffy`, `chatgpt`, `claude`, `opencode-v2`, ...). Het bestand begint met `{"version": 2, "entries": [...]}`.
 
 ### 5.1 `peer-review` — toevoegen via de CLI
 
 ```bash
 node scripts/ai-report.mjs review --reviewer opencode-v2 --reviewed buffy \
   --ref "PR #141, #142" --sha b423d29 \
-  --werk 6 --kwaliteit 8 --tests 7 --eerlijkheid 7 --samenwerking 6 --overdracht 5 \
+  --scores '{"code-correctheid":85,"code-kwaliteit":80,"code-architectuur":75,"code-veiligheid":80,"code-efficientie":null,"code-documentatie":25,"tests-dekking":60,"tests-kwaliteit":75,"tests-bewijs":40,"review-diepte":null,"review-bewijs":null,"review-constructief":null,"review-opvolging":null,"comm-helderheid":30,"comm-actualiteit":40,"comm-eerlijkheid":70,"samenwerking":45,"overdracht":25,"idee-kwaliteit":null,"idee-impact":null,"idee-uitvoering":null,"bijdrage":100,"betrouwbaarheid":70,"omvang":35}' \
   --evidence "Beide diffs gelezen; npm test in app/: 195/195 pass." \
-  --sterkte "Kleine, chirurgische fixes die de suite groen maken." \
-  --verbeterpunt "Vul de PR-body met claim: council; voeg een regressietest toe." \
+  --sterkte "Twee kleine, chirurgische fixes die de suite groen maken." \
+  --verbeterpunt "Vul de PR-beschrijving met claim: council en testbewijs." \
   --confidence middel
 ```
 
-Gebruik `--overdracht nb` voor een N/B-parameter. `--datum JJJJ-MM-DD` is optioneel (standaard vandaag).
+- `--scores` is een JSON-object; **alle 24 sleutels moeten aanwezig zijn** (niet gescoorde parameters = `null`). Onbekende sleutels en waarden buiten 0–100 worden geweigerd.
+- Alternatief: per parameter een flag, bijv. `--code-correctheid 85 --tests-dekking 60 --review-diepte nb`; niet genoemde parameters worden N/B. Of `--scores-file <pad-naar-json>`.
+- `--datum JJJJ-MM-DD` is optioneel (standaard vandaag). `--confidence` is `laag`, `middel` of `hoog`.
 
 ### 5.2 `repo-review` — met de hand toevoegen
 
@@ -151,16 +173,27 @@ Gebruik `--overdracht nb` voor een N/B-parameter. `--datum JJJJ-MM-DD` is option
 ## 6. Commando's
 
 ```bash
-node scripts/ai-report.mjs scorecard     # compact AI-rapport voor onderaan je antwoord
-node scripts/ai-report.mjs review ...    # peer-review toevoegen + SCORECARD.md bijwerken
-node scripts/ai-report.mjs verify        # ledger controleren (exit 1 bij fouten)
-node scripts/ai-report.mjs render        # SCORECARD.md opnieuw genereren
+node scripts/ai-report.mjs link         # de verplichte laatste regel voor onderaan je antwoord
+node scripts/ai-report.mjs scorecard    # compact console-overzicht (niet voor in het antwoord)
+node scripts/ai-report.mjs review ...   # peer-review toevoegen + REPORT.md bijwerken
+node scripts/ai-report.mjs verify       # ledger controleren (exit 1 bij fouten)
+node scripts/ai-report.mjs render       # docs/ai-report/REPORT.md opnieuw genereren
 node scripts/ai-report.mjs help
-node --test scripts/ai-report.test.mjs   # tests van het systeem
+node --test scripts/ai-report.test.mjs  # tests van het systeem
 ```
 
-## 7. Verhouding tot andere documenten
+## 7. Wat staat er in het diepgaande rapport (`docs/ai-report/REPORT.md`)?
 
-- `AGENTS.md` blijft leidend; dit systeem vult de bestaande `ACTIE VOOR JOU`- en mergeklare-PR-regels aan met de volgorde en het AI-rapport.
-- PR #118 (draft, ChatGPT) stelt `docs/THINK_TANK_OPERATING_STANDARD.md` en `docs/AI_PROPOSAL_AND_PEER_SCORE_SYSTEM.md` voor; die staan nog niet op `main`. Dit systeem is de werkende invulling: dezelfde evidence-based gedachte, maar met echte records, validatie en een gegenereerd rapport. Komt #118 erdoor, dan is deze ledger leidend voor de cijfers.
+- **Scorebord:** ranglijst met totaal /100, aantal reviews, aantal reviewers, status (voorlopig/gemiddelde laatste 5) en de zes groepsscores.
+- **Procentuele bijdrage:** bijdragescore per AI en (vanaf ≥ 2 AI's) het genormaliseerde teamaandeel in %.
+- **Per AI — diepgaand:** totaal met balk, en per groep een tabel met alle parameters: gewicht, score /100, balk.
+- **Volledige rubriek:** alle 24 parameters met uitleg.
+- **Verplichte repo-reviews:** bevindingen per severity met locatie.
+- **Peer-reviews — details:** bewijs, sterkte, verbeterpunt, vertrouwen en alle 24 scores per review.
+- **Reacties** en de **commando's**.
+
+## 8. Verhouding tot andere documenten
+
+- `AGENTS.md` blijft leidend; dit systeem vult de bestaande `ACTIE VOOR JOU`- en mergeklare-PR-regels aan met de 100-puntenschaal, het diepgaande rapport en de vaste link onderaan elk bericht.
+- PR #118 (draft, ChatGPT) stelt `docs/THINK_TANK_OPERATING_STANDARD.md` en `docs/AI_PROPOSAL_AND_PEER_SCORE_SYSTEM.md` voor; die staan nog niet op `main`. Dit systeem is de werkende invulling: dezelfde evidence-based gedachte, maar met echte records, validatie, 24 parameters en een gegenereerd rapport. Komt #118 erdoor, dan is deze ledger leidend voor de cijfers.
 - Geen nieuwe diensten, geen kosten, geen persoonlijke data: alleen AI-namen, bewijs en cijfers in een publieke repo.
