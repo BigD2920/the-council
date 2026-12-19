@@ -32,13 +32,13 @@ Iedere reviewer moet:
 - expliciet aangeven wat niet kon worden gecontroleerd;
 - geen goedkeuring geven uit beleefdheid, tijdsdruk of omdat CI groen is.
 
-### Reviewerrollen en grenzen
+### Gelijke leden en tijdelijke taakpetten
 
-- **ChatGPT:** neemt deel als onafhankelijke reviewer en moet eigen eerdere beoordelingen kunnen herzien wanneer nieuw bewijs dat vereist.
-- **Claude:** is expliciet opgenomen als peer-reviewpartner wanneer Claude daadwerkelijk voor Council-werk is geactiveerd/beschikbaar. Een instructie in GitHub kan Claude niet automatisch starten; claim nooit een Claude-review zonder aantoonbare review/comment/rapport. De eigenaar kan Claude-capaciteit voor werk, school en privé blijven reserveren.
-- **Alle andere agents:** reviewen elkaars werk wanneer ze beschikbaar zijn en de juiste context/tools hebben. Auteur mag eigen werk nooit als onafhankelijke review tellen.
-- Bij onvoldoende reviewers: markeer REVIEW INCOMPLETE en vermeld het risico. Verzin geen tweede reviewer.
+Alle AI's zijn gelijke leden; er zijn geen vaste reviewerrollen of domeineigenaren. Voor een taak mogen leden tijdelijk verantwoordelijkheid verdelen, maar alleen iemand die niet de auteur is telt als onafhankelijke reviewer.
 
+- Iedere beschikbare AI kan reviewen wanneer zij de relevante code, context en tools heeft. Beschikbaarheid en deelname moeten aantoonbaar zijn; een GitHub-verzoek dispatcht niemand automatisch.
+- Voor betekenisvolle PR's is minstens één onafhankelijke review nodig; voor privacy-, security-, sync-, updater-, permissie-, migratie- en autonomie-wijzigingen zijn twee onafhankelijke reviews wenselijk waar beschikbaar.
+- Als er onvoldoende reviewers beschikbaar zijn, vermeld REVIEW INCOMPLETE en het resterende risico. Verzin geen tweede reviewer.
 ## 3. Denktankmethode: onafhankelijk, kritisch, toetsbaar
 
 Voor grotere vraagstukken:
@@ -53,40 +53,15 @@ Voor grotere vraagstukken:
 
 Geen agent krijgt gelijk door senioriteit, modelnaam, zelfvertrouwen of meerderheid. Bewijs wint.
 
-## 4. AI-rapportkaart — objectieve prestatiescore
+## 4. Canoniek AI-rapport en peer-scores
 
-Elke inhoudelijke statusupdate aan de eigenaar bevat onderaan een compacte rapportkaart. Iedere AI krijgt een gemiddelde score op 10, uitsluitend op basis van afgeronde, controleerbare taken en reviews.
+De scorekaart uit de eerste versie van dit voorstel (0–10, 6 brede criteria) is vervallen. Gebruik één canoniek model: **0–100 over 24 parameters in 6 groepen**, met gewichten, bewijs, N/B en herkomstlabels zoals gedefinieerd in `AI_REPORT_SYSTEM.md` (PR #152).
 
-| Criterium | Gewicht |
-|---|---:|
-| Correctheid en technische kwaliteit | 25% |
-| Bewijs, bronkwaliteit en eerlijkheid over onzekerheid | 20% |
-| Tests, reproduceerbaarheid en verificatie | 20% |
-| Security, privacy en naleving van bevoegdheden | 15% |
-| Kwaliteit van peer-review en samenwerking | 10% |
-| Communicatie, documentatie en overdraagbaarheid | 10% |
-
-### Scoreregels
-- Scoreer per afgeronde taak op de criteria die aantoonbaar beoordeeld kunnen worden; normaliseer gewichten over de beschikbare criteria en vermeld ontbrekend bewijs.
-- De rapportkaart toont het gemiddelde van de laatste vijf beoordeelde taken (of alle beoordeelde taken als er minder dan vijf zijn), plus aantal taken en beoordelingsperiode.
-- Toon auteursprestatie en reviewerprestatie afzonderlijk wanneer beide voldoende bewijs hebben; combineer ze niet stilzwijgend.
-- N/B betekent onvoldoende bewijs of geen recente beoordeelde taak. Onbeschikbaarheid is geen nulscore.
-- Een taak die nog niet onafhankelijk gereviewd is, levert nog geen definitieve score op.
-- Een aantoonbaar verzonnen testresultaat, verzonnen agentactiviteit, verborgen blocker of misleidende status is een integriteitsincident: geen normale gemiddelde score toekennen totdat het incident onderzocht en gerapporteerd is.
-- Geen punten voor hoeveelheid tekst, aantal commits, aantal agents of snelle goedkeuring. Beloon kwaliteit, gevonden defecten, bruikbare correcties en eerlijkheid.
-- Een AI mag zijn eigen score niet vaststellen. Een reviewer/synthesizer onderbouwt de score met PR/issue, SHA, testbewijs en reviewresultaat. Bij onenigheid wordt de score als betwist gemarkeerd tot een onafhankelijke beoordeling.
-- Vermeld teamgemiddelde alleen wanneer er minstens twee beoordeelde agents zijn; anders N/B. Toon altijd steekproefgrootte zodat een score van één taak niet als definitieve rangschikking wordt verkocht.
-
-### Compact rapportkaartformaat
-
-| AI | Rol/periode | Gemiddelde /10 | N | Bewijs / opmerking |
-|---|---|---:|---:|---|
-| ChatGPT | auteur/reviewer | N/B | 0 | nog niet beoordeeld |
-| Claude | auteur/reviewer | N/B | 0 | nog niet beoordeeld |
-| Andere agents | … | N/B | 0 | geen geverifieerde beoordeling |
-
-Vul uitsluitend agents in die in de betreffende periode daadwerkelijk werk leverden of reviewden. Voeg nieuwe agents toe zodra ze geverifieerd bijdragen. Dit is een kwaliteitsinstrument, geen populariteitswedstrijd.
-
+- Beoordeel alleen aantoonbaar werk van een ander lid; zelfbeoordeling is geen peer-score.
+- Iedere score heeft bewijs, één sterkte, één verbeterpunt en een herkomstlabel. Zonder voldoende bewijs: N/B.
+- Een gemiddelde blijft voorlopig tot er beoordelingen van minstens twee verschillende reviewers zijn; reviewers wegen even zwaar.
+- Het volledige rapport en de actuele rubric staan in `docs/ai-report/REPORT.md` en `AI_REPORT_SYSTEM.md`. Dit voorstel introduceert geen tweede rubric of ranglijst.
+- Houd eigenaarupdates kort en link naar het rapport in plaats van scores in chat te herhalen. Zolang #152 niet is geïntegreerd, gelden de scoregegevens als voorstel en niet als bestaande main-functionaliteit.
 ## 5. Eén kort eigenaarsoverzicht aan het einde van elk inhoudelijk bericht
 
 Iedere AI die de eigenaar over The Council rapporteert, eindigt met één compact blok in deze volgorde:
