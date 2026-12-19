@@ -17,8 +17,8 @@ export function memberState(data, m, now = Date.now()) {
   const last = (Array.isArray(data.metrics) ? data.metrics : []).find(x => x.provider === m.provider && x.model === m.model);
   if (!last) return { state: h?.fails ? "fout" : "nieuw", note: h?.last || "" };
   if (last.ok) {
-    const ms = Number(last.ms);
-    const at = Date.parse(last.at);
+    const ms = typeof last.ms === "number" && Number.isFinite(last.ms) && last.ms >= 0 ? last.ms : NaN;
+    const at = typeof last.at === "string" && last.at.trim() ? Date.parse(last.at) : NaN;
     const msText = Number.isFinite(ms) ? `${(ms / 1000).toFixed(1)} s` : "tijd onbekend";
     const atText = Number.isFinite(at) ? new Date(at).toLocaleString("nl-BE") : "datum onbekend";
     return { state: "ok", note: `${msText} · ${atText}` };

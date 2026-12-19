@@ -22,6 +22,26 @@ test("memberState toont een geldige meting en valt eerlijk terug zonder datum of
   assert.ok(!legacy.note.includes("Invalid"));
 });
 
+test("memberState weigert null, lege en numerieke ms/at als ongeldig", () => {
+  const cases = [
+    { ms: null, at: null },
+    { ms: "", at: "" },
+    { ms: 0, at: 0 },
+    { ms: "123", at: 1766148000000 },
+    { ms: 500, at: "geen-datum" },
+  ];
+  for (const extra of cases) {
+    const data = { metrics: [{ provider: "groq", model: "llama-3.3-70b-versatile", ok: true, ...extra }] };
+    const s = memberState(data, member);
+    assert.equal(s.state, "ok");
+    assert.match(s.note, /tijd onbekend/);
+    assert.match(s.note, /datum onbekend/);
+    assert.ok(!s.note.includes("NaN"));
+    assert.ok(!s.note.includes("Invalid"));
+    assert.ok(!s.note.includes("1970"));
+  }
+});
+
 test("memberState herkent rust, fout en nog niet gebruikt", () => {
   const rest = memberState({
     preferences: { health: { "groq|llama-3.3-70b-versatile": { until: Date.now() + 60_000, last: "limiet" } } },
