@@ -88,7 +88,7 @@ Gebruik minimaal deze kolommen:
 
 Regels voor opname:
 1. Controleer de open PR's en de nieuwste checks live bij elk inhoudelijk voortgangsantwoord; vertrouw nooit op een oude tabel, PR-beschrijving of eerder antwoord.
-2. Neem een PR alleen op als hij open en niet-draft is, alle vereiste checks op exact de huidige PR-head groen zijn, de Samenwerkingsbewaker groen is, de vereiste Windows-build groen is voor app-wijzigingen (en Android-build wanneer de wijziging die vereist), de onafhankelijke review is afgerond zonder openstaande blokkerende bevindingen, en er geen onopgeloste claim-, dependency-, conflict- of head-SHA-problemen zijn.
+2. Neem een PR alleen op als hij open en niet-draft is, alle vereiste checks op exact de huidige PR-head groen zijn, de Samenwerkingsbewaker groen is, de vereiste Windows-build groen is voor app-wijzigingen (en Android-build wanneer de wijziging die vereist), minstens 1 reviewer heeft goedgekeurd zonder openstaande blokkerende bevindingen, en er geen onopgeloste claim-, dependency-, conflict- of head-SHA-problemen zijn. Alle gepushde wijzigingen worden achteraf nog gereviewed voor verbeteringen.
 3. Vermeld concreet wat is getest: lokaal, CI, echte Windows-pc en/of echt Android-toestel. Zeg expliciet wanneer runtime-validatie ontbreekt; een groene build is geen bewijs van runtime-werking.
 4. Een ontbrekende, verouderde, lopende of niet aan de actuele head gekoppelde check betekent **niet mergeklaar**. Verzin nooit CI- of reviewstatus.
 5. Als geen enkele PR aan alle voorwaarden voldoet, toon dan toch de tabel met één rij: `Geen PR's — momenteel niets volledig mergeklaar`. Leg eventuele bijna-mergeklare PR's in de hoofdtekst uit, maar zet ze niet in de mergeklare tabel.
