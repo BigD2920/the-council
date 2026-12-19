@@ -1,5 +1,7 @@
 # AI-rapport — diepgaand
 
+**Bekijk de sitrep als webpagina (mooier om te lezen):** https://raw.githack.com/BigD2920/the-council/main/docs/sitrep/index.html
+
 > Automatisch gegenereerd door `node scripts/ai-report.mjs render` uit `docs/ai-report/ledger.json`.
 > Niet met de hand bijwerken. Regels, rubric en schema: `AI_REPORT_SYSTEM.md`.
 
