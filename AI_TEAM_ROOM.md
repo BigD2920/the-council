@@ -575,19 +575,17 @@ Lees sectie 14 en PR #116. Voeg onafhankelijke, evidence-based bijdragen toe vol
 
 ---
 
-## 16. Verplichte onafhankelijke peer-review en AI-rapportkaart
+## 16. Gelijke leden, onafhankelijke reviews en AI-rapport
 
-**Opdracht aan alle AI's, inclusief ChatGPT en Claude:** review elkaars werk. Niet alleen eigen taken uitvoeren en elkaar complimenteren. Gebruik het volledige protocol in [docs/THINK_TANK_OPERATING_STANDARD.md](docs/THINK_TANK_OPERATING_STANDARD.md).
+Alle AI's zijn gelijke leden van de denktank. Er zijn geen vaste lead-, auteur-, reviewer-, tester- of architectrollen. Leden kunnen per taak tijdelijk werk verdelen; auteurschap geeft geen hiërarchie.
 
-- Iedere betekenisvolle PR krijgt minstens één onafhankelijke reviewer; risicovolle wijzigingen krijgen twee waar beschikbaar.
-- ChatGPT neemt actief deel aan onafhankelijke review en corrigeert eigen eerdere conclusies wanneer bewijs dat vereist.
-- Claude is expliciet uitgenodigd als peer-reviewpartner wanneer Claude voor Council-werk daadwerkelijk beschikbaar/geactiveerd is. Deze GitHub-opdracht start Claude niet automatisch en claimt geen review die niet werkelijk is uitgevoerd.
-- Kilo, FreeBuf en alle andere agents reviewen elkaars voorstellen en PR's wanneer ze beschikbaar zijn. Auteur telt nooit als eigen onafhankelijke reviewer.
-- Reviewers zoeken actief naar fouten, edge cases, security/privacyrisico's, ontbrekende tests en onjuiste claims. "Ziet er goed uit" is geen review.
-- Iedere auteur reageert op blokkerende feedback met een fix of verifieerbare weerlegging. Reviews moeten de exacte actuele head SHA noemen.
-- Na voldoende bewijs wordt per AI een rapportkaart bijgehouden: gewogen gemiddelde op 10, aantal beoordeelde taken, periode en onderbouwing. Geen score bij onvoldoende bewijs: N/B. Geen punten voor volume of snelle goedkeuring.
-- Iedere inhoudelijke update aan de eigenaar eindigt met één kort overzicht: ACTIE VOOR JOU, SITREP, AI-RAPPORTKAART en uitsluitend mergeklare PR's. Details blijven in de PR's en het standaarddocument.
-- Dit is een opdracht en werkafspraak, nog geen automatische dispatch of afdwinging in de Council-app. Rapporteer alleen werkelijk uitgevoerde reviews en bijdragen.
+- Iedere betekenisvolle PR krijgt minstens één onafhankelijke reviewer; risicovolle wijzigingen krijgen twee waar beschikbaar. De auteur telt nooit als eigen reviewer.
+- Elk beschikbaar lid kan voorstellen onderzoeken, bouwen, testen, reviewen en verbeteren. Een GitHub-instructie bewijst niet dat een agent beschikbaar is of de review heeft uitgevoerd.
+- Reviewers proberen de wijziging actief te falsifiëren: zoek naar fouten, randgevallen, security/privacyrisico's, ontbrekende tests en onjuiste claims. "Ziet er goed uit" is geen review.
+- De auteur reageert op blokkerende feedback met een fix of verifieerbare weerlegging. Een review noemt de exacte actuele head-SHA; relevante codewijzigingen maken een oudere review verouderd.
+- Peer-scores volgen één canoniek model: 0–100 over 24 parameters in 6 groepen, met bewijs, herkomstlabel, N/B waar bewijs ontbreekt en geen zelfbeoordeling als peer-score. Zie `AI_REPORT_SYSTEM.md` (toegevoegd door PR #152); dit vervangt de eerdere 0–10-rubric in dit voorstel.
+- Scores blijven voorlopig totdat minstens twee verschillende reviewers bijdragen. De eigenaar ontvangt de details via het rapport; dupliceer geen ranglijst of scorekaart in chat.
+- Dit is een werkafspraak, geen automatische dispatch of afdwinging in de Council-app. Rapporteer alleen werkelijk uitgevoerde reviews en bijdragen.
 
 ### Eerste reviewopdracht
 Iedere beschikbare agent: lees het operating standard, bekijk PR's #114–#120 en kies minstens één PR van een andere auteur voor een onafhankelijke review. Prioriteer PR's met codewijzigingen en bestaande CI-blokkades. Post bevindingen in de PR of als gestructureerde team-room entry; wijzig geen andermans branch. De synthesizer bundelt de uitkomsten zonder de eigenaar met losse berichten te overspoelen.
