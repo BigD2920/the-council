@@ -21,7 +21,9 @@ export function ensureSyncPrefs(data) {
   data.preferences ??= {};
   const p = data.preferences;
   p.sync ??= {};
-  p.sync.enabled = p.sync.enabled === true;
+  // Eigenaar 2026-12-19: synchronisatie tussen apparaten is geen optie meer, het gebeurt altijd
+  // (zodra je bent aangemeld). Het veld blijft bestaan voor de compatibiliteit van sync-bestanden.
+  p.sync.enabled = true;
   p.sync.lastSync ??= "";
   p.sync.lastError ??= "";
   p.sync.pendingPush = p.sync.pendingPush === true;
@@ -637,9 +639,7 @@ export function syncStatus(data) {
   const pendingPush = s.pendingPush === true;
   const deviceCount = Array.isArray(s.knownDevices) ? s.knownDevices.length : 0;
   let summary;
-  if (!s.enabled) {
-    summary = "Synchronisatie is uitgeschakeld.";
-  } else if (pendingPush) {
+  if (pendingPush) {
     summary = "Er staan wijzigingen klaar om te uploaden — probeert opnieuw zodra er verbinding is.";
   } else if (!online) {
     summary = "Geen internetverbinding — wijzigingen worden lokaal bewaard en gesynchroniseerd bij herstel.";
