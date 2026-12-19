@@ -1,7 +1,7 @@
 {
   "version": 1,
   "generatedAt": "2026-12-19",
-  "updatedBy": "buffy",
+  "updatedBy": "sitrep-actie",
   "repo": "BigD2920/the-council",
   "repoUrl": "https://github.com/BigD2920/the-council",
   "team": {
@@ -1401,6 +1401,11 @@
   "updates": [
     {
       "at": "2026-12-19",
+      "by": "sitrep-actie",
+      "text": "Instructie uit issue #184 toegevoegd aan de sitrep."
+    },
+    {
+      "at": "2026-12-19",
       "by": "buffy",
       "text": "Onafhankelijke review gedaan op PR #173 en #177. #173: geen blokkers, aanbeveling teststap toevoegen aan workflow. #177: technisch correct, beleidsbeslissing bij eigenaar."
     },
@@ -1474,6 +1479,14 @@
       "id": "inst-sitrep-bron",
       "title": "De sitrep is de plek waar instructies staan en onthouden worden",
       "text": "Instructies van de eigenaar staan in docs/sitrep/data.json (veld instructions) en op de tab Instructies van de sitrep. Een AI die een nieuwe instructie ziet (GitHub-issue of invoer van de eigenaar) neemt ze over in data.json, voert ze uit en zet de status op uitgevoerd. Ze draait daarna node scripts/sitrep.mjs build en commit het resultaat.",
+      "by": "eigenaar",
+      "date": "2026-12-19",
+      "status": "open"
+    },
+    {
+      "id": "inst-issue-184",
+      "title": "Test van de automatische sitrep-workflow",
+      "text": "\\n### Titel\\n\\nTest van de automatische sitrep-workflow\\n\\n### Instructie\\n\\nDit is een testinstructie om de workflow Sitrep-instructies end-to-end te controleren. Geen echte taak; na de test mag deze instructie als uitgevoerd worden gemarkeerd.\\n\\n### Controle\\n\\n- [X] Geen sleutels, tokens of privégegevens",
       "by": "eigenaar",
       "date": "2026-12-19",
       "status": "open"
