@@ -16,7 +16,14 @@ export function memberState(data, m, now = Date.now()) {
   if (h && (h.until || 0) > now) return { state: "rest", note: h.last || "" };
   const last = (Array.isArray(data.metrics) ? data.metrics : []).find(x => x.provider === m.provider && x.model === m.model);
   if (!last) return { state: h?.fails ? "fout" : "nieuw", note: h?.last || "" };
-  return last.ok ? { state: "ok", note: `${(last.ms / 1000).toFixed(1)} s · ${new Date(last.at).toLocaleString("nl-BE")}` } : { state: "fout", note: last.error || "" };
+  if (last.ok) {
+    const ms = Number(last.ms);
+    const at = Date.parse(last.at);
+    const msText = Number.isFinite(ms) ? `${(ms / 1000).toFixed(1)} s` : "tijd onbekend";
+    const atText = Number.isFinite(at) ? new Date(at).toLocaleString("nl-BE") : "datum onbekend";
+    return { state: "ok", note: `${msText} · ${atText}` };
+  }
+  return { state: "fout", note: last.error || "" };
 }
 
 export function statusPanel(data, esc) {
