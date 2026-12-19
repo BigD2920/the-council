@@ -1,3 +1,8 @@
+## Unreleased — echte downloadvoortgang bij updates
+- De updater stuurt tijdens het downloaden van de installer de voortgang naar de app; het balkje rechtsboven toont nu het echte percentage en de MB's in plaats van alleen een lopende animatie. Zo zie je meteen of een download vastloopt.
+- De download gebeurt in stukken met dezelfde grootte- en veiligheidscontrole als voorheen; er verandert niets aan de verificatie van handtekening en SHA-256.
+- Zonder voortgangsgegevens blijft de balk onbepaald (bestaande animatie). Test toegevoegd in `app/tests/updates-ui.test.js`.
+
 ## Unreleased — voortgangsbalkje bij updates
 - Rechtsboven verschijnt een klein voortgangsbalkje zolang een update wordt gecontroleerd of geïnstalleerd, met de fase en het aantal verstreken seconden. Zo is zichtbaar dat het nog bezig is in plaats van stil te vallen.
 - De balk rendert niet de hele pagina opnieuw (geen focusverlies); alleen de tijd wordt bijgewerkt.
