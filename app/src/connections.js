@@ -262,10 +262,9 @@ function cloudDetail(p, data, runtime, esc) {
     : `<button type="button" class="ai-model-chip" data-rec-add="${esc(p.id)}|${esc(m)}" title="Voeg ${esc(m)} toe aan je raad">＋ ${esc(m)}</button>`).join("")}${models.length > 24 ? `<small>+ ${models.length - 24} meer in de keuzelijst</small>` : ""}</div>` : "";
   return `<div class="ai-detail-head"><span class="ai-badge tone-${tone}">${esc(mono)}</span><div><h3>${esc(p.label)}</h3><small>${hasKey ? "Verbonden op dit apparaat" : "Nog niet verbonden"}</small></div>${statusPill(hasKey, "sleutel bewaard", "geen sleutel")}</div>
 <p class="ai-detail-hint">${esc(p.hint)}</p>
-<div class="ai-step"><b>${hasKey ? "Sleutel vervangen" : "1 · Sleutel toevoegen"}</b>
-<div class="ai-field"><label for="key-${p.id}">API-sleutel</label><div class="conn-row"><input type="password" autocomplete="off" spellcheck="false" id="key-${p.id}" placeholder="${hasKey ? "Nieuwe sleutel plakken om te vervangen" : "Plak hier je API-sleutel"}"><a class="ai-linkbtn" href="https://${esc(p.keyUrl)}" target="_blank" rel="noopener noreferrer">${esc(signIn)} ↗</a></div></div>
-<div class="ai-field"><label for="model-manual-${p.id}">Model-ID <small>(optioneel; leeg = automatisch het beste gratis model)</small></label><input id="model-manual-${p.id}" value="${esc(connPrefs[p.id].model)}" placeholder="${esc(p.preferred[0] || "model-id")}" autocomplete="off" spellcheck="false"></div>
-<div class="conn-row"><button class="primary" data-quick-add="${p.id}" ${busy ? "disabled" : ""}>${busy ? "Bezig…" : "Bewaren en controleren"}</button>${hasKey ? `<button class="reject" data-key-delete="${p.id}" ${busy ? "disabled" : ""}>Verwijderen</button>` : ""}</div>
+<div class="ai-step"><div class="ai-key-head"><div class="ai-key-title"><b>${hasKey ? "API-sleutel" : "API-sleutel nodig"}</b><small>${hasKey ? "Sleutel bewaard op dit apparaat." : "Nog geen sleutel bewaard."} <a href="https://${esc(p.keyUrl)}" target="_blank" rel="noopener noreferrer">${esc(signIn)}</a></small></div><button class="primary ai-key-save" data-quick-add="${p.id}" ${busy ? "disabled" : ""}>${busy ? "Bezig…" : "Bewaren"}</button></div>
+<div class="ai-key-input"><span class="ai-key-icon" aria-hidden="true">⚿</span><input type="password" autocomplete="off" spellcheck="false" id="key-${p.id}" placeholder="${hasKey ? "Nieuwe sleutel plakken om te vervangen" : "Plak hier je API-sleutel"}"><button type="button" class="ai-key-eye" data-key-toggle="${p.id}" aria-label="Toon of verberg de sleutel" aria-pressed="false">Toon</button></div>
+<div class="ai-key-foot"><input id="model-manual-${p.id}" value="${esc(connPrefs[p.id].model)}" placeholder="Model-ID (optioneel: ${esc(p.preferred[0] || "automatisch")})" autocomplete="off" spellcheck="false">${hasKey ? `<button class="reject" data-key-delete="${p.id}" ${busy ? "disabled" : ""}>Verwijderen</button>` : ""}</div>
 <small>${p.id === "github" ? "Fine-grained token met alleen het recht Models: Read." : "De sleutel wordt alleen op dit apparaat bewaard, nooit in de database of sync."}</small></div>
 ${hasKey ? `<div class="ai-step"><b>2 · Model kiezen en testen</b><div class="conn-row"><select data-model-select="${p.id}" ${models.length ? "" : "disabled"}>${models.length ? models.map(m => `<option value="${esc(m)}" ${connPrefs[p.id].model === m ? "selected" : ""}>${stars.has(p.id + "|" + m) ? "★ " : ""}${esc(m)}</option>`).join("") : `<option>${connPrefs[p.id].model ? esc(connPrefs[p.id].model) : "Nog geen modellen geladen"}</option>`}</select><button data-models="${p.id}" ${busy ? "disabled" : ""}>${models.length ? "Vernieuwen" : "Modellen laden"}</button><button class="primary" data-cloud-test="${p.id}" ${busy || !connPrefs[p.id].model ? "disabled" : ""}>${busy ? "Bezig…" : "Test"}</button><button data-add-member="${p.id}" ${busy || !connPrefs[p.id].model ? "disabled" : ""}>＋ Aan raad</button></div>${modelList}</div>` : ""}
 ${resultBlock(esc, runtime.results[p.id])}`;
@@ -715,6 +714,16 @@ export function bindConnections({ getData, runtime, invoke, save, addLog, rerend
     const manualModel = $("#model-manual-" + id)?.value.trim() ?? "";
     if (input) input.value = "";
     quickAddProvider({ getData, runtime, invoke, save, addLog, rerender }, id, key, manualModel);
+  });
+
+  // Sleutel tonen/verbergen zonder opnieuw te renderen, zodat wat je al plakte niet verdwijnt.
+  all("[data-key-toggle]").forEach(b => b.onclick = () => {
+    const input = $("#key-" + b.dataset.keyToggle);
+    if (!input) return;
+    const show = input.type === "password";
+    input.type = show ? "text" : "password";
+    b.textContent = show ? "Verberg" : "Toon";
+    b.setAttribute("aria-pressed", String(show));
   });
 
   all("[data-copy-cmd]").forEach(b => b.onclick = async () => {
