@@ -36,7 +36,7 @@ test("eigen en kapotte bestanden worden genegeerd; device-id is geldig en vast",
   const store = new Map(); const storage = { getItem: k => store.get(k), setItem: (k, v) => store.set(k, v) };
   const id = deviceId(storage);
   assert.match(id, /^[a-z0-9-]{8,64}$/); assert.equal(deviceId(storage), id);
-  assert.equal(ensureSyncPrefs({}).enabled, false);
+  assert.equal(ensureSyncPrefs({}).enabled, true, "synchronisatie staat altijd aan");
   assert.equal(buildSnapshot(d, id).format, SYNC_FORMAT);
 });
 
@@ -378,11 +378,11 @@ test("bindSyncAutoTriggers (online/visibilitychange) en summarizeSyncDevices voo
   assert.match(info.summary, /3 apparaten gesynchroniseerd/);
 });
 
-test("syncStatus geeft duidelijke Nederlandse status: uitgeschakeld, offline, pending push, gesynchroniseerd", () => {
-  // Uitgeschakeld.
+test("syncStatus geeft duidelijke Nederlandse status: altijd aan, offline, pending push, gesynchroniseerd", () => {
+  // Synchronisatie kan niet meer uitgeschakeld worden (eigenaar 2026-12-19).
   const off = syncStatus({ preferences: { sync: { enabled: false } } });
-  assert.equal(off.enabled, false);
-  assert.match(off.summary, /uitgeschakeld/);
+  assert.equal(off.enabled, true);
+  assert.doesNotMatch(off.summary, /uitgeschakeld/);
 
   // Pending push.
   const pending = syncStatus({ preferences: { sync: { enabled: true, pendingPush: true, lastSync: "2026-12-15T12:00:00Z" } } });

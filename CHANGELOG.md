@@ -1,3 +1,8 @@
+## Unreleased — synchronisatie staat altijd aan
+- De schakelaar "Synchroniseer chats, herinneringen, projecten, taken en raad tussen mijn apparaten" is weg: synchronisatie gebeurt altijd zodra je bent aangemeld (bij het opstarten en elke minuut), zoals de eigenaar wil.
+- De lange uitleg onder de knop is verwijderd; alleen de knop "Nu synchroniseren" met de laatste synchronisatiestatus blijft.
+- Het oude `enabled`-veld blijft in sync-bestanden bestaan voor compatibiliteit, maar wordt altijd op waar gezet. Tests bijgewerkt; 243/243 geslaagd.
+
 ## Unreleased — Gemini CLI vertrouwt de werkmap
 - Gemini CLI faalde in de doorlopende takenrij met "current folder is not trusted" en "Approval mode overridden to 'default'". De app start Gemini nu met `--skip-trust` en `GEMINI_CLI_TRUST_WORKSPACE=true`, in zowel het zelfwerk-pad (`selfwork.rs`) als de gewone CLI-chat (`providers.rs`).
 - Geen ruimere rechten: de werkmap wordt door The Council gekozen en de bestaande approval-modi (`plan`, `auto_edit`) blijven staan.
