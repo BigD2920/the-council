@@ -131,3 +131,15 @@ test("update-voortgangsbalkje verschijnt alleen tijdens controleren of installer
   const installing = updateProgressView({ checking: false, installing: true, startedAt: 2000 }, esc);
   assert.match(installing, /Update installeren/);
 });
+
+test("de updatebalk toont het echte downloadpercentage als de updater voortgang meldt", () => {
+  const esc = s => String(s ?? "");
+  const html = updateProgressView({ checking: false, installing: true, startedAt: 1000, download: { downloaded: 50, total: 100 } }, esc);
+  assert.match(html, /Update downloaden… 50%/);
+  assert.match(html, /width:50%/);
+  assert.match(html, /animation:none/);
+  // Zonder totale grootte blijft de balk onbepaald.
+  const unknown = updateProgressView({ checking: false, installing: true, download: { downloaded: 50, total: 0 } }, esc);
+  assert.match(unknown, /Update installeren/);
+  assert.doesNotMatch(unknown, /width:/);
+});
