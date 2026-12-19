@@ -6,6 +6,7 @@ import {
   taskMilestones,
   createTaskProgress,
   advanceTaskPhase,
+  setMeasuredProgress,
   formatElapsed,
   shouldPlayTaskSound,
 } from "../src/task-progress.js";
@@ -26,20 +27,33 @@ test("percentage alleen wanneer gemeten, begrensd en nooit teruglopend", () => {
   assert.equal(task.measured, false);
   assert.equal(task.milestones.find(m => m.id === "prep").active, true);
 
-  task._setMeasured("50");
+  setMeasuredProgress(task, "50");
   assert.equal(task.measured, false, "tekst is geen meting");
-  task._setMeasured(NaN);
+  setMeasuredProgress(task, NaN);
   assert.equal(task.percent, null);
 
-  task._setMeasured(40);
+  setMeasuredProgress(task, 40);
   assert.equal(task.measured, true);
   assert.equal(task.percent, 40);
-  task._setMeasured(120);
+  setMeasuredProgress(task, 120);
   assert.equal(task.percent, 100);
-  task._setMeasured(30);
+  setMeasuredProgress(task, 30);
   assert.equal(task.percent, 100, "voortgang mag niet teruglopen");
-  task._setMeasured(-5);
+  setMeasuredProgress(task, -5);
   assert.equal(task.percent, 100);
+
+  // measuredPercent bij aanmaken wordt nu echt gebruikt.
+  const started = createTaskProgress({ measuredPercent: 25 });
+  assert.equal(started.measured, true);
+  assert.equal(started.percent, 25);
+  assert.equal(createTaskProgress({ measuredPercent: "25" }).measured, false);
+
+  // De taakstate is gewone data: serialiseerbaar en zonder methoden.
+  assert.equal(typeof task._setMeasured, "undefined");
+  const restored = JSON.parse(JSON.stringify(task));
+  assert.deepEqual(restored, task);
+  setMeasuredProgress(restored, 10);
+  assert.equal(restored.percent, 100, "ook na herstel loopt voortgang niet terug");
 });
 
 test("advanceTaskPhase werkt alleen bij geldige fasen", () => {
@@ -49,6 +63,15 @@ test("advanceTaskPhase werkt alleen bij geldige fasen", () => {
   assert.equal(task.milestones.find(m => m.id === "checks").active, true);
   advanceTaskPhase(task, "onbekend");
   assert.equal(task.currentPhase, "checks");
+
+  // Standaard monotoon: een late of herstart-melding zet de taak niet terug.
+  advanceTaskPhase(task, "planning");
+  assert.equal(task.currentPhase, "checks");
+  assert.equal(task.milestones.find(m => m.id === "checks").active, true);
+
+  // Alleen expliciet toegestaan terugzetten werkt wel.
+  advanceTaskPhase(task, "planning", { allowBackward: true });
+  assert.equal(task.currentPhase, "planning");
 });
 
 test("formatElapsed toont korte, eerlijke tijd", () => {

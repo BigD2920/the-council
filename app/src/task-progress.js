@@ -36,8 +36,32 @@ export function taskMilestones(currentPhaseId) {
  * aanroeper een echte meting doorgeeft (0-100). Anders blijft percent null en
  * moet de UI een onbepaalde animatie tonen: nooit een percentage verzinnen.
  */
+function clampPercent(percent) {
+  if (typeof percent !== "number" || !Number.isFinite(percent)) return null;
+  return Math.max(0, Math.min(100, Math.round(percent)));
+}
+
+/**
+ * Stelt een echte meting in. Een niet-numerieke waarde zet de meting eerlijk uit.
+ * Voortgang mag nooit teruglopen binnen dezelfde taak. Werkt op een gewoon,
+ * serialiseerbaar object (geen methoden op de taakstate).
+ */
+export function setMeasuredProgress(task, percent) {
+  if (!task || typeof task !== "object") return task;
+  const clamped = clampPercent(percent);
+  if (clamped === null) {
+    task.percent = null;
+    task.measured = false;
+    return task;
+  }
+  if (task.measured && task.percent !== null && clamped < task.percent) return task;
+  task.percent = clamped;
+  task.measured = true;
+  return task;
+}
+
 export function createTaskProgress({ taskName = "", assigned = [], currentPhase = "queued", startedAt = Date.now(), measuredPercent = null } = {}) {
-  return {
+  const task = {
     taskName: String(taskName || "").trim(),
     assigned: Array.isArray(assigned) ? assigned.map(a => String(a)) : [],
     currentPhase: TASK_MILESTONES.some(m => m.id === currentPhase) ? currentPhase : "queued",
@@ -45,24 +69,21 @@ export function createTaskProgress({ taskName = "", assigned = [], currentPhase 
     milestones: taskMilestones(currentPhase),
     percent: null,
     measured: false,
-    _setMeasured(percent) {
-      if (typeof percent !== "number" || !Number.isFinite(percent)) {
-        this.percent = null;
-        this.measured = false;
-        return;
-      }
-      const clamped = Math.max(0, Math.min(100, Math.round(percent)));
-      // Voortgang mag nooit teruglopen binnen dezelfde taak.
-      if (this.measured && this.percent !== null && clamped < this.percent) return;
-      this.percent = clamped;
-      this.measured = true;
-    },
   };
+  if (measuredPercent !== null && measuredPercent !== undefined) setMeasuredProgress(task, measuredPercent);
+  return task;
 }
 
-/** Werkt een taak bij naar een nieuwe fase. */
-export function advanceTaskPhase(task, phaseId) {
-  if (!task || !TASK_MILESTONES.some(m => m.id === phaseId)) return task;
+/**
+ * Werkt een taak bij naar een nieuwe fase. Standaard alleen vooruit (monotoon),
+ * zodat een herstart of late melding een taak niet terugzet. Met allowBackward
+ * kan een aanroeper bewust terugzetten (bijvoorbeeld na een mislukte stap).
+ */
+export function advanceTaskPhase(task, phaseId, { allowBackward = false } = {}) {
+  const currentIndex = task ? TASK_MILESTONES.findIndex(m => m.id === task.currentPhase) : -1;
+  const nextIndex = TASK_MILESTONES.findIndex(m => m.id === phaseId);
+  if (!task || nextIndex === -1 || nextIndex === currentIndex) return task;
+  if (!allowBackward && currentIndex !== -1 && nextIndex < currentIndex) return task;
   task.currentPhase = phaseId;
   task.milestones = taskMilestones(phaseId);
   return task;
