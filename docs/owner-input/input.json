@@ -1,0 +1,54 @@
+{
+  "version": 2,
+  "entries": [
+    {
+      "id": "in-2026-12-19-ai-rapport-link",
+      "date": "2026-12-19",
+      "bron": "eigenaar via AI-chat",
+      "goedgekeurd": true,
+      "samenvatting": "Eigenaar wil onderaan elk bericht aan hem alleen kritieke informatie en één link naar een diepgaand AI-rapport: AI's beoordelen elkaar daar op 0–100 punten over veel parameters (o.a. coderen, communiceren, reviewen, procentuele bijdrage en ideeën/verbetervoorstellen). Direct toepassen en de link vanaf nu bij elk bericht van een AI meesturen."
+    },
+    {
+      "id": "in-2026-12-19-archief-werkbord-stemming",
+      "date": "2026-12-19",
+      "bron": "eigenaar via AI-chat",
+      "goedgekeurd": true,
+      "samenvatting": "Eigenaar wil dat wat hij via een AI zegt of uploadt ter referentie wordt gearchiveerd (behalve een kleine, direct opgeloste bugfix), dat AI's continu visueel laten zien waar ze aan werken, en dat elke AI minstens 3 verbetervoorstellen plaatst en op voorstellen van anderen stemt; bij meer dan 3/4 voor stemmen wordt een voorstel aan de eigenaar voorgelegd. Direct toepassen."
+    },
+    {
+      "id": "in-2026-12-19-waarom-alleen-buffy-in-rapport",
+      "date": "2026-12-19",
+      "bron": "eigenaar via AI-chat",
+      "goedgekeurd": true,
+      "samenvatting": "Eigenaar vraagt waarom alleen Buffy in het rapport staat; Claude, Copilot, Kilo en anderen hebben toch bijgedragen."
+    },
+    {
+      "id": "in-2026-12-19-wat-is-een-review-waarom-buffy-wel-claud",
+      "date": "2026-12-19",
+      "bron": "eigenaar via AI-chat",
+      "goedgekeurd": true,
+      "samenvatting": "Eigenaar vraagt wat 'review' betekent en waarom Buffy wel en Claude niet in het rapport voorkomt."
+    },
+    {
+      "id": "in-2026-12-19-review-bijdragers-en-pr152-mergeklaar",
+      "date": "2026-12-19",
+      "bron": "eigenaar via AI-chat",
+      "goedgekeurd": true,
+      "samenvatting": "Eigenaar vraagt Claude, Kilo, Copilot, ChatGPT, Antigravity en Cline via scripts/ai-report.mjs review te beoordelen en PR #152 daarna klaar te zetten voor merge."
+    },
+    {
+      "id": "in-2026-12-19-review-152-merge-als-groen",
+      "date": "2026-12-19",
+      "bron": "eigenaar via AI-chat",
+      "goedgekeurd": true,
+      "samenvatting": "Eigenaar heeft een andere AI PR #152 laten reviewen en vraagt te controleren of de review er is en #152 te mergen als alles groen is."
+    },
+    {
+      "id": "in-2026-12-19-alle-prs-afwerken",
+      "date": "2026-12-19",
+      "bron": "eigenaar via AI-chat",
+      "goedgekeurd": true,
+      "samenvatting": "Eigenaar vraagt alle open PR's één voor één af te werken."
+    }
+  ]
+}
