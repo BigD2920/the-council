@@ -68,6 +68,8 @@ test("zelfwerk: oude gedeelde setupfouten herstellen taken en tonen één blokka
   assert.equal(data.selfTasks[1].state, "nieuw");
   assert.equal(Boolean(data.selfTasks[0].error), false);
   assert.match(data.selfTasks[1].error, /interactief/);
+  assert.match(data.selfTasks[1].error, /mogelijk verouderd/);
+  assert.match(data.selfTasks[1].error, /handmatig hervat/);
   assert.equal(data.selfTasks[1].finishedAt, 0);
   assert.equal(data.selfTasks[1].retryAfter, 0);
 });
