@@ -108,7 +108,58 @@ test("councilSubmit onthoudt blijvende feiten ook na een Top-3-teamronde", async
   assert.equal(extractCalls, 1, "herinneringsronde moet ook na een Top-3-team draaien");
   assert.equal(data.memory.length, 1);
   assert.match(data.memory[0].text, /licht thema/i);
+
   assert.equal(data.memory[0].category, "Automatisch");
+});
+
+test("councilSubmit slaat geen feiten op als toestemming voor delen wordt geweigerd", async () => {
+  const { councilSubmit } = await import("../src/council-chat.js");
+  const previousConfirm = globalThis.confirm;
+  globalThis.confirm = () => false;
+  try {
+    const model = "llama-3.3-70b-versatile";
+    const data = {
+      activeProjectId: "p1",
+      chat: [{ role: "user", projectId: "p1", text: "Hallo", at: "" }],
+      profile: { sharing: "ask" },
+      memory: [],
+      preferences: {
+        chatTeam: "code", claudeRole: "uit", autoRemember: true,
+        councilMembers: [{ provider: "groq", model }],
+        bench: [], contextFiles: [],
+      },
+      specialistTeams: { code: [{ kind: "cloud", provider: "groq", model }] },
+      specialistTeamSize: 3,
+    };
+    let extractionCalls = 0;
+    const invoke = async (cmd, args = {}) => {
+      if (cmd === "provider_list") return [{ id: "groq", label: "Groq", has_key: true }];
+      if (cmd === "cli_status") return [{ tool: "claude", available: false }];
+      if (cmd === "ollama_list_models") return [];
+      if (cmd === "cloud_chat") {
+        const sys = (args.messages || []).find(m => m.role === "system")?.content || "";
+        if (sys.includes("hoogstens 3 nieuwe, blijvende feiten")) {
+          extractionCalls++;
+          return "- Privéfeit";
+        }
+        return "Dit is een geldig Nederlands antwoord met voldoende inhoud.";
+      }
+      throw new Error("onverwachte aanroep: " + cmd);
+    };
+    const reply = await councilSubmit({
+      data, text: "Onthoud dit alleen als ik toestemming geef.", invoke,
+      runtime: { providers: [], cli: [], models: {} },
+      activeProject: () => ({ name: "Testproject" }),
+      logMessage: () => {}, addLog: () => {}, recordMetric: () => {},
+      save: () => {}, shell: () => {}, setBusy: () => {},
+    });
+    assert.match(reply, /geldig Nederlands antwoord/);
+    assert.equal(extractionCalls, 0);
+    assert.deepEqual(data.memory, []);
+  } finally {
+    if (previousConfirm === undefined) delete globalThis.confirm;
+    else globalThis.confirm = previousConfirm;
+  }
 });
 
 test("Top-3-team onthoudt feiten ook als raad en bank leeg zijn (review ChatGPT 17-12)", async () => {
