@@ -45,17 +45,28 @@ Een nieuwe instructie van de eigenaar via een GitHub-issue met label `instructie
 - The user approves production changes, sensitive external data sharing, new permissions and releases.
 - Candidate models are not active members until legal, privacy, security, access and benchmark checks pass.
 
-## Workspace UI preview
-The current preview includes a chat workspace with an experimental local Ollama adapter, user-managed local memory, voice/screen-share status views, a learning center and a self-improvement workflow explainer. Ollama must be installed separately with a local model; no Council cloud provider, microphone access, screen capture or autonomous repository agent is connected yet. See [app/README.md](app/README.md) for exact scope.
+## Stand van zaken (bijgewerkt 2026-12-19)
+De nieuwste ondertekende Windows-release is **v0.2.69** (2026-12-19): https://github.com/BigD2920/the-council/releases. De app haalt nieuwe versies zelf op.
 
-## Desktop preview
-The first Tauri 2 Windows desktop preview is in [app/](app/README.md), on branch `feature/001-windows-desktop-mvp`. Review [PR #3](https://github.com/BigD2920/the-council/pull/3). Roster policy tests passed in earlier Windows CI; an expanded suite and local Ollama Rust integration are now awaiting a fresh Windows build. An earlier packaging run found a missing ICO, now added. Do not assume an installer exists until a successful Actions artifact is verified.
+Wat de app nu kan (zie [app/README.md](app/README.md)):
+- Chat met gratis AI-providers (Groq, Google Gemini AI Studio, OpenRouter `:free`), lokale Ollama en de lokale programma's Claude Code en Gemini CLI. Sleutels staan veilig in Windows Credential Manager (Android Keystore, iOS Keychain), nooit in de database.
+- **Council-ronde**: meerdere AI's antwoorden, één gratis lid bekritiseert, een voorzitter schrijft het eindantwoord.
+- Projecten met eigen venster, één centraal profiel, gesprekslog in SQLite, geheugen, Bibliotheek met bestanden en Claude-taken, leercentrum en zelfverbeterbord.
+- Tabbalk met meerdere pagina's (PR #178), thema's (PR #161), desktop pet (PR #165), Apps Studio en instellingen voor stappen tonen en anonieme gegevens.
+- 20 stoelen met vaste 5/5/5/5-verdeling, kandidaten-observatorium en goedkeuring door de eigenaar.
+- **Synchronisatie** tussen apparaten staat altijd aan (PR #174), via een eenmalige GitHub-goedkeuring per apparaat.
+- **Updates** worden ondertekend (Ed25519) en met SHA-256 gecontroleerd; vóór de installatie maakt de app een back-up van de database. Op `main` toont de app een melding met "Bijwerken" en een voortgangsbalkje rechtsboven. PR #180 (open, wacht op review) maakt updates volledig automatisch: geen knop of vraag meer, 3 seconden na start en daarna elke 6 uur.
+- **Android**: de APK-build draait in CI; sleutels in Android Keystore. Echte tests op een telefoon en de PC↔telefoon-synchronisatie staan nog open.
 
-## Current implementation limits
-The preview includes a local dashboard, seat placeholders, candidate observatory, nomination/approval workflow, versioned JSON backup/restore and optional local Ollama chat. It does **not** yet connect AI providers, run voice or screen sharing, coordinate twenty models, execute computer actions, sync to cloud or install signed background updates.
+Nog niet gebouwd of nog niet op echte apparaten getest:
+- De **Orchestrator**: alle AI's samen één antwoord laten maken, reviewen en stemmen; repo-link → agents coderen → andere agents reviewen. Dit is de volgende grote productstap.
+- Spraak en scherm delen werken in code, maar zijn nog niet op een echte Windows-pc getest.
+- Echte computer-acties (alleen de goedkeuringsregels bestaan), automatisch bijwerken op Android, iOS, versleutelde database en volledige tekstzoekfunctie in het log.
+
+De actuele stand en alle open PR's staan in de [sitrep-pagina](docs/sitrep/index.html) en in [04_ROADMAP_PROGRESS.md](04_ROADMAP_PROGRESS.md).
 
 ## Design direction
-Three styles are being considered: Future Command, The Round Table and Modern Hybrid. See [DESIGN_DIRECTIONS.md](DESIGN_DIRECTIONS.md). Modern Hybrid is the recommended usability baseline; the final visual choice remains with the user.
+The first three styles are in [DESIGN_DIRECTIONS.md](DESIGN_DIRECTIONS.md). The app now has a theme picker (`app/src/themes.js`); the owner can choose the default theme.
 
 ## Project boundary
 The Council is independent of JobHunter and other applications.

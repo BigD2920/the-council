@@ -60,11 +60,13 @@ Build The Council, a genuinely usable Windows desktop AI workspace with projects
 
 ## Repository snapshot — verify before acting
 - Repository: https://github.com/BigD2920/the-council (**PUBLIC** since 2026-12-15; personal data & sync live in the separate **PRIVATE** repo `BigD2920/the-council-data`).
-- Active development branches/PRs: PR #3 (`feature/001-windows-desktop-mvp` → `main`), PR #8 (`ai/antigravity/consolidate-baseline` → `feature/001-windows-desktop-mvp`), PR #10 (`feature/complete-council-mvp` → `feature/001-windows-desktop-mvp`).
-- App: `app/`. Current preview stack is Tauri 2 + Vite + vanilla JavaScript/CSS + Rust. Do not perform a broad React/TypeScript rewrite without a scoped, justified proposal.
-- On `feature/complete-council-mvp` (PR #10, v0.14.1): SQLite snapshot persistence with WAL/revision checks, free cloud providers (Groq, Gemini, OpenRouter `:free`) + Claude CLI + local Ollama, Top-3 collaborating specialist teams (`specialist-teams.js`), clickable role assignment & seat recruitment, Chat screenshot upload/paste & `Enter`-to-send, Council Companion (`Ctrl+Alt+C` + tray + always-on-top mini-window), Council Vision (live screen sharing + multimodal `providers.rs`), Council Voice, Exact-Action Approval Gate (`action-policy.js`), 20-seat governance (veto + concentration caps), live synthetic benchmark suite (`benchmarks.js`), and All-20 anonymized Improvement Board (`improvement.js`).
-- Not yet built: signed background updater, real OS mouse/keyboard action executor (policy gate exists), normalized relational SQLite schema, mobile version (Issue #9), and real Windows hardware runtime verification of the new features.
-- Build status changes over time: check GitHub Actions and verify an uploaded installer artifact before claiming download availability.
+- Stand: bijgewerkt 2026-12-19. Nieuwste ondertekende release: **v0.2.69**. Open PR's en live status staan in de sitrep (`docs/sitrep/index.html`) en in GitHub; controleer ze altijd zelf voor je begint.
+- App: `app/`. Stack is Tauri 2 + Vite + vanilla JavaScript/CSS + Rust. Do not perform a broad React/TypeScript rewrite without a scoped, justified proposal.
+- Wat op `main` werkt: SQLite-snapshot met WAL/revisiecontrole, gratis providers (Groq, Gemini AI Studio, OpenRouter `:free`), Claude Code en Gemini CLI, lokale Ollama, Top-3 samenwerkende teams (`specialist-teams.js`), Council-ronde (`council-round.js`), Bibliotheek + Claude-taken (`library.js`), tabbalk (`tabs.js`, PR #178), thema's (`themes.js`, PR #161), desktop pet (`pet.js`, PR #165), Apps Studio (`apps.js`), Exact-Action Approval Gate (`action-policy.js`), 20-stoelenbestuur (5/5/5/5, veto, plafonds), synthetische meetlat (`benchmarks.js`), verbeterbord (`improvement.js`), synchronisatie die altijd aan staat (PR #174), ondertekende updates met voortgangsbalkje (PR #175, #179), Android-build met Keystore.
+- In review (2026-12-19): PR #173 (instructies via GitHub-issue → sitrep + PR), PR #177 (regels: 1 review voldoende), PR #180 (updates volledig automatisch, geen knop of vraag).
+- Nog niet gebouwd: Orchestrator (alle AI's samen antwoorden, reviewen en stemmen; repo-link → agents coderen → andere agents reviewen), echte computer-acties (alleen de goedkeuringsregels bestaan), genormaliseerd relationeel SQLite-schema, automatisch bijwerken op Android, iOS, versleutelde database.
+- Nog niet op echte apparaten vastgelegd: automatische update op een Windows-pc, spraak en scherm delen op Windows/WebView2, PC↔Android-synchronisatie en Android-keystore-gedrag, Claude-taken op Windows.
+- Build status verandert: controleer GitHub Actions en de releasepagina voordat je iets als beschikbaar of groen bestempelt.
 
 ## Read next
 1. AGENTS.md — mandatory repository rules.

@@ -2,19 +2,21 @@
 
 This file is the human-readable index of work. GitHub Issues/PRs are the authoritative task state; this file is a compact dashboard and must be updated whenever an agent starts, blocks, finishes or hands off a task.
 
-## Current known work (verify live before acting)
+## Current known work (bijgewerkt 2026-12-19; controleer altijd de live PR's voor je begint)
 
 | Work item | Owner | Location | State | Coordination rule |
 |---|---|---|---|---|
-| First runnable Windows desktop preview, SQLite snapshot, projects/chat/profile/log UI | ChatGPT-led implementation | PR #3, branch `feature/001-windows-desktop-mvp` | Draft; base for PR #4, #5 and consolidation PR | Do not merge directly into `main` until consolidated PR is reviewed and merged. |
-| Free AI providers, Claude CLI, Council rounds, library, observatory and 20-seat bench/rotation | Claude | PR #4, branch `claude/project-thread-f0ed3d` | Open; Windows CI passed (run 49371099270) | Integrated into consolidation branch `ai/antigravity/consolidate-baseline`. |
-| Activity tracking / handoff ledger | ChatGPT | PR #5, branch `ai/chatgpt/agent-activity-tracking` | Open (docs-only) | Integrated into consolidation branch `ai/antigravity/consolidate-baseline`. |
-| Chat readability, safe Markdown, project isolation and honest dashboard occupancy | ChatGPT | PR #6, branch `ai/chatgpt/chat-experience` (stacked on PR #4) | Draft; Windows CI passed (run 49373778950) | Integrated into consolidation branch with inline-code, snake_case and post-SQLite-restore fixes. |
-| Automatic default candidate catalog migration | ChatGPT | PR #7, branch `ai/chatgpt/easier-candidate-discovery` (stacked on PR #4) | Draft; Windows CI passed (run 49376869586) | Integrated into consolidation branch with version-persistence fix and unit tests. |
-| Consolidated baseline review & bugfixes (PR #4 + #5 + #6 + #7) | Antigravity | PR #8, branch `ai/antigravity/consolidate-baseline` (targeting `feature/001-windows-desktop-mvp`) | Review (Windows CI green: run `49389904933`) | Clean consolidation baseline with 8 review bugfixes + Issue #9 docs. |
-| Complete Council MVP + Top-3 Specialist Teams, Clickable Recruitment, Chat Screenshots, Enter-to-Send & Non-Interrupting Message Queue (v0.14.2) | Antigravity | PR #10, branch `feature/complete-council-mvp` (targeting `feature/001-windows-desktop-mvp`) | Review (owner merge approval required; v0.14.1 CI green run `49396291974`, v0.14.2 CI pending push) | Builds on PR #8; 79/79 JS tests + Vite build pass; awaiting Windows CI & Windows PC runtime validation. |
-| Mobile version of The Council (Android/iOS/PWA) | Unassigned (backlog) | GitHub Issue #9 | Proposed | Confirm target OS, Tauri 2 Mobile vs PWA and safe sync strategy with owner before claiming. |
-| AI onboarding and collaboration protocol | ChatGPT | PR #3 branch, commit history | Added | Present in current base commit; do not duplicate. |
+| Automatische instructies van de eigenaar: GitHub-issue met label `instructie` → `docs/sitrep/data.json` + PR | Buffy | PR #173, branch `ai/buffy/sitrep-instructie-actie` | Review; checks groen; 0 reviews | Wacht op repo-instelling "Allow GitHub Actions to create and approve pull requests" en op een review. Alleen de eigenaar merget. |
+| Regels: 1 review voldoende om te mergen (geen blokkerende bevindingen) | Buffy | PR #177, branch `ai/buffy/mergeklaar-criteria` | Review; conflictvrij; checks groen; claimt `rules` | Wacht op een review en de beslissing van de eigenaar. Claimt `rules` zolang hij open is: andere PR's mogen `rules`-bestanden niet wijzigen. |
+| Updates volledig automatisch op de achtergrond, zonder knop of vraag | Buffy | PR #180, branch `ai/buffy/auto-update` | Review; claimt `updater` | Wijzigt alleen `app/src/updates-ui.js` en de tests; de CHANGELOG-vermelding volgt na #177. Alleen de eigenaar merget. |
+| Hele repo bijgewerkt: README, `app/README.md`, contextpack, roadmap, werkbord, activiteitenlog, eigenaar-invoer | Buffy | branch `ai/buffy/repo-bijwerken-volledig` (gestapeld op #173) | Review; docs-only; scripttests groen | Geen code. Gebaseerd op de branch van #173 omdat README daar al gewijzigd is. Alleen de eigenaar merget (eerst #173). |
+| Orchestrator: alle AI's samen laten antwoorden, reviewen en stemmen; repo-link → agents coderen → andere agents reviewen | Unassigned (productvisie) | Nog niet gebouwd | Idee | Grote productstap; eerst ontwerp en een eigen claim voorleggen. |
+| AI's reviewen en scoren elkaar met bewijs | Elke AI | `docs/ai-report/ledger.json` | Lopend | Nooit eigen werk beoordelen; N/B als iets niet gecontroleerd is (`AI_REPORT_SYSTEM.md`). |
+| Verbetervoorstellen en stemming | Elke AI | `docs/ai-proposals/proposals.json` | Lopend | Minstens 3 voorstellen per AI, stemmen op voorstellen van anderen (> 3/4 voor en ≥ 4 stemmen = aan de eigenaar voorleggen). |
+
+**Recently merged (2026-12-19):** #174 synchronisatie altijd aan · #175 en #179 voortgangsbalkje van de update met echte downloadvoortgang · #178 tabbalk · #176 update-voortgang · #170, #166 en #168 Gemini/updater- en CLI-fixes · #167 compacte sleutelrij · #165 desktop pet · #162 en #158 sitrep-website · #159 AI toevoegen in één klik · #161 thema's · #152 AI-rapportsysteem v2.
+
+**Gesloten zonder merge:** #118 (achterhaald), #140 (draft; idee overgenomen in de sitrep), #172 (vervangen door #177), #105 (duplicaat).
 
 **Important:** this table is a snapshot, not a live API. Before claiming work, inspect open PRs, issues, branches and latest CI. Update stale rows rather than trusting them.
 

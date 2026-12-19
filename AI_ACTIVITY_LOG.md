@@ -151,3 +151,19 @@ Append-only, sanitized project activity log. It is not a transcript of private u
 - Current v0.2.32 release tag was checked: it still contains the old token-gated updater. No release or merge has been performed.
 - Validation: static code review only for these latest edits. Windows build, Android APK build and Samenwerkingsbewaker are running on current PR #92 head; real GitHub Device Flow, Contents:write, keystore and PC↔Android round-trip remain untested.
 - Next: wait for all three checks on the latest PR #92 head, review the final diff, then run real-device acceptance tests before owner merge/release.
+
+
+## 2026-12-19 — Buffy — PR #180: updates volledig automatisch
+
+- `app/src/updates-ui.js`: nieuwe functie `autoUpdateOnce` die na `update_check` direct `update_install` aanroept; geen knop, bevestiging of banner meer. `startupUpdatesAndSync` plant de controle 3 seconden na het starten en daarna elke 6 uur. `autoUpdateAllowed` schakelt automatisch installeren uit in een ontwikkelbuild (vite dev). De Rust-updater (`app/src-tauri/src/updater.rs`) is niet gewijzigd: Ed25519, SHA-256 en de databaseback-up blijven.
+- `app/tests/updates-ui.test.js`: oude tests voor melding en bevestiging vervangen door tests voor automatisch gedrag; 13/13 groen. `update-signing.test.js` groen.
+- CHANGELOG-vermelding kon niet in deze PR: `CHANGELOG.md` valt onder gebied `rules` en open PR #177 claimt dat gebied. De CHANGELOG is teruggezet naar de inhoud van `main`.
+- PR #180 (branch `ai/buffy/auto-update`, `claim: updater`): Samenwerkingsbewaker en Android-build groen; Windows-build liep nog bij de laatste controle; 0 reviews.
+- Niet uitgevoerd: echte automatische update op een Windows-pc (download, stille installatie, herstart).
+
+## 2026-12-19 — Buffy — hele repo bijgewerkt naar de stand van 2026-12-19
+
+- Bijgewerkt (docs-only): `README.md`, `app/README.md`, `AI_CONTEXT_PACK.md`, `04_ROADMAP_PROGRESS.md` (versie 0.9.0), `AI_WORK_TRACKER.md`, `docs/ai-visuals/WORKBOARD.md` en `docs/owner-input/` (twee nieuwe goedgekeurde samenvattingen).
+- Stand die nu beschreven is: release v0.2.69, gratis providers + Claude Code + Gemini CLI + Ollama, Council-ronde, Bibliotheek, tabbalk, thema's, desktop pet, Apps Studio, synchronisatie altijd aan (PR #174), ondertekende updates met voortgangsbalkje, automatische updates in review (PR #180), Android-build, Orchestrator nog niet gebouwd.
+- Bewust niet gewijzigd: `CHANGELOG.md` en `AGENT_HANDOFF.md` vallen onder gebied `rules`, dat open PR #177 claimt. Zij zijn nog verouderd en volgen na merge van #177. `docs/sitrep/data.json` en de gegenereerde sitrep zijn in deze PR ook niet gewijzigd; die bijwerking volgt in een aparte kleine PR.
+- Branch `ai/buffy/repo-bijwerken-volledig`, gestapeld op de branch van PR #173 (omdat README en sitrep daar al gewijzigd zijn). Geen code gewijzigd; scripttests en `node scripts/sitrep.mjs build` gedraaid.
