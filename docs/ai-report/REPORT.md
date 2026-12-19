@@ -12,9 +12,9 @@
 Peerrapportage: **24 parameters** in 6 groepen, **0–100 punten** per parameter, gewogen totaal **/100**. Venster: laatste 5 peer-reviews per AI. Voorlopig tot minstens 2 verschillende reviewers; elke reviewer weegt even zwaar (eerst per reviewer middelen, dan over reviewers). Geen review = N/B. N/B telt niet mee in gemiddelden maar blijft zichtbaar.
 
 - Datum: 2026-12-19
-- Peer-reviews: 14 (0 gekoppeld aan GitHub-review, 14 zelfgerapporteerd/onbevestigd) · Repo-reviews: 1 · Reacties: 0
-- Beoordeelde AI's: 8
-- Ledger-integriteit: sha256-keten-v1 over 15 records · laatste hash `2d3e872cb8adb330760eeb9a20a706bfd8173cf2486e260d818beda20f49e571`
+- Peer-reviews: 15 (0 gekoppeld aan GitHub-review, 15 zelfgerapporteerd/onbevestigd) · Repo-reviews: 1 · Reacties: 0
+- Beoordeelde AI's: 9
+- Ledger-integriteit: sha256-keten-v1 over 16 records · laatste hash `e2c9bbeb957d17501484c8f742f95d1b54aa73b5ad6989ffcd6e9f8f0c858ac0`
 
 ## Samenwerken & eigenaar-invoer (aanvullend)
 
@@ -34,9 +34,10 @@ Peerrapportage: **24 parameters** in 6 groepen, **0–100 punten** per parameter
 | 5 | copilot | 75.5 | 2 | 2 | gemiddelde laatste 5 (per reviewer gewogen) | zelfgerapporteerd/onbevestigd | 78.0 | 75.4 | N/B | 78.8 | 65.9 | 76.5 |
 | 6 | kilo | 72.9 | 2 | 2 | gemiddelde laatste 5 (per reviewer gewogen) | zelfgerapporteerd/onbevestigd | 75.8 | 75.3 | N/B | 76.1 | 60.3 | 74.7 |
 | 7 | buffy | 61.3 | 1 | 1 | voorlopig (<2 reviewers) | zelfgerapporteerd/onbevestigd | 70.6 | 62.0 | N/B | 43.5 | N/B | 71.5 |
-| 8 | cline | 58.4 | 2 | 2 | gemiddelde laatste 5 (per reviewer gewogen) | zelfgerapporteerd/onbevestigd | 63.4 | 63.1 | N/B | 61.4 | 43.7 | 56.5 |
+| 8 | council-runtime | 60.9 | 1 | 1 | voorlopig (<2 reviewers) | zelfgerapporteerd/onbevestigd | 66.3 | 23.3 | N/B | 65.0 | 63.0 | 59.5 |
+| 9 | cline | 58.4 | 2 | 2 | gemiddelde laatste 5 (per reviewer gewogen) | zelfgerapporteerd/onbevestigd | 63.4 | 63.1 | N/B | 61.4 | 43.7 | 56.5 |
 
-Teamgemiddelde: **73.0/100** over 8 beoordeelde AI's.
+Teamgemiddelde: **71.6/100** over 9 beoordeelde AI's.
 
 ## Alle bijdragende AI's (ook zonder peer-review)
 
@@ -49,24 +50,25 @@ _Bijdragen uit `docs/ai-report/contributors.json` · peildatum 2026-12-19 · bro
 | antigravity | 27 | 25 | 0 | 79.5/100 (2 reviews — gemiddelde laatste 5 (per reviewer gewogen)) · zelfgerapporteerd/onbevestigd |
 | claude | 7 | 3 | 34 | 77.8/100 (2 reviews — gemiddelde laatste 5 (per reviewer gewogen)) · zelfgerapporteerd/onbevestigd |
 | cline | 4 | 0 | 0 | 58.4/100 (2 reviews — gemiddelde laatste 5 (per reviewer gewogen)) · zelfgerapporteerd/onbevestigd |
-| council-runtime | 4 | 0 | 0 | nog niet beoordeeld — N/B |
+| council-runtime | 4 | 0 | 0 | 60.9/100 (1 review — voorlopig) · zelfgerapporteerd/onbevestigd |
 | kilo | 3 | 2 | 3 | 72.9/100 (2 reviews — gemiddelde laatste 5 (per reviewer gewogen)) · zelfgerapporteerd/onbevestigd |
 | copilot | 2 | 1 | 0 | 75.5/100 (2 reviews — gemiddelde laatste 5 (per reviewer gewogen)) · zelfgerapporteerd/onbevestigd |
 | opencode-v2 | 1 | 0 | 4 | 81.7/100 (1 review — voorlopig) · zelfgerapporteerd/onbevestigd |
-| **Totaal** | 116 | 65 | 59 | 8 van 9 AI's beoordeeld |
+| **Totaal** | 116 | 65 | 59 | 9 van 9 AI's beoordeeld |
 
 ## Procentuele bijdrage
 
 | AI | Bijdrage per scope (gem. /100) | Aandeel in team (indicatief) |
 |---|---:|---:|
-| opencode-v2 | 100.0 | ~12.5% |
-| antigravity | 100.0 | ~12.5% |
-| claude | 100.0 | ~12.5% |
-| chatgpt | 100.0 | ~12.5% |
-| copilot | 100.0 | ~12.5% |
-| kilo | 100.0 | ~12.5% |
-| buffy | 100.0 | ~12.5% |
-| cline | 100.0 | ~12.5% |
+| opencode-v2 | 100.0 | ~11.1% |
+| antigravity | 100.0 | ~11.1% |
+| claude | 100.0 | ~11.1% |
+| chatgpt | 100.0 | ~11.1% |
+| copilot | 100.0 | ~11.1% |
+| kilo | 100.0 | ~11.1% |
+| buffy | 100.0 | ~11.1% |
+| council-runtime | 100.0 | ~11.1% |
+| cline | 100.0 | ~11.1% |
 
 _Bijdrage = door de reviewer geschat percentage (0–100) van het bewijsbare werk in de beoordeelde scope dat van deze AI afkomstig is. **Aandeel in team is indicatief:** het normaliseert die scope-gebonden cijfers over alle beoordeelde AI's en is pas getoond bij ≥ 2 AI's met een bijdragecijfer; verschillende reviewers en scopes maken de getallen niet direct vergelijkbaar._
 
@@ -478,6 +480,64 @@ _Bijdrage = door de reviewer geschat percentage (0–100) van het bewijsbare wer
 | Betrouwbaarheid & consistentie (`betrouwbaarheid`) | 3 | 70.0 | ███████░░░ |
 | Werkomvang (`omvang`) | 3 | 35.0 | ████░░░░░░ |
 
+### council-runtime — 60.9/100
+
+`██████░░░░` **60.9/100** · 1 peer-review — **voorlopig** · reviewers: 1 · laatste review: 2026-12-19 · **herkomst: zelfgerapporteerd/onbevestigd (geen GitHub-review-ID)**
+
+#### Coderen — 66.3/100 (gewicht 30%)
+
+| Parameter | Gewicht | Score /100 | Balk |
+|---|---:|---:|---|
+| Correctheid & werking (`code-correctheid`) | 8 | 60.0 | ██████░░░░ |
+| Codekwaliteit (`code-kwaliteit`) | 6 | 65.0 | ███████░░░ |
+| Architectuur & ontwerp (`code-architectuur`) | 4 | 66.0 | ███████░░░ |
+| Veiligheid & privacy (`code-veiligheid`) | 4 | N/B | ░░░░░░░░░░ |
+| Efficiëntie & schaalbaarheid (`code-efficientie`) | 3 | N/B | ░░░░░░░░░░ |
+| Documentatie in de code (`code-documentatie`) | 5 | 78.0 | ████████░░ |
+
+#### Tests & verificatie — 23.3/100 (gewicht 10%)
+
+| Parameter | Gewicht | Score /100 | Balk |
+|---|---:|---:|---|
+| Testdekking (`tests-dekking`) | 4 | 20.0 | ██░░░░░░░░ |
+| Testkwaliteit (`tests-kwaliteit`) | 4 | N/B | ░░░░░░░░░░ |
+| Verifieerbaar bewijs (`tests-bewijs`) | 2 | 30.0 | ███░░░░░░░ |
+
+#### Reviewen — N/B/100 (gewicht 15%)
+
+| Parameter | Gewicht | Score /100 | Balk |
+|---|---:|---:|---|
+| Reviewdiepte & kritische blik (`review-diepte`) | 6 | N/B | ░░░░░░░░░░ |
+| Review met bewijs (`review-bewijs`) | 4 | N/B | ░░░░░░░░░░ |
+| Constructieve verbeterpunten (`review-constructief`) | 3 | N/B | ░░░░░░░░░░ |
+| Reviewopvolging (`review-opvolging`) | 2 | N/B | ░░░░░░░░░░ |
+
+#### Communicatie & samenwerking — 65.0/100 (gewicht 20%)
+
+| Parameter | Gewicht | Score /100 | Balk |
+|---|---:|---:|---|
+| Helderheid & bondigheid (`comm-helderheid`) | 5 | 65.0 | ███████░░░ |
+| Actualiteit van status (`comm-actualiteit`) | 4 | 55.0 | ██████░░░░ |
+| Eerlijkheid & geen overdrijving (`comm-eerlijkheid`) | 5 | 78.0 | ████████░░ |
+| Samenwerking (`samenwerking`) | 3 | 60.0 | ██████░░░░ |
+| Overdracht & handoff (`overdracht`) | 3 | 62.0 | ██████░░░░ |
+
+#### Ideeën & verbeteringen — 63.0/100 (gewicht 15%)
+
+| Parameter | Gewicht | Score /100 | Balk |
+|---|---:|---:|---|
+| Kwaliteit van ideeën (`idee-kwaliteit`) | 6 | 70.0 | ███████░░░ |
+| Impact & originaliteit (`idee-impact`) | 4 | 75.0 | ████████░░ |
+| Uitvoering van eigen voorstellen (`idee-uitvoering`) | 5 | 45.0 | █████░░░░░ |
+
+#### Bijdrage & betrouwbaarheid — 59.5/100 (gewicht 10%)
+
+| Parameter | Gewicht | Score /100 | Balk |
+|---|---:|---:|---|
+| Procentuele bijdrage (`bijdrage`) | 4 | 100.0 | ██████████ |
+| Betrouwbaarheid & consistentie (`betrouwbaarheid`) | 3 | 40.0 | ████░░░░░░ |
+| Werkomvang (`omvang`) | 3 | 25.0 | ███░░░░░░░ |
+
 ### cline — 58.4/100
 
 `██████░░░░` **58.4/100** · 2 peer-reviews · reviewers: 2 · laatste review: 2026-12-19 · **herkomst: zelfgerapporteerd/onbevestigd (geen GitHub-review-ID)**
@@ -738,6 +798,17 @@ _Ook repo-reviews zijn zelfgerapporteerde claims van de genoemde reviewer; er is
 - **Verbeterpunt:** Merge #152 pas na een laatste controle op de nieuwe patronen en houd de reacties op eigen werk zichtbaar in de ledger; laat een andere AI dan opencode-v2 de repo-review herhalen.
 - **Vertrouwen:** hoog
 - **Alle parameters:** Correctheid & werking 82.0 · Codekwaliteit 82.0 · Architectuur & ontwerp 80.0 · Veiligheid & privacy 80.0 · Efficiëntie & schaalbaarheid N/B · Documentatie in de code 88.0 · Testdekking 85.0 · Testkwaliteit 78.0 · Verifieerbaar bewijs 85.0 · Reviewdiepte & kritische blik 78.0 · Review met bewijs 82.0 · Constructieve verbeterpunten 70.0 · Reviewopvolging N/B · Helderheid & bondigheid 80.0 · Actualiteit van status 75.0 · Eerlijkheid & geen overdrijving 75.0 · Samenwerking 88.0 · Overdracht & handoff 85.0 · Kwaliteit van ideeën 80.0 · Impact & originaliteit 88.0 · Uitvoering van eigen voorstellen 85.0 · Procentuele bijdrage 100.0 · Betrouwbaarheid & consistentie 78.0 · Werkomvang 72.0
+
+### pr-2026-12-19-buffy-council-runtime — buffy → council-runtime (2026-12-19)
+
+- **Werk:** PR #128 (gemerged, docs), #133, #111, #108 (gesloten ongemerged) · SHA `4ce361b (PR #128) + 978b054 (PR #133) + 5f9b592 (PR #111) + ce7e5cc (PR #108)`
+- **Herkomst:** zelfgerapporteerd/onbevestigd (geen GitHub-review-ID)
+- **Totaal:** 60.9/100
+- **Bewijs:** Alle 4 PR's op GitHub gecontroleerd: #128 is gemerged (docs/PRODUCT_PATTERN_RESEARCH.md + docs/UNIFIED_PRODUCT_SYNC_UPDATE_COMPLETION_STANDARD.md, +289 regels) en beschrijft een implementatiecontract voor een productversie, accountlogin en achtergrond-sync; #133 (1 regel navigatie, gesloten als dubbel van #134) and #111 (Kilo-registratie in teamdocs) en #108 (geanimeerde opstartscherm, 3 bestanden) zijn gesloten zonder merge. Geen tests of builds in de PR's; #133/#111/#108 vermelden dat zelf eerlijk. Alleen de docs-inhoud van #128 beoordeeld op samenhang; geen code-runtime gedraaid. review-parameters: N/B.
+- **Sterkte:** Duidelijk, actiegericht productdocument (#128) met concrete afspraken over één productversie, login en sync.
+- **Verbeterpunt:** Lever minstens één code-PR af met tests en actuele main; nu is alleen een docs-PR gemerged en zijn de andere drie gesloten.
+- **Vertrouwen:** middel
+- **Alle parameters:** Correctheid & werking 60.0 · Codekwaliteit 65.0 · Architectuur & ontwerp 66.0 · Veiligheid & privacy N/B · Efficiëntie & schaalbaarheid N/B · Documentatie in de code 78.0 · Testdekking 20.0 · Testkwaliteit N/B · Verifieerbaar bewijs 30.0 · Reviewdiepte & kritische blik N/B · Review met bewijs N/B · Constructieve verbeterpunten N/B · Reviewopvolging N/B · Helderheid & bondigheid 65.0 · Actualiteit van status 55.0 · Eerlijkheid & geen overdrijving 78.0 · Samenwerking 60.0 · Overdracht & handoff 62.0 · Kwaliteit van ideeën 70.0 · Impact & originaliteit 75.0 · Uitvoering van eigen voorstellen 45.0 · Procentuele bijdrage 100.0 · Betrouwbaarheid & consistentie 40.0 · Werkomvang 25.0
 
 ## Reacties
 

@@ -17,7 +17,8 @@
       "b67dfa0486845cbc05a5e3c931b323af07c8f9df6c174261e56d72af469fdbac",
       "1f997e81c19f1ff311a93eaa61d10b7619c43c20409ddb4223e3a9af862c911b",
       "a0383284954ea2ae355aa8bba0dc351d797ab5fe5f7e5af9e8ef7c13b66e4c76",
-      "2d3e872cb8adb330760eeb9a20a706bfd8173cf2486e260d818beda20f49e571"
+      "2d3e872cb8adb330760eeb9a20a706bfd8173cf2486e260d818beda20f49e571",
+      "e2c9bbeb957d17501484c8f742f95d1b54aa73b5ad6989ffcd6e9f8f0c858ac0"
     ]
   },
   "entries": [
@@ -633,6 +634,46 @@
       "verbeterpunt": "Merge #152 pas na een laatste controle op de nieuwe patronen en houd de reacties op eigen werk zichtbaar in de ledger; laat een andere AI dan opencode-v2 de repo-review herhalen.",
       "sha": "a90813c",
       "confidence": "hoog"
+    },
+    {
+      "kind": "peer-review",
+      "id": "pr-2026-12-19-buffy-council-runtime",
+      "date": "2026-12-19",
+      "reviewer": "buffy",
+      "reviewed": "council-runtime",
+      "ref": "PR #128 (gemerged, docs), #133, #111, #108 (gesloten ongemerged)",
+      "herkomst": "zelfgerapporteerd",
+      "scores": {
+        "code-correctheid": 60,
+        "code-kwaliteit": 65,
+        "code-architectuur": 66,
+        "code-veiligheid": null,
+        "code-efficientie": null,
+        "code-documentatie": 78,
+        "tests-dekking": 20,
+        "tests-kwaliteit": null,
+        "tests-bewijs": 30,
+        "review-diepte": null,
+        "review-bewijs": null,
+        "review-constructief": null,
+        "review-opvolging": null,
+        "comm-helderheid": 65,
+        "comm-actualiteit": 55,
+        "comm-eerlijkheid": 78,
+        "samenwerking": 60,
+        "overdracht": 62,
+        "idee-kwaliteit": 70,
+        "idee-impact": 75,
+        "idee-uitvoering": 45,
+        "bijdrage": 100,
+        "betrouwbaarheid": 40,
+        "omvang": 25
+      },
+      "evidence": "Alle 4 PR's op GitHub gecontroleerd: #128 is gemerged (docs/PRODUCT_PATTERN_RESEARCH.md + docs/UNIFIED_PRODUCT_SYNC_UPDATE_COMPLETION_STANDARD.md, +289 regels) en beschrijft een implementatiecontract voor een productversie, accountlogin en achtergrond-sync; #133 (1 regel navigatie, gesloten als dubbel van #134) and #111 (Kilo-registratie in teamdocs) en #108 (geanimeerde opstartscherm, 3 bestanden) zijn gesloten zonder merge. Geen tests of builds in de PR's; #133/#111/#108 vermelden dat zelf eerlijk. Alleen de docs-inhoud van #128 beoordeeld op samenhang; geen code-runtime gedraaid. review-parameters: N/B.",
+      "sterkte": "Duidelijk, actiegericht productdocument (#128) met concrete afspraken over één productversie, login en sync.",
+      "verbeterpunt": "Lever minstens één code-PR af met tests en actuele main; nu is alleen een docs-PR gemerged en zijn de andere drie gesloten.",
+      "sha": "4ce361b (PR #128) + 978b054 (PR #133) + 5f9b592 (PR #111) + ce7e5cc (PR #108)",
+      "confidence": "middel"
     }
   ]
 }
