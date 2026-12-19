@@ -170,41 +170,121 @@ function resultBlock(esc, result) {
 }
 
 export function connectionsView(data, runtime, esc) {
-  const prefs = ensureConnectionPrefs(data);
+  ensureConnectionPrefs(data);
   if (!runtime.loaded) return `<div class="panel">Verbindingen worden gecontroleerd…</div>`;
-  const stars = recommendedSet(runtime.models);
   const health = summarizeConnectionHealth(data, runtime);
   const batchBusy = !!runtime.busy.batchAll;
   const hasAnyKey = CLOUD_PROVIDERS.some(p => !p.local && runtime.providers.find(s => s.id === p.id)?.has_key);
-  const cloud = CLOUD_PROVIDERS.filter(p => !p.local).map(p => {
-    const status = runtime.providers.find(s => s.id === p.id);
-    const hasKey = !!status?.has_key, models = runtime.models[p.id] || [], busy = runtime.busy[p.id] || batchBusy;
-    return `<article class="conn-card"><div class="conn-head"><h3>${esc(p.label)}</h3>${statusPill(hasKey, "sleutel bewaard", "geen sleutel")}</div>
-<p>${esc(p.hint)}</p><small>Sleutel aanmaken: <a href="https://${esc(p.keyUrl)}" target="_blank" rel="noopener noreferrer">${esc(p.keyUrl)} ↗</a></small>
-<div class="conn-row"><input type="password" autocomplete="off" spellcheck="false" id="key-${p.id}" placeholder="${hasKey ? "Nieuwe sleutel plakken om te vervangen" : "Plak hier je API-sleutel"}"><button data-key-save="${p.id}" ${busy ? "disabled" : ""}>Bewaren</button>${hasKey ? `<button class="reject" data-key-delete="${p.id}" ${busy ? "disabled" : ""}>Verwijderen</button>` : ""}</div>
-${hasKey ? `<div class="conn-row"><button data-models="${p.id}" ${busy ? "disabled" : ""}>${models.length ? "Modellen vernieuwen" : "Modellen laden"}</button><select data-model-select="${p.id}" ${models.length ? "" : "disabled"}>${models.length ? models.map(m => `<option value="${esc(m)}" ${prefs[p.id].model === m ? "selected" : ""}>${stars.has(p.id + "|" + m) ? "★ " : ""}${esc(m)}</option>`).join("") : `<option>${prefs[p.id].model ? esc(prefs[p.id].model) : "Nog geen modellen geladen"}</option>`}</select><button class="primary" data-cloud-test="${p.id}" ${busy || !prefs[p.id].model ? "disabled" : ""}>${busy ? "Bezig…" : "Test"}</button><button data-add-member="${p.id}" ${busy || !prefs[p.id].model ? "disabled" : ""}>＋ Aan raad</button></div>` : ""}
-${resultBlock(esc, runtime.results[p.id])}</article>`;
-  }).join("");
-  const cli = CLI_TOOLS.map(t => {
-    const found = !!runtime.cli.find(s => s.tool === t.id)?.available, busy = runtime.busy["cli-" + t.id];
-    return `<article class="conn-card"><div class="conn-head"><h3>${esc(t.label)}</h3>${statusPill(found, "gevonden", "niet gevonden")}</div>
-<p>Gebruikt ${esc(t.account)}. ${esc(t.note)}</p>${found ? "" : `<small>${esc(t.install)}</small>`}
-<div class="conn-row"><button class="primary" data-cli-test="${t.id}" ${busy || !found ? "disabled" : ""}>${busy ? "Bezig… (kan tot 4 min duren)" : "Test"}</button></div>
-${resultBlock(esc, runtime.results["cli-" + t.id])}</article>`;
-  }).join("");
   const cliNote = health.cliReady.length >= 2
     ? `Zelfwerk & automatische overdracht klaar: ${health.cliReady.join(" ↔ ")}`
     : health.cliReady.length === 1
       ? `Zelfwerk actief via ${health.cliReady[0]} (voeg de andere CLI toe voor automatische overdracht bij usage-limiet)`
       : "Geen zelfwerk-CLI gevonden op deze pc (Claude Code of Gemini CLI nodig voor zelfontwikkeling)";
-  return `<div class="intro"><div><h2>AI-verbindingen</h2><p>Koppel gratis AI's aan The Council. Er wordt alleen iets verstuurd als jij op Test klikt.</p></div><div class="conn-row"><button class="primary" id="conn-test-all" ${batchBusy || !hasAnyKey ? "disabled" : ""}>${batchBusy ? "Alle AI's testen…" : "⚡ Laad & test alle verbonden AI's"}</button><button id="conn-refresh" ${batchBusy ? "disabled" : ""}>Opnieuw controleren</button></div></div>${runtime.loadError ? `<div class="conn-result err"><small>Controle onvolledig</small><p>${esc(runtime.loadError)}. Klik op Opnieuw controleren. Je bewaarde sleutels staan in Windows Referentiebeheer en blijven bewaard.</p></div>` : ""}
+  return `<div class="intro"><div><h2>AI-verbindingen</h2><p>Voeg een AI toe in één beweging. Kies hieronder een AI, plak eventueel je sleutel en klik op Toevoegen: The Council bewaart de sleutel veilig, laadt de modellen, test de verbinding en zet het beste model meteen in je raad.</p></div><div class="conn-row"><button class="primary" id="conn-add-ai">＋ AI toevoegen</button><button class="primary" id="conn-test-all" ${batchBusy || !hasAnyKey ? "disabled" : ""}>${batchBusy ? "Alle AI's testen…" : "⚡ Test alles"}</button><button id="conn-refresh" ${batchBusy ? "disabled" : ""}>Opnieuw controleren</button></div></div>${runtime.loadError ? `<div class="conn-result err"><small>Controle onvolledig</small><p>${esc(runtime.loadError)}. Klik op Opnieuw controleren. Je bewaarde sleutels staan in Windows Referentiebeheer en blijven bewaard.</p></div>` : ""}
 ${runtime.batchSummary ? resultBlock(esc, runtime.batchSummary) : ""}
-<div class="panel"><b>Status & Privacy</b><p>${health.connectedProviders} verbonden aanbieder(s) · ${health.totalModels} geladen bruikbare modellen · ${esc(cliNote)}.</p><small>Wat je naar een cloud-AI stuurt, gaat naar die aanbieder. Sleutels worden alleen op dit apparaat bewaard (Windows Referentiebeheer / keystore), niet in de database, sync of logboeken.</small></div>
-${recommendView(data, runtime, esc)}
+<div class="panel conn-privacy"><b>Status & Privacy</b><p>${health.connectedProviders} verbonden aanbieder(s) · ${health.totalModels} geladen bruikbare modellen · ${esc(cliNote)}.</p><small>Wat je naar een cloud-AI stuurt, gaat naar die aanbieder. Sleutels worden alleen op dit apparaat bewaard (Windows Referentiebeheer / keystore), niet in de database, sync of logboeken.</small></div>
+${consoleView(data, runtime, esc)}
 ${membersView(data, runtime, esc, health)}
-${coverageView(runtime, esc)}
-<h3 class="conn-section">Gratis cloud-AI's</h3><div class="conn-grid">${cloud}</div>
-<h3 class="conn-section">Programma's op deze pc</h3><div class="conn-grid">${cli}</div>`;
+${recommendView(data, runtime, esc)}
+${coverageView(runtime, esc)}`;
+}
+
+// Korte monogrammen en kleuren per AI, zodat de lijst er als één strak geheel uitziet.
+const AI_TONES = {
+  groq: ["GQ", "blue"], gemini: ["GE", "amber"], openrouter: ["OR", "violet"],
+  cerebras: ["CE", "teal"], mistral: ["MI", "orange"], github: ["GH", "slate"],
+  ollama: ["OL", "green"], claude: ["CC", "coral"], "cli-gemini": ["GC", "amber"],
+};
+function providerMeta(id) {
+  return AI_TONES[id] || [String(id || "AI").slice(0, 2).toUpperCase(), "slate"];
+}
+
+function aiRow({ key, label, sub, ok, selected, esc }) {
+  const [mono, tone] = providerMeta(key);
+  return `<button type="button" class="ai-provider-row ${selected ? "sel" : ""}" data-ai-select="${esc(key)}">
+<span class="ai-badge tone-${tone}">${esc(mono)}</span>
+<span class="ai-provider-name"><b>${esc(label)}</b><small>${esc(sub)}</small></span>
+<span class="ai-dot ${ok ? "ok" : ""}" aria-hidden="true"></span>
+</button>`;
+}
+
+function consoleView(data, runtime, esc) {
+  const prefs = ensureCouncilPrefs(data);
+  const keys = [...CLOUD_PROVIDERS.map(p => p.id), ...CLI_TOOLS.map(t => "cli-" + t.id)];
+  if (!keys.includes(runtime.aiSelected)) {
+    // Standaard de eerste gekoppelde AI tonen; anders de eerste die nog een sleutel nodig heeft.
+    const connected = CLOUD_PROVIDERS.find(p => !p.local && runtime.providers.find(s => s.id === p.id)?.has_key);
+    const firstOpen = CLOUD_PROVIDERS.find(p => !p.local && !runtime.providers.find(s => s.id === p.id)?.has_key);
+    runtime.aiSelected = connected?.id || firstOpen?.id || keys[0];
+  }
+  const rows = [
+    ...CLOUD_PROVIDERS.map(p => {
+      const hasKey = p.local ? !!runtime.ollamaRunning : !!runtime.providers.find(s => s.id === p.id)?.has_key;
+      const n = (runtime.models[p.id] || []).length;
+      const inCouncil = prefs.councilMembers.filter(m => m.provider === p.id).length;
+      return aiRow({ key: p.id, label: p.label, sub: hasKey ? `${n} model(len)${inCouncil ? ` · ${inCouncil} in raad` : ""}` : "Nog niet gekoppeld", ok: hasKey, selected: runtime.aiSelected === p.id, esc });
+    }),
+    ...CLI_TOOLS.map(t => {
+      const found = !!runtime.cli.find(s => s.tool === t.id)?.available;
+      return aiRow({ key: "cli-" + t.id, label: t.label, sub: found ? "Gevonden op deze pc" : "Niet gevonden", ok: found, selected: runtime.aiSelected === "cli-" + t.id, esc });
+    }),
+  ].join("");
+  const sel = String(runtime.aiSelected || "");
+  let detail;
+  if (sel.startsWith("cli-")) {
+    const tool = CLI_TOOLS.find(x => "cli-" + x.id === sel) || CLI_TOOLS[0];
+    detail = cliDetail(tool, runtime, esc);
+  } else {
+    const provider = CLOUD_PROVIDERS.find(x => x.id === sel) || CLOUD_PROVIDERS[0];
+    detail = provider.local ? localDetail(provider, data, runtime, esc) : cloudDetail(provider, data, runtime, esc);
+  }
+  return `<h3 class="conn-section">AI toevoegen of beheren</h3><p class="cov-note">Kies links een AI. Sleutels gaan naar Windows Referentiebeheer en blijven op dit apparaat; modellen en leden beheer je rechts.</p>
+<div class="ai-console"><div class="ai-console-list">${rows}</div><div class="ai-console-detail">${detail}</div></div>`;
+}
+
+function cloudDetail(p, data, runtime, esc) {
+  const status = runtime.providers.find(s => s.id === p.id);
+  const hasKey = !!status?.has_key;
+  const models = runtime.models[p.id] || [];
+  const stars = recommendedSet(runtime.models);
+  const connPrefs = ensureConnectionPrefs(data);
+  const councilPrefs = ensureCouncilPrefs(data);
+  const busy = !!runtime.busy[p.id];
+  const inCouncil = new Set(councilPrefs.councilMembers.filter(m => m.provider === p.id).map(m => m.model));
+  const [mono, tone] = providerMeta(p.id);
+  const signIn = p.id === "github" ? "Maak een GitHub-token aan" : p.id === "gemini" ? "Open Google AI Studio" : `Open ${p.label.split(" (")[0]}-sleutels`;
+  const modelList = models.length ? `<div class="ai-model-list">${models.slice(0, 24).map(m => inCouncil.has(m)
+    ? `<span class="ai-model-chip in">✓ ${esc(m)}</span>`
+    : `<button type="button" class="ai-model-chip" data-rec-add="${esc(p.id)}|${esc(m)}" title="Voeg ${esc(m)} toe aan je raad">＋ ${esc(m)}</button>`).join("")}${models.length > 24 ? `<small>+ ${models.length - 24} meer in de keuzelijst</small>` : ""}</div>` : "";
+  return `<div class="ai-detail-head"><span class="ai-badge tone-${tone}">${esc(mono)}</span><div><h3>${esc(p.label)}</h3><small>${hasKey ? "Verbonden op dit apparaat" : "Nog niet verbonden"}</small></div>${statusPill(hasKey, "sleutel bewaard", "geen sleutel")}</div>
+<p class="ai-detail-hint">${esc(p.hint)}</p>
+<div class="ai-step"><b>${hasKey ? "Sleutel vervangen" : "1 · Sleutel toevoegen"}</b>
+<div class="conn-row"><a class="ai-linkbtn" href="https://${esc(p.keyUrl)}" target="_blank" rel="noopener noreferrer">${esc(signIn)} ↗</a><input type="password" autocomplete="off" spellcheck="false" id="key-${p.id}" placeholder="${hasKey ? "Nieuwe sleutel plakken om te vervangen" : "Plak hier je API-sleutel"}"><button class="primary" data-quick-add="${p.id}" ${busy ? "disabled" : ""}>${busy ? "Bezig…" : hasKey ? "Sleutel vervangen" : "＋ Toevoegen"}</button>${hasKey ? `<button class="reject" data-key-delete="${p.id}" ${busy ? "disabled" : ""}>Verwijderen</button>` : ""}</div>
+<small>${p.id === "github" ? "Fine-grained token met alleen het recht Models: Read." : "De sleutel wordt alleen op dit apparaat bewaard, nooit in de database of sync."}</small></div>
+${hasKey ? `<div class="ai-step"><b>2 · Model kiezen en testen</b><div class="conn-row"><select data-model-select="${p.id}" ${models.length ? "" : "disabled"}>${models.length ? models.map(m => `<option value="${esc(m)}" ${connPrefs[p.id].model === m ? "selected" : ""}>${stars.has(p.id + "|" + m) ? "★ " : ""}${esc(m)}</option>`).join("") : `<option>${connPrefs[p.id].model ? esc(connPrefs[p.id].model) : "Nog geen modellen geladen"}</option>`}</select><button data-models="${p.id}" ${busy ? "disabled" : ""}>${models.length ? "Vernieuwen" : "Modellen laden"}</button><button class="primary" data-cloud-test="${p.id}" ${busy || !connPrefs[p.id].model ? "disabled" : ""}>${busy ? "Bezig…" : "Test"}</button><button data-add-member="${p.id}" ${busy || !connPrefs[p.id].model ? "disabled" : ""}>＋ Aan raad</button></div>${modelList}</div>` : ""}
+${resultBlock(esc, runtime.results[p.id])}`;
+}
+
+function localDetail(p, data, runtime, esc) {
+  const models = runtime.models.ollama || [];
+  const prefs = ensureCouncilPrefs(data);
+  const inCouncil = new Set(prefs.councilMembers.filter(m => m.provider === "ollama").map(m => m.model));
+  const [mono, tone] = providerMeta("ollama");
+  return `<div class="ai-detail-head"><span class="ai-badge tone-${tone}">${esc(mono)}</span><div><h3>${esc(p.label)}</h3><small>${runtime.ollamaRunning ? "Ollama draait op deze pc" : "Ollama niet bereikbaar"}</small></div>${statusPill(!!runtime.ollamaRunning, "gevonden", "niet gevonden")}</div>
+<p class="ai-detail-hint">${esc(p.hint)}</p>
+<div class="ai-step"><b>Lokale modellen</b><div class="conn-row"><button data-ollama-scan>Opnieuw zoeken</button><a class="ai-linkbtn" href="https://${esc(p.keyUrl)}" target="_blank" rel="noopener noreferrer">Ollama installeren ↗</a></div>${models.length ? `<div class="ai-model-list">${models.map(m => inCouncil.has(m) ? `<span class="ai-model-chip in">✓ ${esc(m)}</span>` : `<button type="button" class="ai-model-chip" data-rec-add="ollama|${esc(m)}">＋ ${esc(m)}</button>`).join("")}</div>` : `<small>Nog geen lokale modellen gevonden. Download er een via Ollama en zoek opnieuw.</small>`}</div>
+${resultBlock(esc, runtime.results.ollama)}`;
+}
+
+function cliDetail(t, runtime, esc) {
+  const found = !!runtime.cli.find(s => s.tool === t.id)?.available;
+  const busy = !!runtime.busy["cli-" + t.id];
+  const [mono, tone] = providerMeta("cli-" + t.id);
+  return `<div class="ai-detail-head"><span class="ai-badge tone-${tone}">${esc(mono)}</span><div><h3>${esc(t.label)}</h3><small>${found ? "Gevonden op deze pc" : "Niet gevonden"}</small></div>${statusPill(found, "gevonden", "niet gevonden")}</div>
+<p class="ai-detail-hint">Gebruikt ${esc(t.account)}. ${esc(t.note)}</p>
+${found ? "" : `<div class="ai-step"><b>Installeren</b><p>${esc(t.install)}</p></div>`}
+<div class="ai-step"><b>Verbinding</b><div class="conn-row"><button class="primary" data-cli-test="${t.id}" ${busy || !found ? "disabled" : ""}>${busy ? "Bezig… (kan tot 4 min duren)" : "Test verbinding"}</button></div></div>
+${resultBlock(esc, runtime.results["cli-" + t.id])}`;
 }
 
 function recommendView(data, runtime, esc) {
@@ -344,6 +424,54 @@ export async function testAllConnectedProviders({ getData, runtime, invoke, save
   return { total: targets.length, ok, failed };
 }
 
+/**
+ * Eén klik na het plakken van een sleutel: bewaar de sleutel, laad de modellen, kies het beste
+ * standaardmodel, test de verbinding en zet het model in de raad. Elke stap is dezelfde die de
+ * losse knoppen gebruiken, dus er verandert niets aan de bestaande veiligheidsregels.
+ */
+export async function quickAddProvider({ getData, runtime, invoke, save, addLog, rerender }, id, key) {
+  const provider = CLOUD_PROVIDERS.find(p => p.id === id);
+  if (!provider || provider.local) return { ok: false, text: "Onbekende AI-aanbieder." };
+  if (!looksLikeKey(key)) return { ok: false, text: "Dit lijkt geen geldige sleutel. Plak de volledige sleutel zonder spaties." };
+  const started = performance.now();
+  runtime.busy[id] = true;
+  rerender?.();
+  try {
+    await invoke("provider_save_key", { provider: id, key });
+    await refreshConnections(runtime, invoke);
+    const listed = await invoke("cloud_list_models", { provider: id });
+    const models = filterProviderModels(id, listed);
+    runtime.models[id] = models;
+    runtime.loadedProviders ??= {};
+    runtime.loadedProviders[id] = true;
+    const entry = ensureConnectionPrefs(getData())[id];
+    entry.model = pickDefaultModel(id, models, entry.model);
+    if (!entry.model) {
+      runtime.results[id] = { ok: false, text: "Sleutel bewaard, maar er zijn geen bruikbare gratis modellen gevonden." };
+      return runtime.results[id];
+    }
+    const text = await invoke("cloud_chat", { provider: id, model: entry.model, messages: [{ role: "user", content: TEST_PROMPT }] });
+    const problem = addMember(getData(), id, entry.model);
+    const already = problem.includes("al in je raad");
+    if (already) {
+      runtime.results[id] = { ok: true, text: `Sleutel werkt. ${entry.model} zit al in je raad en antwoordde: ${text}`, ms: performance.now() - started };
+    } else if (problem) {
+      runtime.results[id] = { ok: false, text: `${entry.model} werkt (${text}), maar kon niet in de raad: ${problem}` };
+    } else {
+      runtime.results[id] = { ok: true, text: `${entry.model} is toegevoegd aan je raad en antwoordde: ${text}`, ms: performance.now() - started };
+      addLog?.("AI toegevoegd in één klik: " + id + " · " + entry.model);
+      save?.();
+    }
+    return runtime.results[id];
+  } catch (e) {
+    runtime.results[id] = { ok: false, text: errText(e) };
+    return runtime.results[id];
+  } finally {
+    runtime.busy[id] = false;
+    rerender?.();
+  }
+}
+
 export function bindConnections({ getData, runtime, invoke, save, addLog, rerender }) {
   // main.js may replace its `data` object (cross-window sync, restore), so always read it fresh.
   const $ = sel => document.querySelector(sel);
@@ -357,6 +485,24 @@ export function bindConnections({ getData, runtime, invoke, save, addLog, rerend
   };
   const refresh = $("#conn-refresh");
   if (refresh) refresh.onclick = () => { runtime.loaded = false; rerender(); };
+
+  all("[data-ai-select]").forEach(b => b.onclick = () => { runtime.aiSelected = b.dataset.aiSelect; rerender(); });
+
+  const addAi = $("#conn-add-ai");
+  if (addAi) addAi.onclick = () => {
+    const firstOpen = CLOUD_PROVIDERS.find(p => !p.local && !runtime.providers.find(s => s.id === p.id)?.has_key);
+    runtime.aiSelected = firstOpen?.id || CLOUD_PROVIDERS[0].id;
+    rerender();
+    document.querySelector(`#key-${runtime.aiSelected}`)?.focus();
+  };
+
+  all("[data-quick-add]").forEach(b => b.onclick = () => {
+    const id = b.dataset.quickAdd, input = $("#key-" + id), key = input?.value.trim() ?? "";
+    if (input) input.value = "";
+    quickAddProvider({ getData, runtime, invoke, save, addLog, rerender }, id, key);
+  });
+
+  all("[data-ollama-scan]").forEach(b => b.onclick = () => { runtime.loaded = false; rerender(); });
 
   const testAllBtn = $("#conn-test-all");
   if (testAllBtn) testAllBtn.onclick = () => {
