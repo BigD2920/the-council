@@ -44,10 +44,12 @@ test("rejects the real-world allam-2-7b gibberish, U+FFFD, control chars, leaked
   assert.equal(stray.ok, false);
   assert.equal(stray.code, "stray_script_tokens");
 
-  // Onzichtbare tekens midden in een woord
-  const hidden = sanitizeAndValidateResponse("Hallo\u200Bwereld, dit is verstopt.", { question: "Hallo" });
-  assert.equal(hidden.ok, false);
-  assert.equal(hidden.code, "hidden_chars");
+  // Onzichtbare tekens midden in een woord (Latijns, Cyrillisch, Arabisch, CJK)
+  for (const sample of ["Hallo\u200Bwereld, dit is verstopt.", "Те\u200Bкст", "ك\u200Bلمة", "語\u200B句"]) {
+    const hidden = sanitizeAndValidateResponse(sample, { question: "Hallo" });
+    assert.equal(hidden.ok, false, `verwacht hidden_chars voor ${JSON.stringify(sample)}`);
+    assert.equal(hidden.code, "hidden_chars");
+  }
 
   // Repetition loop
   const loop = sanitizeAndValidateResponse("Dit is een herhaling. ".repeat(8), { question: "Samenvatting?" });
