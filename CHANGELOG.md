@@ -1,3 +1,8 @@
+## Unreleased — update-bevestiging via de native dialoog
+- De updateknop installeerde nooit: WebView2's `window.confirm` gaf "geannuleerd" terug, ook als je op OK klikte. De bevestiging gebruikt nu de native Tauri-dialoog (en installeert niets als die dialoog ontbreekt of faalt).
+- `dialog:allow-confirm` toegevoegd aan de desktop-capability.
+- Test bijgewerkt voor de async bevestiging, inclusief een kapotte dialoog.
+
 ## Unreleased — echte downloadvoortgang bij updates
 - De updater stuurt tijdens het downloaden van de installer de voortgang naar de app; het balkje rechtsboven toont nu het echte percentage en de MB's in plaats van alleen een lopende animatie. Zo zie je meteen of een download vastloopt.
 - De download gebeurt in stukken met dezelfde grootte- en veiligheidscontrole als voorheen; er verandert niets aan de verificatie van handtekening en SHA-256.

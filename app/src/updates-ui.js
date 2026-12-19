@@ -1,4 +1,5 @@
 // Instellingen-kaart "Updates en synchronisatie" + automatische start-up flow.
+import { confirm as tauriConfirm } from "@tauri-apps/plugin-dialog";
 import { ensureSyncPrefs, syncNow, deviceId, SYNC_INTERVAL_MS } from "./sync.js";
 
 export const TOKEN_HELP_URL = "https://github.com/settings/personal-access-tokens/new";
@@ -52,10 +53,20 @@ export function availableUpdateNotice(info) {
     : "";
 }
 
-/** Vraagt de eigenaar om bevestiging voordat de app installeert en opnieuw start. */
-export function confirmInstall(info, confirmFn) {
+/**
+ * Vraagt de eigenaar om bevestiging voordat de app installeert en opnieuw start.
+ * Gebruikt de native Tauri-dialoog: WebView2's window.confirm gaf in de praktijk
+ * "geannuleerd" terug, ook als de eigenaar op OK klikte, waardoor updates nooit installeerden.
+ * Ontbreekt de dialoog, dan wordt niets geïnstalleerd (fail closed).
+ */
+export async function confirmInstall(info, confirmFn = tauriConfirm) {
   const message = `Nieuwe versie ${info?.latest} installeren? The Council sluit af en start na de installatie opnieuw.`;
-  return typeof confirmFn === "function" && confirmFn(message) === true;
+  if (typeof confirmFn !== "function") return false;
+  try {
+    return (await confirmFn(message, { title: "The Council", kind: "warning" })) === true;
+  } catch {
+    return false;
+  }
 }
 
 /** "ABCD-1234" → nette weergave; alles wat geen aanmeldcode lijkt wordt geweigerd (nooit HTML injecteren). */
@@ -187,8 +198,7 @@ export function bindUpdates({ getData, rt, invoke, save, addLog, rerender }) {
       if (!info.available) {
         rt.message = `Je hebt de nieuwste versie (${info.current}).`;
       } else {
-        const confirmFn = typeof globalThis.confirm === "function" ? m => globalThis.confirm(m) : null;
-        if (!confirmInstall(info, confirmFn)) {
+        if (!(await confirmInstall(info))) {
           rt.message = `Update naar ${info.latest} is niet geïnstalleerd.`;
         } else {
           rt.message = `Nieuwe versie ${info.latest} wordt gedownload en geïnstalleerd…`;
