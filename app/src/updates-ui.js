@@ -1,3 +1,4 @@
+// 2026-12-19: testrelease om de automatische update end-to-end te controleren.
 // Instellingen-kaart "Updates en synchronisatie" + automatische start-up flow.
 import { confirm as tauriConfirm } from "@tauri-apps/plugin-dialog";
 import { ensureSyncPrefs, syncNow, deviceId, SYNC_INTERVAL_MS } from "./sync.js";
