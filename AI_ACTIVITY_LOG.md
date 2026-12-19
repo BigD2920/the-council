@@ -140,3 +140,14 @@ Append-only, sanitized project activity log. It is not a transcript of private u
 - #78: Antigravity fixed the clipboard API false-success by checking `navigator.clipboard.writeText`; requested direct missing/rejected API tests.
 - Reviews posted as comments only. No approvals, merges, releases, local test runs or real-device tests.
 - PR #79 continuity handoff updated to preserve the review state and next steps for a replacement AI.
+
+
+## 2026-12-17 — ChatGPT — keyless updater/sync review fixes on PR #92
+- Continued the existing `claim: updater` + `claim: sync` PR rather than opening a competing updater implementation.
+- Added `claim: collaboration` and changed the shared task registry reads/writes to use `sync::sync_token().await`, so keyless GitHub App sessions can access the cross-agent registry as well as device snapshots.
+- Device sign-in now fails closed unless the private data repository reports `permissions.push == true`; added regression coverage for read-only, read/write and missing permission payloads.
+- Expired app sessions are no longer reported as authenticated when the refresh token is dead; a still-valid legacy PAT can be used as fallback. Added session usability tests and a clear expired-login UI status.
+- PR #105 was opened as an isolated updater hotfix, but the collaboration guard correctly rejected its duplicate `claim: updater` while PR #92 owns that area. Closed #105 as a duplicate; its implementation is already included in PR #92.
+- Current v0.2.32 release tag was checked: it still contains the old token-gated updater. No release or merge has been performed.
+- Validation: static code review only for these latest edits. Windows build, Android APK build and Samenwerkingsbewaker are running on current PR #92 head; real GitHub Device Flow, Contents:write, keystore and PC↔Android round-trip remain untested.
+- Next: wait for all three checks on the latest PR #92 head, review the final diff, then run real-device acceptance tests before owner merge/release.

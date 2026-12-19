@@ -1,9 +1,10 @@
 //! Automatic updates with authenticated release manifests.
 //!
-//! * The private BigD2920/the-council releases and assets are read using the
-//!   owner's fine-grained, read-only GitHub token stored in Windows Credential Manager.
-//! * The separate private data repository uses its explicitly scoped sync permissions;
-//!   the token is never copied into SQLite, the frontend, Git or release artifacts.
+//! * BigD2920/the-council is PUBLIC, so release metadata and assets are fetched WITHOUT
+//!   any GitHub key (an expired or revoked key can therefore never block an update).
+//! * The separate private data repository uses the keyless GitHub App sign-in (or the
+//!   legacy pasted key) from sync.rs; tokens are never copied into SQLite, the frontend,
+//!   Git or release artifacts.
 //! * The release workflow signs SHA256SUMS.txt with Ed25519; the public key is embedded at build time.
 //! * The updater verifies the signature and installer hash, backs up SQLite,
 //!   waits for the installer exit code, and restarts only after success.
@@ -22,7 +23,10 @@ const SIGNATURE_ASSET: &str = "SHA256SUMS.txt.sig";
 #[derive(Serialize)]
 pub struct UpdateStatus {
     pub current: String,
+    /// True when ANY sync credential exists (keyless sign-in or legacy pasted key).
     pub has_token: bool,
+    /// "app" = keyless GitHub sign-in, "pat" = legacy pasted key, "none".
+    pub auth_kind: String,
 }
 
 #[derive(Serialize)]
@@ -178,12 +182,10 @@ pub(crate) fn status_message(status: u16) -> String {
     }
 }
 
-async fn latest_release(token: &str) -> Result<Release, String> {
-    // The Council repository is private. Authenticate every release metadata request
-    // with the owner's fine-grained, read-only GitHub token from Windows Credential Manager.
+async fn latest_release() -> Result<Release, String> {
+    // The Council repository is public: no Authorization header (a stale key must never block updates).
     let response = client()?
         .get(format!("https://api.github.com/repos/{REPO}/releases/latest"))
-        .bearer_auth(token)
         .header("Accept", "application/vnd.github+json")
         .header("X-GitHub-Api-Version", "2022-11-28")
         .send()
@@ -199,7 +201,7 @@ async fn latest_release(token: &str) -> Result<Release, String> {
     Ok(release)
 }
 
-async fn download_asset(token: &str, asset: &Asset) -> Result<Vec<u8>, String> {
+async fn download_asset(asset: &Asset) -> Result<Vec<u8>, String> {
     if asset.size as usize > MAX_INSTALLER_BYTES {
         return Err(format!("{} is te groot.", asset.name));
     }
@@ -208,7 +210,6 @@ async fn download_asset(token: &str, asset: &Asset) -> Result<Vec<u8>, String> {
     }
     let response = client()?
         .get(format!("https://api.github.com/repos/{REPO}/releases/assets/{}", asset.id))
-        .bearer_auth(token)
         .header("Accept", "application/octet-stream")
         .send()
         .await
@@ -232,27 +233,47 @@ fn current_version(app: &tauri::AppHandle) -> String {
 
 #[tauri::command]
 pub fn update_status(app: tauri::AppHandle) -> UpdateStatus {
-    UpdateStatus { current: current_version(&app), has_token: read_token().is_ok() }
+    let auth_kind = crate::sync::auth_kind();
+    let has_token = matches!(auth_kind, "app" | "pat");
+    UpdateStatus { current: current_version(&app), has_token, auth_kind: auth_kind.to_string() }
 }
 
+/// Credential command for data sync. Without `mode` it stores a legacy pasted key (unchanged
+/// contract). `mode = "device_start"` begins the keyless GitHub sign-in and returns the code to
+/// show; `mode = "device_poll"` (with `token` = device code) performs one poll step. Kept on this
+/// existing command so no new handler has to be registered in the shared lib.rs.
 #[tauri::command]
-pub fn update_save_token(token: String) -> Result<(), String> {
-    let token = validate_token(&token)?;
-    entry()?.set_password(&token).map_err(|error| format!("Bewaren mislukt: {error}"))
+pub async fn update_save_token(token: String, mode: Option<String>) -> Result<serde_json::Value, String> {
+    match mode.as_deref() {
+        None | Some("") | Some("pat") => {
+            let token = validate_token(&token)?;
+            entry()?.set_password(&token).map_err(|error| format!("Bewaren mislukt: {error}"))?;
+            Ok(serde_json::Value::Null)
+        }
+        Some("device_start") => {
+            let start = crate::sync::device_start().await?;
+            serde_json::to_value(start).map_err(|error| error.to_string())
+        }
+        Some("device_poll") => crate::sync::device_poll(&token).await,
+        Some(_) => Err("Onbekende aanmeldmodus.".into()),
+    }
 }
 
+/// Signs out: removes the keyless session AND any legacy pasted key (never touches updates).
 #[tauri::command]
 pub fn update_delete_token() -> Result<(), String> {
-    match entry()?.delete_credential() {
+    // Try both stores so one failure never leaves the other credential behind.
+    let app = crate::sync::clear_app_session();
+    let pat = match entry()?.delete_credential() {
         Ok(()) | Err(keyring::Error::NoEntry) => Ok(()),
         Err(error) => Err(format!("Verwijderen mislukt: {error}")),
-    }
+    };
+    app.and(pat)
 }
 
 #[tauri::command]
 pub async fn update_check(app: tauri::AppHandle) -> Result<UpdateInfo, String> {
-    let token = read_token()?;
-    let release = latest_release(&token).await?;
+    let release = latest_release().await?;
     let current = current_version(&app);
     Ok(UpdateInfo {
         available: is_newer(&release.tag_name, &current),
@@ -266,8 +287,7 @@ pub async fn update_check(app: tauri::AppHandle) -> Result<UpdateInfo, String> {
 /// has closed and then restarts The Council. Exits the app on success.
 #[tauri::command]
 pub async fn update_install(app: tauri::AppHandle) -> Result<String, String> {
-    let token = read_token()?;
-    let release = latest_release(&token).await?;
+    let release = latest_release().await?;
     let current = current_version(&app);
     if !is_newer(&release.tag_name, &current) {
         return Ok(format!("Je hebt al de nieuwste versie ({current})."));
@@ -285,12 +305,12 @@ pub async fn update_install(app: tauri::AppHandle) -> Result<String, String> {
     let installer = release.assets.iter().find(|a| a.name == name).cloned().ok_or("Installatiebestand ontbreekt.")?;
     let sums_asset = release.assets.iter().find(|a| a.name == "SHA256SUMS.txt").cloned().ok_or("De release mist SHA256SUMS.txt; update geweigerd.")?;
     let sig_asset = release.assets.iter().find(|a| a.name == SIGNATURE_ASSET).cloned().ok_or("De release mist de cryptografische handtekening; update geweigerd.")?;
-    let sums_bytes = download_asset(&token, &sums_asset).await?;
-    let signature = String::from_utf8(download_asset(&token, &sig_asset).await?).map_err(|_| "Releasehandtekening is ongeldig.")?;
+    let sums_bytes = download_asset(&sums_asset).await?;
+    let signature = String::from_utf8(download_asset(&sig_asset).await?).map_err(|_| "Releasehandtekening is ongeldig.")?;
     verify_manifest_signature(&sums_bytes, &signature)?;
     let sums = String::from_utf8(sums_bytes).map_err(|_| "SHA256SUMS.txt is ongeldig.")?;
     let expected = checksum_for(&sums, &name).ok_or("Geen controlegetal voor het installatiebestand; update geweigerd.")?;
-    let bytes = download_asset(&token, &installer).await?;
+    let bytes = download_asset(&installer).await?;
     if sha256_hex(&bytes) != expected {
         return Err("Controlegetal klopt niet; het bestand is niet geïnstalleerd.".into());
     }
