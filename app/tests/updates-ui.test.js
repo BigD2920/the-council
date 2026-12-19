@@ -110,12 +110,13 @@ test("beschikbare update toont alleen een melding en installeert nooit stil", ()
   assert.doesNotMatch(notice, /wordt geïnstalleerd/);
 });
 
-test("installeren en herstarten vraagt eerst bevestiging", () => {
+test("installeren en herstarten vraagt eerst bevestiging", async () => {
   const info = { available: true, latest: "9.9.9" };
-  assert.equal(confirmInstall(info, null), false, "zonder bevestiging geen installatie");
-  assert.equal(confirmInstall(info, () => false), false);
+  assert.equal(await confirmInstall(info, null), false, "zonder bevestiging geen installatie");
+  assert.equal(await confirmInstall(info, async () => false), false);
+  assert.equal(await confirmInstall(info, async () => { throw new Error("dialoog kapot"); }), false, "een kapotte dialoog installeert niets");
   let asked = "";
-  assert.equal(confirmInstall(info, m => { asked = m; return true; }), true);
+  assert.equal(await confirmInstall(info, async m => { asked = m; return true; }), true);
   assert.match(asked, /opnieuw/);
 });
 
