@@ -1,3 +1,9 @@
+## Unreleased — robuuster bewaren van GitHub-aanmelding
+- "Bewaren mislukt: Platform secure storage failure: Windows error code 8" wordt opgevangen: The Council probeert het geheim één keer opnieuw nadat het oude is verwijderd, en de melding legt nu uit wat je kan doen (Credential Manager controleren, oude inloggegevens opruimen).
+- Geldt voor zowel de keyless GitHub-aanmelding als de oude datasleutel.
+- Rust-test toegevoegd voor de uitleg; lokaal niet gecompileerd (cargo ontbreekt) - de Windows-build controleert dat.
+- **Nog niet opgelost als de fout blijft:** dan ligt het aan Windows Referentiebeheer zelf, niet aan The Council.
+
 ## Unreleased — update-bevestiging via de native dialoog
 - De updateknop installeerde nooit: WebView2's `window.confirm` gaf "geannuleerd" terug, ook als je op OK klikte. De bevestiging gebruikt nu de native Tauri-dialoog (en installeert niets als die dialoog ontbreekt of faalt).
 - `dialog:allow-confirm` toegevoegd aan de desktop-capability.
