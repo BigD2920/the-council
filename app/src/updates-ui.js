@@ -88,7 +88,7 @@ export function updatesCard(data, rt, esc) {
   const syncLabel = !auth.ok ? "Account niet gekoppeld" : syncActive ? "Automatisch actief" : "Sync gepauzeerd";
   const syncTone = !auth.ok ? "off" : syncActive ? "ok" : "wait";
   const devices = [];
-  if (auth.ok) devices.push({ current: true, platform: deviceId().startsWith("mob-") ? "Gsm" : "Computer", savedAt: data.syncSavedAt || s.lastSync || "" });
+  if (auth.ok) devices.push({ device: deviceId(), current: true, platform: deviceId().startsWith("mob-") ? "Gsm" : "Computer", savedAt: data.syncSavedAt || s.lastSync || "" });
   for (const device of Array.isArray(s.knownDevices) ? s.knownDevices : []) {
     if (!device?.device || devices.some(item => item.device === device.device)) continue;
     devices.push({ device: device.device, platform: device.platform === "gsm" ? "Gsm" : "Computer", savedAt: device.savedAt || "" });
@@ -97,7 +97,7 @@ export function updatesCard(data, rt, esc) {
     '<li class="upd-device"><span class="upd-device-icon" aria-hidden="true">' + (device.platform === "Gsm" ? "▯" : "▣") + '</span><span class="upd-device-main"><b>' +
     (device.current ? "Dit apparaat" : device.platform + " " + index) + '</b><small>' +
     (device.current ? "Huidige installatie" : "Laatst actief: " + esc(formatTime(device.savedAt))) +
-    '</small></span><span class="upd-device-state">' + (device.current ? "Deze pc" : "") + '</span></li>'
+    '</small></span><span class="upd-device-state">' + (device.current ? "Actief" : "") + '</span></li>'
   ).join("");
   const loginBlock = login?.phase === "waiting"
     ? '<div class="upd-login-step" role="status" aria-live="polite"><div class="upd-login-heading"><span class="upd-step">1</span><div><b>Open de beveiligde GitHub-aanmeldpagina</b><small>De pagina opent automatisch. Zo niet, gebruik de link.</small></div></div><a class="upd-login-link" href="' + DEVICE_LOGIN_URL + '" target="_blank" rel="noopener noreferrer">github.com/login/device ↗</a><div class="upd-login-heading"><span class="upd-step">2</span><div><b>Vul deze tijdelijke code in</b><small>De code verloopt automatisch.</small></div></div><div class="upd-code-row"><code class="upd-code">' + esc(login.userCode) + '</code><button id="upd-copy-code" type="button">Code kopiëren</button></div><div class="upd-login-heading"><span class="upd-step">3</span><div><b>Bevestig de toegang</b><small>The Council rondt het koppelen daarna vanzelf af.</small></div></div><button id="upd-cancel-login" type="button">Annuleren</button></div>'
@@ -111,7 +111,7 @@ export function updatesCard(data, rt, esc) {
     : "Open The Council op je andere pc om die ook te koppelen.";
   return '<div class="panel upd-card">' +
     '<div class="upd-top"><div><small class="upd-eyebrow">JOUW COUNCIL OP ELK APPARAAT</small><h3>Updates en synchronisatie</h3></div><div class="upd-version"><span>Geïnstalleerd</span><b>Versie ' + esc(st?.current || "laden…") + '</b></div></div>' +
-    '<p class="upd-intro">Houd The Council op je laptop en thuiscomputer bij elkaar. Na het koppelen worden je gegevens automatisch bijgewerkt.</p>' +
+    '<p class="upd-intro">Houd The Council op je pc, laptop of gsm bij elkaar. Na het koppelen worden je gegevens automatisch bijgewerkt.</p>' +
     '<div class="upd-grid">' +
       '<section class="upd-section upd-sync-section" aria-labelledby="upd-sync-title">' +
         '<div class="upd-section-head"><div><small class="upd-eyebrow">APPARATEN</small><h4 id="upd-sync-title">Synchronisatie</h4></div><span class="upd-status ' + syncTone + '"><i aria-hidden="true"></i>' + syncLabel + '</span></div>' +
@@ -126,8 +126,7 @@ export function updatesCard(data, rt, esc) {
       '<section class="upd-section" aria-labelledby="upd-update-title">' +
         '<div class="upd-section-head"><div><small class="upd-eyebrow">BEVEILIGING</small><h4 id="upd-update-title">App-updates</h4></div><span class="upd-status ' + (rt.checking ? "wait" : "ok") + '"><i aria-hidden="true"></i>' + (rt.checking ? "Controleren…" : "Automatische controle") + '</span></div>' +
         '<p>Nieuwe Windows-versies worden gecontroleerd op een geldige handtekening en checksum. Installeren gebeurt pas na jouw bevestiging.</p>' +
-        '<div class="upd-update-meta"><span>Huidige versie</span><b>' + esc(st?.current || "laden…") + '</b></div>' +
-        '<div class="upd-update-actions"><button class="upd-secondary" id="upd-check" ' + (rt.checking ? "disabled" : "") + '>' + (rt.checking ? "Controleren…" : "Controleren op updates") + '</button><small>' + esc(rt.message || "") + '</small></div>' +
+                '<div class="upd-update-actions"><button class="upd-secondary" id="upd-check" ' + (rt.checking ? "disabled" : "") + '>' + (rt.checking ? "Controleren…" : "Controleren op updates") + '</button><small>' + esc(rt.message || "") + '</small></div>' +
       '</section>' +
     '</div>' +
     (rt.error ? '<div class="upd-notice err" role="alert">' + esc(rt.error) + '</div>' : "") +
@@ -135,7 +134,7 @@ export function updatesCard(data, rt, esc) {
     (rt.syncMessage ? '<div class="upd-notice ok" role="status">' + esc(rt.syncMessage) + '</div>' : "") +
     '<details class="upd-help"><summary>Geavanceerde opties en privacy</summary><div class="upd-advanced-body">' +
       '<p>Synchronisatie gebruikt je privédatarepo. Chats, projecten, taken en herinneringen worden gedeeld. API-sleutels, lokale modellen en bibliotheekbestanden blijven op dit apparaat.</p>' +
-      '<div class="upd-advanced-actions"><button id="sync-now" ' + (s.enabled && st?.has_token && !rt.syncing ? "" : "disabled") + '>' + (rt.syncing ? "Synchroniseren…" : "Nu synchroniseren") + '</button><small>Dit apparaat: ' + esc(deviceId()) + '</small></div>' +
+      '<div class="upd-advanced-actions"><button id="sync-now" ' + (s.enabled && st?.has_token && !rt.syncing ? "" : "disabled") + '>' + (rt.syncing ? "Synchroniseren…" : "Nu synchroniseren") + '</button><small>Handmatige synchronisatie voor probleemoplossing</small></div>' +
       '<details><summary>Liever een eigen sleutel gebruiken? (oude methode)</summary><small>Alleen voor geavanceerd gebruik. Gebruik een fine-grained token met toegang tot alleen the-council-data (Contents: Read and write). De sleutel wordt op dit apparaat beveiligd opgeslagen.</small><a class="upd-login-link" href="' + TOKEN_HELP_URL + '" target="_blank" rel="noopener noreferrer">GitHub-sleutel beheren ↗</a><div class="conn-row"><input id="upd-token" type="password" autocomplete="off" placeholder="github_pat_…" class="search"><button id="upd-save">Bewaren</button></div></details>' +
     '</div></details>' +
   '</div>';
