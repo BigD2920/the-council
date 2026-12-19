@@ -54,6 +54,13 @@ Elke AI die aan deze repo werkt, doet bij elke sessie ook dit:
 
 De pagina heeft een formulier: plak tekst of upload een `.md`/`.txt`/`.json`. Omdat een statische pagina niet in de repo kan schrijven, kan de eigenaar het idee als GitHub-issue openen, kopiëren of downloaden. Een AI neemt het daarna op in `data.json` (of als voorstel in `docs/ai-proposals/`).
 
+## Altijd actueel
+
+- De pagina leest `sitrep.json` bij het openen en elke 30 seconden opnieuw (zonder cache), en valt terug op de ingebouwde kopie als dat niet lukt.
+- De live PR-status komt rechtstreeks van de GitHub API: open PR's, de GitHub Actions-checks op de huidige head (check-runs), mergeconflict, achterstand op main en goedgekeurde onafhankelijke reviews. De pagina ververst dit automatisch elke 3 minuten zolang ze zichtbaar is, en ook bij "Verversen".
+- De workflow `.github/workflows/scripts-tests.yml` draait `node scripts/sitrep.mjs check` en `node --test scripts/sitrep.test.mjs` bij elke PR die `docs/sitrep/**`, `docs/ai-report/**`, `docs/ai-proposals/**` of `scripts/sitrep.mjs` raakt. Een vergeten `node scripts/sitrep.mjs build` faalt dus in CI.
+- Een PR is pas **merge-klaar** als hij open en niet-draft is, groene checks op de huidige head heeft, geen mergeconflict heeft en een onafhankelijke review heeft die goedgekeurd is.
+
 ## Publiceren
 
 De pagina werkt lokaal (dubbelklikken op `index.html`) en via GitHub Pages. De workflow `.github/workflows/sitrep-pages.yml` publiceert `docs/sitrep` bij elke push naar `main`; zet in de repo-instellingen Pages op "GitHub Actions". Zonder Pages is de pagina ook te bekijken via de ruwe blob, maar dan werkt de live PR-status niet.

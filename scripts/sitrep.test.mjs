@@ -75,6 +75,15 @@ test("embedSitrep rondt af met een veilige JSON en werkt ook met </script> in da
   assert.deepEqual(embeddedSitrep(out), { evil: "</script><b>x", n: 1 });
 });
 
+test("de pagina leest GitHub Actions-checks (check-runs), niet de oude status-API, en ververst automatisch", () => {
+  const html = readFileSync(HTML_PATH, "utf8");
+  assert.ok(html.includes("/check-runs?per_page=100"), "gebruikt check-runs voor de checks op de huidige head");
+  assert.ok(!html.includes('/status"'), "gebruikt niet de oude commit-status-API");
+  assert.ok(html.includes("x-ratelimit-remaining"), "houdt de GitHub-ratelimiet in de gaten");
+  assert.ok(html.includes("AUTO_REFRESH_MS"), "ververst de live PR-status automatisch");
+  assert.ok(html.includes("prReason"), "toont waarom een PR nog niet merge-klaar is");
+});
+
 test("de gecommitte sitrep.json en de ingebouwde kopie in index.html zijn up to date", () => {
   const existing = JSON.parse(readFileSync(OUTPUT_PATH, "utf8"));
   const fresh = renderSitrep(existing.generatedAt);
