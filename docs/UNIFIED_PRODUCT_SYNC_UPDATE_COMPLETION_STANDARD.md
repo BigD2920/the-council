@@ -19,13 +19,13 @@ The user must never be asked to create a GitHub repository, generate a PAT, past
 
 ## 2. What the current implementation proves — and does not prove
 
-Observed on `main`:
-- `app/src/updates-ui.js` still renders a PAT input, links to create `the-council-data`, asks the user to configure a fine-grained token, and exposes a manual sync checkbox/button.
-- `app/src-tauri/src/sync.rs` reads a stored GitHub token and reads/writes device snapshots to a private GitHub repository.
+Observed on `main` (source audit):
+- `app/src/updates-ui.js` now offers GitHub Device Flow as the primary sign-in: the user approves a short code once per device. A fine-grained PAT remains available only inside a collapsed “old method” section. The user can still toggle sync and press “Nu synchroniseren”; this is not yet a hands-off, background-first setup.
+- `app/src-tauri/src/sync.rs` stores the GitHub App access/refresh credentials in the OS keystore and reads/writes device snapshots to the configured private GitHub data repository. Device Flow removes manual token creation, but the app does not provision the private repository or GitHub account; repository access and the one-time authorization are still required.
 - `app/src-tauri/src/updater.rs` contains a custom signed release/checksum updater; it is not the same thing as a complete cross-platform app update lifecycle.
-- The latest published release observed during this audit is Windows x64 only (EXE and MSI); it is not evidence of an Android release.
-- PR #92 proposes GitHub App Device Flow and OS-keystore storage, but its own description says real device flow, private-repo write access, Windows/Android keystores and PC↔phone round-trip are not yet proven. It also retains a legacy PAT fallback. A device-code authorization is safer and simpler than a PAT, but it is still an explicit one-time GitHub authorization—not invisible account provisioning.
-- PR #92's update path is keyless for public release assets, but its description says Android `update_install` remains Windows-only. Therefore it does not yet satisfy the full Android update requirement.
+- The latest published release observed during the original audit was Windows x64 only (EXE and MSI); re-check releases before using this as a current status claim. It is not evidence of an Android release.
+- The GitHub App Device Flow and OS-keystore path described in PR #92 are now present on `main`; the remaining proof is real-device authorization, private-repo write access, Windows/Android keystore behavior, and a PC↔phone round-trip. A device-code authorization is safer and simpler than a PAT, but it remains an explicit one-time GitHub authorization—not invisible account provisioning. The legacy PAT fallback is still present.
+- The update path is keyless for public release assets, but Android `update_install` remains Windows-only. Therefore it does not yet satisfy the full Android update requirement.
 
 These are implementation gaps, not UI wording problems.
 
