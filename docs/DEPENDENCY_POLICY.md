@@ -11,7 +11,8 @@ can succeed today and fail tomorrow without a code change.
 ## Current state
 
 - The app dependencies live in `app/package.json`.
-- `app/package-lock.json` is committed (lockfile version 3).
+- `app/package-lock.json` is not on `main` yet. PR #151 proposes it (lockfile
+  version 3). Rule 1 below applies once that PR is merged.
 - The workflows currently run `npm install`. Switching them to `npm ci` requires a
   separate PR with `claim: rules` because `.github/workflows/*` is a protected area.
 - The Rust side (`app/src-tauri`) has no committed `Cargo.lock` yet. Tauri desktop
