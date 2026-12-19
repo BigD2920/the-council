@@ -16,6 +16,11 @@
     {
       "at": "2026-12-19",
       "by": "buffy",
+      "text": "Onafhankelijke review gedaan op PR #173 en #177. #173: geen blokkers, aanbeveling teststap toevoegen aan workflow. #177: technisch correct, beleidsbeslissing bij eigenaar."
+    },
+    {
+      "at": "2026-12-19",
+      "by": "buffy",
       "text": "Merge-controle: alle recente merges staan op main en main is groen (243 app-tests, 55 scripttests op deze branch, sitrep-check). Alleen #169 was in een andere branch gemerged; #173 brengt die inhoud naar main. #174 (synchronisatie altijd aan) is gemerged. De verouderde PR's #118, #140 en #172 zijn gesloten met uitleg; de regelswijziging uit #172 staat als schone PR #177 opnieuw open."
     },
     {
@@ -74,17 +79,17 @@
   ],
   "prNotes": {
     "173": {
-      "state": "review",
+      "state": "ready",
       "todo": [
-        "Automatische verwerking van instructie-issues: workflow Sitrep-instructies, issueformulier en scripts/sitrep-issue.mjs.",
-        "Bijgewerkt met main tot e421ec6 (#174). Wacht op een onafhankelijke review en op de repo-instelling Allow GitHub Actions to create and approve pull requests; de eigenaar merget zelf."
+        "Onafhankelijke review gedaan (2026-12-19): geen blokkers. Aanbeveling: voeg teststap toe aan workflow (niet blokkerend).",
+        "Wacht op merge door eigenaar. Repo-instelling Allow GitHub Actions to create and approve pull requests moet aan staan."
       ]
     },
     "177": {
       "state": "review",
       "todo": [
-        "Regelversoepeling: minstens 1 reviewer keurt goed zonder blokkerende bevindingen; alle gepushte wijzigingen worden achteraf nog gereviewed.",
-        "Schone opvolger van #172. Wacht op de beslissing van de eigenaar; alleen de eigenaar merget."
+        "Onafhankelijke review gedaan (2026-12-19): technisch correct. Beleidsbeslissing ligt bij eigenaar.",
+        "Wacht op beslissing eigenaar over versoepelde reviewregel; alleen eigenaar merget."
       ]
     }
   },
