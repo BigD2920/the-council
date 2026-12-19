@@ -25,8 +25,19 @@ export function proposeAction({ type, target, params = {}, reason = "", requeste
   if (!cleanTarget || cleanTarget.length > 1000 || FORBIDDEN_PATTERNS.test(cleanType) || FORBIDDEN_PATTERNS.test(cleanTarget)) {
     return { ok: false, error: "Ongeldig of verboden actiedoel." };
   }
-  if (cleanType === "open_url" && !/^https?:\/\//i.test(cleanTarget)) {
-    return { ok: false, error: "Alleen http(s)-URL's mogen worden geopend." };
+  if (cleanType === "open_url") {
+    if (!/^https?:\/\//i.test(cleanTarget)) {
+      return { ok: false, error: "Alleen http(s)-URL's mogen worden geopend." };
+    }
+    let parsed;
+    try {
+      parsed = new URL(cleanTarget);
+    } catch {
+      return { ok: false, error: "Ongeldige URL." };
+    }
+    if (parsed.username || parsed.password) {
+      return { ok: false, error: "URL's met ingebouwde inloggegevens zijn niet toegestaan." };
+    }
   }
   const digest = canonicalize({ type: cleanType, target: cleanTarget, params });
   return {

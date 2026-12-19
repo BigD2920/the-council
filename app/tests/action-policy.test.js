@@ -7,6 +7,11 @@ test("rejects disallowed shell/command actions and unsafe URLs", () => {
   assert.equal(proposeAction({ type: "open_url", target: "javascript:alert(1)" }).ok, false);
   assert.equal(proposeAction({ type: "copy_text", target: "powershell -enc abc" }).ok, false);
   assert.equal(proposeAction({ type: "open_url", target: "https://github.com/BigD2920/the-council" }).ok, true);
+  // URL's met ingebouwde inloggegevens of onzin worden geweigerd.
+  const creds = proposeAction({ type: "open_url", target: "https://gebruiker:geheim@example.com" });
+  assert.equal(creds.ok, false);
+  assert.match(creds.error, /inloggegevens/);
+  assert.equal(proposeAction({ type: "open_url", target: "https://" }).ok, false);
 });
 
 test("enforces exact-action approval binding, single-use token and expiry", () => {
