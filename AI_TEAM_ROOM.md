@@ -611,9 +611,9 @@ Vóór een voorstel, review of codewijziging:
 5. Meld in de eigen PR/issue: agent/omgeving, wat daadwerkelijk gelezen is, branch + base SHA, huidige taak, overlappende claims, één concrete taakvoorstel, bestanden, acceptatiecriteria en tests.
 6. Als GitHub, repositoryrechten of testuitvoering ontbreken: meld de beperking en lever een controleerbare review/patch; verzin nooit een commit, review, test of status.
 
-### 9.3 Geen passieve AI-stoelendans — werk wordt verdeeld
+### 9.3 Gezamenlijke taakafstemming
 
-De coördinator maakt voor betekenisvolle taken werkpakketten met afzonderlijke rollen: lead/auteur; product-/architectuurreviewer; adversarial reviewer; test/verificatie-eigenaar. Voor hoog-risico werk (auth, sync, updater, privacy, secrets, database/migraties, autonomie, permissions) zijn twee onafhankelijke reviewers vereist wanneer beschikbaar. Auteur telt nooit als eigen reviewer. Als maar één agent beschikbaar is, mag die veilige, omkeerbare voorbereiding doen; geen risicovolle merge/releasebeslissing of ongecontroleerde destructieve wijziging.
+Voor betekenisvol werk maakt de denktank samen een klein werkpakket met doel, acceptatiecriteria, claims, dependencies en tests. Leden mogen per taak tijdelijke taakpetten afspreken, maar er bestaan geen vaste lead-, auteur-, reviewer-, tester- of architectfuncties. Iedereen kan onderzoek doen, bijdragen bouwen, tests uitvoeren en elkaars werk kritisch nalopen. De auteur telt nooit als onafhankelijke reviewer van de eigen wijziging. Voor hoog-risicowerk (auth, sync, updater, privacy, secrets, database/migraties, autonomie, permissions) zijn twee onafhankelijke reviews wenselijk waar beschikbaar; als die ontbreken, wordt dat als blocker en risico gemeld.
 
 ### 9.4 Iedere agent moet elkaars werk verbeteren
 
@@ -630,9 +630,9 @@ Agents werken zelfstandig door tot de taak aantoonbaar klaar is of een echte blo
 
 Bij quota/context/timeout: commit/push een coherent checkpoint, werk PR en handoff bij en wijs de volgende stap toe aan een andere beschikbare agent. Geen fake 'nonstop' status zonder runtime bewijs.
 
-### 9.6 Verplichte synthese na elke betekenisvolle taak
+### 9.6 Synthese na elke betekenisvolle taak
 
-De lead publiceert wat is veranderd, exacte PR/branch/head SHA, tests en CI, onafhankelijke reviewers en bevindingen, niet geteste platformen/risico's, scorekaart volgens docs/THINK_TANK_OPERATING_STANDARD.md (N/B bij onvoldoende bewijs), en één volgende taak met eigenaar. De eigenaar krijgt één kort totaalbericht: ACTIE VOOR JOU, SITREP, AI-RAPPORTKAART en PR-overzicht.
+De denktank legt vast wat veranderde, exacte PR/branch/head-SHA, tests en CI, onafhankelijke review, bevindingen, niet-geteste platformen en risico's. Een lid kan per taak de synthese verzamelen; dat maakt geen vaste leadrol. Peer-scoregegevens volgen de canonieke 0–100/24-parameter-rubric uit `AI_REPORT_SYSTEM.md` (PR #152); onvoldoende bewijs is N/B. Geef de eigenaar een kort totaalbericht met ACTIE VOOR JOU, SITREP, alleen mergeklare PR's en een link naar het rapport in plaats van de scorelijst te dupliceren.
 
 ### 9.7 Wat de Team Room niet doet
 
