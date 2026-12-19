@@ -1,3 +1,7 @@
+## Unreleased — schakelaars en instellingenkaarten
+- De schakelaars (Desktop pet, Stappen altijd tonen, anonieme gebruiksgegevens) kregen hun vorm van de algemene knopregel van Instellingen, waardoor aan/uit nauwelijks zichtbaar was. Ze hebben nu een eigen, sterkere stijl met een duidelijke knop die naar rechts schuift en blauw wordt.
+- De instellingenkaarten staan nu onder elkaar over de volle breedte van het scherm.
+
 ## Unreleased — rekrutering als strakke lijst met filters
 - Kandidaten (Rekrutering) tonen nu als een lijst zoals de agents-lijst: zoekveld, filters op regio en status, en per AI een rij met monogram, herkomst en regio- en statuslabel.
 - Klik op een AI voor een detailpaneel met notities, benchmark en de bestaande acties (zetel voorstellen, veto, verwijderen).
