@@ -3,6 +3,11 @@
 - De download gebeurt in stukken met dezelfde grootte- en veiligheidscontrole als voorheen; er verandert niets aan de verificatie van handtekening en SHA-256.
 - Zonder voortgangsgegevens blijft de balk onbepaald (bestaande animatie). Test toegevoegd in `app/tests/updates-ui.test.js`.
 
+## Unreleased — tabbalk: pagina's openen als tabs
+- Boven de header staat nu een tabbalk zoals in een browser: elke pagina opent in een tab, je wisselt met één klik, sluit tabs met × en opent een nieuwe met ＋. De tabs en de actieve tab blijven bewaard na een herstart.
+- Sluiten van de actieve tab kiest de buurman; de laatste tab sluiten geeft een verse Overzicht-tab. Maximum 12 tabs.
+- Het tabmodel staat los in `app/src/tabs.js` met tests (`app/tests/tabs.test.js`, 5/5); de bestaande navigatie en subpagina's werken ongewijzigd.
+
 ## Unreleased — voortgangsbalkje bij updates
 - Rechtsboven verschijnt een klein voortgangsbalkje zolang een update wordt gecontroleerd of geïnstalleerd, met de fase en het aantal verstreken seconden. Zo is zichtbaar dat het nog bezig is in plaats van stil te vallen.
 - De balk rendert niet de hele pagina opnieuw (geen focusverlies); alleen de tijd wordt bijgewerkt.
