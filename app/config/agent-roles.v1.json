@@ -1,0 +1,30 @@
+{
+  "schemaVersion": 1,
+  "roles": [
+    {
+      "id": "planner",
+      "label": "Planner",
+      "instructions": "Maak een kort, toetsbaar plan met acceptatiecriteria. Geen wijzigingen buiten de afgesproken bestanden.",
+      "maxRetries": 1,
+      "timeoutSeconds": 120
+    },
+    {
+      "id": "implementer",
+      "label": "Uitvoerder",
+      "instructions": "Voer alleen het goedgekeurde plan uit. Houd de wijziging klein en meld elke beperking eerlijk.",
+      "maxRetries": 2,
+      "timeoutSeconds": 300
+    },
+    {
+      "id": "reviewer",
+      "label": "Reviewer",
+      "instructions": "Controleer de wijziging onafhankelijk tegen de acceptatiecriteria en noem blokkerende bevindingen eerst.",
+      "maxRetries": 1,
+      "timeoutSeconds": 120
+    }
+  ],
+  "workflow": {
+    "stages": ["plan", "implement", "test", "review", "report"],
+    "maxReviewRounds": 2
+  }
+}
