@@ -1,3 +1,14 @@
+# Current handoff — Issue #139 self-work setup blockers
+
+- Branch: `ai/chatgpt/selfwork-setup-blockers` from `main` at `1faea08`.
+- Status: implementation published to dedicated branch; draft PR creation pending.
+- Scope: `app/src/selfwork-ui.js`, `CHANGELOG.md`, `AGENT_HANDOFF.md`; claims `selfwork` and `rules`.
+- Change: shared setup failures pause the queue; older duplicate Git/AI/Gemini-trust failures are restored as pending tasks with one actionable message. Terminal ANSI codes are stripped. Gemini trust is never bypassed.
+- Tests: NOT RUN. No Windows runtime validation.
+- `AI_ACTIVITY_LOG.md` not edited because open PRs #118 and #129 currently touch it.
+- Next: finish static review, commit, push branch, open draft PR #139 follow-up under Issue #139 and record exact CI status.
+
+---
 # Latest handoff — continuity protocol work — 2026-12-15
 
 ## Latest continuation checkpoint — 2026-12-15 17:45 UTC
@@ -186,3 +197,4 @@ You are joining an existing project. Do not treat it as a blank-slate idea. Foll
 
 ## Suggested next milestone
 Make the desktop shell reproducibly build and run on Windows. Then implement the native companion window and secure local settings. Do not begin with twenty remote model integrations: first build provider-neutral contracts, permission grants, cost guardrails, health checks and a local-model path.
+
