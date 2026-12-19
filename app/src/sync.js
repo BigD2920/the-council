@@ -632,7 +632,7 @@ export function syncStatus(data) {
   const s = ensureSyncPrefs(data);
   const now = Date.now();
   const lastSyncMs = Date.parse(s.lastSync || "") || 0;
-  const staleMinutes = Number.isFinite(lastSyncMs) ? Math.round((now - lastSyncMs) / 60_000) : null;
+  const staleMinutes = lastSyncMs > 0 ? Math.round((now - lastSyncMs) / 60_000) : null;
   const online = globalThis.navigator?.onLine !== false;
   const pendingPush = s.pendingPush === true;
   const deviceCount = Array.isArray(s.knownDevices) ? s.knownDevices.length : 0;
@@ -682,13 +682,20 @@ export function detectConflicts(snapshots) {
     }
   }
   for (const [key, entries] of Object.entries(byKind)) {
-    if (entries.length < 2) continue;
     const [kind, id] = key.split("|");
-    // Sorteer op tijdstempel; als de twee nieuwste van verschillende apparaten zijn en binnen 15 min van elkaar, is het een conflict.
-    entries.sort((a, b) => b.at - a.at);
-    const newest = entries[0];
-    const second = entries[1];
-    if (newest.device !== second.device && Math.abs(newest.at - second.at) <= 15 * 60_000) {
+    // Nieuwste versie per apparaat: twee wijzigingen op hetzelfde apparaat zijn geen conflict.
+    const perDevice = new Map();
+    for (const e of entries) {
+      const prev = perDevice.get(e.device);
+      if (!prev || e.at > prev.at) perDevice.set(e.device, e);
+    }
+    if (perDevice.size < 2) continue;
+    const ranked = [...perDevice.values()].sort((a, b) => b.at - a.at);
+    const newest = ranked[0];
+    const second = ranked[1];
+    // Na een normale sync staat hetzelfde item met dezelfde inhoud op beide apparaten: geen conflict.
+    if (JSON.stringify(newest.item) === JSON.stringify(second.item)) continue;
+    if (Math.abs(newest.at - second.at) <= 15 * 60_000) {
       conflicts.push({ kind, id, devices: [newest.device, second.device], newestAt: newest.at, secondAt: second.at });
     }
   }

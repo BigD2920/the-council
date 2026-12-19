@@ -464,3 +464,26 @@ test("detectConflicts negeert ongeldige of lege snapshots", () => {
 
 
 
+
+test("detectConflicts: geen conflict na normale sync met identiek item op twee apparaten", () => {
+  const at = "2026-12-18T10:00:00.000Z";
+  const snapA = { device: "pc-a", savedAt: at, data: { projects: [{ id: "p-1", name: "Project A", at }] } };
+  const snapB = { device: "laptop-b", savedAt: at, data: { projects: [{ id: "p-1", name: "Project A", at }] } };
+  assert.deepEqual(detectConflicts([snapA, snapB]), []);
+});
+
+test("detectConflicts: apparaat met twee wijzigingen verbergt conflict met ander apparaat niet", () => {
+  const base = Date.parse("2026-12-18T10:00:00.000Z");
+  const snapA1 = { device: "pc-a", savedAt: new Date(base).toISOString(), data: { projects: [{ id: "p-1", name: "Oud", at: new Date(base - 60_000).toISOString() }] } };
+  const snapA2 = { device: "pc-a", savedAt: new Date(base).toISOString(), data: { projects: [{ id: "p-1", name: "Nieuw A", at: new Date(base).toISOString() }] } };
+  const snapB = { device: "laptop-b", savedAt: new Date(base).toISOString(), data: { projects: [{ id: "p-1", name: "Nieuw B", at: new Date(base + 5_000).toISOString() }] } };
+  const res = detectConflicts([snapA1, snapA2, snapB]);
+  assert.equal(res.length, 1);
+  assert.deepEqual(res[0].devices.sort(), ["laptop-b", "pc-a"]);
+});
+
+test("syncStatus: lege lastSync is niet 'duizenden minuten geleden'", () => {
+  const st = syncStatus({ preferences: { sync: { enabled: true, pendingPush: false, lastSync: "", knownDevices: [] } } });
+  assert.equal(st.staleMinutes, null);
+  assert.doesNotMatch(st.summary, /minuten geleden/);
+});
