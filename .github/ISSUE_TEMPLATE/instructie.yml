@@ -1,0 +1,31 @@
+name: Instructie voor de AI's
+description: Een instructie van de eigenaar die op de sitrep moet komen en door elke AI uitgevoerd wordt.
+title: "[Instructie] "
+labels: ["instructie"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        De workflow **Sitrep-instructies** zet deze instructie automatisch in `docs/sitrep/data.json` en opent een PR op de sitrep. Plak geen sleutels of privégegevens: de repo is publiek.
+  - type: input
+    id: titel
+    attributes:
+      label: Titel
+      description: Korte titel voor op de sitrep (max. 160 tekens).
+      placeholder: "Bijvoorbeeld: Alle open PR's deze week afwerken"
+    validations:
+      required: true
+  - type: textarea
+    id: instructie
+    attributes:
+      label: Instructie
+      description: Wat moet elke AI doen, en wanneer is het klaar? (max. 1200 tekens)
+    validations:
+      required: true
+  - type: checkboxes
+    id: controle
+    attributes:
+      label: Controle
+      options:
+        - label: Ik heb geen sleutels, tokens of privégegevens in deze instructie gezet.
+          required: true

@@ -12,7 +12,7 @@ Eén pagina waar de eigenaar ziet wat de stand van zaken is. Deze pagina is de e
 |---|---|
 | `index.html` | De hele website (HTML, CSS en JS in één bestand). Bevat ook een ingebouwde kopie van de sitrep, zodat de pagina lokaal via `file://` werkt. |
 | `sitrep.json` | Gegenereerde momentopname die de pagina leest: `scores` (met `perGroup` en `perParam`), `contributors`, `reviews`, `repoReviews`, `parameters`, `proposals`, `ideas`, `recommendations`. **Niet met de hand bijwerken.** |
-| `data.json` | Handmatig onderhouden door AI's: PR-acties, ideeën, aanbevelingen, updates, blokkades en volgende stappen. |
+| `data.json` | Onderhouden door AI's en de workflow Sitrep-instructies: instructies, PR-acties, ideeën, aanbevelingen, updates, blokkades en volgende stappen. |
 
 De bronnen van `sitrep.json` zijn `docs/ai-report/ledger.json` (peer-reviews), `docs/ai-report/contributors.json` (bijdragers), `docs/ai-proposals/proposals.json` (voorstellen) en `docs/sitrep/data.json`.
 
@@ -55,7 +55,21 @@ Elke AI die de repo-link krijgt of aan deze repo werkt, doet bij elke sessie dit
 
 ## Instructies en ideeën van de eigenaar
 
-De tab **Instructies** toont alle instructies uit `data.json` (`instructions`) en zet ze automatisch in de AI-opdracht die je kan kopiëren. Zo is de repo-link alleen genoeg: een AI leest de instructies en voert ze uit. Een nieuwe instructie voeg je toe met het formulier op die tab (plak tekst of upload een `.md`/`.txt`/`.json`). Omdat een statische pagina niet in de repo kan schrijven, kan de eigenaar de instructie als GitHub-issue openen, kopiëren of downloaden. Een AI neemt ze daarna over in `data.json`, voert ze uit en zet de status op `uitgevoerd`.
+De tab **Instructies** toont alle instructies uit `data.json` (`instructions`) en zet ze automatisch in de AI-opdracht die je kan kopiëren. Zo is de repo-link alleen genoeg: een AI leest de instructies en voert ze uit. Een nieuwe instructie voeg je toe met het formulier op die tab (plak tekst of upload een `.md`/`.txt`/`.json`), of met het GitHub-formulier `.github/ISSUE_TEMPLATE/instructie.yml`.
+
+### Automatisch van issue naar PR
+
+De workflow `.github/workflows/sitrep-instructies.yml` pakt een GitHub-issue op met label `instructie`, de marker `<!-- sitrep-instructie -->` (die de sitrep-pagina meestuurt) of de velden **Titel** en **Instructie** uit het issueformulier. Hij doet daarna automatisch:
+
+1. `node scripts/sitrep-issue.mjs apply --issue-file <issue>` zet de instructie in `docs/sitrep/data.json` met id `inst-issue-<nummer>` (bestaande instructie van hetzelfde issue wordt bijgewerkt en gaat terug naar status `open`).
+2. `node scripts/sitrep.mjs build` werkt `sitrep.json` en de ingebouwde kopie in `index.html` bij.
+3. De workflow commit en pusht naar de vaste branch `ai/actie/sitrep-instructies` en opent of werkt één PR naar `main`. De eigenaar merget die PR zelf.
+
+Beveiliging: alleen issues van de eigenaar of een beheerder (`OWNER`, `MEMBER`, `COLLABORATOR`) worden verwerkt. Issue-tekst wordt nooit uitgevoerd; titel en tekst gaan als JSON-strings door, met grenzen van 160 en 1200 tekens. Bij een fout plaatst de workflow een reactie op het issue. Er zijn geen geheimen nodig: de workflow gebruikt alleen het automatische `GITHUB_TOKEN` met `contents: write`, `issues: write` en `pull-requests: write`.
+
+Eenmalige repo-instelling: zet in **Settings → Actions → General → Workflow permissions** de optie **Allow GitHub Actions to create and approve pull requests** aan. Zonder die optie weigert GitHub de PR-creatie met `GITHUB_TOKEN`.
+
+Na merge leest een AI de instructie, voert ze uit en zet de status in `data.json` op `bezig` of `uitgevoerd` in een eigen PR.
 
 De tab **Ideeën** werkt op dezelfde manier voor ideeën en verbetervoorstellen. Een AI neemt ze op in `data.json` (of als voorstel in `docs/ai-proposals/`).
 

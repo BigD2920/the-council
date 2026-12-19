@@ -1,0 +1,137 @@
+name: Sitrep-instructies
+# Pakt een GitHub-issue met een instructie van de eigenaar op (label 'instructie',
+# de sitrep-marker of het issueformulier), zet de instructie in docs/sitrep/data.json,
+# draait de sitrep-build en opent of werkt één PR bij.
+#
+# Geen geheimen: alleen het automatische GITHUB_TOKEN met de rechten hieronder.
+# Eenmalige repo-instelling: Settings -> Actions -> General -> Workflow permissions:
+# "Allow GitHub Actions to create and approve pull requests" moet aan staan.
+on:
+  issues:
+    types: [opened, edited, labeled, reopened]
+  workflow_dispatch:
+    inputs:
+      issue_number:
+        description: "Issue-nummer met een instructie"
+        required: true
+
+permissions:
+  contents: write
+  issues: write
+  pull-requests: write
+
+concurrency:
+  group: sitrep-instructies
+  cancel-in-progress: false
+
+jobs:
+  instructie:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Uitchecken vanaf main
+        uses: actions/checkout@v4
+        with:
+          ref: main
+          fetch-depth: 0
+
+      - name: Node 22
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: Issue ophalen
+        id: issue
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+          ISSUE_NUMBER: ${{ github.event.issue.number || inputs.issue_number }}
+        run: |
+          gh api "repos/$REPO/issues/$ISSUE_NUMBER" > "$RUNNER_TEMP/issue.json"
+          echo "number=$ISSUE_NUMBER" >> "$GITHUB_OUTPUT"
+
+      - name: Werkbranch klaarzetten
+        env:
+          BRANCH: ai/actie/sitrep-instructies
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          if git ls-remote --exit-code --heads origin "$BRANCH" >/dev/null 2>&1; then
+            git fetch origin "$BRANCH"
+            git checkout -B "$BRANCH" "origin/$BRANCH"
+            git merge --no-edit origin/main
+          else
+            git checkout -B "$BRANCH" origin/main
+          fi
+
+      - name: Instructie in data.json zetten
+        id: apply
+        env:
+          AI_SITREP_DATA: docs/sitrep/data.json
+          SITREP_ISSUE_RESULT: ${{ runner.temp }}/sitrep-issue-result.json
+        run: |
+          node scripts/sitrep-issue.mjs apply --issue-file "$RUNNER_TEMP/issue.json"
+          changed=$(jq -r '.changed // false' "$RUNNER_TEMP/sitrep-issue-result.json" 2>/dev/null || echo false)
+          echo "changed=$changed" >> "$GITHUB_OUTPUT"
+
+      - name: Sitrep bijwerken
+        if: steps.apply.outputs.changed == 'true'
+        run: node scripts/sitrep.mjs build
+
+      - name: Commit, push en PR
+        id: publish
+        if: steps.apply.outputs.changed == 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+          BRANCH: ai/actie/sitrep-instructies
+          ISSUE_NUMBER: ${{ steps.issue.outputs.number }}
+        run: |
+          if git diff --quiet && git diff --cached --quiet; then
+            echo "Geen wijzigingen; niets te committen."
+            echo "changed=false" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          git add docs/sitrep/data.json docs/sitrep/sitrep.json docs/sitrep/index.html
+          git commit -m "feat(sitrep): instructie uit issue #$ISSUE_NUMBER"
+          git push origin "HEAD:$BRANCH"
+          echo "changed=true" >> "$GITHUB_OUTPUT"
+
+          gh label create instructie --repo "$REPO" --color 1d76db \
+            --description "Instructie van de eigenaar voor de sitrep" --force >/dev/null 2>&1 || true
+
+          cat > "$RUNNER_TEMP/pr-body.md" <<'EOF'
+          ACTIE VOOR JOU: controleer de nieuwe of bijgewerkte instructie op de sitrep en merge deze PR. Alleen de eigenaar merget.
+
+          Deze PR is automatisch gemaakt door de workflow **Sitrep-instructies** uit een GitHub-issue van de eigenaar.
+
+          - De instructie staat in `docs/sitrep/data.json` (veld `instructions`), met id `inst-issue-<issue-nummer>`.
+          - `docs/sitrep/sitrep.json` en de ingebouwde kopie in `docs/sitrep/index.html` zijn opnieuw gebouwd met `node scripts/sitrep.mjs build`.
+          - Geen geheimen en geen extra rechten: de workflow gebruikt alleen het automatische `GITHUB_TOKEN`.
+          - Een AI voert de instructie uit en zet de status in `data.json` op `uitgevoerd` in een eigen PR.
+
+          Testen: `node --test scripts/sitrep-issue.test.mjs scripts/sitrep.test.mjs` en `node scripts/sitrep.mjs check` (CI draait dit ook via Scripttests).
+          EOF
+
+          existing=$(gh pr list --repo "$REPO" --head "$BRANCH" --state open --json number --jq '.[0].number // empty')
+          if [ -n "$existing" ]; then
+            gh pr edit "$existing" --repo "$REPO" --body-file "$RUNNER_TEMP/pr-body.md"
+            echo "PR #$existing bijgewerkt."
+          else
+            gh pr create --repo "$REPO" --base main --head "$BRANCH" \
+              --title "feat(sitrep): instructies van de eigenaar uit GitHub-issues" \
+              --body-file "$RUNNER_TEMP/pr-body.md"
+          fi
+
+      - name: Meld fout op het issue
+        if: failure() && steps.issue.outputs.number != ''
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+          ISSUE_NUMBER: ${{ steps.issue.outputs.number }}
+        run: |
+          msg="De automatische verwerking van deze instructie is niet gelukt. Zie de Actions-log van de workflow Sitrep-instructies."
+          if [ -f "$RUNNER_TEMP/sitrep-issue-result.json" ]; then
+            extra=$(jq -r '.error // empty' "$RUNNER_TEMP/sitrep-issue-result.json")
+            if [ -n "$extra" ]; then msg="$msg Oorzaak: $extra"; fi
+          fi
+          gh issue comment "$ISSUE_NUMBER" --repo "$REPO" --body "$msg" || true

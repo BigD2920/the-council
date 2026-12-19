@@ -16,6 +16,8 @@ Elke AI die deze repo-link krijgt, leest eerst `AGENTS.md`, `AI_CONTEXT_PACK.md`
 6. **Lever klein werk:** eigen branch `ai/<naam>/<taak>`, claim in je PR, tests, en merge je eigen PR nooit.
 7. **Antwoord aan de eigenaar** met `ACTIE VOOR JOU: ...`, de mergeklare PR-tabel en als laatste regel de sitrep-link.
 
+Een nieuwe instructie van de eigenaar via een GitHub-issue met label `instructie` komt automatisch in `docs/sitrep/data.json` en als PR (workflow `Sitrep-instructies`). Na merge voert een AI ze uit en zet de status in `data.json` op `uitgevoerd`.
+
 ## Start here (especially for another AI contributor)
 1. [AGENTS.md — mandatory instructions for all agents](AGENTS.md)
 2. [AI context pack — upload this with the repository](AI_CONTEXT_PACK.md)
