@@ -3,7 +3,7 @@
 > Automatisch gegenereerd door `node scripts/owner-input.mjs render` uit `docs/owner-input/input.json`.
 > Niet met de hand bijwerken. Append-only. Regels: `AI_COLLABORATION_ADDENDUM.md` §1.
 
-Peildatum: 2026-12-19 · Records: 5 · Bijlagen: 0
+Peildatum: 2026-12-19 · Records: 6 · Bijlagen: 0
 
 Alles wat de eigenaar via een AI zegt of uploadt (tekst, afbeeldingen, bestanden, spraaktranscripten) staat hier ter referentie, **verbatim**. **Uitzondering:** een kleine bugfix die direct opgelost is hoeft geen record — de commit/PR is dan de referentie. Nooit geheimen (tokens, wachtwoorden, sleutels) archiveren; rodeer ze. Eerdere records worden nooit gewijzigd of verwijderd.
 
@@ -38,6 +38,12 @@ Alles wat de eigenaar via een AI zegt of uploadt (tekst, afbeeldingen, bestanden
 **Bron:** eigenaar via AI-chat
 
 > Ja, doe het: laat Claude, Kilo, Copilot, ChatGPT, Antigravity en Cline nu reviewen via `node scripts/ai-report.mjs review`, en zet PR #152 daarna klaar zodat ik kan mergen.
+
+### 2026-12-19 — `in-2026-12-19-review-152-merge-als-groen`
+
+**Bron:** eigenaar via AI-chat
+
+> Ik heb een andere AI PR #152 laten reviewen — check of de review er is en merge #152 als alles groen is.
 
 ## Commando's
 

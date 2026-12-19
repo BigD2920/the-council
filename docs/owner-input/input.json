@@ -35,6 +35,13 @@
       "bron": "eigenaar via AI-chat",
       "tekst": "Ja, doe het: laat Claude, Kilo, Copilot, ChatGPT, Antigravity en Cline nu reviewen via `node scripts/ai-report.mjs review`, en zet PR #152 daarna klaar zodat ik kan mergen.",
       "bijlagen": []
+    },
+    {
+      "id": "in-2026-12-19-review-152-merge-als-groen",
+      "date": "2026-12-19",
+      "bron": "eigenaar via AI-chat",
+      "tekst": "Ik heb een andere AI PR #152 laten reviewen — check of de review er is en merge #152 als alles groen is.",
+      "bijlagen": []
     }
   ]
 }
