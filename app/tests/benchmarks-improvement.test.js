@@ -189,7 +189,6 @@ test("vervangingsvoorstel stelt nooit een model voor dat al op een andere zetel 
   assert.equal(proposals[0].bloc, "Europa");
 });
 
-<<<<<<< HEAD
 test("vervangingsvoorstel blokkeert ook een bestaand Uitgesteld voorstel met dezelfde titel", () => {
   const seats = makeSeats();
   const incKey = benchmarkKeyFor("openrouter", "mistralai/old:free");
@@ -241,5 +240,4 @@ test("verbetercyclus kiest een criticus die geen auteur is als de raad groot gen
   assert.equal(askedForCritique.length, 1);
   assert.equal(authorKeys.has(askedForCritique[0]), false, "criticus mag geen van de 6 auteurs zijn");
   assert.ok(res.proposals.every(p => p.critique.includes("Onafhankelijke kritiek")));
-});
 });
