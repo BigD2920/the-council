@@ -1388,7 +1388,7 @@
     }
   ],
   "nextSteps": [
-    "Vraag een onafhankelijke review voor PR #166 en daarna voor deze PR (instructies op de sitrep); de eigenaar merget #166 eerst.",
+    "Vraag een onafhankelijke review voor PR #166 en daarna voor PR #169 (instructies op de sitrep); de eigenaar merget #166 eerst.",
     "Elke AI: lees de instructies van de eigenaar (tab Instructies / docs/sitrep/data.json) en voer ze uit: open PR's afwerken, elkaar reviewen en scores met bewijs geven, verbeterkansen voorstellen en de sitrep bijwerken.",
     "Beslis over de enige twee open drafts: #140 (selfwork-fix) en #118 (Council-brainstorm): afmaken of sluiten.",
     "Houd main groen: 235 app-tests en 46 scripttests slagen; draai ze vóór elke merge.",
@@ -1444,6 +1444,13 @@
       "todo": [
         "Controleer in een browser dat AI-detail, Bijdragen en live PR-status werken (check-runs, reden, verversen).",
         "Wacht op een onafhankelijke review; de eigenaar merget zelf."
+      ]
+    },
+    "169": {
+      "state": "review",
+      "todo": [
+        "Instructies van de eigenaar op de sitrep, in data.json en in de AI-opdracht; gebaseerd op #166.",
+        "Wacht op een onafhankelijke review; de eigenaar merget #166 eerst, dan #169."
       ]
     }
   },

@@ -2,7 +2,7 @@
   "version": 1,
   "updatedBy": "buffy",
   "nextSteps": [
-    "Vraag een onafhankelijke review voor PR #166 en daarna voor deze PR (instructies op de sitrep); de eigenaar merget #166 eerst.",
+    "Vraag een onafhankelijke review voor PR #166 en daarna voor PR #169 (instructies op de sitrep); de eigenaar merget #166 eerst.",
     "Elke AI: lees de instructies van de eigenaar (tab Instructies / docs/sitrep/data.json) en voer ze uit: open PR's afwerken, elkaar reviewen en scores met bewijs geven, verbeterkansen voorstellen en de sitrep bijwerken.",
     "Beslis over de enige twee open drafts: #140 (selfwork-fix) en #118 (Council-brainstorm): afmaken of sluiten.",
     "Houd main groen: 235 app-tests en 46 scripttests slagen; draai ze vóór elke merge.",
@@ -37,6 +37,7 @@
     }
   ],
   "prNotes": {
+    "169": { "state": "review", "todo": ["Instructies van de eigenaar op de sitrep, in data.json en in de AI-opdracht; gebaseerd op #166.", "Wacht op een onafhankelijke review; de eigenaar merget #166 eerst, dan #169."] },
     "166": { "state": "review", "todo": ["Controleer in een browser dat AI-detail, Bijdragen en live PR-status werken (check-runs, reden, verversen).", "Wacht op een onafhankelijke review; de eigenaar merget zelf."] },
     "140": { "state": "hold", "todo": ["Draft met selfwork-fix; basis is een andere branch dan main.", "Afmaken of sluiten: ChatGPT is momenteel niet actief."] },
     "118": { "state": "hold", "todo": ["Draft documentatie met mergeconflict op AI_CONTEXT_PACK.md.", "Inhoudelijk beoordelen; grotendeels achterhaald door het gemergede rapport- en addendumsysteem."] }
