@@ -5,7 +5,14 @@ export const TOKEN_HELP_URL = "https://github.com/settings/personal-access-token
 export const DATA_REPO_NEW_URL = "https://github.com/new?name=the-council-data&visibility=private";
 
 export function createUpdateRuntime() {
-  return { status: null, checking: false, message: "", error: "", syncing: false, syncMessage: "", login: null };
+  return { status: null, checking: false, installing: false, startedAt: 0, message: "", error: "", syncing: false, syncMessage: "", login: null };
+}
+
+/** Klein voortgangsbalkje rechtsboven zolang een update wordt gecontroleerd of geïnstalleerd. */
+export function updateProgressView(rt, esc) {
+  if (!rt || (!rt.checking && !rt.installing)) return "";
+  const label = rt.installing ? "Update installeren…" : "Update controleren…";
+  return `<div class="upd-progress" id="upd-progress" data-since="${Number(rt.startedAt) || Date.now()}" title="${esc(label)}"><div class="upd-progress-bar"><i></i></div><small>${esc(label)} <span id="upd-progress-time">0 s</span></small></div>`;
 }
 
 /** Eén klik, geen sleutel: GitHub toont een korte code die je op github.com/login/device bevestigt. */
@@ -146,7 +153,7 @@ export function bindUpdates({ getData, rt, invoke, save, addLog, rerender }) {
   };
   const check = $("#upd-check");
   if (check) check.onclick = async () => {
-    rt.checking = true; rt.error = ""; rerender();
+    rt.checking = true; rt.startedAt = Date.now(); rt.error = ""; rerender();
     try {
       const info = await invoke("update_check");
       if (!info.available) {
@@ -157,13 +164,25 @@ export function bindUpdates({ getData, rt, invoke, save, addLog, rerender }) {
           rt.message = `Update naar ${info.latest} is niet geïnstalleerd.`;
         } else {
           rt.message = `Nieuwe versie ${info.latest} wordt gedownload en geïnstalleerd…`;
+          rt.checking = false; rt.installing = true; rt.startedAt = Date.now();
           rerender();
           rt.message = await invoke("update_install");
+          rt.installing = false;
         }
       }
     } catch (e) { rt.error = String(e?.message ?? e); }
-    rt.checking = false; rerender();
+    rt.checking = false; rt.installing = false; rerender();
   };
+  // Seconden bij het voortgangsbalkje zonder de hele pagina opnieuw te renderen.
+  const progress = $("#upd-progress");
+  if (progress && !rt._tick) {
+    rt._tick = setInterval(() => {
+      const bar = $("#upd-progress"), time = $("#upd-progress-time");
+      if (!bar || !time) { clearInterval(rt._tick); rt._tick = null; return; }
+      const since = Number(bar.dataset.since) || Date.now();
+      time.textContent = Math.max(0, Math.round((Date.now() - since) / 1000)) + " s";
+    }, 1000);
+  }
   const now = $("#sync-now");
   if (now) now.onclick = () => runSync({ getData, rt, invoke, save, addLog, rerender });
 }
