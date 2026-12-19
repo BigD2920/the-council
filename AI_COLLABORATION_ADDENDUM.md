@@ -8,26 +8,33 @@ Status: **van kracht** vanaf 2026-12-19, op expliciete opdracht van de eigenaar.
 - Tool 2: `scripts/ai-proposals.mjs` · tests: `scripts/ai-proposals.test.mjs`
 - Data: `docs/owner-input/`, `docs/ai-proposals/`, `docs/ai-visuals/WORKBOARD.md`
 
-## 1. Eigenaar-invoerarchief — alles wat de eigenaar zegt of uploadt
+## 1. Eigenaar-invoerarchief — goedgekeurde, geschoonde samenvattingen publiek; ruwe invoer en uploads privé/lokaal
 
-**Regel:** alles wat de eigenaar via een AI zegt of uploadt (tekst, afbeeldingen, bestanden, spraaktranscripten) wordt **verbatim** in de repo vastgelegd ter referentie.
+**Regel:** wat de eigenaar via een AI zegt of uploadt (tekst, afbeeldingen, bestanden, spraaktranscripten) wordt ter referentie vastgelegd. In de **publieke** repo (`docs/owner-input/`) komen **alleen expliciet goedgekeurde, geschoonde samenvattingen**. Ruwe gesprekken, transcripten, screenshots, afbeeldingen en andere uploads worden **nooit** automatisch naar de publieke repo gekopieerd: die blijven lokaal/privé (buiten de repo) of in de privérepo `BigD2920/the-council-data` (harde regel in `AGENTS.md`).
 
-- Bestanden: `docs/owner-input/OWNER_INPUT.md` (leesbaar, gegenereerd), `docs/owner-input/input.json` (append-only data) en `docs/owner-input/bijlagen/` (gekopieerde uploads).
-- Commando:
+- Publiek: `docs/owner-input/input.json` (schema **v2**, append-only: `id`, `date`, `bron`, `samenvatting`, `goedgekeurd: true`) en het gegenereerde leesbare [`docs/owner-input/OWNER_INPUT.md`](docs/owner-input/OWNER_INPUT.md). Geen ruwe tekst, geen bijlagen en geen `bijlagen/`-map in de repo.
+- Publiek vastleggen (alleen een samenvatting die de eigenaar **expliciet voor publicatie heeft goedgekeurd** en die je hebt **geschoond**):
 
   ```bash
-  node scripts/owner-input.mjs add --tekst "<wat de eigenaar zei of uploadde>" --bron "<ai>" \
-    [--titel <korte-slug>] [--bijlage <pad>]... [--datum JJJJ-MM-DD]
+  node scripts/owner-input.mjs publiceer --samenvatting "<geschoonde samenvatting>" --goedgekeurd \
+    --bron "<ai>" [--titel <korte-slug>] [--datum JJJJ-MM-DD]
   ```
 
-  Het commando controleert tekst, `--bron`, `--titel` én bijlagen **vóór** het kopiëren, kopieert daarna bijlagen (max. 10 MB per stuk; identieke bestanden worden hergebruikt, anders `-2`, `-3`, ...) en werkt `OWNER_INPUT.md` bij. Faalt de eindvalidatie, dan verwijdert het nieuw gekopieerde bijlagen (geen weesbestanden). Daarna `node scripts/owner-input.mjs verify`.
-- Wie de opdracht uitvoert, legt de invoer vast in dezelfde commit/PR als het werk; gebeurt dat niet, dan doet de volgende AI het alsnog.
-- **Uitzondering:** een **kleine bugfix die direct opgelost is** hoeft geen archiefrecord — de commit/PR met de fix is dan de referentie. Twijfel je of iets "klein" is: leg het toch vast.
-- **Append-only:** eerdere records worden nooit gewijzigd of verwijderd.
-- **Nooit geheimen of privégegevens:** tokens, wachtwoorden, API-sleutels, privésleutels en persoonsgegevens (o.a. e-mailadressen) horen nooit in deze publieke repo. Rodeer of verwijder ze in de tekst, `--bron` en bijlagen vóór het vastleggen; het commando weigert bekende patronen (o.a. GitHub-tokens, `sk-…`, JWT's, privésleutels, AWS-sleutels, e-mailadressen en wachtwoordzinnen) in tekst én bijlagen. Bijlagen worden vóór het kopiëren gescand. Volledige waakzaamheid blijft mensenwerk.
-- In `OWNER_INPUT.md` wordt eigenaarstekst weergave-veilig geëscaped (`&`, `<`, `|`) zodat ruwe HTML niets kan verbergen en een pijp geen tabel breekt; de opgeslagen tekst in `input.json` blijft verbatim.
-- Afbeeldingen worden als `![naam](bijlagen/naam)` in `OWNER_INPUT.md` getoond; overige bestanden als link.
-- `node scripts/owner-input.mjs list` toont alle records.
+  Zonder `--goedgekeurd` weigert het commando; `--tekst` en `--bijlage` worden geweigerd. Het controleert samenvatting, `--bron` en `--titel` op bekende geheimen en persoonsgegevens (o.a. GitHub-tokens, `sk-…`, JWT's, privésleutels, AWS-sleutels, e-mailadressen en wachtwoordzinnen), schrijft niets bij een fout en werkt `OWNER_INPUT.md` bij. Daarna `node scripts/owner-input.mjs verify`.
+- Lokaal/privé vastleggen (ruwe invoer en uploads; nooit committen):
+
+  ```bash
+  node scripts/owner-input.mjs archiveer --tekst "<wat de eigenaar zei of uploadde>" --bron "<ai>" \
+    [--bijlage <pad>]... [--titel <korte-slug>] [--datum JJJJ-MM-DD]
+  ```
+
+  Schrijft naar `~/.the-council/owner-input/` (of `AI_OWNER_INPUT_PRIVE_DIR`), buiten de repo; weigert een privémap binnen de repo. Weigert ook hier bekende geheimen en persoonsgegevens: nooit geheimen archiveren, ook niet privé. Bijlagen max. 10 MB per stuk; identieke bestanden worden hergebruikt, anders `-2`, `-3`, …; alle bijlagen worden vóór het kopiëren gescand. Faalt de eindvalidatie, dan verwijdert het nieuw gekopieerde bijlagen (geen weesbestanden). Het publieke archief wordt nooit aangeraakt.
+- Wie de opdracht uitvoert, legt vast in dezelfde commit/PR als het werk; gebeurt dat niet, dan doet de volgende AI het alsnog. Publiceer nooit ruwe invoer of uploads: schrijf een korte, geschoonde samenvatting en publiceer die alleen na expliciete eigenaargoedkeuring.
+- **Uitzondering:** een **kleine bugfix die direct opgelost is** hoeft geen archiefrecord — de commit/PR met de fix is dan de referentie. Twijfel je of iets "klein" is: leg het vast.
+- **Append-only (publiek):** eerdere goedgekeurde samenvattingen worden nooit gewijzigd of verwijderd; nieuwe komen erachter. (Andere AI's en de eigenaar zien elke wijziging in de git-diff.)
+- **Nooit geheimen of privégegevens** in de publieke repo: verwijder of rodeer ze vóór het publieke record. De patronencontrole is een vangnet, geen garantie; volledige waakzaamheid blijft mensenwerk.
+- In `OWNER_INPUT.md` worden bron en samenvatting weergave-veilig geëscaped (`&`, `<`, `|`) zodat ruwe HTML niets kan verbergen en een pijp geen tabel breekt.
+- `node scripts/owner-input.mjs list` toont alle goedgekeurde samenvattingen.
 
 ## 2. Visueel werkbord — laat de hele tijd zien waar je aan werkt
 
@@ -80,5 +87,6 @@ Status: **van kracht** vanaf 2026-12-19, op expliciete opdracht van de eigenaar.
    AI-rapport: https://github.com/BigD2920/the-council/blob/main/docs/ai-report/REPORT.md
    ```
 
-Zolang PR #152 (die dit alles toevoegt) nog niet gemerged is, geldt voor de rapportlink de branch-URL:
+Zolang PR #152 (die dit alles toevoegt) nog niet gemerged is, print `node scripts/ai-report.mjs link` de branch-URL van de actieve branch:
 `https://github.com/BigD2920/the-council/blob/ai/opencode-v2/ai-rapport-systeem/docs/ai-report/REPORT.md`.
+Op `main` geeft hetzelfde commando de vaste main-link hierboven (override: `AI_REPORT_BRANCH=<branch>`).

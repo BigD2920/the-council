@@ -4,6 +4,8 @@
 // Leest/schrijft docs/ai-report/ledger.json (append-only) en genereert docs/ai-report/REPORT.md.
 // Geen dependencies, geen netwerk, geen kosten.
 import { readFileSync, writeFileSync, existsSync } from "node:fs";
+import { createHash } from "node:crypto";
+import { execFileSync } from "node:child_process";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 
@@ -15,6 +17,15 @@ export const DEFAULT_CONTRIBUTORS = join(ROOT, "docs", "ai-report", "contributor
 
 // Vaste permalink voor onderaan elk antwoord aan de eigenaar (geldig op main na merge).
 export const REPORT_URL = "https://github.com/BigD2920/the-council/blob/main/docs/ai-report/REPORT.md";
+// SHA-256-keten over alle ledgerrecords: elke wijziging of verwijdering van een eerder
+// record breekt de keten en laat `verify` falen. Een volledige herschrijving met
+// herberekende keten blijft zichtbaar in de PR-diff en vereist review.
+export const INTEGRITY_ALGO = "sha256-keten-v1";
+// Herkomst van een peer-review: een zelfgerapporteerde claim, of gekoppeld aan een
+// bestaande GitHub-review (review-ID + URL + commit-SHA). Een GitHub-review-ID bewijst
+// dat de review op GitHub staat, niet welke AI achter het account zat.
+export const PEER_HERKOMST = ["zelfgerapporteerd", "github-review"];
+export const GITHUB_REVIEW_URL_RE = /^https:\/\/github\.com\/BigD2920\/the-council\/pull\/\d+#pullrequestreview-\d+$/;
 
 export const MAX_REVIEWS = 5;
 export const SCORE_MIN = 0;
@@ -151,13 +162,39 @@ export function bar(score, width = 10) {
   return "█".repeat(filled) + "░".repeat(width - filled);
 }
 
-// Append-only ledger; lege ledger (v2) als het bestand nog niet bestaat.
+// Append-only ledger (v2, met SHA-256-keten); lege, geldige ledger als het bestand nog niet bestaat.
 export function loadLedger(path = ledgerPath()) {
-  if (!existsSync(path)) return { version: 2, entries: [] };
+  if (!existsSync(path)) return sealLedger([]);
   return JSON.parse(readFileSync(path, "utf8"));
 }
 export function saveLedger(ledger, path = ledgerPath()) {
   writeFileSync(path, JSON.stringify(ledger, null, 2) + "\n", "utf8");
+}
+
+// Deterministische JSON (objectsleutels gesorteerd) voor stabiele hashes.
+function canonicalJson(value) {
+  if (value === null || typeof value !== "object") return JSON.stringify(value);
+  if (Array.isArray(value)) return "[" + value.map(canonicalJson).join(",") + "]";
+  const keys = Object.keys(value).sort();
+  return "{" + keys.map(k => JSON.stringify(k) + ":" + canonicalJson(value[k])).join(",") + "}";
+}
+function sha256(text) {
+  return createHash("sha256").update(text, "utf8").digest("hex");
+}
+// Hash per record: sha256(vorige hash + "|" + canonieke record-JSON); de eerste gebruikt "genesis".
+export function computeChain(entries = []) {
+  let prev = "genesis";
+  const hashes = [];
+  for (const e of entries) {
+    const h = sha256(prev + "|" + canonicalJson(e));
+    hashes.push(h);
+    prev = h;
+  }
+  return hashes;
+}
+export function sealLedger(entries = []) {
+  const list = Array.isArray(entries) ? entries : [];
+  return { version: 2, integriteit: { algoritme: INTEGRITY_ALGO, hashes: computeChain(list) }, entries: list };
 }
 
 export function validateLedger(ledger) {
@@ -203,6 +240,19 @@ export function validateLedger(ledger) {
       if (e.reviewer === e.reviewed) errors.push(`${at}: zelfbeoordeling is ongeldig (reviewer === reviewed)`);
       if (typeof e.ref !== "string" || e.ref.trim().length < 3) errors.push(`${at}: ref ontbreekt (PR-nummer(s) en/of commit-SHA van het beoordeelde werk)`);
       if (e.sha !== undefined && typeof e.sha !== "string") errors.push(`${at}: sha moet een tekst zijn`);
+      if (!PEER_HERKOMST.includes(e.herkomst)) {
+        errors.push(`${at}: herkomst moet 'zelfgerapporteerd' of 'github-review' zijn (label als zelfgerapporteerd/onbevestigd of koppel aan een GitHub-review)`);
+      } else if (e.herkomst === "github-review") {
+        if (!Number.isInteger(e.githubReviewId) || e.githubReviewId <= 0) errors.push(`${at}: githubReviewId moet een positief geheel getal zijn`);
+        if (typeof e.githubReviewUrl !== "string" || !GITHUB_REVIEW_URL_RE.test(e.githubReviewUrl)) {
+          errors.push(`${at}: githubReviewUrl moet een GitHub-review-URL zijn (https://github.com/BigD2920/the-council/pull/<n>#pullrequestreview-<id>)`);
+        } else if (Number.isInteger(e.githubReviewId) && !e.githubReviewUrl.endsWith(`#pullrequestreview-${e.githubReviewId}`)) {
+          errors.push(`${at}: githubReviewUrl en githubReviewId horen bij elkaar`);
+        }
+        if (typeof e.sha !== "string" || !/^[0-9a-f]{7,40}$/.test(e.sha)) errors.push(`${at}: sha (commit-SHA van de gereviewde head) is verplicht bij herkomst 'github-review'`);
+      } else if (e.githubReviewId !== undefined || e.githubReviewUrl !== undefined) {
+        errors.push(`${at}: githubReviewId/githubReviewUrl horen alleen bij herkomst 'github-review'`);
+      }
       const scores = e.scores;
       if (!scores || typeof scores !== "object" || Array.isArray(scores)) errors.push(`${at}: scores ontbreekt`);
       else {
@@ -237,18 +287,46 @@ export function validateLedger(ledger) {
       if (!target || target.kind !== "peer-review") errors.push(`reactie (${e.id}): op='${e.op}' verwijst niet naar een bestaande peer-review`);
     }
   }
+
+  // Integriteit: SHA-256-keten over alle records. Een gewijzigd, verwijderd, ingevoegd of
+  // verplaatst record breekt de keten; `verify` faalt dan.
+  const int = ledger.integriteit;
+  if (!int || typeof int !== "object" || Array.isArray(int)) {
+    errors.push("integriteit ontbreekt (SHA-256-keten over de records; zie AI_REPORT_SYSTEM.md §5)");
+  } else {
+    if (int.algoritme !== INTEGRITY_ALGO) errors.push(`integriteit.algoritme moet '${INTEGRITY_ALGO}' zijn`);
+    if (!Array.isArray(int.hashes) || int.hashes.some(h => typeof h !== "string" || !/^[0-9a-f]{64}$/.test(h))) {
+      errors.push("integriteit.hashes moet een lijst met 64-tekens sha256-hashes zijn");
+    } else {
+      const expected = computeChain(ledger.entries);
+      if (int.hashes.length !== expected.length) {
+        errors.push(`integriteit: aantal hashes (${int.hashes.length}) komt niet overeen met aantal records (${expected.length}); een record is toegevoegd of verwijderd zonder de keten bij te werken`);
+      } else {
+        const idx = expected.findIndex((h, i) => int.hashes[i] !== h);
+        if (idx !== -1) {
+          errors.push(`integriteit: hash van record ${idx} (${ledger.entries[idx]?.id ?? "?"}) klopt niet; een eerder record is gewijzigd of de volgorde is veranderd`);
+        }
+      }
+    }
+  }
   return errors;
 }
 
 // Bouwt een peer-review-record met unieke id. `existingIds` is een Set of lijst van bestaande id's.
-export function buildPeerReview({ reviewer, reviewed, ref, sha, scores, evidence, sterkte, verbeterpunt, confidence, date, existingIds = [] }) {
+// `herkomst` is standaard 'zelfgerapporteerd' (onbevestigde claim); alleen met een geldige
+// GitHub-review-ID + URL + commit-SHA wordt 'github-review' gezet.
+export function buildPeerReview({ reviewer, reviewed, ref, sha, scores, evidence, sterkte, verbeterpunt, confidence, herkomst = "zelfgerapporteerd", githubReviewId, githubReviewUrl, date, existingIds = [] }) {
   const base = `pr-${date}-${reviewer}-${reviewed}`;
   const taken = new Set(existingIds);
   let id = base;
   for (let n = 2; taken.has(id); n++) id = `${base}-${n}`;
-  const entry = { kind: "peer-review", id, date, reviewer, reviewed, ref, scores, evidence, sterkte, verbeterpunt };
+  const entry = { kind: "peer-review", id, date, reviewer, reviewed, ref, herkomst, scores, evidence, sterkte, verbeterpunt };
   if (sha) entry.sha = sha;
   if (confidence) entry.confidence = confidence;
+  if (herkomst === "github-review") {
+    entry.githubReviewId = githubReviewId;
+    entry.githubReviewUrl = githubReviewUrl;
+  }
   return entry;
 }
 
@@ -311,12 +389,17 @@ export function aggregate(entries = []) {
       if (perRev.length) perGroup[g.key] = round2(avgOf(perRev));
     }
     const reviewers = reviewerGroups.length;
+    const linked = window.filter(r => r.herkomst === "github-review").length;
+    const onbevestigd = window.length - linked;
     agents.push({
       name,
       avg,
       n: window.length,
       reviewers,
       provisional: reviewers < 2,
+      herkomst: onbevestigd ? "zelfgerapporteerd" : "github-review",
+      onbevestigd: onbevestigd > 0,
+      gekoppeld: linked,
       perParam,
       perGroup,
       bijdrage: perParam.bijdrage ?? null,
@@ -343,9 +426,27 @@ export function aggregate(entries = []) {
   };
 }
 
+// Actieve branch: expliciete AI_REPORT_BRANCH, anders de PR-head in GitHub Actions,
+// anders de huidige git-branch; buiten een git-repo of op main: 'main'.
+export function activeBranch() {
+  const explicit = String(process.env.AI_REPORT_BRANCH || process.env.GITHUB_HEAD_REF || "").trim();
+  if (explicit) return explicit;
+  try {
+    const ref = execFileSync("git", ["rev-parse", "--abbrev-ref", "HEAD"], { cwd: ROOT, encoding: "utf8", stdio: ["ignore", "pipe", "ignore"] }).trim();
+    if (ref && ref !== "HEAD") return ref;
+  } catch { /* geen git of geen repo */ }
+  return "main";
+}
+// De actieve rapport-URL: op main de vaste main-link, op een open PR-branch de branch-URL
+// (waar REPORT.md al staat). Ongeldige invoer valt veilig terug op de main-link.
+export function reportUrlForBranch(branch = "main") {
+  const b = String(branch || "").trim();
+  if (!b || b === "main" || !/^[A-Za-z0-9][A-Za-z0-9._\/-]*$/.test(b)) return REPORT_URL;
+  return `https://github.com/BigD2920/the-council/blob/${b}/docs/ai-report/REPORT.md`;
+}
 // De vaste laatste regel voor onderaan elk antwoord aan de eigenaar.
-export function footerLink() {
-  return `AI-rapport: ${REPORT_URL}`;
+export function footerLink({ branch = activeBranch() } = {}) {
+  return `AI-rapport: ${reportUrlForBranch(branch)}`;
 }
 
 // Compact console-overzicht (niet voor in het antwoord; de link volstaat daar).
@@ -361,7 +462,7 @@ export function formatScorecard(agg, { datum = today() } = {}) {
   const width = Math.max(...agg.agents.map(a => a.name.length));
   for (const a of agg.agents) {
     const label = a.name.padEnd(width, " ");
-    const detail = `(${a.n} review${a.n === 1 ? "" : "s"}${a.provisional ? " — voorlopig" : ""})`;
+    const detail = `(${a.n} review${a.n === 1 ? "" : "s"}${a.provisional ? " — voorlopig" : ""}${a.onbevestigd ? " — zelfgerapporteerd/onbevestigd" : ""})`;
     lines.push(`${label}  ${bar(a.avg)}  ${num(a.avg).toFixed(1)}/100  ${detail}`);
   }
   return lines.join("\n");
@@ -382,32 +483,42 @@ export function renderReport(ledger, { datum, bijdragers } = {}) {
   out.push("> Automatisch gegenereerd door `node scripts/ai-report.mjs render` uit `docs/ai-report/ledger.json`.");
   out.push("> Niet met de hand bijwerken. Regels, rubric en schema: `AI_REPORT_SYSTEM.md`.");
   out.push("");
-  out.push(`**Vaste link voor onderaan elk bericht aan de eigenaar:** ${footerLink()}`);
+  out.push(`**Vaste link voor onderaan elk bericht aan de eigenaar:** ${REPORT_URL}`);
+  out.push("");
+  out.push("**Actieve link:** `node scripts/ai-report.mjs link` kiest de main-URL op `main` en de branch-URL op een open PR-branch (of via `AI_REPORT_BRANCH`), zodat de link werkt vóór en na merge.");
+  out.push("");
+  out.push("> **Herkomst en eerlijkheid:** peer-reviews zijn claims van de genoemde reviewer. Alleen records met `herkomst: github-review` zijn gekoppeld aan een bestaande GitHub-review (review-ID + URL + commit-SHA); alle andere zijn **zelfgerapporteerd/onbevestigd**. Een GitHub-review-ID bewijst dat de review op GitHub staat, niet welke AI achter het account zat. De ledger is een gewoon git-bestand met een SHA-256-keten: `verify` detecteert het wijzigen, verwijderen of verplaatsen van eerdere records; een volledige herschrijving met herberekende keten blijft zichtbaar in de PR-diff en vereist review.");
   out.push("");
   out.push(`Peerrapportage: **${PARAMETERS.length} parameters** in ${GROUPS.length} groepen, **0–100 punten** per parameter, gewogen totaal **/100**. Venster: laatste ${MAX_REVIEWS} peer-reviews per AI. Voorlopig tot minstens 2 verschillende reviewers; elke reviewer weegt even zwaar (eerst per reviewer middelen, dan over reviewers). Geen review = N/B. N/B telt niet mee in gemiddelden maar blijft zichtbaar.`);
   out.push("");
+  const chain = computeChain(entries);
+  const lastHash = chain.length ? chain[chain.length - 1] : "genesis";
+  const linkedCount = entries.filter(e => e && e.kind === "peer-review" && e.herkomst === "github-review").length;
+  const unconfirmedCount = agg.reviewCount - linkedCount;
   out.push(`- Datum: ${day}`);
-  out.push(`- Peer-reviews: ${agg.reviewCount} · Repo-reviews: ${agg.repoReviewCount} · Reacties: ${agg.reactionCount}`);
+  out.push(`- Peer-reviews: ${agg.reviewCount} (${linkedCount} gekoppeld aan GitHub-review, ${unconfirmedCount} zelfgerapporteerd/onbevestigd) · Repo-reviews: ${agg.repoReviewCount} · Reacties: ${agg.reactionCount}`);
   out.push(`- Beoordeelde AI's: ${agg.agents.length}`);
+  out.push(`- Ledger-integriteit: ${INTEGRITY_ALGO} over ${entries.length} records · laatste hash \`${lastHash}\``);
   out.push("");
 
   out.push("## Samenwerken & eigenaar-invoer (aanvullend)");
   out.push("");
   out.push("- **Visueel werkbord** (waar elke AI aan werkt): https://github.com/BigD2920/the-council/blob/main/docs/ai-visuals/WORKBOARD.md");
   out.push("- **Verbetervoorstellen & stemming** (> 3/4 voor, minstens 4 stemmen = aan de eigenaar voorleggen): https://github.com/BigD2920/the-council/blob/main/docs/ai-proposals/PROPOSALS.md");
-  out.push("- **Eigenaar-invoerarchief** (alles wat de eigenaar zegt of uploadt, verbatim): https://github.com/BigD2920/the-council/blob/main/docs/owner-input/OWNER_INPUT.md");
+  out.push("- **Eigenaar-invoerarchief** (alleen goedgekeurde, geschoonde samenvattingen; ruwe invoer en uploads blijven privé/lokaal): https://github.com/BigD2920/the-council/blob/main/docs/owner-input/OWNER_INPUT.md");
   out.push("- Regels: `AI_COLLABORATION_ADDENDUM.md` (van kracht 2026-12-19).");
   out.push("");
 
   out.push("## Scorebord");
   out.push("");
+  const herkomstLabel = a => (a.onbevestigd ? "zelfgerapporteerd/onbevestigd" : "gekoppeld aan GitHub-review");
   if (!agg.agents.length) {
     out.push("Nog geen peer-reviews — alle scores N/B.");
   } else {
-    out.push("| # | AI | Totaal /100 | N | Reviewers | Status | " + GROUPS.map(g => `${g.label} (${g.weight})`).join(" | ") + " |");
-    out.push("|--:|---|--:|--:|--:|---|" + GROUPS.map(() => "---:").join("|") + "|");
+    out.push("| # | AI | Totaal /100 | N | Reviewers | Status | Herkomst | " + GROUPS.map(g => `${g.label} (${g.weight})`).join(" | ") + " |");
+    out.push("|--:|---|--:|--:|--:|---|---|" + GROUPS.map(() => "---:").join("|") + "|");
     agg.agents.forEach((a, i) => {
-      out.push(`| ${i + 1} | ${a.name} | ${fmtScore(a.avg)} | ${a.n} | ${a.reviewers} | ${a.provisional ? "voorlopig (<2 reviewers)" : `gemiddelde laatste ${MAX_REVIEWS} (per reviewer gewogen)`} | ` + GROUPS.map(g => fmtScore(a.perGroup[g.key])).join(" | ") + " |");
+      out.push(`| ${i + 1} | ${a.name} | ${fmtScore(a.avg)} | ${a.n} | ${a.reviewers} | ${a.provisional ? "voorlopig (<2 reviewers)" : `gemiddelde laatste ${MAX_REVIEWS} (per reviewer gewogen)`} | ${herkomstLabel(a)} | ` + GROUPS.map(g => fmtScore(a.perGroup[g.key])).join(" | ") + " |");
     });
     out.push("");
     out.push(agg.teamAverage !== null
@@ -429,15 +540,16 @@ export function renderReport(ledger, { datum, bijdragers } = {}) {
     out.push("|---|---:|---:|---:|---|");
     for (const d of deelnemers) {
       const a = reviewed.get(d.name);
+      const herkomstSuffix = a => ` · ${a.onbevestigd ? "zelfgerapporteerd/onbevestigd" : "gekoppeld aan GitHub-review"}`;
       const status = a
-        ? `${fmtScore(a.avg)}/100 (${a.n} review${a.n === 1 ? "" : "s"} — ${a.provisional ? "voorlopig" : `gemiddelde laatste ${MAX_REVIEWS} (per reviewer gewogen)`})`
+        ? `${fmtScore(a.avg)}/100 (${a.n} review${a.n === 1 ? "" : "s"} — ${a.provisional ? "voorlopig" : `gemiddelde laatste ${MAX_REVIEWS} (per reviewer gewogen)`})${herkomstSuffix(a)}`
         : "nog niet beoordeeld — N/B";
       out.push(`| ${d.name} | ${d.prs} | ${d.merged} | ${d.commits} | ${status} |`);
     }
     const listed = new Set(deelnemers.map(d => d.name));
     for (const a of agg.agents) {
       if (listed.has(a.name)) continue;
-      out.push(`| ${a.name} | ? | ? | ? | ${fmtScore(a.avg)}/100 (${a.n} review${a.n === 1 ? "" : "s"} — ${a.provisional ? "voorlopig" : `gemiddelde laatste ${MAX_REVIEWS} (per reviewer gewogen)`}) |`);
+      out.push(`| ${a.name} | ? | ? | ? | ${fmtScore(a.avg)}/100 (${a.n} review${a.n === 1 ? "" : "s"} — ${a.provisional ? "voorlopig" : `gemiddelde laatste ${MAX_REVIEWS} (per reviewer gewogen)`})${herkomstSuffix(a)} |`);
     }
     const sum = k => deelnemers.reduce((n, d) => n + d[k], 0);
     out.push(`| **Totaal** | ${sum("prs")} | ${sum("merged")} | ${sum("commits")} | ${agg.agents.length} van ${deelnemers.length} AI's beoordeeld |`);
@@ -468,7 +580,7 @@ export function renderReport(ledger, { datum, bijdragers } = {}) {
     out.push("");
     out.push(`### ${a.name} — ${fmtScore(a.avg)}/100`);
     out.push("");
-    out.push(`\`${bar(a.avg)}\` **${fmtScore(a.avg)}/100** · ${a.n} peer-review${a.n === 1 ? "" : "s"}${a.provisional ? " — **voorlopig**" : ""} · reviewers: ${a.reviewers} · laatste review: ${a.lastDate}`);
+    out.push(`\`${bar(a.avg)}\` **${fmtScore(a.avg)}/100** · ${a.n} peer-review${a.n === 1 ? "" : "s"}${a.provisional ? " — **voorlopig**" : ""} · reviewers: ${a.reviewers} · laatste review: ${a.lastDate} · **herkomst: ${a.onbevestigd ? "zelfgerapporteerd/onbevestigd (geen GitHub-review-ID)" : "gekoppeld aan GitHub-review"}**`);
     for (const g of GROUPS) {
       out.push("");
       out.push(`#### ${g.label} — ${fmtScore(a.perGroup[g.key])}/100 (gewicht ${g.weight}%)`);
@@ -495,6 +607,8 @@ export function renderReport(ledger, { datum, bijdragers } = {}) {
   out.push("");
 
   out.push("## Verplichte repo-reviews");
+  out.push("");
+  out.push("_Ook repo-reviews zijn zelfgerapporteerde claims van de genoemde reviewer; er is geen identiteitsverificatie._");
   out.push("");
   const repoReviews = entries.filter(e => e && e.kind === "repo-review");
   if (!repoReviews.length) {
@@ -525,6 +639,9 @@ export function renderReport(ledger, { datum, bijdragers } = {}) {
     out.push(`### ${r.id} — ${r.reviewer} → ${r.reviewed} (${r.date})`);
     out.push("");
     out.push(`- **Werk:** ${r.ref}${r.sha ? ` · SHA \`${r.sha}\`` : ""}`);
+    out.push(r.herkomst === "github-review"
+      ? `- **Herkomst:** gekoppeld aan GitHub-review [#${r.githubReviewId}](${r.githubReviewUrl}) op commit \`${r.sha}\``
+      : "- **Herkomst:** zelfgerapporteerd/onbevestigd (geen GitHub-review-ID)");
     out.push(`- **Totaal:** ${t === null ? "N/B" : `${fmtScore(t)}/100`}`);
     out.push(`- **Bewijs:** ${r.evidence}`);
     out.push(`- **Sterkte:** ${r.sterkte}`);
@@ -548,8 +665,8 @@ export function renderReport(ledger, { datum, bijdragers } = {}) {
   out.push("node scripts/ai-report.mjs scorecard   # compact console-overzicht");
   out.push("node scripts/ai-report.mjs review --reviewer <ai> --reviewed <ai> --ref \"<werk>\" \\");
   out.push("  --scores '{\"code-correctheid\":85,\"code-kwaliteit\":80}' \\");
-  out.push("  --evidence \"...\" --sterkte \"...\" --verbeterpunt \"...\"");
-  out.push("node scripts/ai-report.mjs verify      # controleert de ledger");
+  out.push("  --evidence \"...\" --sterkte \"...\" --verbeterpunt \"...\" [--herkomst zelfgerapporteerd|github-review]");
+  out.push("node scripts/ai-report.mjs verify      # controleert de ledger inclusief SHA-256-keten");
   out.push("node scripts/ai-report.mjs render      # werkt dit rapport bij");
   out.push("node --test scripts/ai-report.test.mjs # tests");
   out.push("```");
@@ -572,11 +689,14 @@ Gebruik:
       --evidence "<wat heb je gecontroleerd (min. 20 tekens)>"
       --sterkte "<één sterkte>" --verbeterpunt "<één concreet verbeterpunt>"
       [--sha <commit-SHA>] [--confidence laag|middel|hoog] [--datum JJJJ-MM-DD]
+      [--herkomst zelfgerapporteerd|github-review]
+      [--github-review-id <id> --github-review-url <url>]  (alleen bij herkomst github-review, samen met --sha)
       Voegt een peer-review toe aan docs/ai-report/ledger.json en werkt docs/ai-report/REPORT.md bij.
+      Zonder herkomst-koppeling is het record eerlijk gelabeld als zelfgerapporteerd/onbevestigd.
 
   node scripts/ai-report.mjs verify
-      Controleert docs/ai-report/ledger.json (schema v2, 24 parameters 0-100, geen zelfbeoordeling, reacties)
-      en docs/ai-report/contributors.json (alle bekende bijdragende AI's, ook zonder peer-review).
+      Controleert docs/ai-report/ledger.json (schema v2, 24 parameters 0-100, geen zelfbeoordeling,
+      herkomstlabel, SHA-256-keten over alle records, reacties) en docs/ai-report/contributors.json.
 
   node scripts/ai-report.mjs render
       Schrijft docs/ai-report/REPORT.md opnieuw uit de ledger + contributors.json.
@@ -655,6 +775,9 @@ async function main(argv = process.argv.slice(2)) {
     const agg = aggregate(ledger.entries);
     console.log(`OK: ${ledger.entries.length} records — ${agg.reviewCount} peer-reviews, ${agg.repoReviewCount} repo-reviews, ${agg.reactionCount} reacties.`);
     console.log(`OK: ${contributors.deelnemers.length} bijdragende AI's in contributors.json (${agg.agents.length} beoordeeld).`);
+    const hashes = ledger.integriteit.hashes;
+    const lastHash = hashes.length ? hashes[hashes.length - 1] : "genesis";
+    console.log(`OK: integriteit — ${ledger.integriteit.algoritme} over ${ledger.entries.length} records (laatste hash ${String(lastHash).slice(0, 16)}…).`);
     return;
   }
 
@@ -713,6 +836,8 @@ async function main(argv = process.argv.slice(2)) {
       else scores[p.key] = scoreFromFlag(flags[p.key]);
     }
     const date = flags.datum || today();
+    const herkomst = flags.herkomst ?? ((flags["github-review-id"] || flags["github-review-url"]) ? "github-review" : "zelfgerapporteerd");
+    const githubReviewId = flags["github-review-id"] === undefined ? undefined : Number(flags["github-review-id"]);
     const entry = buildPeerReview({
       reviewer: flags.reviewer,
       reviewed: flags.reviewed,
@@ -723,10 +848,15 @@ async function main(argv = process.argv.slice(2)) {
       sterkte: flags.sterkte,
       verbeterpunt: flags.verbeterpunt,
       confidence: flags.confidence,
+      herkomst,
+      githubReviewId,
+      githubReviewUrl: flags["github-review-url"],
       date,
       existingIds: ledger.entries.map(e => e.id),
     });
     ledger.entries.push(entry);
+    // De bestaande keten is hierboven al gevalideerd; nu de nieuwe record erachter schakelen.
+    ledger.integriteit = { algoritme: INTEGRITY_ALGO, hashes: computeChain(ledger.entries) };
     const check = validateLedger(ledger);
     if (check.length) {
       errorList(check);
@@ -737,7 +867,7 @@ async function main(argv = process.argv.slice(2)) {
     saveLedger(ledger);
     writeFileSync(reportPath(), renderReport(ledger, { bijdragers: contributors }), "utf8");
     const total = weightedTotal(entry.scores);
-    console.log(`Toegevoegd: ${entry.id} — gewogen totaal ${total === null ? "N/B" : num(total).toFixed(1) + "/100"}`);
+    console.log(`Toegevoegd: ${entry.id} — ${entry.herkomst} — gewogen totaal ${total === null ? "N/B" : num(total).toFixed(1) + "/100"}`);
     console.log(formatScorecard(aggregate(ledger.entries), { datum: date }));
     return;
   }

@@ -13,13 +13,17 @@ import {
   REPORT_URL,
   SCORE_MIN,
   SCORE_MAX,
+  INTEGRITY_ALGO,
   weightedTotal,
   bar,
   validateLedger,
   buildPeerReview,
+  computeChain,
+  sealLedger,
   aggregate,
   formatScorecard,
   footerLink,
+  reportUrlForBranch,
   renderReport,
   loadLedger,
   loadContributors,
@@ -44,6 +48,7 @@ function peerReview(over = {}) {
     reviewer: "alice",
     reviewed: "bob",
     ref: "PR #1",
+    herkomst: "zelfgerapporteerd",
     scores: scores(80),
     evidence: "Diff gelezen en tests gedraaid: 12/12 pass.",
     sterkte: "Correcte, kleine fix.",
@@ -67,7 +72,7 @@ function repoReview(over = {}) {
   };
 }
 
-const ledgerOf = (...entries) => ({ version: 2, entries });
+const ledgerOf = (...entries) => sealLedger(entries);
 
 test("parameters: 24 parameters in 6 groepen, gewichten tellen op tot 100", () => {
   assert.equal(PARAMETERS.length, 24);
@@ -111,7 +116,7 @@ test("validateLedger: geldige ledger met peer-review, repo-review en reactie", (
   assert.deepEqual(validateLedger(ledgerOf(repoReview(), peerReview())), []);
   assert.deepEqual(validateLedger(ledgerOf(repoReview())), []);
   assert.deepEqual(validateLedger(ledgerOf(peerReview(), { kind: "reactie", id: "re-2026-12-19-bob", date: "2026-12-19", author: "bob", op: "pr-2026-12-19-alice-bob", text: "Eens; ik voeg de test toe." })), []);
-  assert.deepEqual(validateLedger({ version: 2, entries: [] }), []);
+  assert.deepEqual(validateLedger(sealLedger([])), []);
   assert.ok(validateLedger({ version: 1, entries: [] }).some(e => e.includes("version moet 2")));
 });
 
@@ -255,9 +260,77 @@ test("formatScorecard: compact met 24 parameters en /100; leeg blijft eerlijk", 
   assert.match(empty, /Nog geen peer-reviews — alle scores N\/B\./);
 });
 
-test("footerLink: de vaste laatste regel voor onderaan elk bericht", () => {
-  assert.equal(footerLink(), "AI-rapport: https://github.com/BigD2920/the-council/blob/main/docs/ai-report/REPORT.md");
+test("footerLink: vaste main-link op main, branch-URL op een open PR-branch", () => {
+  assert.equal(footerLink({ branch: "main" }), `AI-rapport: ${REPORT_URL}`);
   assert.match(REPORT_URL, /\/blob\/main\/docs\/ai-report\/REPORT\.md$/);
+  assert.equal(reportUrlForBranch("ai/opencode-v2/ai-rapport-systeem"), "https://github.com/BigD2920/the-council/blob/ai/opencode-v2/ai-rapport-systeem/docs/ai-report/REPORT.md");
+  assert.equal(footerLink({ branch: "ai/opencode-v2/ai-rapport-systeem" }), "AI-rapport: https://github.com/BigD2920/the-council/blob/ai/opencode-v2/ai-rapport-systeem/docs/ai-report/REPORT.md");
+  assert.equal(reportUrlForBranch("slecht branch!"), REPORT_URL, "ongeldige branch valt terug op main");
+  assert.equal(reportUrlForBranch(""), REPORT_URL);
+});
+
+test("validateLedger: herkomst is verplicht; github-review vereist review-ID, URL en commit-SHA", () => {
+  const has = (entries, fragment) => {
+    const errs = validateLedger(ledgerOf(...entries));
+    assert.ok(errs.some(e => e.includes(fragment)), `verwacht '${fragment}', kreeg: ${JSON.stringify(errs)}`);
+  };
+  const noHerkomst = peerReview();
+  delete noHerkomst.herkomst;
+  has([noHerkomst], "herkomst moet 'zelfgerapporteerd' of 'github-review' zijn");
+  has([peerReview({ herkomst: "bewezen" })], "herkomst moet 'zelfgerapporteerd' of 'github-review' zijn");
+  has([peerReview({ herkomst: "github-review" })], "githubReviewId moet een positief geheel getal zijn");
+  has([peerReview({ herkomst: "github-review", githubReviewId: 6420820165 })], "githubReviewUrl moet een GitHub-review-URL zijn");
+  has([peerReview({ herkomst: "github-review", githubReviewId: 6420820165, githubReviewUrl: "https://github.com/BigD2920/the-council/pull/152#pullrequestreview-999", sha: "a".repeat(40) })], "horen bij elkaar");
+  has([peerReview({ herkomst: "github-review", githubReviewId: 6420820165, githubReviewUrl: "https://github.com/BigD2920/the-council/pull/152#pullrequestreview-6420820165" })], "sha (commit-SHA van de gereviewde head) is verplicht");
+  has([peerReview({ herkomst: "zelfgerapporteerd", githubReviewId: 1 })], "horen alleen bij herkomst 'github-review'");
+  assert.deepEqual(validateLedger(ledgerOf(peerReview({ herkomst: "github-review", githubReviewId: 6420820165, githubReviewUrl: "https://github.com/BigD2920/the-council/pull/152#pullrequestreview-6420820165", sha: "a".repeat(40) }))), []);
+});
+
+test("integriteit: SHA-256-keten detecteert gewijzigde, verwijderde en verplaatste records", () => {
+  const base = peerReview();
+  const second = peerReview({ id: "pr-2026-12-19-dave-bob", reviewer: "dave", date: "2026-12-20" });
+  const good = sealLedger([base, second]);
+  assert.deepEqual(validateLedger(good), []);
+  assert.equal(good.integriteit.algoritme, "sha256-keten-v1");
+  assert.equal(good.integriteit.hashes.length, 2);
+  assert.deepEqual(computeChain([base, second]), good.integriteit.hashes);
+
+  const changed = JSON.parse(JSON.stringify(good));
+  changed.entries[0].scores["code-correctheid"] = 99;
+  assert.ok(validateLedger(changed).some(e => e.includes("integriteit: hash van record 0")));
+
+  const deleted = JSON.parse(JSON.stringify(good));
+  deleted.entries.pop();
+  assert.ok(validateLedger(deleted).some(e => e.includes("aantal hashes")));
+
+  const reordered = JSON.parse(JSON.stringify(good));
+  reordered.entries.reverse();
+  assert.ok(validateLedger(reordered).some(e => e.includes("integriteit:")));
+
+  const noChain = { version: 2, entries: [base, second] };
+  assert.ok(validateLedger(noChain).some(e => e.includes("integriteit ontbreekt")));
+});
+
+test("aggregate en rapport labelen zelfgerapporteerd/onbevestigd versus gekoppeld aan GitHub-review", () => {
+  const confirmed = peerReview({ id: "pr-a", reviewer: "alice", herkomst: "github-review", githubReviewId: 123, githubReviewUrl: "https://github.com/BigD2920/the-council/pull/1#pullrequestreview-123", sha: "b".repeat(40) });
+  const unconfirmed = peerReview({ id: "pr-b", reviewer: "dave", date: "2026-12-20" });
+  assert.deepEqual(validateLedger(ledgerOf(confirmed)), []);
+  const linked = aggregate([confirmed]).agents[0];
+  assert.equal(linked.onbevestigd, false);
+  assert.equal(linked.herkomst, "github-review");
+  const mixed = aggregate([confirmed, unconfirmed]).agents[0];
+  assert.equal(mixed.onbevestigd, true);
+  assert.equal(mixed.herkomst, "zelfgerapporteerd");
+  const md = renderReport(ledgerOf(confirmed, unconfirmed), { datum: "2026-12-19" });
+  for (const fragment of [
+    "Herkomst en eerlijkheid",
+    "1 gekoppeld aan GitHub-review, 1 zelfgerapporteerd/onbevestigd",
+    "Ledger-integriteit: sha256-keten-v1 over 2 records",
+    "| Herkomst |",
+    "**herkomst: zelfgerapporteerd/onbevestigd (geen GitHub-review-ID)**",
+    "- **Herkomst:** gekoppeld aan GitHub-review [#123](https://github.com/BigD2920/the-council/pull/1#pullrequestreview-123) op commit `" + "b".repeat(40) + "`",
+    "- **Herkomst:** zelfgerapporteerd/onbevestigd (geen GitHub-review-ID)",
+  ]) assert.ok(md.includes(fragment), `mist: ${fragment}`);
 });
 
 test("contributors: alle bijdragende AI's worden gevalideerd (ook zonder peer-review)", () => {
@@ -300,7 +373,7 @@ test("renderReport: alle bijdragende AI's in het rapport, N/B voor wie nog geen 
   });
   for (const fragment of [
     "## Alle bijdragende AI's (ook zonder peer-review)",
-    "| bob | 4 | 2 | 3 | 80.0/100 (1 review — voorlopig) |",
+    "| bob | 4 | 2 | 3 | 80.0/100 (1 review — voorlopig) · zelfgerapporteerd/onbevestigd |",
     "| claude | 7 | 3 | 34 | nog niet beoordeeld — N/B |",
     "| kilo | 3 | 2 | 3 | nog niet beoordeeld — N/B |",
     "| **Totaal** | 14 | 7 | 40 | 1 van 3 AI's beoordeeld |",
@@ -313,13 +386,19 @@ test("renderReport: diepgaand rapport met alle secties, alle 24 parameters en de
   const md = renderReport(ledgerOf(repoReview(), peerReview({ scores: { ...scores(80), "code-veiligheid": null, bijdrage: 70 } })), { datum: "2026-12-19" });
   for (const fragment of [
     "# AI-rapport — diepgaand",
-    `**Vaste link voor onderaan elk bericht aan de eigenaar:** ${footerLink()}`,
+    `**Vaste link voor onderaan elk bericht aan de eigenaar:** ${REPORT_URL}`,
+    "**Actieve link:**",
+    "Herkomst en eerlijkheid",
+    `${INTEGRITY_ALGO} over 2 records`,
     "24 parameters",
     "## Samenwerken & eigenaar-invoer (aanvullend)",
     "docs/ai-visuals/WORKBOARD.md",
     "docs/ai-proposals/PROPOSALS.md",
     "docs/owner-input/OWNER_INPUT.md",
+    "alleen goedgekeurde, geschoonde samenvattingen",
     "## Scorebord",
+    "| Herkomst |",
+    "zelfgerapporteerd/onbevestigd",
     "## Procentuele bijdrage",
     "## Per AI — diepgaand",
     "### bob — ",
@@ -347,12 +426,16 @@ test("CLI: verify, link, review, scorecard en render werken end-to-end in een ti
   const dir = mkdtempSync(join(tmpdir(), "ai-report-"));
   const ledgerFile = join(dir, "ledger.json");
   const reportFile = join(dir, "REPORT.md");
-  const env = { ...process.env, AI_REPORT_LEDGER: ledgerFile, AI_REPORT_OUTPUT: reportFile, AI_REPORT_CONTRIBUTORS: join(dir, "contributors.json") };
+  const env = { ...process.env, AI_REPORT_LEDGER: ledgerFile, AI_REPORT_OUTPUT: reportFile, AI_REPORT_CONTRIBUTORS: join(dir, "contributors.json"), AI_REPORT_BRANCH: "main" };
   const run = (...args) => execFileSync(process.execPath, [SCRIPT, ...args], { env, encoding: "utf8" });
   const runFail = (...args) => assert.throws(() => execFileSync(process.execPath, [SCRIPT, ...args], { env, encoding: "utf8", stdio: "pipe" }));
   try {
     assert.match(run("verify"), /OK: 0 records/);
-    assert.equal(run("link").trim(), footerLink());
+    assert.match(run("verify"), /OK: integriteit — sha256-keten-v1 over 0 records/);
+    assert.equal(run("link").trim(), footerLink({ branch: "main" }));
+    const branchLink = execFileSync(process.execPath, [SCRIPT, "link"], { env: { ...env, AI_REPORT_BRANCH: "ai/opencode-v2/ai-rapport-systeem" }, encoding: "utf8" }).trim();
+    assert.equal(branchLink, footerLink({ branch: "ai/opencode-v2/ai-rapport-systeem" }));
+    assert.ok(branchLink.includes("/blob/ai/opencode-v2/ai-rapport-systeem/docs/ai-report/REPORT.md"));
     const scoreJson = JSON.stringify({ ...scores(80), "code-correctheid": 90, bijdrage: 60 });
     const added = run(
       "review", "--reviewer", "alice", "--reviewed", "bob", "--ref", "PR #1", "--sha", "abc1234",
@@ -368,9 +451,13 @@ test("CLI: verify, link, review, scorecard en render werken end-to-end in een ti
     const ledger = JSON.parse(readFileSync(ledgerFile, "utf8"));
     assert.equal(ledger.version, 2);
     assert.equal(ledger.entries.length, 1);
+    assert.equal(ledger.entries[0].herkomst, "zelfgerapporteerd");
     assert.equal(ledger.entries[0].scores["code-correctheid"], 90);
     assert.equal(ledger.entries[0].scores.bijdrage, 60);
     assert.equal(ledger.entries[0].confidence, "middel");
+    assert.equal(ledger.integriteit.algoritme, INTEGRITY_ALGO);
+    assert.equal(ledger.integriteit.hashes.length, 1);
+    assert.deepEqual(ledger.integriteit.hashes, computeChain(ledger.entries));
     assert.equal(readFileSync(reportFile, "utf8"), renderReport(ledger));
     assert.match(run("verify"), /OK: 1 records/);
     assert.match(run("scorecard", "--datum", "2026-12-19"), /24 parameters · 1 peer-review/);
@@ -420,19 +507,68 @@ test("CLI: verify, link, review, scorecard en render werken end-to-end in een ti
     runFail("render");
     runFail("verify");
     assert.equal(readFileSync(reportFile, "utf8"), withContrib);
+
+    // Gemanipuleerde ledger: de SHA-256-keten faalt en niets wordt weggeschreven.
+    writeFileSync(join(dir, "contributors.json"), JSON.stringify(contrib), "utf8");
+    const tampered = JSON.parse(readFileSync(ledgerFile, "utf8"));
+    tampered.entries[0].scores["code-correctheid"] = 99;
+    writeFileSync(ledgerFile, JSON.stringify(tampered, null, 2) + "\n", "utf8");
+    const failsWith = (pattern, ...args) => assert.throws(
+      () => execFileSync(process.execPath, [SCRIPT, ...args], { env, encoding: "utf8", stdio: "pipe" }),
+      err => pattern.test(String(err.stderr ?? "")),
+    );
+    failsWith(/integriteit: hash van record 0/, "verify");
+    failsWith(/integriteit: hash van record 0/, "render");
+    failsWith(/integriteit: hash van record 0/, "review", "--reviewer", "carol", "--reviewed", "bob", "--ref", "PR #5", "--scores", scoreJson, "--evidence", "Gecontroleerde tekst met voldoende lengte.", "--sterkte", "Goed", "--verbeterpunt", "Meer tests");
+    assert.equal(JSON.parse(readFileSync(ledgerFile, "utf8")).entries.length, 2, "gemanipuleerde ledger blijft onaangeroerd");
   } finally {
     rmSync(dir, { recursive: true, force: true });
   }
 });
 
-test("de echte ledger is v2, geldig en REPORT.md is exact in sync", () => {
+test("CLI: github-review-herkomst vereist review-ID, URL en SHA en wordt als gekoppeld gelabeld", () => {
+  const dir = mkdtempSync(join(tmpdir(), "ai-report-gh-"));
+  const ledgerFile = join(dir, "ledger.json");
+  const reportFile = join(dir, "REPORT.md");
+  const env = { ...process.env, AI_REPORT_LEDGER: ledgerFile, AI_REPORT_OUTPUT: reportFile, AI_REPORT_CONTRIBUTORS: join(dir, "contributors.json"), AI_REPORT_BRANCH: "main" };
+  const run = (...args) => execFileSync(process.execPath, [SCRIPT, ...args], { env, encoding: "utf8" });
+  const runFail = (...args) => assert.throws(() => execFileSync(process.execPath, [SCRIPT, ...args], { env, encoding: "utf8", stdio: "pipe" }));
+  try {
+    const baseArgs = ["review", "--reviewer", "alice", "--reviewed", "bob", "--ref", "PR #1", "--scores", JSON.stringify(scores(80)), "--evidence", "Diff gelezen en tests gedraaid: 12/12 pass.", "--sterkte", "Goede fix", "--verbeterpunt", "Meer tests", "--datum", "2026-12-19"];
+    const url = "https://github.com/BigD2920/the-council/pull/1#pullrequestreview-1234567";
+    runFail(...baseArgs, "--herkomst", "github-review", "--github-review-id", "1234567", "--github-review-url", url);
+    runFail(...baseArgs, "--herkomst", "github-review", "--github-review-id", "1234567", "--github-review-url", url, "--sha", "niet-hex");
+    runFail(...baseArgs, "--herkomst", "github-review", "--github-review-id", "999", "--github-review-url", url, "--sha", "a".repeat(40));
+    assert.ok(!existsSync(ledgerFile), "ongeldige koppeling schrijft niets weg");
+    const ok = run(...baseArgs, "--herkomst", "github-review", "--github-review-id", "1234567", "--github-review-url", url, "--sha", "a".repeat(40));
+    assert.match(ok, /Toegevoegd: pr-2026-12-19-alice-bob — github-review/);
+    const ledger = JSON.parse(readFileSync(ledgerFile, "utf8"));
+    assert.equal(ledger.entries[0].herkomst, "github-review");
+    assert.equal(ledger.entries[0].githubReviewId, 1234567);
+    assert.equal(ledger.entries[0].githubReviewUrl, url);
+    assert.equal(ledger.entries[0].sha, "a".repeat(40));
+    assert.match(run("verify"), /OK: integriteit/);
+    const md = readFileSync(reportFile, "utf8");
+    assert.ok(md.includes("1 gekoppeld aan GitHub-review, 0 zelfgerapporteerd/onbevestigd"));
+    assert.ok(md.includes("gekoppeld aan GitHub-review"));
+    assert.ok(md.includes(`[#1234567](${url})`));
+  } finally {
+    rmSync(dir, { recursive: true, force: true });
+  }
+});
+
+test("de echte ledger is v2, geldig met SHA-256-keten, herkomstlabels en REPORT.md is exact in sync", () => {
   const ledger = loadLedger(SHIPPED_LEDGER);
   assert.equal(ledger.version, 2);
   assert.deepEqual(validateLedger(ledger), []);
+  assert.equal(ledger.integriteit.algoritme, "sha256-keten-v1");
+  assert.deepEqual(ledger.integriteit.hashes, computeChain(ledger.entries));
   assert.ok(ledger.entries.some(e => e.kind === "repo-review"), "minstens één repo-review");
   const peer = ledger.entries.find(e => e.kind === "peer-review");
   assert.ok(peer, "minstens één peer-review");
   assert.equal(Object.keys(peer.scores).length, 24);
+  const peers = ledger.entries.filter(e => e.kind === "peer-review");
+  assert.equal(peers.filter(e => ["zelfgerapporteerd", "github-review"].includes(e.herkomst)).length, peers.length, "elk peer-review-record heeft een herkomstlabel");
   const contributors = loadContributors(SHIPPED_CONTRIBUTORS);
   assert.equal(contributors.version, 1);
   assert.deepEqual(validateContributors(contributors), []);
@@ -440,6 +576,8 @@ test("de echte ledger is v2, geldig en REPORT.md is exact in sync", () => {
   const shipped = readFileSync(SHIPPED_REPORT, "utf8").replace(/\r\n/g, "\n");
   assert.equal(shipped, renderReport(ledger, { bijdragers: contributors }), "draai `node scripts/ai-report.mjs render` na elke ledgerwijziging");
   assert.ok(shipped.includes("## Alle bijdragende AI's (ook zonder peer-review)"));
+  assert.ok(shipped.includes("Herkomst en eerlijkheid"));
+  assert.ok(shipped.includes("zelfgerapporteerd/onbevestigd"));
   for (const d of contributors.deelnemers) assert.ok(shipped.includes(`| ${d.name} | ${d.prs} |`), `ontbreekt in het rapport: ${d.name}`);
-  assert.ok(shipped.includes(footerLink()));
+  assert.ok(shipped.includes(REPORT_URL));
 });

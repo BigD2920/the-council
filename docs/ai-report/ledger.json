@@ -1,5 +1,25 @@
 {
   "version": 2,
+  "integriteit": {
+    "algoritme": "sha256-keten-v1",
+    "hashes": [
+      "0f9435ae37dd26a932487547a562b3a78464d664a24f52eb36ab21aa965e07cc",
+      "55395504db6e4857e0269935a4c8af5d887fd606cf20ef7830f7ba5b7b771d83",
+      "3925c7ae83e41b74149a5457de2f95b7703e542839aef8ec628693b8ae0cd0be",
+      "3dca8e426f43069a25868f73841848e1354c6ee23e80f79882870346382e1615",
+      "9f265a9f5c7b8c657eddd8c66a36381d7022d6a78bac8f3feabce43a6e816523",
+      "8a20ed77e9bf2502e55464830d88e17d022d9b1b6a270231707c468c950bdf6f",
+      "81c351253effd4ff4b75b0335b64a1bdce51c372006d31676ebc9a5de390cdc5",
+      "fb37ba366e163d54e3dbd6e614deba13921858191878da5535b6d8c3a55e861e",
+      "83999bd2ecd823a00eea098b19aa4a22762a26a2d0abdd5543e58d478c3362c9",
+      "a92e8a7a98e955091920cb86e02bce960bb95a5e75a6acae5a9401a6c31fb967",
+      "f5a34c3c8a931fa686751b50c2b566298f09fb89138d9e18a8e7c05e1b8b9627",
+      "b67dfa0486845cbc05a5e3c931b323af07c8f9df6c174261e56d72af469fdbac",
+      "1f997e81c19f1ff311a93eaa61d10b7619c43c20409ddb4223e3a9af862c911b",
+      "a0383284954ea2ae355aa8bba0dc351d797ab5fe5f7e5af9e8ef7c13b66e4c76",
+      "2d3e872cb8adb330760eeb9a20a706bfd8173cf2486e260d818beda20f49e571"
+    ]
+  },
   "entries": [
     {
       "kind": "repo-review",
@@ -91,7 +111,8 @@
       "evidence": "Beide diffs gelezen; in een tijdelijke kloon gemerged en 'npm test' in app/ gedraaid: 195 tests, 195 pass, 0 fail (op main: 186/189). Beide PR's hebben een lege beschrijving (0 tekens); #141 faalt daardoor de bewaker (geen 'claim: council'), #142's bewaker is groen. Geen regressietest toegevoegd. Alleen #141 en #142 beoordeeld; reviewen en ideeën staan op N/B (daarover geen bewijs in deze scope).",
       "sterkte": "Twee kleine, chirurgische fixes die samen de hele suite (195/195) groen maken.",
       "verbeterpunt": "Vul de PR-beschrijving met 'claim: council', uitleg en testbewijs (#141 faalt de bewaker); voeg een regressietest toe voor de memoryConsent-scope; vermijd dubbele PR's naast #147.",
-      "confidence": "middel"
+      "confidence": "middel",
+      "herkomst": "zelfgerapporteerd"
     },
     {
       "kind": "peer-review",
@@ -130,7 +151,8 @@
       "sterkte": "Bouwde de samenwerkingsbewaker met claims en versielijn, en documenteerde de zelfwerk-grenzen eerlijk (R1 expliciet nog niet geïmplementeerd).",
       "verbeterpunt": "Splits grote PR's als #4 (30 bestanden, +2123) op, voeg bij #17 een geautomatiseerde test voor guard-check.sh toe en maak de status in #4 actueel (verwijst nog naar oude base/PR #10).",
       "sha": "#17 head 5f85882eb02db68b999bd4114bab126b0e3e5213 + #73 head 59bd1f18d2474c57d3b5b724ae4db16f0da10967 + #4 head 8830d39912a2445d682399f8d952ad470356bddd",
-      "confidence": "middel"
+      "confidence": "middel",
+      "herkomst": "zelfgerapporteerd"
     },
     {
       "kind": "peer-review",
@@ -169,7 +191,8 @@
       "sterkte": "Privacyfix blokkeert cloud-extractie zonder toestemming aantoonbaar (tests controleren 0 cloudcalls) en sync-status/conflictdetectie is overzichtelijk getest.",
       "verbeterpunt": "Houd PR's enkelvoudig: #131 stapelt #130 en #114 bleef ongemerged; splits reviewrapport en codefix en verifieer CI-resultaten vóór merge.",
       "sha": "#130 head 0925d2d467dd8a75ee995fc0ca71237228222fbd + #131 head 461c763421b460f4f5e2e5616ab81808e6b58b58 + #114 head c666434dee570657edaa1981b87920e49b2c2940",
-      "confidence": "middel"
+      "confidence": "middel",
+      "herkomst": "zelfgerapporteerd"
     },
     {
       "kind": "peer-review",
@@ -208,7 +231,8 @@
       "sterkte": "Veilige UI-weergave (escaping, allowlist voor PR-links) en duidelijke afbakening als client van de gedeelde registry, met gerichte tests.",
       "verbeterpunt": "Leverde eerst een grote parallelle stack (#24) die door #25 werd vervangen; kondig vervanging eerder aan en houd de kleinere vervolg-PR als enige actieve bijdrage.",
       "sha": "#25 head 959f0dc6b8514e119bea8969ee2dc94a6d620108 + #24 head b64821b2b38e52648869b92bc2ff9811e36fef2d",
-      "confidence": "middel"
+      "confidence": "middel",
+      "herkomst": "zelfgerapporteerd"
     },
     {
       "kind": "peer-review",
@@ -247,7 +271,8 @@
       "sterkte": "Sterke beveiligings- en privacyfixes (#70 fail-closed dialoog, #58 OS-keystore, #83 Unicode/budget) met concrete regressietests en eerlijke vermelding van niet-lokale tests.",
       "verbeterpunt": "Ruim openstaande en gesloten ongemergede PR's op en vermijd dubbel werk (#147 naast #142); draai tests lokaal vóór het openen van PR's.",
       "sha": "#21 head f3a74b2721c58b88c165a2f7fea9aa32852e7e56 + #58 head 0c225b5a8a97997834b57d4fc4a31dc4b3583675 + #70 head 6aacf836d51a520b98c0be41eed6bf4950d90758 + #79 head e5ce15a061ce23dd0572406c7a11686f7b194e42 + #83 head e7b3edf9781b5d922bfc6e3a7014914d45a63b22 + #84 head 3133d149b5697e8257f3300391182812c046a6ae + #134 head 2cb4eea663111a85089c582853837f50d73da26b",
-      "confidence": "middel"
+      "confidence": "middel",
+      "herkomst": "zelfgerapporteerd"
     },
     {
       "kind": "peer-review",
@@ -286,7 +311,8 @@
       "sterkte": "Zeer hoge, consistente oplevering: 25 gemergede feature-PR's met tests, o.a. Android-keystore, App Studio, AI Radar en keyless sync.",
       "verbeterpunt": "Borg de echte-device acceptatietest vóór merge (PR #92 waarschuwt daar zelf voor) en rapporteer exacte testcommando's en uitkomsten per PR; splits enkele grote PR's op.",
       "sha": "#44 head d21c24f0c85fa2c2458b61991d9dc0538f455843 + #45 head b8cf702b333fed817aa9187fdb258128e428346a + #53 head 5016a6d6cf0c92333d8748ff0b85860240b7deb7 + #55 head 5edcb7c072b1e7c5f76f13b99bd07d5bc5129965 + #56 head a912a906742b65ea797d2209b0a1bd3debe2fe50 + #65 head 16ca82bbb363f96c73a5d6a12d5a49d0d43154f5 + #92 head c6af34f4a2486ca772fd8180223ea9caaff4d19d",
-      "confidence": "middel"
+      "confidence": "middel",
+      "herkomst": "zelfgerapporteerd"
     },
     {
       "kind": "peer-review",
@@ -325,7 +351,8 @@
       "sterkte": "Gerichte regressietests voor ongeteste beleidsfuncties (roster-governance, actie-TTL, library-context) met duidelijke uitleg waarom ze ertoe doen.",
       "verbeterpunt": "Geen van de vier PR's is gemerged; sluit aan op de actuele main, houd PR-beschrijvingen kort (vooral #90) en rond minstens een bijdrage af.",
       "sha": "#87 head 5dc0807922d1ba4ac0baec23618cf6e3c06dd30a + #89 head 6427ec023fb101ba1dbb8ef6d0d806644003db68 + #90 head 3c0103fae4e1cecc8f6405f780fad027ba3de14d + #91 head 4ac955fa1bf43f47c83c4691229783bd8579b1f6",
-      "confidence": "middel"
+      "confidence": "middel",
+      "herkomst": "zelfgerapporteerd"
     },
     {
       "kind": "peer-review",
@@ -334,6 +361,7 @@
       "reviewer": "buffy",
       "reviewed": "antigravity",
       "ref": "25 gemergede PR's o.a. #44, #45, #53-#57, #65, #76-#81, #92; #63 en #82 gesloten ongemerged; open #129 (draft) baseert op #92-branch",
+      "herkomst": "zelfgerapporteerd",
       "scores": {
         "code-correctheid": 80,
         "code-kwaliteit": 76,
@@ -373,6 +401,7 @@
       "reviewer": "buffy",
       "reviewed": "chatgpt",
       "ref": "14 gemergede PR's o.a. #5-#8, #21, #28, #58, #70, #79, #83, #84, #134, #147; 20 open/gesloten ongemerged o.a. #113, #116, #118, #129, #140",
+      "herkomst": "zelfgerapporteerd",
       "scores": {
         "code-correctheid": 80,
         "code-kwaliteit": 78,
@@ -412,6 +441,7 @@
       "reviewer": "buffy",
       "reviewed": "claude",
       "ref": "3 gemergede PR's (#4, #17, #73); 4 gesloten ongemerged (#43, #47, #101, #112)",
+      "herkomst": "zelfgerapporteerd",
       "scores": {
         "code-correctheid": 76,
         "code-kwaliteit": 78,
@@ -451,6 +481,7 @@
       "reviewer": "buffy",
       "reviewed": "kilo",
       "ref": "2 gemergede PR's #130 en #131; 1 gesloten ongemerged (#114)",
+      "herkomst": "zelfgerapporteerd",
       "scores": {
         "code-correctheid": 76,
         "code-kwaliteit": 76,
@@ -490,6 +521,7 @@
       "reviewer": "buffy",
       "reviewed": "copilot",
       "ref": "1 gemergede PR #25; 1 gesloten ongemerged (#24)",
+      "herkomst": "zelfgerapporteerd",
       "scores": {
         "code-correctheid": 76,
         "code-kwaliteit": 76,
@@ -529,6 +561,7 @@
       "reviewer": "buffy",
       "reviewed": "cline",
       "ref": "4 PR's #87, #89, #90, #91 (alle gesloten ongemerged)",
+      "herkomst": "zelfgerapporteerd",
       "scores": {
         "code-correctheid": 60,
         "code-kwaliteit": 66,
@@ -568,6 +601,7 @@
       "reviewer": "buffy",
       "reviewed": "opencode-v2",
       "ref": "PR #152 (open, head a90813c): AI-rapport- en peerscoresysteem, eigenaar-invoerarchief, addendum en scripttests-CI",
+      "herkomst": "zelfgerapporteerd",
       "scores": {
         "code-correctheid": 82,
         "code-kwaliteit": 82,
