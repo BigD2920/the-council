@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { runDeviceLogin, formatUserCode, authSummary, updatesCard, createUpdateRuntime, DEVICE_LOGIN_URL, availableUpdateNotice, confirmInstall } from "../src/updates-ui.js";
+import { runDeviceLogin, formatUserCode, authSummary, updatesCard, createUpdateRuntime, DEVICE_LOGIN_URL, autoUpdateOnce, autoUpdateAllowed, startupUpdatesAndSync, UPDATE_START_DELAY_MS, UPDATE_CHECK_INTERVAL_MS } from "../src/updates-ui.js";
 
 const START = { device_code: "3584d83530557fdd1f46af8289938c8ef79f9dc5", user_code: "WDJB-MJHT", verification_uri: "https://github.com/login/device", expires_in: 900, interval: 5 };
 
@@ -102,21 +102,109 @@ test("settings card offers one-click sign-in first and keeps the old key as a fa
   assert.deepEqual(authSummary({ auth_kind: "none" }), { label: "nog niet aangemeld", ok: false });
 });
 
-test("beschikbare update toont alleen een melding en installeert nooit stil", () => {
-  assert.equal(availableUpdateNotice({ available: false, latest: "9.9.9" }), "");
-  const notice = availableUpdateNotice({ available: true, latest: "9.9.9" });
-  assert.match(notice, /9\.9\.9/);
-  assert.match(notice, /Instellingen/);
-  assert.doesNotMatch(notice, /wordt geïnstalleerd/);
+test("automatische update installeert stil zodra er een nieuwe versie is", async () => {
+  const calls = [];
+  const invoke = async (cmd) => {
+    calls.push(cmd);
+    if (cmd === "update_check") return { current: "0.2.1", latest: "0.2.99", available: true, notes: "" };
+    if (cmd === "update_install") return "Versie 0.2.99 wordt geïnstalleerd.";
+    throw new Error("onverwacht commando: " + cmd);
+  };
+  const rt = createUpdateRuntime();
+  const logs = [];
+  let changes = 0;
+  globalThis.confirm = () => { throw new Error("er mag nooit om bevestiging gevraagd worden"); };
+  try {
+    const r = await autoUpdateOnce({ invoke, rt, addLog: m => logs.push(m), onChange: () => { changes++; } });
+    assert.equal(r.state, "installed");
+    assert.equal(r.latest, "0.2.99");
+    assert.deepEqual(calls, ["update_check", "update_install"]);
+    assert.equal(rt.checking, false);
+    assert.equal(rt.installing, false);
+    assert.ok(changes >= 3, "de voortgangsbalk krijgt controleren, installeren en klaar");
+    assert.match(logs.join("\n"), /0\.2\.99/);
+  } finally { delete globalThis.confirm; }
 });
 
-test("installeren en herstarten vraagt eerst bevestiging", () => {
-  const info = { available: true, latest: "9.9.9" };
-  assert.equal(confirmInstall(info, null), false, "zonder bevestiging geen installatie");
-  assert.equal(confirmInstall(info, () => false), false);
-  let asked = "";
-  assert.equal(confirmInstall(info, m => { asked = m; return true; }), true);
-  assert.match(asked, /opnieuw/);
+test("automatische update doet niets als de app al de nieuwste versie heeft", async () => {
+  const calls = [];
+  const invoke = async (cmd) => {
+    calls.push(cmd);
+    if (cmd === "update_check") return { current: "0.2.99", latest: "0.2.99", available: false };
+    throw new Error("onverwacht commando: " + cmd);
+  };
+  const rt = createUpdateRuntime();
+  const r = await autoUpdateOnce({ invoke, rt, addLog: () => {} });
+  assert.deepEqual(r, { state: "current", current: "0.2.99" });
+  assert.deepEqual(calls, ["update_check"]);
+  assert.equal(rt.checking, false);
+  assert.equal(rt.installing, false);
+});
+
+test("automatische update logt een fout en laat de app gewoon open", async () => {
+  const invoke = async (cmd) => {
+    if (cmd === "update_check") return { current: "0.2.1", latest: "0.2.99", available: true };
+    throw new Error("Controlegetal klopt niet; het bestand is niet geïnstalleerd.");
+  };
+  const rt = createUpdateRuntime();
+  const logs = [];
+  const r = await autoUpdateOnce({ invoke, rt, addLog: m => logs.push(m) });
+  assert.equal(r.state, "error");
+  assert.match(r.error, /Controlegetal/);
+  assert.equal(rt.installing, false);
+  assert.match(logs.join("\n"), /Automatische update mislukt/);
+  // Terwijl een update loopt start een tweede ronde niet opnieuw.
+  const busy = createUpdateRuntime(); busy.installing = true;
+  const calls = [];
+  assert.deepEqual(await autoUpdateOnce({ invoke: async (cmd) => { calls.push(cmd); }, rt: busy, addLog: () => {} }), { state: "busy" });
+  assert.deepEqual(calls, []);
+});
+
+test("bij het starten staat de automatische update gepland, zonder melding of knop", async () => {
+  const timeouts = [], intervals = [];
+  const timers = { setTimeout: (fn, ms) => timeouts.push([fn, ms]), setInterval: (fn, ms) => intervals.push([fn, ms]) };
+  const calls = [];
+  const invoke = async (cmd) => {
+    calls.push(cmd);
+    if (cmd === "update_status") return { current: "0.2.1", has_token: false, auth_kind: "none" };
+    if (cmd === "update_check") return { current: "0.2.1", latest: "0.2.99", available: true };
+    if (cmd === "update_install") return "ok";
+    throw new Error("onverwacht commando: " + cmd);
+  };
+  const rt = createUpdateRuntime();
+  const logs = [];
+  await startupUpdatesAndSync({ getData: () => ({ preferences: {} }), rt, invoke, save: () => {}, addLog: m => logs.push(m), rerender: () => {}, timers });
+  assert.deepEqual(calls, ["update_status"], "er wordt niets gevraagd aan de gebruiker; de update volgt kort daarna");
+  assert.equal(timeouts.length, 1);
+  assert.equal(timeouts[0][1], UPDATE_START_DELAY_MS);
+  assert.ok(intervals.some(([, ms]) => ms === UPDATE_CHECK_INTERVAL_MS), "blijft ook tijdens een lang openstaande app controleren");
+  timeouts[0][0]();
+  for (let i = 0; i < 10 && !calls.includes("update_install"); i++) await new Promise(r => setTimeout(r, 0));
+  assert.deepEqual(calls, ["update_status", "update_check", "update_install"]);
+  assert.match(logs.join("\n"), /0\.2\.99/);
+});
+
+test("een ontwikkelbuild installeert nooit automatisch; de echte app wel", async () => {
+  assert.equal(autoUpdateAllowed({ DEV: true, PROD: false }), false);
+  assert.equal(autoUpdateAllowed({ DEV: false, PROD: true }), true);
+  assert.equal(autoUpdateAllowed(undefined), true);
+  const calls = [];
+  const rt = createUpdateRuntime();
+  const r = await autoUpdateOnce({ invoke: async (cmd) => { calls.push(cmd); }, rt, addLog: () => {}, allowed: false });
+  assert.deepEqual(r, { state: "disabled" });
+  assert.deepEqual(calls, []);
+  assert.equal(rt.checking, false);
+});
+
+test("de instellingenkaart heeft geen updateknop: updates gaan vanzelf", () => {
+  const esc = s => String(s).replace(/[&<>"']/g, ch => `&#${ch.charCodeAt(0)};`);
+  const rt = createUpdateRuntime();
+  rt.status = { current: "0.2.30", has_token: false, auth_kind: "none" };
+  const html = updatesCard({ preferences: {} }, rt, esc);
+  assert.doesNotMatch(html, /id="upd-check"/);
+  assert.doesNotMatch(html, /Nu op updates controleren/);
+  assert.match(html, /Updates gaan vanzelf/);
+  assert.match(html, /achtergrond/);
 });
 
 import { updateProgressView } from "../src/updates-ui.js";
@@ -138,7 +226,7 @@ test("de updatebalk toont het echte downloadpercentage als de updater voortgang 
   assert.match(html, /width:50%/);
   assert.match(html, /animation:none/);
   // Zonder totale grootte blijft de balk onbepaald.
-  const unknown = updateProgressView({ checking: false, installing: true, download: { downloaded: 50, total: 0 } }, esc);
+  const unknown = updateProgressView({ checking: false, installing: true, startedAt: 1000, download: { downloaded: 50, total: 0 } }, esc);
   assert.match(unknown, /Update installeren/);
   assert.doesNotMatch(unknown, /width:/);
 });

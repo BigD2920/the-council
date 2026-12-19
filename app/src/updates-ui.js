@@ -45,17 +45,46 @@ function paintUpdateProgress(rt) {
 /** Eén klik, geen sleutel: GitHub toont een korte code die je op github.com/login/device bevestigt. */
 export const DEVICE_LOGIN_URL = "https://github.com/login/device";
 
-/** Tekst voor de startbalk als er een update klaarstaat. De app installeert nooit stil. */
-export function availableUpdateNotice(info) {
-  return info?.available
-    ? `Nieuwe versie ${info.latest} is beschikbaar. Ga naar Instellingen → Updates en synchronisatie en klik daar op Bijwerken.`
-    : "";
+/** Automatische updates: kort na het starten controleren en daarna elke 6 uur opnieuw, zolang de app open staat. */
+export const UPDATE_START_DELAY_MS = 3000;
+export const UPDATE_CHECK_INTERVAL_MS = 6 * 60 * 60 * 1000;
+
+/** In een ontwikkelbuild (vite dev) installeert de app nooit automatisch; de echte app wel. */
+export function autoUpdateAllowed(env) {
+  const e = env === undefined ? (typeof import.meta !== "undefined" ? import.meta.env : undefined) : env;
+  return !(e && e.DEV === true);
 }
 
-/** Vraagt de eigenaar om bevestiging voordat de app installeert en opnieuw start. */
-export function confirmInstall(info, confirmFn) {
-  const message = `Nieuwe versie ${info?.latest} installeren? The Council sluit af en start na de installatie opnieuw.`;
-  return typeof confirmFn === "function" && confirmFn(message) === true;
+/**
+ * Stille automatische update: controleren en, als er een nieuwe versie is, meteen downloaden,
+ * verifiëren, installeren en herstarten. Geen vraag, geen knop, geen optie. De Rust-kant
+ * controleert de Ed25519-handtekening en SHA-256 en maakt eerst een back-up.
+ * Geeft { state: "current" | "installed" | "busy" | "error", ... } terug.
+ */
+export async function autoUpdateOnce({ invoke, rt, onChange = () => {}, addLog = () => {}, allowed = autoUpdateAllowed() }) {
+  if (!allowed) return { state: "disabled" };
+  if (rt.checking || rt.installing) return { state: "busy" };
+  rt.checking = true; rt.startedAt = Date.now(); rt.download = null; rt.error = "";
+  onChange();
+  let result;
+  try {
+    const info = await invoke("update_check");
+    if (!info?.available) {
+      result = { state: "current", current: info?.current ?? "" };
+    } else {
+      rt.checking = false; rt.installing = true; rt.startedAt = Date.now(); rt.download = null;
+      onChange();
+      const message = await invoke("update_install");
+      result = { state: "installed", latest: info.latest ?? "", message: String(message ?? "") };
+      addLog(`Nieuwe versie ${result.latest || "?"} wordt automatisch geïnstalleerd; The Council start opnieuw.`);
+    }
+  } catch (e) {
+    result = { state: "error", error: String(e?.message ?? e) };
+    addLog("Automatische update mislukt: " + result.error);
+  }
+  rt.checking = false; rt.installing = false;
+  onChange();
+  return result;
 }
 
 /** "ABCD-1234" → nette weergave; alles wat geen aanmeldcode lijkt wordt geweigerd (nooit HTML injecteren). */
@@ -119,7 +148,7 @@ export function updatesCard(data, rt, esc) {
     : login?.phase === "done" ? `<div class="conn-result ok"><p>✅ Aangemeld. Synchronisatie staat aan; je chats, taken, projecten en Council zijn op al je apparaten gelijk.</p></div>` : "";
   return `<div class="panel upd-card">
   <div class="paneltitle"><h3>🔄 Updates en synchronisatie</h3><span class="pill ${auth.ok ? "conn-ok" : ""}">${st ? `Versie ${esc(st.current)} · ${esc(auth.label)}` : "…"}</span></div>
-  <p>The Council controleert bij elke start op een nieuwe, cryptografisch ondertekende Windows-release (openbaar, geen sleutel nodig). Voor installatie worden de Ed25519-handtekening én SHA-256-controlegetallen gecontroleerd en wordt eerst een databaseback-up gemaakt.</p>
+  <p><b>Updates gaan vanzelf.</b> The Council controleert op de achtergrond (kort na het starten en daarna regelmatig) op een nieuwe, cryptografisch ondertekende Windows-release, downloadt die stil, controleert de Ed25519-handtekening én de SHA-256-controlegetallen, maakt eerst een databaseback-up en installeert daarna zelf. Je hoeft niets te doen en er is geen knop voor nodig.</p>
   <p><b>Synchroniseren zonder sleutels:</b> klik één keer op <i>Aanmelden met GitHub</i> op elk apparaat (pc, laptop, gsm). Je krijgt een korte code, bevestigt die op github.com en klaar. Je pc hoeft niet aan te staan: elk apparaat praat rechtstreeks met je privé-repo <b>the-council-data</b>. Op de gsm kunnen minder lokale modellen beschikbaar zijn, maar je chats, taken, projecten en Council zijn hetzelfde.</p>
   <div class="conn-row"><button class="primary" id="upd-login" ${login?.phase === "waiting" ? "disabled" : ""}>${st?.auth_kind === "app" ? "Opnieuw aanmelden met GitHub" : "Aanmelden met GitHub"}</button><button id="upd-delete" ${st?.has_token ? "" : "disabled"}>Afmelden</button></div>
   ${loginBlock}
@@ -127,7 +156,6 @@ export function updatesCard(data, rt, esc) {
     <small>Maak een <a href="${TOKEN_HELP_URL}" target="_blank" rel="noopener noreferrer">fine-grained token</a> met alleen toegang tot <b>the-council-data</b> (Contents: Read and write). De sleutel komt in Windows Referentiebeheer of de Android-keystore.</small>
     <div class="conn-row"><input id="upd-token" type="password" autocomplete="off" placeholder="github_pat_…" class="search"><button id="upd-save">Bewaren</button></div>
   </details>
-  <div class="conn-row"><button id="upd-check" ${!rt.checking ? "" : "disabled"}>${rt.checking ? "Controleren…" : "Nu op updates controleren"}</button><small>${esc(rt.message || "")}</small></div>
   ${rt.error ? `<div class="conn-result err"><p>${esc(rt.error)}</p></div>` : ""}
   <div class="conn-row"><button id="sync-now" ${st?.has_token && !rt.syncing ? "" : "disabled"}>${rt.syncing ? "Synchroniseren…" : "Nu synchroniseren"}</button><small>Dit apparaat: ${esc(deviceId())} · laatste synchronisatie: ${esc(when(s.lastSync))}${rt.syncMessage ? " · " + esc(rt.syncMessage) : ""}</small></div>
   ${s.lastError ? `<div class="conn-result err"><p>Synchronisatie: ${esc(s.lastError)}</p></div>` : ""}
@@ -179,28 +207,6 @@ export function bindUpdates({ getData, rt, invoke, save, addLog, rerender }) {
     try { await invoke("update_delete_token"); rt.message = "Afgemeld."; rt.login = null; addLog("Afgemeld bij GitHub (sleutel en aanmelding verwijderd)"); } catch (e) { rt.error = String(e?.message ?? e); }
     await refreshUpdateStatus(rt, invoke); rerender();
   };
-  const check = $("#upd-check");
-  if (check) check.onclick = async () => {
-    rt.checking = true; rt.startedAt = Date.now(); rt.download = null; rt.error = ""; rerender();
-    try {
-      const info = await invoke("update_check");
-      if (!info.available) {
-        rt.message = `Je hebt de nieuwste versie (${info.current}).`;
-      } else {
-        const confirmFn = typeof globalThis.confirm === "function" ? m => globalThis.confirm(m) : null;
-        if (!confirmInstall(info, confirmFn)) {
-          rt.message = `Update naar ${info.latest} is niet geïnstalleerd.`;
-        } else {
-          rt.message = `Nieuwe versie ${info.latest} wordt gedownload en geïnstalleerd…`;
-          rt.checking = false; rt.installing = true; rt.startedAt = Date.now(); rt.download = null;
-          rerender();
-          rt.message = await invoke("update_install");
-          rt.installing = false;
-        }
-      }
-    } catch (e) { rt.error = String(e?.message ?? e); }
-    rt.checking = false; rt.installing = false; rerender();
-  };
   // Seconden bij het voortgangsbalkje zonder de hele pagina opnieuw te renderen.
   const progress = $("#upd-progress");
   if (progress && !rt._tick) {
@@ -225,24 +231,20 @@ export async function runSync({ getData, rt, invoke, save, addLog, rerender }) {
   return r;
 }
 
-/** Bij opstarten: eerst stil updaten (geen sleutel nodig), daarna synchroniseren en elke 5 minuten herhalen. */
-export async function startupUpdatesAndSync({ getData, rt, invoke, save, addLog, rerender, setBanner }) {
+/**
+ * Bij opstarten: updates gaan volledig vanzelf op de achtergrond (controleren en stil installeren,
+ * kort na de start en daarna elke 6 uur). Daarnaast synchroniseren en elke 5 minuten herhalen.
+ * Fouten komen alleen in het activiteitenlog; de gebruiker ziet geen melding of knop.
+ */
+export async function startupUpdatesAndSync({ getData, rt, invoke, save, addLog, rerender, timers = { setTimeout: (fn, ms) => setTimeout(fn, ms), setInterval: (fn, ms) => setInterval(fn, ms) } }) {
   await refreshUpdateStatus(rt, invoke);
   rerender();
-  try {
-      const info = await invoke("update_check");
-      const notice = availableUpdateNotice(info);
-      if (notice) {
-        setBanner(notice);
-        addLog(`Nieuwe versie ${info.latest} beschikbaar`);
-      }
-    } catch (e) {
-      const error = String(e?.message ?? e);
-      addLog("Updatecontrole of installatie mislukt: " + error);
-      // Geen banner bij tijdelijke GitHub-limieten of geen verbinding: dat is ruis bij elke start.
-      if (!/geen stabiele release beschikbaar|beperkt de openbare|Geen verbinding/.test(error)) setBanner("Update niet uitgevoerd: " + error);
-    }
+  const autoTick = () => { autoUpdateOnce({ invoke, rt, onChange: rerender, addLog }).catch(() => {}); };
+  if (autoUpdateAllowed()) {
+    timers.setTimeout(autoTick, UPDATE_START_DELAY_MS);
+    timers.setInterval(autoTick, UPDATE_CHECK_INTERVAL_MS);
+  }
   const tick = () => { if (ensureSyncPrefs(getData()).enabled && rt.status?.has_token) runSync({ getData, rt, invoke, save, addLog, rerender }); };
   tick();
-  setInterval(tick, SYNC_INTERVAL_MS);
+  timers.setInterval(tick, SYNC_INTERVAL_MS);
 }

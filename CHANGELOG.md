@@ -1,3 +1,7 @@
+## Unreleased — updates gaan volledig vanzelf op de achtergrond
+- De knop "Nu op updates controleren" en de melding "nieuwe versie beschikbaar, ga naar Instellingen" zijn weg. The Council controleert kort na het starten en daarna elke 6 uur stil op een nieuwe versie, downloadt die op de achtergrond (met het bestaande voortgangsbalkje), controleert de Ed25519-handtekening en SHA-256, maakt een databaseback-up en installeert daarna zelf. De app start vanzelf opnieuw. Je hoeft niets te doen.
+- Een ontwikkelbuild (vite dev) installeert nooit automatisch; de echte Windows-app wel. Tests in `app/tests/updates-ui.test.js` bijgewerkt voor het automatische gedrag.
+
 ## Unreleased — echte downloadvoortgang bij updates
 - De updater stuurt tijdens het downloaden van de installer de voortgang naar de app; het balkje rechtsboven toont nu het echte percentage en de MB's in plaats van alleen een lopende animatie. Zo zie je meteen of een download vastloopt.
 - De download gebeurt in stukken met dezelfde grootte- en veiligheidscontrole als voorheen; er verandert niets aan de verificatie van handtekening en SHA-256.
@@ -224,7 +228,7 @@
 
 ## 2026-12-14 — v0.11.2 Recommended models per task (small version, Claude)
 - New `app/src/recommendations.js`: per task (hard questions/chair, fast bulk work, code, European voice; voice and screen sharing marked "later") a top 3 chosen from the models the user's keys actually offer, matched by name patterns so newer versions and `-latest` aliases count; preview/lite/old builds skipped. Static start list dated 2026-12-14, no benchmark scores yet.
-- AI-verbindingen: "Aanbevolen per taak" cards with one-click "＋ Aan raad", and ★ before recommended models in the model dropdowns.
+- AI-verbindingen: "Aanbevolen per taak" cards with one-click "＋ Aan rad", and ★ before recommended models in the model dropdowns.
 - Not yet: automatic AI observatory with live strengths/weaknesses and elections (roadmap phase 8), specialist teams per skill (phase 5).
 - Tests: 3 new JS tests (43/43).
 
