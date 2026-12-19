@@ -1,0 +1,36 @@
+name: Scripttests
+# Draait de tests van de samenwerkingsscripts (AI-rapport, eigenaar-invoerarchief,
+# verbetervoorstellen) zodat een kapotte scriptwijziging of verouderd rapport niet
+# stil op main kan komen. Geen geheimen, geen schrijfrechten.
+on:
+  pull_request:
+    paths:
+      - "scripts/**"
+      - "docs/ai-report/**"
+      - "docs/owner-input/**"
+      - "docs/ai-proposals/**"
+      - ".github/workflows/scripts-tests.yml"
+  push:
+    branches: [main]
+    paths:
+      - "scripts/**"
+      - "docs/ai-report/**"
+      - "docs/owner-input/**"
+      - "docs/ai-proposals/**"
+      - ".github/workflows/scripts-tests.yml"
+permissions:
+  contents: read
+jobs:
+  scripts:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Scripttests en verificaties
+        run: |
+          node --test scripts/ai-report.test.mjs scripts/ai-proposals.test.mjs scripts/owner-input.test.mjs
+          node scripts/ai-report.mjs verify
+          node scripts/ai-proposals.mjs verify
+          node scripts/owner-input.mjs verify
