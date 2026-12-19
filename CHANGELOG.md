@@ -1,3 +1,9 @@
+## Unreleased — thema's voor de app
+- Instellingen heeft een themakiezer met 10 donkere thema's (Orchestrate, Tokyo Night, Dracula, Nord, Gruvbox, Rosé Pine, One Dark, GitHub Dark, Catppuccin, Vercel); de keuze wordt lokaal op het apparaat bewaard.
+- De vaste kleuren van de app zijn vervangen door semantische CSS-variabelen, zodat elk thema alle schermen kleurt; statuskleuren (groen/rood/geel) blijven bewust gelijk.
+- Nieuw `app/src/themes.js` + `app/tests/themes.test.js` (5 tests, inclusief controle dat elk thema in `style.css` bestaat).
+- Getest: `node --test tests/themes.test.js` 5/5 en `npm run build` geslaagd; visueel gecontroleerd in headless Edge voor Orchestrate, Tokyo Night, Dracula en Nord. De echte Tauri-app is niet gedraaid.
+
 ## Unreleased — personal memory Unicode and context-budget fixes
 - Preserve letters and numbers from all Unicode scripts during memory normalization, preventing non-Latin memories from being discarded as empty keys.
 - Enforce the configured character budget strictly, including when the highest-ranked or pinned item is larger than the entire budget.
