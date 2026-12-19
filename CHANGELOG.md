@@ -1,7 +1,3 @@
-## Unreleased — updates gaan volledig vanzelf op de achtergrond
-- De knop "Nu op updates controleren" en de melding "nieuwe versie beschikbaar, ga naar Instellingen" zijn weg. The Council controleert kort na het starten en daarna elke 6 uur stil op een nieuwe versie, downloadt die op de achtergrond (met het bestaande voortgangsbalkje), controleert de Ed25519-handtekening en SHA-256, maakt een databaseback-up en installeert daarna zelf. De app start vanzelf opnieuw. Je hoeft niets te doen.
-- Een ontwikkelbuild (vite dev) installeert nooit automatisch; de echte Windows-app wel. Tests in `app/tests/updates-ui.test.js` bijgewerkt voor het automatische gedrag.
-
 ## Unreleased — echte downloadvoortgang bij updates
 - De updater stuurt tijdens het downloaden van de installer de voortgang naar de app; het balkje rechtsboven toont nu het echte percentage en de MB's in plaats van alleen een lopende animatie. Zo zie je meteen of een download vastloopt.
 - De download gebeurt in stukken met dezelfde grootte- en veiligheidscontrole als voorheen; er verandert niets aan de verificatie van handtekening en SHA-256.
