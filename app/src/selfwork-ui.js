@@ -510,6 +510,40 @@ export function buildHandoffPrompt(task) {
   return lines.join("\n");
 }
 
+// Normalize terminal output before exposing CLI errors in the task queue.
+export function cleanSelfWorkError(value) {
+  return String(value ?? "")
+    .replace(/\u001b(?:\[[0-?]*[ -/]*[@-~]|[@-_])/g, "")
+    .replace(/[\u0000-\u0008\u000b\u000c\u000e-\u001f]/g, "")
+    .trim();
+}
+
+/** Returns actionable setup blockers that must pause the whole queue, not fail every task. */
+export function selfWorkSetupBlocker(message, status, cloudReady, planning) {
+  const raw = cleanSelfWorkError(message);
+  const lower = raw.toLowerCase();
+  if (lower.startsWith("self_work_setup_blocker:")) return raw.slice(raw.indexOf(":") + 1).trim();
+  if (/not running in a trusted directory|current folder is not trusted|fataluntrustedworkspaceerror|untrusted workspace|gemini cli vertrouwt de council-werkmap niet/.test(lower)) {
+    const folder = status?.folder ? ` (${status.folder})` : "";
+    return `Gemini CLI vertrouwt de Council-werkmap niet${folder}. Open exact deze map interactief in Gemini CLI, controleer de instellingen en bevestig alleen deze map. Gebruik geen --skip-trust of globale trust-bypass; hervat daarna de takenrij.`;
+  }
+  if (status?.git === false || /git is niet gevonden|git ontbreekt/.test(lower)) {
+    return "Git ontbreekt. Installeer Git voor Windows en klik daarna op Opnieuw controleren; de takenrij is gepauzeerd.";
+  }
+  if ((status && !hasAnyAgent(status) && !cloudReady) || /git of een gekozen lokale\/cloud-ai ontbreekt|geen lokale ai-cli gevonden|kies een lokale coding-cli|kies eerst een model/.test(lower)) {
+    return "Er is geen AI voor zelfwerk geselecteerd. Kies een beschikbaar model bij Raad > Zelf verbeteren, of meld een ondersteunde coding-CLI aan; hervat daarna de takenrij.";
+  }
+  if ((!planning && status?.gh === false) || /github cli ontbreekt/.test(lower)) {
+    return "GitHub CLI ontbreekt. Installeer GitHub CLI en klik daarna op Opnieuw controleren; de takenrij is gepauzeerd.";
+  }
+  if ((!planning && status?.gh_authenticated === false) || /gh auth login|github cli is niet aangemeld/.test(lower)) {
+    return "GitHub CLI is niet aangemeld. Meld aan met gh auth login en hervat daarna de takenrij.";
+  }
+  if ((!planning && status?.repo_write_access === false) || /geen schrijfrechten op bigd2920\/the-council/.test(lower)) {
+    return "Je GitHub-account heeft geen schrijfrechten op The Council. Controleer repo-toegang en hervat daarna de takenrij.";
+  }
+  return "";
+}
 // Herstel onderbroken taken één keer per geladen workspace-object. Deze functie wordt
 // ook tijdens iedere render aangeroepen; statusmigratie mag lopende taken dus nooit
 // opnieuw in de wachtrij zetten of hun zichtbare activiteit terugdraaien.
@@ -522,6 +556,20 @@ export function ensureTasks(data) {
       if (t.state === "plannen") t.state = "nieuw";
       else if (t.state === "bezig") t.state = "goedgekeurd";
     }
+    // Old builds turned one shared setup failure into many failed task cards.
+    // Restore those tasks once and keep a single blocker on the oldest task.
+    let queueBlocker = "";
+    for (const t of data.selfTasks.slice().reverse()) {
+      if (t.state !== "fout") continue;
+      const blocker = selfWorkSetupBlocker(t.error, null, false, !t.plan);
+      if (!blocker) continue;
+      t.state = t.plan ? "goedgekeurd" : "nieuw";
+      t.finishedAt = 0;
+      t.retryAfter = 0;
+      t.error = queueBlocker ? "" : blocker;
+      if (!queueBlocker) queueBlocker = blocker;
+    }
+    if (queueBlocker) data.selfWorkPaused = true;
     recoveredTaskStores.add(data);
   }
   return data.selfTasks;
@@ -672,6 +720,7 @@ ${renderProgressBar(t, esc)}
 ${t.state === "wacht" ? `<details open><summary>Plan</summary><pre class="sw-pre">${esc(t.plan)}</pre></details><div class="backup-actions"><button class="primary" data-task-ok="${t.id}">✓ Goedkeuren en uitvoeren</button><button class="reject" data-task-stop="${t.id}">Niet doen</button></div>` : ""}
 ${t.state === "overdracht" ? handoffBlock : ""}
 ${t.state === "klaar" && t.output ? `<details><summary>Resultaat</summary><pre class="sw-pre">${esc(t.output)}</pre></details>` : ""}
+${t.error && ["nieuw", "goedgekeurd"].includes(t.state) ? `<div class="conn-result err"><small>Wachtrij geblokkeerd; los dit op en hervat daarna.</small><p>${esc(t.error)}</p></div>` : ""}
 ${t.state === "fout" ? `<small class="obs-err">${esc(t.error)}</small> <button data-task-retry="${t.id}">Opnieuw</button>${t.checkpointBranch ? handoffBlock : ""}` : ""}
 ${["nieuw", "goedgekeurd"].includes(t.state) ? `<button class="reject" data-task-stop="${t.id}">Stoppen</button>` : ""}</li>`;
   }).join("");
@@ -703,16 +752,22 @@ export async function processTasks({ getData, rt, invoke, save, addLog, rerender
       t.state = planning ? "plannen" : "bezig";
       if (!t.startedAt) t.startedAt = Date.now();
       t.finishedAt = 0;
+      t.error = "";
       t.updatedAt = new Date().toLocaleTimeString("nl-BE", { hour: "2-digit", minute: "2-digit" });
       save(); rerender();
+      let readinessStatus = null;
+      let selectedCloudReady = false;
       try {
         const st = await invoke("self_status");
+        readinessStatus = st;
         const cloudChoice = planning ? String(rt?.preferredCloud || "") : (t.cloudProvider && t.cloudModel ? `${t.cloudProvider}|${t.cloudModel}` : "");
         const cloudParts = cloudChoice ? cloudChoice.split("|") : [];
         const cloudProvider = cloudParts[0] || "";
         const cloudModel = cloudParts.slice(1).join("|");
         const cloudReady = Boolean(cloudProvider && cloudModel);
-        if (!st?.git || (!hasAnyAgent(st) && !cloudReady)) throw new Error("Git of een gekozen lokale/cloud-AI ontbreekt. Kies een model bij Zelf verbeteren.");
+        selectedCloudReady = cloudReady;
+        const setupBlocker = selfWorkSetupBlocker("", st, cloudReady, planning);
+        if (setupBlocker) throw new Error(`SELF_WORK_SETUP_BLOCKER: ${setupBlocker}`);
         if (planning && cloudReady) {
           if (cloudProvider !== "ollama") {
             if (typeof globalThis.confirm !== "function") throw new Error("Cloud-uitvoering geblokkeerd: expliciete bevestiging is niet beschikbaar.");
@@ -759,17 +814,25 @@ export async function processTasks({ getData, rt, invoke, save, addLog, rerender
           addLog("Taak klaar" + (prLink(t.output) ? ": " + prLink(t.output) : ""));
         }
       } catch (e) {
-        const parsed = parseCheckpointError(e?.message ?? e);
+        const rawError = cleanSelfWorkError(e?.message ?? e);
+        const parsed = parseCheckpointError(rawError);
+        const setupBlocker = selfWorkSetupBlocker(rawError, readinessStatus, selectedCloudReady, planning);
         if (parsed.branch) t.checkpointBranch = parsed.branch;
         if (parsed.commit) t.checkpointCommit = parsed.commit;
         if (parsed.draftPr) t.draftPr = parsed.draftPr;
         if (parsed.files.length) t.changedFiles = parsed.files;
-        t.error = parsed.cleanMessage.slice(0, 600);
+        t.error = (setupBlocker || cleanSelfWorkError(parsed.cleanMessage)).slice(0, 600);
         t.finishedAt = Date.now();
         t.transitionSeq = (t.transitionSeq || 0) + 1;
         t.updatedAt = new Date().toLocaleTimeString("nl-BE", { hour: "2-digit", minute: "2-digit" });
         const limitHit = isUsageLimitError(parsed.reason) || isUsageLimitError(parsed.cleanMessage);
-        if (parsed.hasCheckpoint || limitHit) {
+        if (setupBlocker && !parsed.hasCheckpoint) {
+          // Preserve this task and stop the queue so one shared blocker cannot fail every queued task.
+          t.state = planning ? "nieuw" : "goedgekeurd";
+          t.retryAfter = 0;
+          dataRef.selfWorkPaused = true;
+          addLog("Takenrij gepauzeerd: zelfwerk-setup vereist actie");
+        } else if (parsed.hasCheckpoint || limitHit) {
           t.state = "overdracht";
           const ar = ensureAutoResumePrefs(dataRef);
           if (limitHit) {
@@ -896,3 +959,4 @@ export function bindTasks(ctx) {
   document.querySelectorAll("[data-task-retry]").forEach(b => b.onclick = () => { const t = find(b.dataset.taskRetry); if (t) { t.state = t.plan ? "goedgekeurd" : "nieuw"; t.error = ""; t.retryAfter = 0; getData().selfWorkPaused = false; save(); rerender(); processTasks(ctx); } });
   processTasks(ctx);
 }
+
