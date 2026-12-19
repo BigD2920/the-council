@@ -259,7 +259,9 @@ function cloudDetail(p, data, runtime, esc) {
   return `<div class="ai-detail-head"><span class="ai-badge tone-${tone}">${esc(mono)}</span><div><h3>${esc(p.label)}</h3><small>${hasKey ? "Verbonden op dit apparaat" : "Nog niet verbonden"}</small></div>${statusPill(hasKey, "sleutel bewaard", "geen sleutel")}</div>
 <p class="ai-detail-hint">${esc(p.hint)}</p>
 <div class="ai-step"><b>${hasKey ? "Sleutel vervangen" : "1 · Sleutel toevoegen"}</b>
-<div class="conn-row"><a class="ai-linkbtn" href="https://${esc(p.keyUrl)}" target="_blank" rel="noopener noreferrer">${esc(signIn)} ↗</a><input type="password" autocomplete="off" spellcheck="false" id="key-${p.id}" placeholder="${hasKey ? "Nieuwe sleutel plakken om te vervangen" : "Plak hier je API-sleutel"}"><button class="primary" data-quick-add="${p.id}" ${busy ? "disabled" : ""}>${busy ? "Bezig…" : hasKey ? "Sleutel vervangen" : "＋ Toevoegen"}</button>${hasKey ? `<button class="reject" data-key-delete="${p.id}" ${busy ? "disabled" : ""}>Verwijderen</button>` : ""}</div>
+<div class="ai-field"><label for="key-${p.id}">API-sleutel</label><div class="conn-row"><input type="password" autocomplete="off" spellcheck="false" id="key-${p.id}" placeholder="${hasKey ? "Nieuwe sleutel plakken om te vervangen" : "Plak hier je API-sleutel"}"><a class="ai-linkbtn" href="https://${esc(p.keyUrl)}" target="_blank" rel="noopener noreferrer">${esc(signIn)} ↗</a></div></div>
+<div class="ai-field"><label for="model-manual-${p.id}">Model-ID <small>(optioneel; leeg = automatisch het beste gratis model)</small></label><input id="model-manual-${p.id}" value="${esc(connPrefs[p.id].model)}" placeholder="${esc(p.preferred[0] || "model-id")}" autocomplete="off" spellcheck="false"></div>
+<div class="conn-row"><button class="primary" data-quick-add="${p.id}" ${busy ? "disabled" : ""}>${busy ? "Bezig…" : "Bewaren en controleren"}</button>${hasKey ? `<button class="reject" data-key-delete="${p.id}" ${busy ? "disabled" : ""}>Verwijderen</button>` : ""}</div>
 <small>${p.id === "github" ? "Fine-grained token met alleen het recht Models: Read." : "De sleutel wordt alleen op dit apparaat bewaard, nooit in de database of sync."}</small></div>
 ${hasKey ? `<div class="ai-step"><b>2 · Model kiezen en testen</b><div class="conn-row"><select data-model-select="${p.id}" ${models.length ? "" : "disabled"}>${models.length ? models.map(m => `<option value="${esc(m)}" ${connPrefs[p.id].model === m ? "selected" : ""}>${stars.has(p.id + "|" + m) ? "★ " : ""}${esc(m)}</option>`).join("") : `<option>${connPrefs[p.id].model ? esc(connPrefs[p.id].model) : "Nog geen modellen geladen"}</option>`}</select><button data-models="${p.id}" ${busy ? "disabled" : ""}>${models.length ? "Vernieuwen" : "Modellen laden"}</button><button class="primary" data-cloud-test="${p.id}" ${busy || !connPrefs[p.id].model ? "disabled" : ""}>${busy ? "Bezig…" : "Test"}</button><button data-add-member="${p.id}" ${busy || !connPrefs[p.id].model ? "disabled" : ""}>＋ Aan raad</button></div>${modelList}</div>` : ""}
 ${resultBlock(esc, runtime.results[p.id])}`;
@@ -283,6 +285,7 @@ function cliDetail(t, runtime, esc) {
   return `<div class="ai-detail-head"><span class="ai-badge tone-${tone}">${esc(mono)}</span><div><h3>${esc(t.label)}</h3><small>${found ? "Gevonden op deze pc" : "Niet gevonden"}</small></div>${statusPill(found, "gevonden", "niet gevonden")}</div>
 <p class="ai-detail-hint">Gebruikt ${esc(t.account)}. ${esc(t.note)}</p>
 ${found ? "" : `<div class="ai-step"><b>Installeren</b><p>${esc(t.install)}</p></div>`}
+<div class="ai-step"><b>Native sign-in</b><div class="conn-row"><code class="ai-cmd">${esc(t.id)}</code><button data-copy-cmd="${esc(t.id)}">Kopieer</button></div><small>Open een terminal en meld je daar aan met je eigen account. The Council gebruikt die bestaande aanmelding en bewaart zelf geen wachtwoord.</small></div>
 <div class="ai-step"><b>Verbinding</b><div class="conn-row"><button class="primary" data-cli-test="${t.id}" ${busy || !found ? "disabled" : ""}>${busy ? "Bezig… (kan tot 4 min duren)" : "Test verbinding"}</button></div></div>
 ${resultBlock(esc, runtime.results["cli-" + t.id])}`;
 }
@@ -429,23 +432,31 @@ export async function testAllConnectedProviders({ getData, runtime, invoke, save
  * standaardmodel, test de verbinding en zet het model in de raad. Elke stap is dezelfde die de
  * losse knoppen gebruiken, dus er verandert niets aan de bestaande veiligheidsregels.
  */
-export async function quickAddProvider({ getData, runtime, invoke, save, addLog, rerender }, id, key) {
+export async function quickAddProvider({ getData, runtime, invoke, save, addLog, rerender }, id, key, manualModel = "") {
   const provider = CLOUD_PROVIDERS.find(p => p.id === id);
   if (!provider || provider.local) return { ok: false, text: "Onbekende AI-aanbieder." };
-  if (!looksLikeKey(key)) return { ok: false, text: "Dit lijkt geen geldige sleutel. Plak de volledige sleutel zonder spaties." };
+  const hasKey = !!runtime.providers.find(s => s.id === id)?.has_key;
+  const cleanKey = String(key ?? "").trim();
+  if (cleanKey && !looksLikeKey(cleanKey)) return { ok: false, text: "Dit lijkt geen geldige sleutel. Plak de volledige sleutel zonder spaties." };
+  if (!cleanKey && !hasKey) return { ok: false, text: "Plak eerst je API-sleutel." };
+  const wanted = String(manualModel ?? "").trim();
+  if (wanted && !isValidModelName(id, wanted)) return { ok: false, text: "Deze model-ID is ongeldig. Gebruik letters, cijfers en - _ . : / @, zonder spaties." };
   const started = performance.now();
   runtime.busy[id] = true;
   rerender?.();
   try {
-    await invoke("provider_save_key", { provider: id, key });
-    await refreshConnections(runtime, invoke);
+    if (cleanKey) {
+      await invoke("provider_save_key", { provider: id, key: cleanKey });
+      await refreshConnections(runtime, invoke);
+    }
     const listed = await invoke("cloud_list_models", { provider: id });
     const models = filterProviderModels(id, listed);
+    if (wanted && !models.includes(wanted)) models.unshift(wanted);
     runtime.models[id] = models;
     runtime.loadedProviders ??= {};
     runtime.loadedProviders[id] = true;
     const entry = ensureConnectionPrefs(getData())[id];
-    entry.model = pickDefaultModel(id, models, entry.model);
+    entry.model = wanted || pickDefaultModel(id, models, entry.model);
     if (!entry.model) {
       runtime.results[id] = { ok: false, text: "Sleutel bewaard, maar er zijn geen bruikbare gratis modellen gevonden." };
       return runtime.results[id];
@@ -498,8 +509,15 @@ export function bindConnections({ getData, runtime, invoke, save, addLog, rerend
 
   all("[data-quick-add]").forEach(b => b.onclick = () => {
     const id = b.dataset.quickAdd, input = $("#key-" + id), key = input?.value.trim() ?? "";
+    const manualModel = $("#model-manual-" + id)?.value.trim() ?? "";
     if (input) input.value = "";
-    quickAddProvider({ getData, runtime, invoke, save, addLog, rerender }, id, key);
+    quickAddProvider({ getData, runtime, invoke, save, addLog, rerender }, id, key, manualModel);
+  });
+
+  all("[data-copy-cmd]").forEach(b => b.onclick = async () => {
+    const cmd = b.dataset.copyCmd;
+    const ok = await navigator.clipboard?.writeText(cmd).then(() => true).catch(() => false);
+    b.textContent = ok ? "Gekopieerd" : "Kopieer: " + cmd;
   });
 
   all("[data-ollama-scan]").forEach(b => b.onclick = () => { runtime.loaded = false; rerender(); });
