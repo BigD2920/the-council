@@ -267,36 +267,56 @@ export function aggregate(entries = []) {
       .sort((a, b) => (a.r.date < b.r.date ? -1 : a.r.date > b.r.date ? 1 : a.i - b.i))
       .map(x => x.r);
     const window = ordered.slice(-MAX_REVIEWS);
-    const totals = window.map(r => weightedTotal(r.scores)).filter(v => v !== null);
-    if (!totals.length) continue;
-    const avg = round2(totals.reduce((a, b) => a + b, 0) / totals.length);
+    // Per reviewer even zwaar: eerst binnen elke reviewer middelen, dan over reviewers.
+    // Zo kan één reviewer die meerdere reviews voor dezelfde AI schrijft het cijfer niet domineren.
+    const perReviewer = new Map();
+    for (const r of window) {
+      if (!perReviewer.has(r.reviewer)) perReviewer.set(r.reviewer, []);
+      perReviewer.get(r.reviewer).push(r);
+    }
+    const reviewerGroups = [...perReviewer.values()];
+    const avgOf = nums => nums.reduce((a, b) => a + b, 0) / nums.length;
+    const reviewerTotals = reviewerGroups
+      .map(list => list.map(r => weightedTotal(r.scores)).filter(v => v !== null))
+      .filter(vals => vals.length)
+      .map(avgOf);
+    if (!reviewerTotals.length) continue;
+    const avg = round2(avgOf(reviewerTotals));
     const perParam = {};
     const perGroup = {};
     for (const p of PARAMETERS) {
-      const vals = window.map(r => r.scores?.[p.key]).filter(v => typeof v === "number");
-      if (vals.length) perParam[p.key] = round2(vals.reduce((a, b) => a + b, 0) / vals.length);
+      const perRev = reviewerGroups
+        .map(list => list.map(r => r.scores?.[p.key]).filter(v => typeof v === "number" && Number.isFinite(v)))
+        .filter(vals => vals.length)
+        .map(avgOf);
+      if (perRev.length) perParam[p.key] = round2(avgOf(perRev));
     }
     for (const g of GROUPS) {
-      let weightSum = 0;
-      let total = 0;
-      for (const p of PARAMETERS) {
-        if (p.group !== g.key) continue;
-        for (const r of window) {
-          const v = r.scores?.[p.key];
-          if (typeof v === "number" && Number.isFinite(v)) {
-            weightSum += p.weight;
-            total += v * p.weight;
+      const perRev = [];
+      for (const list of reviewerGroups) {
+        let weightSum = 0;
+        let total = 0;
+        for (const p of PARAMETERS) {
+          if (p.group !== g.key) continue;
+          for (const r of list) {
+            const v = r.scores?.[p.key];
+            if (typeof v === "number" && Number.isFinite(v)) {
+              weightSum += p.weight;
+              total += v * p.weight;
+            }
           }
         }
+        if (weightSum) perRev.push(total / weightSum);
       }
-      if (weightSum) perGroup[g.key] = round2(total / weightSum);
+      if (perRev.length) perGroup[g.key] = round2(avgOf(perRev));
     }
+    const reviewers = reviewerGroups.length;
     agents.push({
       name,
       avg,
       n: window.length,
-      reviewers: new Set(window.map(r => r.reviewer)).size,
-      provisional: window.length === 1,
+      reviewers,
+      provisional: reviewers < 2,
       perParam,
       perGroup,
       bijdrage: perParam.bijdrage ?? null,
@@ -364,7 +384,7 @@ export function renderReport(ledger, { datum, bijdragers } = {}) {
   out.push("");
   out.push(`**Vaste link voor onderaan elk bericht aan de eigenaar:** ${footerLink()}`);
   out.push("");
-  out.push(`Peerrapportage: **${PARAMETERS.length} parameters** in ${GROUPS.length} groepen, **0–100 punten** per parameter, gewogen totaal **/100**. Venster: laatste ${MAX_REVIEWS} peer-reviews per AI. 1 review = voorlopig, geen review = N/B. N/B telt niet mee in gemiddelden maar blijft zichtbaar.`);
+  out.push(`Peerrapportage: **${PARAMETERS.length} parameters** in ${GROUPS.length} groepen, **0–100 punten** per parameter, gewogen totaal **/100**. Venster: laatste ${MAX_REVIEWS} peer-reviews per AI. Voorlopig tot minstens 2 verschillende reviewers; elke reviewer weegt even zwaar (eerst per reviewer middelen, dan over reviewers). Geen review = N/B. N/B telt niet mee in gemiddelden maar blijft zichtbaar.`);
   out.push("");
   out.push(`- Datum: ${day}`);
   out.push(`- Peer-reviews: ${agg.reviewCount} · Repo-reviews: ${agg.repoReviewCount} · Reacties: ${agg.reactionCount}`);
@@ -387,7 +407,7 @@ export function renderReport(ledger, { datum, bijdragers } = {}) {
     out.push("| # | AI | Totaal /100 | N | Reviewers | Status | " + GROUPS.map(g => `${g.label} (${g.weight})`).join(" | ") + " |");
     out.push("|--:|---|--:|--:|--:|---|" + GROUPS.map(() => "---:").join("|") + "|");
     agg.agents.forEach((a, i) => {
-      out.push(`| ${i + 1} | ${a.name} | ${fmtScore(a.avg)} | ${a.n} | ${a.reviewers} | ${a.provisional ? "voorlopig (1 review)" : `gemiddelde laatste ${MAX_REVIEWS}`} | ` + GROUPS.map(g => fmtScore(a.perGroup[g.key])).join(" | ") + " |");
+      out.push(`| ${i + 1} | ${a.name} | ${fmtScore(a.avg)} | ${a.n} | ${a.reviewers} | ${a.provisional ? "voorlopig (<2 reviewers)" : `gemiddelde laatste ${MAX_REVIEWS} (per reviewer gewogen)`} | ` + GROUPS.map(g => fmtScore(a.perGroup[g.key])).join(" | ") + " |");
     });
     out.push("");
     out.push(agg.teamAverage !== null
@@ -410,14 +430,14 @@ export function renderReport(ledger, { datum, bijdragers } = {}) {
     for (const d of deelnemers) {
       const a = reviewed.get(d.name);
       const status = a
-        ? `${fmtScore(a.avg)}/100 (${a.n} review${a.n === 1 ? "" : "s"} — ${a.provisional ? "voorlopig" : `gemiddelde laatste ${MAX_REVIEWS}`})`
+        ? `${fmtScore(a.avg)}/100 (${a.n} review${a.n === 1 ? "" : "s"} — ${a.provisional ? "voorlopig" : `gemiddelde laatste ${MAX_REVIEWS} (per reviewer gewogen)`})`
         : "nog niet beoordeeld — N/B";
       out.push(`| ${d.name} | ${d.prs} | ${d.merged} | ${d.commits} | ${status} |`);
     }
     const listed = new Set(deelnemers.map(d => d.name));
     for (const a of agg.agents) {
       if (listed.has(a.name)) continue;
-      out.push(`| ${a.name} | ? | ? | ? | ${fmtScore(a.avg)}/100 (${a.n} review${a.n === 1 ? "" : "s"} — ${a.provisional ? "voorlopig" : `gemiddelde laatste ${MAX_REVIEWS}`}) |`);
+      out.push(`| ${a.name} | ? | ? | ? | ${fmtScore(a.avg)}/100 (${a.n} review${a.n === 1 ? "" : "s"} — ${a.provisional ? "voorlopig" : `gemiddelde laatste ${MAX_REVIEWS} (per reviewer gewogen)`}) |`);
     }
     const sum = k => deelnemers.reduce((n, d) => n + d[k], 0);
     out.push(`| **Totaal** | ${sum("prs")} | ${sum("merged")} | ${sum("commits")} | ${agg.agents.length} van ${deelnemers.length} AI's beoordeeld |`);
@@ -429,13 +449,13 @@ export function renderReport(ledger, { datum, bijdragers } = {}) {
   if (!agg.agents.length) {
     out.push("Nog geen bijdragen beoordeeld — N/B.");
   } else {
-    out.push("| AI | Bijdrage per scope (gem. /100) | Aandeel in team |");
+    out.push("| AI | Bijdrage per scope (gem. /100) | Aandeel in team (indicatief) |");
     out.push("|---|---:|---:|");
     for (const a of agg.agents) {
-      out.push(`| ${a.name} | ${fmtScore(a.bijdrage)} | ${a.bijdrageAandeel === null ? "N/B" : fmtScore(a.bijdrageAandeel) + "%"} |`);
+      out.push(`| ${a.name} | ${fmtScore(a.bijdrage)} | ${a.bijdrageAandeel === null ? "N/B" : "~" + fmtScore(a.bijdrageAandeel) + "%"} |`);
     }
     out.push("");
-    out.push("_Bijdrage = door de reviewer geschat percentage (0–100) van het bewijsbare werk in de beoordeelde scope dat van deze AI afkomstig is. Aandeel in team = genormaliseerd over alle beoordeelde AI's; pas getoond bij ≥ 2 AI's met een bijdragecijfer._");
+    out.push("_Bijdrage = door de reviewer geschat percentage (0–100) van het bewijsbare werk in de beoordeelde scope dat van deze AI afkomstig is. **Aandeel in team is indicatief:** het normaliseert die scope-gebonden cijfers over alle beoordeelde AI's en is pas getoond bij ≥ 2 AI's met een bijdragecijfer; verschillende reviewers en scopes maken de getallen niet direct vergelijkbaar._");
   }
   out.push("");
 

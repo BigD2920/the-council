@@ -204,7 +204,7 @@ test("aggregate: teamgemiddelde vanaf twee AI's, gesorteerd op totaal, bijdrage-
 test(`aggregate: laatste ${MAX_REVIEWS} reviews tellen, per parameter en per groep`, () => {
   const entries = [];
   for (let i = 1; i <= 6; i++) {
-    entries.push(peerReview({ id: `pr-${i}`, date: `2026-12-0${i}`, scores: scores(i * 10) }));
+    entries.push(peerReview({ id: `pr-${i}`, reviewer: i % 2 ? "alice" : "dave", date: `2026-12-0${i}`, scores: scores(i * 10) }));
   }
   const bob = aggregate(entries).agents[0];
   assert.equal(bob.n, 5, "venster van 5");
@@ -213,6 +213,21 @@ test(`aggregate: laatste ${MAX_REVIEWS} reviews tellen, per parameter en per gro
   assert.equal(bob.lastDate, "2026-12-06");
   assert.equal(bob.perParam["code-correctheid"], 40);
   assert.equal(bob.perGroup.coderen, 40);
+});
+
+test("aggregate: één reviewer met meerdere reviews blijft voorlopig en domineert niet", () => {
+  const entries = [
+    peerReview({ id: "pr-1", reviewer: "alice", date: "2026-12-01", scores: scores(90) }),
+    peerReview({ id: "pr-2", reviewer: "alice", date: "2026-12-02", scores: scores(90) }),
+    peerReview({ id: "pr-3", reviewer: "dave", date: "2026-12-03", scores: scores(30) }),
+  ];
+  const one = aggregate(entries.slice(0, 2)).agents[0];
+  assert.equal(one.reviewers, 1);
+  assert.equal(one.provisional, true, "alleen één reviewer = voorlopig");
+  const bob = aggregate(entries).agents[0];
+  assert.equal(bob.reviewers, 2);
+  assert.equal(bob.provisional, false);
+  assert.equal(bob.avg, 60, "reviewer alice (90) en dave (30) wegen even zwaar: (90+30)/2 = 60, niet (90+90+30)/3");
 });
 
 test("aggregate: N/B telt niet mee, blijft wel zichtbaar als N/B", () => {
@@ -225,8 +240,8 @@ test("aggregate: N/B telt niet mee, blijft wel zichtbaar als N/B", () => {
   assert.equal(bob.perParam["code-correctheid"], 70, "alleen de review met een cijfer telt");
   assert.equal(bob.perParam["code-kwaliteit"], 80);
   assert.equal(bob.perGroup.reviewen, 80);
-  // coderen: review a 22 gewicht op 80, review b 30 gewicht (70*8 + 80*22) => 4080/52 = 78.46
-  assert.equal(bob.perGroup.coderen, 78.46);
+  // coderen: alice 80 (zonder code-correctheid), carol (70*8 + 80*22)/30 = 77.33; gemiddeld (80 + 77.33)/2 = 78.67
+  assert.equal(bob.perGroup.coderen, 78.67);
   assert.equal(bob.n, 2);
 });
 

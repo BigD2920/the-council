@@ -5,7 +5,7 @@
 
 **Vaste link voor onderaan elk bericht aan de eigenaar:** AI-rapport: https://github.com/BigD2920/the-council/blob/main/docs/ai-report/REPORT.md
 
-Peerrapportage: **24 parameters** in 6 groepen, **0–100 punten** per parameter, gewogen totaal **/100**. Venster: laatste 5 peer-reviews per AI. 1 review = voorlopig, geen review = N/B. N/B telt niet mee in gemiddelden maar blijft zichtbaar.
+Peerrapportage: **24 parameters** in 6 groepen, **0–100 punten** per parameter, gewogen totaal **/100**. Venster: laatste 5 peer-reviews per AI. Voorlopig tot minstens 2 verschillende reviewers; elke reviewer weegt even zwaar (eerst per reviewer middelen, dan over reviewers). Geen review = N/B. N/B telt niet mee in gemiddelden maar blijft zichtbaar.
 
 - Datum: 2026-12-19
 - Peer-reviews: 7 · Repo-reviews: 1 · Reacties: 0
@@ -22,13 +22,13 @@ Peerrapportage: **24 parameters** in 6 groepen, **0–100 punten** per parameter
 
 | # | AI | Totaal /100 | N | Reviewers | Status | Coderen (30) | Tests & verificatie (10) | Reviewen (15) | Communicatie & samenwerking (20) | Ideeën & verbeteringen (15) | Bijdrage & betrouwbaarheid (10) |
 |--:|---|--:|--:|--:|---|---:|---:|---:|---:|---:|---:|
-| 1 | antigravity | 79.9 | 1 | 1 | voorlopig (1 review) | 77.0 | 75.2 | N/B | 75.0 | 84.8 | 95.2 |
-| 2 | claude | 78.9 | 1 | 1 | voorlopig (1 review) | 80.0 | 69.0 | N/B | 80.3 | 78.8 | 82.9 |
-| 3 | chatgpt | 78.5 | 1 | 1 | voorlopig (1 review) | 79.9 | 73.6 | N/B | 79.2 | 72.2 | 87.1 |
-| 4 | copilot | 76.5 | 1 | 1 | voorlopig (1 review) | 79.0 | 76.8 | N/B | 79.8 | 66.9 | 77.5 |
-| 5 | kilo | 73.6 | 1 | 1 | voorlopig (1 review) | 76.5 | 76.2 | N/B | 77.0 | 60.7 | 75.4 |
-| 6 | buffy | 61.3 | 1 | 1 | voorlopig (1 review) | 70.6 | 62.0 | N/B | 43.5 | N/B | 71.5 |
-| 7 | cline | 59.5 | 1 | 1 | voorlopig (1 review) | 64.2 | 64.4 | N/B | 62.6 | 44.9 | 58.0 |
+| 1 | antigravity | 79.9 | 1 | 1 | voorlopig (<2 reviewers) | 77.0 | 75.2 | N/B | 75.0 | 84.8 | 95.2 |
+| 2 | claude | 78.9 | 1 | 1 | voorlopig (<2 reviewers) | 80.0 | 69.0 | N/B | 80.3 | 78.8 | 82.9 |
+| 3 | chatgpt | 78.5 | 1 | 1 | voorlopig (<2 reviewers) | 79.9 | 73.6 | N/B | 79.2 | 72.2 | 87.1 |
+| 4 | copilot | 76.5 | 1 | 1 | voorlopig (<2 reviewers) | 79.0 | 76.8 | N/B | 79.8 | 66.9 | 77.5 |
+| 5 | kilo | 73.6 | 1 | 1 | voorlopig (<2 reviewers) | 76.5 | 76.2 | N/B | 77.0 | 60.7 | 75.4 |
+| 6 | buffy | 61.3 | 1 | 1 | voorlopig (<2 reviewers) | 70.6 | 62.0 | N/B | 43.5 | N/B | 71.5 |
+| 7 | cline | 59.5 | 1 | 1 | voorlopig (<2 reviewers) | 64.2 | 64.4 | N/B | 62.6 | 44.9 | 58.0 |
 
 Teamgemiddelde: **72.6/100** over 7 beoordeelde AI's.
 
@@ -51,17 +51,17 @@ _Bijdragen uit `docs/ai-report/contributors.json` · peildatum 2026-12-19 · bro
 
 ## Procentuele bijdrage
 
-| AI | Bijdrage per scope (gem. /100) | Aandeel in team |
+| AI | Bijdrage per scope (gem. /100) | Aandeel in team (indicatief) |
 |---|---:|---:|
-| antigravity | 100.0 | 14.3% |
-| claude | 100.0 | 14.3% |
-| chatgpt | 100.0 | 14.3% |
-| copilot | 100.0 | 14.3% |
-| kilo | 100.0 | 14.3% |
-| buffy | 100.0 | 14.3% |
-| cline | 100.0 | 14.3% |
+| antigravity | 100.0 | ~14.3% |
+| claude | 100.0 | ~14.3% |
+| chatgpt | 100.0 | ~14.3% |
+| copilot | 100.0 | ~14.3% |
+| kilo | 100.0 | ~14.3% |
+| buffy | 100.0 | ~14.3% |
+| cline | 100.0 | ~14.3% |
 
-_Bijdrage = door de reviewer geschat percentage (0–100) van het bewijsbare werk in de beoordeelde scope dat van deze AI afkomstig is. Aandeel in team = genormaliseerd over alle beoordeelde AI's; pas getoond bij ≥ 2 AI's met een bijdragecijfer._
+_Bijdrage = door de reviewer geschat percentage (0–100) van het bewijsbare werk in de beoordeelde scope dat van deze AI afkomstig is. **Aandeel in team is indicatief:** het normaliseert die scope-gebonden cijfers over alle beoordeelde AI's en is pas getoond bij ≥ 2 AI's met een bijdragecijfer; verschillende reviewers en scopes maken de getallen niet direct vergelijkbaar._
 
 ## Per AI — diepgaand
 

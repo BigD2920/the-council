@@ -20,11 +20,12 @@ Status: **van kracht** vanaf 2026-12-19, op expliciete opdracht van de eigenaar.
     [--titel <korte-slug>] [--bijlage <pad>]... [--datum JJJJ-MM-DD]
   ```
 
-  Het commando kopieert bijlagen (max. 10 MB per stuk; identieke bestanden worden hergebruikt, anders `-2`, `-3`, ...) en werkt `OWNER_INPUT.md` bij. Daarna `node scripts/owner-input.mjs verify`.
+  Het commando controleert tekst, `--bron`, `--titel` én bijlagen **vóór** het kopiëren, kopieert daarna bijlagen (max. 10 MB per stuk; identieke bestanden worden hergebruikt, anders `-2`, `-3`, ...) en werkt `OWNER_INPUT.md` bij. Faalt de eindvalidatie, dan verwijdert het nieuw gekopieerde bijlagen (geen weesbestanden). Daarna `node scripts/owner-input.mjs verify`.
 - Wie de opdracht uitvoert, legt de invoer vast in dezelfde commit/PR als het werk; gebeurt dat niet, dan doet de volgende AI het alsnog.
 - **Uitzondering:** een **kleine bugfix die direct opgelost is** hoeft geen archiefrecord — de commit/PR met de fix is dan de referentie. Twijfel je of iets "klein" is: leg het toch vast.
 - **Append-only:** eerdere records worden nooit gewijzigd of verwijderd.
-- **Nooit geheimen:** tokens, wachtwoorden, API-sleutels en privésleutels horen nooit in deze publieke repo. Rodeer ze in de tekst vóór het vastleggen; het commando weigert bekende geheimenpatronen. Volledige waakzaamheid blijft mensenwerk.
+- **Nooit geheimen of privégegevens:** tokens, wachtwoorden, API-sleutels, privésleutels en persoonsgegevens (o.a. e-mailadressen) horen nooit in deze publieke repo. Rodeer of verwijder ze in de tekst, `--bron` en bijlagen vóór het vastleggen; het commando weigert bekende patronen (o.a. GitHub-tokens, `sk-…`, JWT's, privésleutels, AWS-sleutels, e-mailadressen en wachtwoordzinnen) in tekst én bijlagen. Bijlagen worden vóór het kopiëren gescand. Volledige waakzaamheid blijft mensenwerk.
+- In `OWNER_INPUT.md` wordt eigenaarstekst weergave-veilig geëscaped (`&`, `<`, `|`) zodat ruwe HTML niets kan verbergen en een pijp geen tabel breekt; de opgeslagen tekst in `input.json` blijft verbatim.
 - Afbeeldingen worden als `![naam](bijlagen/naam)` in `OWNER_INPUT.md` getoond; overige bestanden als link.
 - `node scripts/owner-input.mjs list` toont alle records.
 

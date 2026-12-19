@@ -4,7 +4,7 @@
 // genereert docs/owner-input/OWNER_INPUT.md. Alles wat de eigenaar zegt of uploadt via een AI
 // wordt hier ter referentie vastgelegd, behalve een kleine, direct opgeloste bugfix.
 // Nooit geheimen (tokens, wachtwoorden, sleutels) archiveren: rodeer ze eerst.
-import { readFileSync, writeFileSync, existsSync, mkdirSync, copyFileSync, statSync, readdirSync } from "node:fs";
+import { readFileSync, writeFileSync, existsSync, mkdirSync, copyFileSync, statSync, readdirSync, unlinkSync } from "node:fs";
 import { dirname, join, resolve, basename, extname } from "node:path";
 import { fileURLToPath } from "node:url";
 
@@ -18,8 +18,43 @@ export const DATE_RE = /^\d{4}-\d{2}-\d{2}$/;
 export const ID_RE = /^in-\d{4}-\d{2}-\d{2}-[a-z0-9][a-z0-9-]{1,50}$/;
 const FILE_RE = /^[A-Za-z0-9][A-Za-z0-9._-]{0,120}$/;
 const IMAGE_EXT = new Set([".png", ".jpg", ".jpeg", ".gif", ".webp", ".svg"]);
-// Conservatieve patronen voor veelvoorkomende geheimen; nooit volledig, blijft mensenwerk.
-const SECRET_RE = /(ghp_[A-Za-z0-9]{20,}|github_pat_[A-Za-z0-9_]{20,}|sk-[A-Za-z0-9]{20,}|AKIA[0-9A-Z]{16}|-----BEGIN [A-Z ]*PRIVATE KEY-----)/;
+// Conservatieve patronen voor veelvoorkomende geheimen en persoonsgegevens.
+// Nooit volledig, blijft mensenwerk; de hard rule in AGENTS.md blijft leidend.
+const STRONG_SECRET_PATTERNS = [
+  ["GitHub-token", /gh[pousr]_[A-Za-z0-9]{20,}/],
+  ["GitHub-token", /github_pat_[A-Za-z0-9_]{20,}/],
+  ["API-sleutel", /sk-(?:proj-|ant-)?[A-Za-z0-9_-]{20,}/],
+  ["AWS-sleutel", /AKIA[0-9A-Z]{16}/],
+  ["priv\u00e9sleutel", /-----BEGIN [A-Z ]*PRIVATE KEY-----/],
+  ["JWT", /eyJ[A-Za-z0-9_-]{8,}\.[A-Za-z0-9_-]{8,}\.[A-Za-z0-9_-]{8,}/],
+];
+const PERSONAL_PATTERNS = [
+  ["e-mailadres", /[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}/],
+  ["mogelijk wachtwoord", /\b(?:password|passwd|wachtwoord|secret|api[_-]?key|token)\b\s*(?:is|:|=)?\s*["']?[^\s"']{6,}/i],
+];
+const TEXT_EXT = new Set([".txt", ".md", ".markdown", ".json", ".csv", ".tsv", ".log", ".yml", ".yaml", ".js", ".mjs", ".cjs", ".ts", ".tsx", ".jsx", ".html", ".htm", ".xml", ".svg", ".ini", ".toml", ".sh", ".ps1", ".py", ".rs", ".css", ".env"]);
+
+function isProbablyText(buf) {
+  const n = Math.min(buf.length, 4096);
+  for (let i = 0; i < n; i++) if (buf[i] === 0) return false;
+  return true;
+}
+
+// Geeft een label terug zodra tekst een geheim of persoonsgegeven bevat; anders null.
+export function findSensitive(text, { personal = true } = {}) {
+  const value = String(text ?? "");
+  for (const [label, re] of STRONG_SECRET_PATTERNS) if (re.test(value)) return label;
+  if (personal) for (const [label, re] of PERSONAL_PATTERNS) if (re.test(value)) return label;
+  return null;
+}
+
+// Leest een bijlage vóór het kopiëren. Tekstbestanden worden volledig gescand;
+// binaire bestanden alleen op sterke tokenpatronen (e-mail/wachtwoord zouden ruis geven).
+export function scanAttachment(path) {
+  const buf = readFileSync(path);
+  const personal = TEXT_EXT.has(extname(path).toLowerCase()) || isProbablyText(buf);
+  return findSensitive(buf.toString("latin1"), { personal });
+}
 
 export function dataPath() {
   return process.env.AI_OWNER_INPUT_DATA || DEFAULT_DATA;
@@ -71,8 +106,15 @@ export function validateData(data, { attachments } = {}) {
     else ids.add(e.id);
     if (typeof e.date !== "string" || !DATE_RE.test(e.date)) errors.push(`${at}: date moet JJJJ-MM-DD zijn`);
     if (typeof e.bron !== "string" || !e.bron.trim()) errors.push(`${at}: bron ontbreekt`);
+    else {
+      const hit = findSensitive(e.bron);
+      if (hit) errors.push(`${at}: bron bevat mogelijk een geheim of persoonsgegeven (${hit}); rodeer het en probeer opnieuw`);
+    }
     if (typeof e.tekst !== "string" || e.tekst.trim().length < 2) errors.push(`${at}: tekst ontbreekt`);
-    else if (SECRET_RE.test(e.tekst)) errors.push(`${at}: tekst bevat mogelijk een geheim; rodeer het en probeer opnieuw`);
+    else {
+      const hit = findSensitive(e.tekst);
+      if (hit) errors.push(`${at}: tekst bevat mogelijk een geheim of persoonsgegeven (${hit}); rodeer het en probeer opnieuw`);
+    }
     if (!Array.isArray(e.bijlagen)) {
       errors.push(`${at}: bijlagen moet een lijst zijn`);
       continue;
@@ -127,6 +169,15 @@ function attachmentMarkdown(name) {
   return `- [${name}](${href})`;
 }
 
+// Weergave-veilig: ruwe HTML (zoals <!-- -->) mag tekst niet verbergen en een pijp
+// mag de tabel/quote niet breken. De opgeslagen tekst in input.json blijft verbatim.
+function escapeMarkdownText(value) {
+  return String(value ?? "")
+    .replace(/&/g, "&amp;")
+    .replace(/</g, "&lt;")
+    .replace(/\|/g, "\\|");
+}
+
 export function renderMarkdown(data, { datum } = {}) {
   const entries = Array.isArray(data?.entries) ? data.entries : [];
   const day = datum || entries.map(e => e?.date).filter(Boolean).sort().pop() || today();
@@ -148,9 +199,9 @@ export function renderMarkdown(data, { datum } = {}) {
   for (const e of entries) {
     out.push(`### ${e.date} — \`${e.id}\``);
     out.push("");
-    out.push(`**Bron:** ${e.bron}`);
+    out.push(`**Bron:** ${escapeMarkdownText(e.bron)}`);
     out.push("");
-    for (const line of String(e.tekst).split(/\r?\n/)) out.push(`> ${line}`);
+    for (const line of String(e.tekst).split(/\r?\n/)) out.push(`> ${escapeMarkdownText(line)}`);
     out.push("");
     if (Array.isArray(e.bijlagen) && e.bijlagen.length) {
       out.push("**Bijlagen:**");
@@ -305,8 +356,9 @@ async function main(argv = process.argv.slice(2)) {
       fail("FOUT: --tekst is verplicht (wat de eigenaar zei of uploadde).");
       return;
     }
-    if (SECRET_RE.test(tekst)) {
-      fail("FOUT: de tekst bevat mogelijk een geheim (token/sleutel). Rodeer het en probeer opnieuw; geheimen horen nooit in deze publieke repo.");
+    const tekstHit = findSensitive(tekst);
+    if (tekstHit) {
+      fail(`FOUT: de tekst bevat mogelijk een geheim of persoonsgegeven (${tekstHit}). Rodeer het en probeer opnieuw; geheimen en priv\u00e9gegevens horen nooit in deze publieke repo.`);
       return;
     }
     const date = flags.datum || today();
@@ -315,8 +367,21 @@ async function main(argv = process.argv.slice(2)) {
       return;
     }
     const bron = typeof flags.bron === "string" && flags.bron.trim() ? flags.bron.trim() : "eigenaar via AI";
+    const bronHit = findSensitive(bron);
+    if (bronHit) {
+      fail(`FOUT: --bron bevat mogelijk een geheim of persoonsgegeven (${bronHit}). Rodeer het en probeer opnieuw.`);
+      return;
+    }
+    const titel = flags.titel || flags.id;
+    if (titel) {
+      const titelHit = findSensitive(String(titel));
+      if (titelHit) {
+        fail(`FOUT: --titel bevat mogelijk een geheim of persoonsgegeven (${titelHit}). Kies een neutrale titel.`);
+        return;
+      }
+    }
     const sources = (lists.bijlage || []).filter(v => v !== "true");
-    // Eerst alle bronnen controleren voordat er iets gekopieerd wordt.
+    // Eerst alle bronnen controleren (bestaan, grootte én inhoud) voordat er iets gekopieerd wordt.
     for (const src of sources) {
       if (!existsSync(src)) {
         fail(`FOUT: bijlage niet gevonden: ${src}`);
@@ -327,12 +392,22 @@ async function main(argv = process.argv.slice(2)) {
         fail(`FOUT: bijlage te groot (${size} bytes; max ${MAX_ATTACHMENT_BYTES}): ${src}`);
         return;
       }
+      const hit = scanAttachment(src);
+      if (hit) {
+        fail(`FOUT: bijlage ${src} bevat mogelijk een geheim of persoonsgegeven (${hit}). Verwijder of rodeer het en probeer opnieuw.`);
+        return;
+      }
     }
     const imported = [];
-    for (const src of sources) imported.push(importAttachment(src, dir).name);
+    const copied = [];
+    for (const src of sources) {
+      const res = importAttachment(src, dir);
+      imported.push(res.name);
+      if (res.copied) copied.push(res.name);
+    }
     const entry = buildEntry({
       bron,
-      titel: flags.titel || flags.id,
+      titel,
       tekst,
       bijlagen: imported,
       date,
@@ -341,6 +416,10 @@ async function main(argv = process.argv.slice(2)) {
     data.entries.push(entry);
     const errors = validateData(data, { attachments: listAttachments(dir) });
     if (errors.length) {
+      // Geen weesbestanden achterlaten als de laatste validatie alsnog faalt.
+      for (const name of copied) {
+        try { unlinkSync(join(dir, name)); } catch { /* al weg of niet van ons */ }
+      }
       errorList(errors);
       console.error("Niets weggeschreven.");
       process.exitCode = 1;
