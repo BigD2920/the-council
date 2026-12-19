@@ -1,3 +1,8 @@
+## Unreleased — echte downloadvoortgang bij updates
+- De updater stuurt tijdens het downloaden van de installer de voortgang naar de app; het balkje rechtsboven toont nu het echte percentage en de MB's in plaats van alleen een lopende animatie. Zo zie je meteen of een download vastloopt.
+- De download gebeurt in stukken met dezelfde grootte- en veiligheidscontrole als voorheen; er verandert niets aan de verificatie van handtekening en SHA-256.
+- Zonder voortgangsgegevens blijft de balk onbepaald (bestaande animatie). Test toegevoegd in `app/tests/updates-ui.test.js`.
+
 ## Unreleased — tabbalk: pagina's openen als tabs
 - Boven de header staat nu een tabbalk zoals in een browser: elke pagina opent in een tab, je wisselt met één klik, sluit tabs met × en opent een nieuwe met ＋. De tabs en de actieve tab blijven bewaard na een herstart.
 - Sluiten van de actieve tab kiest de buurman; de laatste tab sluiten geeft een verse Overzicht-tab. Maximum 12 tabs.

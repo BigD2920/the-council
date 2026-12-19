@@ -8,11 +8,38 @@ export function createUpdateRuntime() {
   return { status: null, checking: false, installing: false, startedAt: 0, message: "", error: "", syncing: false, syncMessage: "", login: null };
 }
 
-/** Klein voortgangsbalkje rechtsboven zolang een update wordt gecontroleerd of geïnstalleerd. */
+/** Klein voortgangsbalkje rechtsboven zolang een update wordt gecontroleerd, gedownload of geïnstalleerd. */
 export function updateProgressView(rt, esc) {
   if (!rt || (!rt.checking && !rt.installing)) return "";
-  const label = rt.installing ? "Update installeren…" : "Update controleren…";
-  return `<div class="upd-progress" id="upd-progress" data-since="${Number(rt.startedAt) || Date.now()}" title="${esc(label)}"><div class="upd-progress-bar"><i></i></div><small>${esc(label)} <span id="upd-progress-time">0 s</span></small></div>`;
+  const d = rt.download || {};
+  const pct = d.total > 0 ? Math.min(100, Math.round((d.downloaded / d.total) * 100)) : null;
+  const label = pct !== null ? `Update downloaden… ${pct}%` : rt.installing ? "Update installeren…" : "Update controleren…";
+  return `<div class="upd-progress" id="upd-progress" data-since="${Number(rt.startedAt) || Date.now()}" title="${esc(label)}"><div class="upd-progress-bar"><i style="${pct !== null ? `width:${pct}%;animation:none` : ""}"></i></div><small><span id="upd-progress-label">${esc(label)}</span> <span id="upd-progress-time">0 s</span></small></div>`;
+}
+
+/** Eén listener voor de downloadvoortgang van de updater; werkt de balk bij zonder de pagina te hertekenen. */
+export function listenUpdateProgress(rt) {
+  if (rt._listenStarted) return;
+  rt._listenStarted = true;
+  import("@tauri-apps/api/event")
+    .then(({ listen }) => listen("update-download", event => {
+      const p = event.payload || {};
+      rt.download = { downloaded: Number(p.downloaded) || 0, total: Number(p.total) || 0 };
+      paintUpdateProgress(rt);
+    }).then(unlisten => { rt._unlisten = unlisten; }))
+    .catch(() => { /* buiten Tauri (tests/webbrowser) bestaat de event-API niet */ });
+}
+
+function paintUpdateProgress(rt) {
+  const bar = document.querySelector("#upd-progress");
+  if (!bar) return;
+  const d = rt.download || {};
+  if (!(d.total > 0)) return;
+  const pct = Math.min(100, Math.round((d.downloaded / d.total) * 100));
+  const fill = bar.querySelector(".upd-progress-bar i");
+  if (fill) { fill.style.width = pct + "%"; fill.style.animation = "none"; }
+  const label = document.querySelector("#upd-progress-label");
+  if (label) label.textContent = `Update downloaden… ${pct}% (${(d.downloaded / 1048576).toFixed(1)} / ${(d.total / 1048576).toFixed(1)} MB)`;
 }
 
 /** Eén klik, geen sleutel: GitHub toont een korte code die je op github.com/login/device bevestigt. */
@@ -113,6 +140,7 @@ export async function refreshUpdateStatus(rt, invoke) {
 
 export function bindUpdates({ getData, rt, invoke, save, addLog, rerender }) {
   const $ = s => document.querySelector(s);
+  listenUpdateProgress(rt);
   const save_ = $("#upd-save");
   if (save_) save_.onclick = async () => {
     const input = $("#upd-token");
@@ -153,7 +181,7 @@ export function bindUpdates({ getData, rt, invoke, save, addLog, rerender }) {
   };
   const check = $("#upd-check");
   if (check) check.onclick = async () => {
-    rt.checking = true; rt.startedAt = Date.now(); rt.error = ""; rerender();
+    rt.checking = true; rt.startedAt = Date.now(); rt.download = null; rt.error = ""; rerender();
     try {
       const info = await invoke("update_check");
       if (!info.available) {
@@ -164,7 +192,7 @@ export function bindUpdates({ getData, rt, invoke, save, addLog, rerender }) {
           rt.message = `Update naar ${info.latest} is niet geïnstalleerd.`;
         } else {
           rt.message = `Nieuwe versie ${info.latest} wordt gedownload en geïnstalleerd…`;
-          rt.checking = false; rt.installing = true; rt.startedAt = Date.now();
+          rt.checking = false; rt.installing = true; rt.startedAt = Date.now(); rt.download = null;
           rerender();
           rt.message = await invoke("update_install");
           rt.installing = false;
