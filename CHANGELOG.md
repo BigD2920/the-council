@@ -4,6 +4,12 @@
 - Nieuw `app/src/themes.js` + `app/tests/themes.test.js` (5 tests, inclusief controle dat elk thema in `style.css` bestaat).
 - Getest: `node --test tests/themes.test.js` 5/5 en `npm run build` geslaagd; visueel gecontroleerd in headless Edge voor Orchestrate, Tokyo Night, Dracula en Nord. De echte Tauri-app is niet gedraaid.
 
+## Unreleased — sitrep-website voor het AI-rapport
+- Nieuwe pagina `docs/sitrep/index.html`: één overzicht met AI-scores, live PR-status van GitHub (merge-klaar, te fiksen met acties, review nodig), aanbevolen gratis AI's, ideeën van de eigenaar, instructies voor AI's en voorstellen.
+- `scripts/sitrep.mjs` genereert `docs/sitrep/sitrep.json` uit de bestaande ledger, bijdragers, voorstellen en `docs/sitrep/data.json`, en bouwt de data ook in de pagina in zodat ze lokaal via `file://` werkt. `check` faalt bij een verouderde sitrep.
+- Ideeën kunnen op de pagina geplakt of geüpload worden en als GitHub-issue gekopieerd/gedownload worden; een statische pagina schrijft niets zelf naar de repo.
+- Tests: `node --test scripts/sitrep.test.mjs` (5/5). De pagina is in een headless browser gecontroleerd; GitHub-ratelimieten kunnen de live PR-status tijdelijk uitschakelen (de pagina toont dan een eerlijke melding).
+
 ## Unreleased — personal memory Unicode and context-budget fixes
 - Preserve letters and numbers from all Unicode scripts during memory normalization, preventing non-Latin memories from being discarded as empty keys.
 - Enforce the configured character budget strictly, including when the highest-ranked or pinned item is larger than the entire budget.
