@@ -79,27 +79,66 @@ export function updatesCard(data, rt, esc) {
   const st = rt.status;
   const auth = authSummary(st);
   const login = rt.login;
-  const when = iso => iso ? new Date(iso).toLocaleString("nl-BE") : "nog nooit";
+  const formatTime = value => {
+    if (!value) return "Nog geen synchronisatie";
+    const date = new Date(value);
+    return Number.isNaN(date.getTime()) ? "Tijdstip onbekend" : date.toLocaleString("nl-BE", { dateStyle: "medium", timeStyle: "short" });
+  };
+  const syncActive = auth.ok && s.enabled;
+  const syncLabel = !auth.ok ? "Account niet gekoppeld" : syncActive ? "Automatisch actief" : "Sync gepauzeerd";
+  const syncTone = !auth.ok ? "off" : syncActive ? "ok" : "wait";
+  const devices = [];
+  if (auth.ok) devices.push({ current: true, platform: deviceId().startsWith("mob-") ? "Gsm" : "Computer", savedAt: data.syncSavedAt || s.lastSync || "" });
+  for (const device of Array.isArray(s.knownDevices) ? s.knownDevices : []) {
+    if (!device?.device || devices.some(item => item.device === device.device)) continue;
+    devices.push({ device: device.device, platform: device.platform === "gsm" ? "Gsm" : "Computer", savedAt: device.savedAt || "" });
+  }
+  const deviceRows = devices.slice(0, 5).map((device, index) =>
+    '<li class="upd-device"><span class="upd-device-icon" aria-hidden="true">' + (device.platform === "Gsm" ? "▯" : "▣") + '</span><span class="upd-device-main"><b>' +
+    (device.current ? "Dit apparaat" : device.platform + " " + index) + '</b><small>' +
+    (device.current ? "Huidige installatie" : "Laatst actief: " + esc(formatTime(device.savedAt))) +
+    '</small></span><span class="upd-device-state">' + (device.current ? "Deze pc" : "") + '</span></li>'
+  ).join("");
   const loginBlock = login?.phase === "waiting"
-    ? `<div class="conn-result"><p><b>Stap 1:</b> open <a href="${DEVICE_LOGIN_URL}" target="_blank" rel="noopener noreferrer">github.com/login/device</a> · <b>Stap 2:</b> typ de code <b class="upd-code" style="font-size:1.6em;letter-spacing:.15em">${esc(login.userCode)}</b> · <b>Stap 3:</b> kies <i>Authorize</i>. Deze pagina merkt het vanzelf en rondt de koppeling af.</p><div class="conn-row"><button id="upd-copy-code">Code kopiëren</button><button id="upd-cancel-login">Annuleren</button></div></div>`
-    : login?.phase === "done" ? `<div class="conn-result ok"><p>✅ Aangemeld. Synchronisatie staat aan; je chats, taken, projecten en Council zijn op al je apparaten gelijk.</p></div>` : "";
-  return `<div class="panel upd-card">
-  <div class="paneltitle"><h3>🔄 Updates en synchronisatie</h3><span class="pill ${auth.ok ? "conn-ok" : ""}">${st ? `Versie ${esc(st.current)} · ${esc(auth.label)}` : "…"}</span></div>
-  <p>The Council controleert bij elke start op een nieuwe, cryptografisch ondertekende Windows-release (openbaar, geen sleutel nodig). Voor installatie worden de Ed25519-handtekening én SHA-256-controlegetallen gecontroleerd en wordt eerst een databaseback-up gemaakt.</p>
-  <p><b>Synchroniseren zonder sleutels:</b> klik één keer op <i>Aanmelden met GitHub</i> op elk apparaat (pc, laptop, gsm). Je krijgt een korte code, bevestigt die op github.com en klaar. Je pc hoeft niet aan te staan: elk apparaat praat rechtstreeks met je privé-repo <b>the-council-data</b>. Op de gsm kunnen minder lokale modellen beschikbaar zijn, maar je chats, taken, projecten en Council zijn hetzelfde.</p>
-  <div class="conn-row"><button class="primary" id="upd-login" ${login?.phase === "waiting" ? "disabled" : ""}>${st?.auth_kind === "app" ? "Opnieuw aanmelden met GitHub" : "Aanmelden met GitHub"}</button><button id="upd-delete" ${st?.has_token ? "" : "disabled"}>Afmelden</button></div>
-  ${loginBlock}
-  <details class="upd-help"><summary>Liever een eigen sleutel plakken? (oude methode)</summary>
-    <small>Maak een <a href="${TOKEN_HELP_URL}" target="_blank" rel="noopener noreferrer">fine-grained token</a> met alleen toegang tot <b>the-council-data</b> (Contents: Read and write). De sleutel komt in Windows Referentiebeheer of de Android-keystore.</small>
-    <div class="conn-row"><input id="upd-token" type="password" autocomplete="off" placeholder="github_pat_…" class="search"><button id="upd-save">Bewaren</button></div>
-  </details>
-  <div class="conn-row"><button id="upd-check" ${!rt.checking ? "" : "disabled"}>${rt.checking ? "Controleren…" : "Nu op updates controleren"}</button><small>${esc(rt.message || "")}</small></div>
-  ${rt.error ? `<div class="conn-result err"><p>${esc(rt.error)}</p></div>` : ""}
-  <label class="obs-check"><input type="checkbox" id="sync-enabled" ${s.enabled ? "checked" : ""}> Synchroniseer chats, herinneringen, projecten, taken en raad tussen mijn apparaten (via mijn privé-repo the-council-data)</label>
-  <div class="conn-row"><button id="sync-now" ${s.enabled && st?.has_token && !rt.syncing ? "" : "disabled"}>${rt.syncing ? "Synchroniseren…" : "Nu synchroniseren"}</button><small>Dit apparaat: ${esc(deviceId())} · laatste synchronisatie: ${esc(when(s.lastSync))}${rt.syncMessage ? " · " + esc(rt.syncMessage) : ""}</small></div>
-  ${s.lastError ? `<div class="conn-result err"><p>Synchronisatie: ${esc(s.lastError)}</p></div>` : ""}
-  <small>Bestanden uit de Bibliotheek en API-sleutels worden niet gesynchroniseerd; die blijven per apparaat. Wat je op één apparaat verwijdert, wordt via een verwijder-markering ook op de andere verwijderd (samenvoegen verliest nooit iets anders).</small>
-</div>`;
+    ? '<div class="upd-login-step" role="status" aria-live="polite"><div class="upd-login-heading"><span class="upd-step">1</span><div><b>Open de beveiligde GitHub-aanmeldpagina</b><small>De pagina opent automatisch. Zo niet, gebruik de link.</small></div></div><a class="upd-login-link" href="' + DEVICE_LOGIN_URL + '" target="_blank" rel="noopener noreferrer">github.com/login/device ↗</a><div class="upd-login-heading"><span class="upd-step">2</span><div><b>Vul deze tijdelijke code in</b><small>De code verloopt automatisch.</small></div></div><div class="upd-code-row"><code class="upd-code">' + esc(login.userCode) + '</code><button id="upd-copy-code" type="button">Code kopiëren</button></div><div class="upd-login-heading"><span class="upd-step">3</span><div><b>Bevestig de toegang</b><small>The Council rondt het koppelen daarna vanzelf af.</small></div></div><button id="upd-cancel-login" type="button">Annuleren</button></div>'
+    : login?.phase === "done" ? '<div class="upd-notice ok" role="status">Account gekoppeld. De eerste synchronisatie is gestart.</div>' : "";
+  const loginAction = !auth.ok
+    ? '<button class="primary" id="upd-login" ' + (login?.phase === "waiting" ? "disabled" : "") + '>' + (auth.label.startsWith("GitHub-aanmelding verlopen") ? "Opnieuw verbinden met GitHub" : "Apparaten verbinden") + '</button>'
+    : "";
+  const otherDevices = devices.filter(device => !device.current).length;
+  const deviceSummary = !auth.ok ? "Koppel dit apparaat met je GitHub-account."
+    : otherDevices ? otherDevices + (otherDevices === 1 ? " ander apparaat gekoppeld" : " andere apparaten gekoppeld")
+    : "Open The Council op je andere pc om die ook te koppelen.";
+  return '<div class="panel upd-card">' +
+    '<div class="upd-top"><div><small class="upd-eyebrow">JOUW COUNCIL OP ELK APPARAAT</small><h3>Updates en synchronisatie</h3></div><div class="upd-version"><span>Geïnstalleerd</span><b>Versie ' + esc(st?.current || "laden…") + '</b></div></div>' +
+    '<p class="upd-intro">Houd The Council op je laptop en thuiscomputer bij elkaar. Na het koppelen worden je gegevens automatisch bijgewerkt.</p>' +
+    '<div class="upd-grid">' +
+      '<section class="upd-section upd-sync-section" aria-labelledby="upd-sync-title">' +
+        '<div class="upd-section-head"><div><small class="upd-eyebrow">APPARATEN</small><h4 id="upd-sync-title">Synchronisatie</h4></div><span class="upd-status ' + syncTone + '"><i aria-hidden="true"></i>' + syncLabel + '</span></div>' +
+        '<p>' + (syncActive ? "Je gegevens worden tussen je apparaten bijgewerkt." : auth.ok ? "Je account is gekoppeld. Zet automatische synchronisatie aan om je apparaten gelijk te houden." : "Verbind je account één keer op elke pc. Je thuiscomputer hoeft daarna niet aan te staan.") + '</p>' +
+        '<div class="upd-account-actions">' + loginAction + (auth.ok ? '<button class="upd-secondary" id="upd-login" ' + (login?.phase === "waiting" ? "disabled" : "") + '>Opnieuw aanmelden</button>' : "") +
+        '<button class="upd-secondary" id="upd-delete" ' + (st?.has_token ? "" : "disabled") + '>Account ontkoppelen</button></div>' +
+        loginBlock +
+        (auth.ok ? '<label class="upd-toggle"><span><b>Automatisch synchroniseren</b><small>' + (syncActive ? "Actief op dit apparaat" : "Je gegevens blijven lokaal tot je dit inschakelt") + '</small></span><input type="checkbox" id="sync-enabled" ' + (s.enabled ? "checked" : "") + ' ' + (auth.ok ? "" : "disabled") + '><i aria-hidden="true"></i></label>' : '<input type="checkbox" id="sync-enabled" hidden ' + (s.enabled ? "checked" : "") + '>') +
+        '<div class="upd-device-summary"><b>' + esc(deviceSummary) + '</b><small>Laatst gesynchroniseerd: ' + esc(formatTime(s.lastSync)) + '</small></div>' +
+        (deviceRows ? '<ul class="upd-devices" aria-label="Gekoppelde apparaten">' + deviceRows + '</ul>' : "") +
+      '</section>' +
+      '<section class="upd-section" aria-labelledby="upd-update-title">' +
+        '<div class="upd-section-head"><div><small class="upd-eyebrow">BEVEILIGING</small><h4 id="upd-update-title">App-updates</h4></div><span class="upd-status ' + (rt.checking ? "wait" : "ok") + '"><i aria-hidden="true"></i>' + (rt.checking ? "Controleren…" : "Automatische controle") + '</span></div>' +
+        '<p>Nieuwe Windows-versies worden gecontroleerd op een geldige handtekening en checksum. Installeren gebeurt pas na jouw bevestiging.</p>' +
+        '<div class="upd-update-meta"><span>Huidige versie</span><b>' + esc(st?.current || "laden…") + '</b></div>' +
+        '<div class="upd-update-actions"><button class="upd-secondary" id="upd-check" ' + (rt.checking ? "disabled" : "") + '>' + (rt.checking ? "Controleren…" : "Controleren op updates") + '</button><small>' + esc(rt.message || "") + '</small></div>' +
+      '</section>' +
+    '</div>' +
+    (rt.error ? '<div class="upd-notice err" role="alert">' + esc(rt.error) + '</div>' : "") +
+    (s.lastError ? '<div class="upd-notice err" role="alert">Synchronisatie: ' + esc(s.lastError) + '</div>' : "") +
+    (rt.syncMessage ? '<div class="upd-notice ok" role="status">' + esc(rt.syncMessage) + '</div>' : "") +
+    '<details class="upd-help"><summary>Geavanceerde opties en privacy</summary><div class="upd-advanced-body">' +
+      '<p>Synchronisatie gebruikt je privédatarepo. Chats, projecten, taken en herinneringen worden gedeeld. API-sleutels, lokale modellen en bibliotheekbestanden blijven op dit apparaat.</p>' +
+      '<div class="upd-advanced-actions"><button id="sync-now" ' + (s.enabled && st?.has_token && !rt.syncing ? "" : "disabled") + '>' + (rt.syncing ? "Synchroniseren…" : "Nu synchroniseren") + '</button><small>Dit apparaat: ' + esc(deviceId()) + '</small></div>' +
+      '<details><summary>Liever een eigen sleutel gebruiken? (oude methode)</summary><small>Alleen voor geavanceerd gebruik. Gebruik een fine-grained token met toegang tot alleen the-council-data (Contents: Read and write). De sleutel wordt op dit apparaat beveiligd opgeslagen.</small><a class="upd-login-link" href="' + TOKEN_HELP_URL + '" target="_blank" rel="noopener noreferrer">GitHub-sleutel beheren ↗</a><div class="conn-row"><input id="upd-token" type="password" autocomplete="off" placeholder="github_pat_…" class="search"><button id="upd-save">Bewaren</button></div></details>' +
+    '</div></details>' +
+  '</div>';
 }
 
 export async function refreshUpdateStatus(rt, invoke) {
