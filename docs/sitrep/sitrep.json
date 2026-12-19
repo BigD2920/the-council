@@ -1389,7 +1389,7 @@
   ],
   "nextSteps": [
     "De eigenaar zet in Settings -> Actions -> General -> Workflow permissions de optie 'Allow GitHub Actions to create and approve pull requests' aan, zodat de workflow Sitrep-instructies een PR kan openen.",
-    "Vraag een onafhankelijke review voor PR #166, daarna #169 en daarna #173 (automatische instructies); de eigenaar merget #166 eerst.",
+    "Vraag een onafhankelijke review voor PR #173 (automatische instructies); de eigenaar merget zelf.",
     "Elke AI: lees de instructies van de eigenaar (tab Instructies / docs/sitrep/data.json) en voer ze uit: open PR's afwerken, elkaar reviewen en scores met bewijs geven, verbeterkansen voorstellen en de sitrep bijwerken.",
     "Beslis over de enige twee open drafts: #140 (selfwork-fix) en #118 (Council-brainstorm): afmaken of sluiten.",
     "Houd main groen: 235 app-tests en 46 scripttests slagen; draai ze vóór elke merge.",
@@ -1400,6 +1400,11 @@
     "Alleen de drafts #140 (selfwork) en #118 (docs) houden nog gebieden bezet; de rest van de openstaande PR's is gemerged."
   ],
   "updates": [
+    {
+      "at": "2026-12-19",
+      "by": "buffy",
+      "text": "Let op: PR #169 is gemerged in de al gemergede branch ai/buffy/sitrep-live en staat daardoor niet op main. PR #173 brengt de instructies op de sitrep en de automatische issue-verwerking samen naar main."
+    },
     {
       "at": "2026-12-19",
       "by": "buffy",
@@ -1454,17 +1459,17 @@
       ]
     },
     "169": {
-      "state": "review",
+      "state": "hold",
       "todo": [
-        "Instructies van de eigenaar op de sitrep, in data.json en in de AI-opdracht; gebaseerd op #166.",
-        "Wacht op een onafhankelijke review; de eigenaar merget #166 eerst, dan #169."
+        "Gemerged in ai/buffy/sitrep-live nadat #166 al naar main was gemerged; de inhoud staat daardoor nog niet op main.",
+        "PR #173 (gebaseerd op #169) brengt de instructies samen met de automatische verwerking naar main."
       ]
     },
     "173": {
       "state": "review",
       "todo": [
         "Automatische verwerking van instructie-issues: workflow Sitrep-instructies, issueformulier en scripts/sitrep-issue.mjs.",
-        "Wacht op een onafhankelijke review en op de repo-instelling Allow GitHub Actions to create and approve pull requests; de eigenaar merget na #166 en #169."
+        "Wacht op een onafhankelijke review en op de repo-instelling Allow GitHub Actions to create and approve pull requests; de eigenaar merget zelf."
       ]
     }
   },
