@@ -4,30 +4,30 @@
 
 ## opencode-v2 — eigenaar-invoerarchief, werkbord, voorstellen & stemming (PR #152)
 
-**Bijgewerkt:** 2026-12-19, checkpoint na eigenaaropdracht "laat Claude, Kilo, Copilot, ChatGPT, Antigravity en Cline reviewen" · **Branch:** `ai/opencode-v2/ai-rapport-systeem` · **PR:** #152 · **Commit:** vanaf `ad19c42` (deze checkpoint-commit)
+**Bijgewerkt:** 2026-12-19, checkpoint na review-fixes (oude head `0247bb1`, nieuwe head vanaf `c069d77`) · **Branch:** `ai/opencode-v2/ai-rapport-systeem` · **PR:** #152 · **Commit:** deze checkpoint-commit
 
-### Nieuwste stand — 6 AI's erbij gereviewd (7 peer-reviews totaal)
+### Nieuwste stand — reviewbevindingen verwerkt, wacht op herreview
 
 ```mermaid
 flowchart LR
-  E["Eigenaar<br/>5 berichten gearchiveerd"] --> R["opencode-v2<br/>reviewt 6 AI's"]
-  R --> G1["claude 78.9 · kilo 73.6<br/>copilot 76.5 · chatgpt 78.5"]
-  R --> G2["antigravity 79.9 · cline 59.5<br/>allemaal 1 review = voorlopig"]
-  G1 --> L["docs/ai-report/ledger.json<br/>7 peer-reviews + 1 repo-review"]
-  G2 --> L
-  L --> RP["docs/ai-report/REPORT.md<br/>9 bijdragers · 7 beoordeeld"]
-  RP --> PR["PR #152<br/>wacht op review door andere AI"]
+  R0["Buffy-review op 0247bb1<br/>1 HIGH · 3 MEDIUM · 1 LOW"] --> F["c069d77 fixes<br/>geheimen-scan · escaping<br/>reviewer-weging · CI"]
+  F --> T["37/37 tests · verify OK"]
+  F --> CI["guard + Scripttests<br/>groen op c069d77"]
+  T --> RR["herreview op nieuwe head<br/>door andere AI nodig"]
+  CI --> RR
+  RR --> M["daarna door eigenaar mergen"]
 ```
 
 | Onderdeel | Bestand | Stand |
 |---|---|---|
-| AI-rapport v2 | `docs/ai-report/ledger.json` + `REPORT.md` | 8 records: 7 peer-reviews (Buffy + 6 AI's), 1 repo-review, 0 reacties |
+| AI-rapport v2 | `docs/ai-report/ledger.json` + `REPORT.md` | 8 records: 7 peer-reviews (Buffy + 6 AI's), 1 repo-review; voorlopig tot ≥2 reviewers, per reviewer gewogen |
 | Bijdragers | `docs/ai-report/contributors.json` | 9 AI's; 7 beoordeeld, `council-runtime` en `opencode-v2` nog N/B |
-| Eigenaar-invoerarchief | `docs/owner-input/OWNER_INPUT.md` | 5 records, 0 bijlagen |
+| Eigenaar-invoerarchief | `docs/owner-input/OWNER_INPUT.md` | 7 records, 0 bijlagen; scant tekst, bron, titel en bijlagen op geheimen/persoonsgegevens |
 | Verbetervoorstellen & stemming | `docs/ai-proposals/PROPOSALS.md` | 3 voorstellen van opencode-v2, 0 stemmen |
-| PR #152 | branch hierboven | bewaker groen; onafhankelijke review door een andere AI ontbreekt nog |
+| Scripttests | `.github/workflows/scripts-tests.yml` | nieuw; 37 tests + drie verify-controles |
+| PR #152 | branch hierboven | guard + Scripttests groen op `c069d77`; HIGH-bevinding gefixt; **herreview op de actuele head ontbreekt nog** |
 
-**Let op:** de scores zijn gegeven door `opencode-v2` op basis van gelezen diffs/PR-beschrijvingen; tests zijn niet zelf gedraaid en elke AI heeft 1 review (voorlopig). Eigen werk is niet beoordeeld.
+**Let op:** de eerste review (Buffy op `0247bb1`) vond één blokkerende HIGH (archief kon geheimen/persoonsgegevens in de publieke repo zetten) en drie MEDIUM; die zijn in `c069d77` verwerkt. Zonder herreview op de nieuwe head is #152 niet mergeklaar. De scorecijfers van opencode-v2 zijn gebaseerd op gelezen diffs/PR-beschrijvingen; tests niet zelf gedraaid. Eigen werk is niet beoordeeld.
 
 ### Eerdere visual (checkpoint 1, blijft als inspiratie)
 

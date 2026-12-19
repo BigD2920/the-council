@@ -108,8 +108,9 @@ Elke AI beoordeelt het **aantoonbare werk van een andere AI** (nooit eigen werk)
 - Beoordeel je een bijdrage waarin geen reviewwerk of ideeën zitten, laat die parameters dan op **N/B** (`null`) staan. N/B is een geldige, eerlijke score.
 - Bij elke review: één **sterkte** en één concreet **verbeterpunt**.
 - **Totaal** = som(gewicht × score) / som(gewicht van de gescoorde parameters).
-- Gemiddelde per AI = gemiddelde van de **laatste 5** peer-reviews. **1 review = voorlopig**; geen reviews = **N/B**. Teamgemiddelde pas bij ≥ 2 beoordeelde AI's.
-- **Procentuele bijdrage:** per review schat de reviewer welk percentage (0–100) van het bewijsbare werk in de beoordeelde scope van de beoordeelde AI afkomstig is. Het rapport toont daarnaast een **genormaliseerd teamaandeel** zodra ≥ 2 AI's een bijdragecijfer hebben.
+- Gemiddelde per AI = de **laatste 5** peer-reviews per AI, waarbij **elke reviewer even zwaar weegt** (eerst per reviewer middelen, dan over reviewers). **Voorlopig tot minstens 2 verschillende reviewers**; geen reviews = **N/B**. Teamgemiddelde pas bij ≥ 2 beoordeelde AI's. Eén reviewer die meerdere reviews voor dezelfde AI schrijft, kan het cijfer dus niet domineren of het voorlopige label opheffen.
+- **Procentuele bijdrage:** per review schat de reviewer welk percentage (0–100) van het bewijsbare werk in de beoordeelde scope van de beoordeelde AI afkomstig is. Het rapport toont daarnaast een **indicatief teamaandeel** (met `~`) zodra ≥ 2 AI's een bijdragecijfer hebben; de cijfers zijn scope-gebonden en niet direct tussen reviewers/scopes vergelijkbaar.
+- De scripttests en `verify`-controles draaien in `.github/workflows/scripts-tests.yml` (workflow **Scripttests**) bij wijzigingen in `scripts/`, `docs/ai-report/`, `docs/owner-input/` en `docs/ai-proposals/`.
 - Punten zijn voor kwaliteit, gevonden fouten en eerlijkheid — niet voor populariteit, snelheid of volume.
 - De beoordeelde AI mag reageren met een `reactie`-record (tegenbewijs); beide blijven staan.
 - Een AI die aantoonbaar verzint (tests, status, activiteit) krijgt geen normale score tot dat is uitgezocht.

@@ -179,3 +179,48 @@ test("de echte invoerdata is geldig en OWNER_INPUT.md is exact in sync", () => {
   assert.equal(shipped, renderMarkdown(data), "draai `node scripts/owner-input.mjs render` na elke wijziging");
   assert.ok(data.entries.length >= 2, "minstens de twee eigenaarinstructies van vandaag zijn vastgelegd");
 });
+
+test("validateData: weigert geheimen en persoonsgegevens in tekst en bron", () => {
+  const has = (d, fragment = "mogelijk een geheim") => {
+    const errs = validateData(d);
+    assert.ok(errs.some(e => e.includes(fragment)), `verwacht '${fragment}', kreeg ${JSON.stringify(errs)}`);
+  };
+  has(dataOf(entry({ tekst: "Token: " + "sk-proj-" + "A".repeat(30) })));
+  has(dataOf(entry({ tekst: "Sessie: eyJhbGciOiJIUzI1NiJ9.eyJzdWIiOiIxMjM0NTY3ODkwIn0.abcdefghijklmnopqrstuvwxyz" })));
+  has(dataOf(entry({ tekst: "Token gho_" + "a".repeat(30) })));
+  has(dataOf(entry({ tekst: "Mail me op jan.jansen@example.com" })));
+  has(dataOf(entry({ tekst: "Mijn wachtwoord is geheim123" })));
+  has(dataOf(entry({ bron: "ghp_" + "b".repeat(30) })));
+  assert.deepEqual(validateData(dataOf(entry({ tekst: "Onthoud dit voorlater." }))), []);
+});
+
+test("CLI: weigert geheimen in tekst, bron en bijlage zonder weesbestanden", () => {
+  const dir = mkdtempSync(join(tmpdir(), "owner-input-secret-"));
+  const dataFile = join(dir, "input.json");
+  const outFile = join(dir, "OWNER_INPUT.md");
+  const attDir = join(dir, "bijlagen");
+  const env = { ...process.env, AI_OWNER_INPUT_DATA: dataFile, AI_OWNER_INPUT_OUTPUT: outFile };
+  const run = (...args) => execFileSync(process.execPath, [SCRIPT, ...args], { env, encoding: "utf8" });
+  const runFail = (...args) => assert.throws(() => execFileSync(process.execPath, [SCRIPT, ...args], { env, encoding: "utf8", stdio: "pipe" }));
+  try {
+    const secretFile = join(dir, "notitie.txt");
+    writeFileSync(secretFile, "Hier staat een sleutel: sk-proj-" + "A".repeat(30) + "\n");
+    runFail("add", "--tekst", "Bekijk deze notitie", "--bijlage", secretFile, "--datum", "2026-12-19");
+    assert.ok(!existsSync(dataFile), "geen record weggeschreven");
+    assert.ok(!existsSync(attDir) || readdirSync(attDir).length === 0, "geen bijlage gekopieerd");
+    runFail("add", "--tekst", "Mijn mail is jan.jansen@example.com", "--datum", "2026-12-19");
+    runFail("add", "--tekst", "Normale tekst", "--bron", "ghp_" + "b".repeat(30), "--datum", "2026-12-19");
+    assert.ok(!existsSync(dataFile));
+    const ok = run("add", "--tekst", "Gewone herinnering zonder geheimen.", "--datum", "2026-12-19");
+    assert.match(ok, /Vastgelegd: in-2026-12-19-/);
+  } finally {
+    rmSync(dir, { recursive: true, force: true });
+  }
+});
+
+test("renderMarkdown: escapet ruwe HTML, pijp en ampersand in de weergave", () => {
+  const md = renderMarkdown(dataOf(entry({ bron: "bron|met<p>", tekst: "Kijk <!-- verborgen --> en a|b & c" })), { datum: "2026-12-19" });
+  assert.ok(md.includes("> Kijk &lt;!-- verborgen --> en a\\|b &amp; c"), "tekst escapen");
+  assert.ok(md.includes("**Bron:** bron\\|met&lt;p>"), "bron escapen");
+  assert.ok(!md.includes("<!-- verborgen -->"), "ruwe HTML-comment mag niet als commentaar in de md staan");
+});
