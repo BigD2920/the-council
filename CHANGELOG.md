@@ -3,6 +3,11 @@
 - Een AI-taak kan niet meer eindeloos op "Maakt plan…" blijven hangen: bij een timeout wordt nu het hele proces (cmd.exe én de AI-CLI eronder) gestopt, en het lezen van de uitvoer wacht begrensd in plaats van voor altijd op een opengehouden pijp.
 - Nieuw `app/tests/takenrij-compact.test.js`; de volledige app-suite slaagt (260/260).
 - **Niet gecontroleerd:** de Rust-wijziging lokaal compileren (cargo ontbreekt); de Windows-build controleert dat.
+## Unreleased — rekrutering als strakke lijst met filters
+- Kandidaten (Rekrutering) tonen nu als een lijst zoals de agents-lijst: zoekveld, filters op regio en status, en per AI een rij met monogram, herkomst en regio- en statuslabel.
+- Klik op een AI voor een detailpaneel met notities, benchmark en de bestaande acties (zetel voorstellen, veto, verwijderen).
+- Nieuw `app/src/recruitment.js` + `app/tests/recruitment.test.js` (7 tests); de bestaande actieknoppen en hun gedrag blijven ongewijzigd.
+- Getest: 266/266 app-tests en de build; visueel gecontroleerd met de echte stylesheet. De echte app is niet op Windows gedraaid.
 
 ## Unreleased — update-bevestiging via de native dialoog
 - De updateknop installeerde nooit: WebView2's `window.confirm` gaf "geannuleerd" terug, ook als je op OK klikte. De bevestiging gebruikt nu de native Tauri-dialoog (en installeert niets als die dialoog ontbreekt of faalt).
