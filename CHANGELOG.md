@@ -1,3 +1,8 @@
+## Unreleased — robuuster bewaren van GitHub-aanmelding
+- "Bewaren mislukt: Platform secure storage failure: Windows error code 8" wordt opgevangen: The Council probeert het geheim één keer opnieuw nadat het oude is verwijderd, en de melding legt nu uit wat je kan doen (Credential Manager controleren, oude inloggegevens opruimen).
+- Geldt voor zowel de keyless GitHub-aanmelding als de oude datasleutel.
+- Rust-test toegevoegd voor de uitleg; lokaal niet gecompileerd (cargo ontbreekt) - de Windows-build controleert dat.
+- **Nog niet opgelost als de fout blijft:** dan ligt het aan Windows Referentiebeheer zelf, niet aan The Council.
 ## Unreleased — schakelaars en instellingenkaarten
 - De schakelaars (Desktop pet, Stappen altijd tonen, anonieme gebruiksgegevens) kregen hun vorm van de algemene knopregel van Instellingen, waardoor aan/uit nauwelijks zichtbaar was. Ze hebben nu een eigen, sterkere stijl met een duidelijke knop die naar rechts schuift en blauw wordt.
 - De instellingenkaarten staan nu onder elkaar over de volle breedte van het scherm.

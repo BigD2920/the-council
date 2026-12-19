@@ -213,7 +213,7 @@ fn load_session() -> Option<AppSession> {
 
 fn store_session(session: &AppSession) -> Result<(), String> {
     let raw = serde_json::to_string(session).map_err(|error| format!("Bewaren mislukt: {error}"))?;
-    app_entry()?.set_password(&raw).map_err(|error| format!("Bewaren mislukt: {error}"))
+    crate::updater::store_secret(&app_entry()?, &raw)
 }
 
 /// Het access-token van de keyless GitHub-sessie, als die er is en nog geldig is.
