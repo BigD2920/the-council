@@ -26,7 +26,7 @@ test("memberState weigert null, lege en numerieke ms/at als ongeldig", () => {
   const cases = [
     { ms: null, at: null },
     { ms: "", at: "" },
-    { ms: 0, at: 0 },
+    { ms: -1, at: 0 },
     { ms: "123", at: 1766148000000 },
     { ms: 500, at: "geen-datum" },
   ];
