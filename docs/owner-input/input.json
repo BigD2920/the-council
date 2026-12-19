@@ -28,6 +28,13 @@
       "bron": "eigenaar via AI-chat",
       "tekst": "wa bedoel je met review? waarom buffy wel en claude niet?",
       "bijlagen": []
+    },
+    {
+      "id": "in-2026-12-19-review-bijdragers-en-pr152-mergeklaar",
+      "date": "2026-12-19",
+      "bron": "eigenaar via AI-chat",
+      "tekst": "Ja, doe het: laat Claude, Kilo, Copilot, ChatGPT, Antigravity en Cline nu reviewen via `node scripts/ai-report.mjs review`, en zet PR #152 daarna klaar zodat ik kan mergen.",
+      "bijlagen": []
     }
   ]
 }
