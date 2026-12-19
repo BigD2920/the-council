@@ -1,3 +1,8 @@
+## Unreleased — update-bevestiging via de native dialoog
+- De updateknop installeerde nooit: WebView2's `window.confirm` gaf "geannuleerd" terug, ook als je op OK klikte. De bevestiging gebruikt nu de native Tauri-dialoog (en installeert niets als die dialoog ontbreekt of faalt).
+- `dialog:allow-confirm` toegevoegd aan de desktop-capability.
+- Test bijgewerkt voor de async bevestiging, inclusief een kapotte dialoog.
+
 ## Unreleased — tabbalk: pagina's openen als tabs
 - Boven de header staat nu een tabbalk zoals in een browser: elke pagina opent in een tab, je wisselt met één klik, sluit tabs met × en opent een nieuwe met ＋. De tabs en de actieve tab blijven bewaard na een herstart.
 - Sluiten van de actieve tab kiest de buurman; de laatste tab sluiten geeft een verse Overzicht-tab. Maximum 12 tabs.
