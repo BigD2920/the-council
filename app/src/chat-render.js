@@ -43,7 +43,36 @@ export function renderMarkdown(value, escapeHtml) {
     const tableSeparator = lines[i + 1] && /^\s*\|?\s*:?-{3,}:?\s*(?:\|\s*:?-{3,}:?\s*)+\|?\s*$/.test(lines[i + 1]);
     if (line.includes("|") && tableSeparator) {
       flushParagraph(); flushList();
-      const cells = row => row.trim().replace(/^\||\|$/g, "").split("|").map(cell => cell.trim());
+      const cells = row => {
+        // Splits alleen op ongeëscapete pijpen; \| in een cel wordt een gewone pijp.
+        const raw = row.trim();
+        const parts = [];
+        let cur = "";
+        for (let k = 0; k < raw.length; k++) {
+          const ch = raw[k];
+          if (ch === "\\") {
+            // Tel de hele reeks backslashes: alleen een oneven aantal escapet de pijp.
+            let n = 1;
+            while (raw[k + n] === "\\") n++;
+            if (raw[k + n] === "|") {
+              cur += "\\".repeat(Math.floor(n / 2));
+              if (n % 2 === 1) cur += "|";
+              else { parts.push(cur.trim()); cur = ""; }
+              k += n;
+              continue;
+            }
+            cur += "\\".repeat(n);
+            k += n - 1;
+            continue;
+          }
+          if (ch === "|") { parts.push(cur.trim()); cur = ""; }
+          else cur += ch;
+        }
+        parts.push(cur.trim());
+        if (parts.length && parts[0] === "") parts.shift();
+        if (parts.length && parts[parts.length - 1] === "") parts.pop();
+        return parts;
+      };
       const header = cells(line);
       out.push("<table><thead><tr>" + header.map(cell => "<th>" + inline(cell, escapeHtml) + "</th>").join("") + "</tr></thead><tbody>");
       i += 2;
