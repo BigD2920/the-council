@@ -1,3 +1,8 @@
+## Unreleased — voortgangsbalkje bij updates
+- Rechtsboven verschijnt een klein voortgangsbalkje zolang een update wordt gecontroleerd of geïnstalleerd, met de fase en het aantal verstreken seconden. Zo is zichtbaar dat het nog bezig is in plaats van stil te vallen.
+- De balk rendert niet de hele pagina opnieuw (geen focusverlies); alleen de tijd wordt bijgewerkt.
+- Test toegevoegd in `app/tests/updates-ui.test.js`; de app-tests en de build slagen.
+
 ## Unreleased — Gemini CLI werkt weer met je bewaarde AI Studio-sleutel
 - Google ondersteunt het persoonlijke Code Assist-login van de Gemini CLI niet meer ("migrate to Antigravity"). Is er in The Council een Gemini API-sleutel bewaard, dan start de CLI nu met die sleutel in een eigen, geïsoleerde configuratiemap; je globale Gemini-instellingen blijven ongemoeid.
 - Zonder bewaarde sleutel verandert er niets en blijft de foutmelding van Google zichtbaar.
