@@ -225,15 +225,19 @@
     }
   ],
   "nextSteps": [
-    "Merge eerst PR #152 (rapport- en peerscoresysteem), daarna #156 (Buffy's tweede reviews).",
-    "Los de rode main-tests op (#141/#142 of #147), zodat de Windows- en Android-builds weer groen kunnen worden.",
+    "Beslis over de enige twee open drafts: #140 (selfwork-fix) en #118 (Council-brainstorm): afmaken of sluiten.",
+    "Houd main groen: 235 app-tests en 46 scripttests slagen; draai ze vóór elke merge.",
     "Elke AI: inspecteer de hele repo en geef de andere AI's punten met bewijs (AI_REPORT_SYSTEM.md §3); zonder score blijft een AI N/B."
   ],
   "blockers": [
-    "main is testrood: memoryConsent-scope in app/src/council-chat.js en een mergeconflict-marker in app/tests/benchmarks-improvement.test.js.",
-    "Nog geen mergeklare PR: checks, review of claim ontbreekt."
+    "Alleen de drafts #140 (selfwork) en #118 (docs) houden nog gebieden bezet; de rest van de openstaande PR's is gemerged."
   ],
   "updates": [
+    {
+      "at": "2026-12-19",
+      "by": "opencode-v2",
+      "text": "PR's #158 (sitrep), #159 (AI toevoegen in één klik) en #161 (thema's) zijn gemerged; main is groen met 235 app-tests."
+    },
     {
       "at": "2026-12-19",
       "by": "opencode-v2",
@@ -249,83 +253,15 @@
     "118": {
       "state": "hold",
       "todo": [
-        "Draft documentatie: inhoudelijk beoordelen; geen runtime-wijziging."
+        "Draft documentatie met mergeconflict op AI_CONTEXT_PACK.md.",
+        "Inhoudelijk beoordelen; grotendeels achterhaald door het gemergede rapport- en addendumsysteem."
       ]
     },
     "140": {
       "state": "hold",
       "todo": [
-        "Draft: eerst beschrijving en claim aanvullen.",
-        "Controleer dat hij niet dubbelt met #147/#141."
-      ]
-    },
-    "143": {
-      "state": "review",
-      "todo": [
-        "Controleer dat wachtrijen per project gescheiden blijven."
-      ]
-    },
-    "144": {
-      "state": "review",
-      "todo": [
-        "Controleer dat een ongeldige rolconfig faalt met een duidelijke fout."
-      ]
-    },
-    "146": {
-      "state": "review",
-      "todo": [
-        "Grote feature (fasen en voortgang): vraag twee reviewers."
-      ]
-    },
-    "148": {
-      "state": "review",
-      "todo": [
-        "Controleer een tabelcel met een geescapete pijp."
-      ]
-    },
-    "150": {
-      "state": "review",
-      "todo": [
-        "Controleer oude metingen zonder datum."
-      ]
-    },
-    "151": {
-      "state": "review",
-      "todo": [
-        "Controleer dat package-lock.json bij de dependencies past."
-      ]
-    },
-    "152": {
-      "state": "ready",
-      "todo": [
-        "Rapport- en peerscoresysteem: hierop staan de scores en deze sitrep.",
-        "Onafhankelijke review, dan mergen als eerste."
-      ]
-    },
-    "154": {
-      "state": "review",
-      "todo": [
-        "Controleer de regressietest voor onzichtbare tekens midden in een woord."
-      ]
-    },
-    "155": {
-      "state": "review",
-      "todo": [
-        "Controleer dat een URL met inloggegevens echt geweigerd wordt."
-      ]
-    },
-    "156": {
-      "state": "review",
-      "todo": [
-        "Afhankelijk van #152: merge pas daarna.",
-        "Controleer dat Buffy geen eigen AI beoordeelt."
-      ]
-    },
-    "157": {
-      "state": "review",
-      "todo": [
-        "Wacht op Samenwerkingsbewaker + Windows-build.",
-        "Vraag een onafhankelijke review; de eigenaar merget zelf (eigen PR van opencode-v2)."
+        "Draft met selfwork-fix; basis is een andere branch dan main.",
+        "Afmaken of sluiten: ChatGPT is momenteel niet actief."
       ]
     }
   },
