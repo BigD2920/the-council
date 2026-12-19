@@ -603,3 +603,10 @@ body.pet-body{background:transparent;min-width:0;overflow:hidden}
 .tab-new{background:none;border:0;color:var(--muted);font-size:15px;padding:6px 10px;cursor:pointer;border-radius:8px;flex:0 0 auto}
 .tab-new:hover{background:var(--panel-2);color:var(--text)}
 @media(max-width:560px){.tab{max-width:150px}.tab-label{max-width:110px}}
+
+/* Compacte startknoppen van de takenrij (2026-12-19). */
+.tk-start-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px;margin:8px 0}
+.tk-start-grid button{width:100%;white-space:normal;text-align:left;font-size:11px;padding:7px 9px}
+.tk-more{margin:6px 0}
+.tk-more summary{cursor:pointer;font-size:11px;color:var(--muted)}
+@media (max-width:560px){.tk-start-grid{grid-template-columns:1fr}}

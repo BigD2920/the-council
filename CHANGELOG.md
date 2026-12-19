@@ -1,3 +1,9 @@
+## Unreleased — compacte takenrij en geen hangende AI-processen
+- De takenrij is compacter: één korte uitlegzin en de startknoppen in twee kolommen; de extra stappenplannen zitten achter "Meer stappenplannen".
+- Een AI-taak kan niet meer eindeloos op "Maakt plan…" blijven hangen: bij een timeout wordt nu het hele proces (cmd.exe én de AI-CLI eronder) gestopt, en het lezen van de uitvoer wacht begrensd in plaats van voor altijd op een opengehouden pijp.
+- Nieuw `app/tests/takenrij-compact.test.js`; de volledige app-suite slaagt (260/260).
+- **Niet gecontroleerd:** de Rust-wijziging lokaal compileren (cargo ontbreekt); de Windows-build controleert dat.
+
 ## Unreleased — update-bevestiging via de native dialoog
 - De updateknop installeerde nooit: WebView2's `window.confirm` gaf "geannuleerd" terug, ook als je op OK klikte. De bevestiging gebruikt nu de native Tauri-dialoog (en installeert niets als die dialoog ontbreekt of faalt).
 - `dialog:allow-confirm` toegevoegd aan de desktop-capability.
