@@ -8,6 +8,7 @@
 ## Unreleased — desktop pet
 - Nieuw klein altijd-bovenop venster "Desktop pet": een atoom dat toont wat The Council doet (lopende ronde, wachtende taak of voorstellen) en voorstellen met één klik goedkeurt of afwijst. Het roept zelf nooit een model aan.
 - Te openen via Instellingen → Desktop pet of het systeemvakmenu; de keuze wordt lokaal bewaard.
+- Instellingen krijgt dezelfde schakelaars als het voorbeeld: Desktop pet, Stappen altijd tonen (Council-overleg open in afgeronde antwoorden) en anonieme gebruiksgegevens (alleen lokaal bewaard; The Council verstuurt niets).
 - Frontend-tests: `app/tests/pet.test.js` (5/5) en `npm run build` geslaagd. De Rust-wijziging is lokaal niet gecompileerd (cargo ontbreekt op deze pc); de Windows-build controleert dat.
 
 ## Unreleased — thema's voor de app
