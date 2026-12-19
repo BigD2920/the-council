@@ -1,3 +1,7 @@
+## Unreleased — schakelaars en instellingenkaarten
+- De schakelaars (Desktop pet, Stappen altijd tonen, anonieme gebruiksgegevens) kregen hun vorm van de algemene knopregel van Instellingen, waardoor aan/uit nauwelijks zichtbaar was. Ze hebben nu een eigen, sterkere stijl met een duidelijke knop die naar rechts schuift en blauw wordt.
+- De instellingenkaarten staan nu onder elkaar over de volle breedte van het scherm.
+
 ## Unreleased — compacte takenrij en geen hangende AI-processen
 - De takenrij is compacter: één korte uitlegzin en de startknoppen in twee kolommen; de extra stappenplannen zitten achter "Meer stappenplannen".
 - Een AI-taak kan niet meer eindeloos op "Maakt plan…" blijven hangen: bij een timeout wordt nu het hele proces (cmd.exe én de AI-CLI eronder) gestopt, en het lezen van de uitvoer wacht begrensd in plaats van voor altijd op een opengehouden pijp.
