@@ -337,6 +337,9 @@ fn read_key(provider_id: &str) -> Result<String, String> {
 ///   ongemoeid en werkt de CLI toch. Zonder sleutel blijft het gedrag zoals voorheen.
 pub(crate) fn configure_gemini_cli(command: &mut Command) {
     command.env("GEMINI_CLI_TRUST_WORKSPACE", "true");
+    // Minder ruis in de foutmelding: geen ANSI-kleuren en een bekend terminaltype.
+    command.env("NO_COLOR", "1");
+    command.env("TERM", "xterm-256color");
     let Ok(key) = read_key("gemini") else { return };
     let home = std::env::temp_dir().join("the-council-gemini");
     if std::fs::create_dir_all(&home).is_err() {

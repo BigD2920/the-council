@@ -456,6 +456,24 @@ const TASK_STATES = {
 
 const USAGE_LIMIT_RE = /usage|rate[_ ]?limit|quota|\b429\b|limit reached|credit|overloaded|capacity|duurde langer dan|timed? ?out|try again later|exhausted|too many requests/i;
 
+// Ruis die een CLI op stderr zet vóór de echte fout: terminalwaarschuwingen, Node-deprecaties en
+// "ripgrep niet gevonden". Zonder filter bestond de bewaarde fout (max. 600 tekens) alleen uit ruis.
+const CLI_NOISE_RE = /^(warning:|\(node:|\(use `node|ripgrep is not available|falling back to|deprecationwarning)/i;
+const CLI_NOISE_INLINE = /Warning:[^\n]*|Ripgrep is not available[^\n]*|\(node:\d+\)[^\n]*|\(Use `node --trace-deprecation[^\n]*/gi;
+
+/** Maakt een CLI-fout leesbaar: verwijdert ANSI-codes en ruis en bewaart het EINDE, waar de fout staat. */
+export function cleanCliError(message, max = 600) {
+  const raw = String(message ?? "");
+  const lines = raw
+    .replace(/\u001b\[[0-9;]*[A-Za-z]/g, "")
+    .replace(CLI_NOISE_INLINE, "")
+    .split(/\r?\n/)
+    .map(line => line.trim())
+    .filter(line => line && !CLI_NOISE_RE.test(line));
+  const clean = lines.join("\n").trim() || raw.trim();
+  return clean.length > max ? "…" + clean.slice(-(max - 1)) : clean;
+}
+
 export function isUsageLimitError(msg) {
   return USAGE_LIMIT_RE.test(String(msg || ""));
 }
@@ -764,7 +782,7 @@ export async function processTasks({ getData, rt, invoke, save, addLog, rerender
         if (parsed.commit) t.checkpointCommit = parsed.commit;
         if (parsed.draftPr) t.draftPr = parsed.draftPr;
         if (parsed.files.length) t.changedFiles = parsed.files;
-        t.error = parsed.cleanMessage.slice(0, 600);
+        t.error = cleanCliError(parsed.cleanMessage);
         t.finishedAt = Date.now();
         t.transitionSeq = (t.transitionSeq || 0) + 1;
         t.updatedAt = new Date().toLocaleTimeString("nl-BE", { hour: "2-digit", minute: "2-digit" });
