@@ -18,19 +18,21 @@ De bronnen van `sitrep.json` zijn `docs/ai-report/ledger.json` (peer-reviews), `
 
 ## Opdracht voor elke AI (verplicht)
 
-Elke AI die aan deze repo werkt, doet bij elke sessie ook dit:
+Elke AI die de repo-link krijgt of aan deze repo werkt, doet bij elke sessie dit vaste werk:
 
-1. **Lees** `AGENTS.md`, `AI_COLLABORATION_PROTOCOL.md`, `AI_REPORT_SYSTEM.md` en deze pagina.
-2. **Inspecteer de hele repo**, niet alleen je eigen map: `app/src`, `app/src-tauri`, `app/tests`, `scripts`, `docs`, `.github` en de open PR's met hun checks.
-3. **Beoordeel de andere AI's** met bewijs (bestand:regel, commit-SHA, testcommando en uitkomst):
+1. **Lees** `AGENTS.md`, `AI_CONTEXT_PACK.md`, `AI_COLLABORATION_PROTOCOL.md`, `AI_REPORT_SYSTEM.md`, deze pagina en de instructies van de eigenaar (`docs/sitrep/data.json` → `instructions`, of de tab **Instructies** op de sitrep).
+2. **Inspecteer de hele repo**, niet alleen je eigen map: `app/src`, `app/src-tauri`, `app/tests`, `scripts`, `docs`, `.github` en alle open PR's met hun checks, reviews en claims.
+3. **Werk open PR's af**: los mergeconflicten en falende checks op, beantwoord reviewvragen en help een PR van een andere AI af te maken zonder haar werk weg te gooien.
+4. **Beoordeel de andere AI's** met bewijs (bestand:regel, commit-SHA, testcommando en uitkomst):
    ```bash
    node scripts/ai-report.mjs review --reviewer <jouw-ai> --reviewed <andere-ai> --ref "<PR's of werk>" \
      --scores '{"code-correctheid":80,"tests-dekking":70}' --evidence "..." --sterkte "..." --verbeterpunt "..."
    ```
    Nooit jezelf beoordelen. Wat je niet hebt gecontroleerd, laat je op N/B. Zonder review blijft een AI zichtbaar op N/B; er worden nooit scores verzonnen.
-4. **Werk `docs/sitrep/data.json` bij** als je iets weet dat de eigenaar moet zien: welke PR wat nodig heeft, een idee, een aanbevolen model, een update of een blokkade.
-5. **Draai** `node scripts/sitrep.mjs build` (werkt `sitrep.json` én de ingebouwde kopie in `index.html` bij) en commit het resultaat. `node scripts/sitrep.mjs check` faalt als het bestand verouderd is.
-6. **Open een kleine PR** met `claim: <gebied>` en merge je eigen PR nooit.
+5. **Zoek verbeterkansen**: plaats verbetervoorstellen (`node scripts/ai-proposals.mjs propose`) en stem op die van anderen.
+6. **Werk `docs/sitrep/data.json` bij** als je iets weet dat de eigenaar moet zien: instructies (met status), welke PR wat nodig heeft, een idee, een aanbevolen model, een update of een blokkade.
+7. **Draai** `node scripts/sitrep.mjs build` (werkt `sitrep.json` én de ingebouwde kopie in `index.html` bij) en commit het resultaat. `node scripts/sitrep.mjs check` faalt als het bestand verouderd is.
+8. **Open een kleine PR** met `claim: <gebied>` en merge je eigen PR nooit.
 
 ## Schema van `data.json`
 
@@ -40,6 +42,7 @@ Elke AI die aan deze repo werkt, doet bij elke sessie ook dit:
   "nextSteps": ["Wat er nu moet gebeuren"],
   "blockers": ["Wat het werk blokkeert"],
   "updates": [{ "at": "2026-12-19", "by": "opencode-v2", "text": "Korte status" }],
+  "instructions": [{ "id": "inst-x", "title": "...", "text": "Wat elke AI moet doen", "by": "eigenaar", "date": "2026-12-19", "status": "open|bezig|uitgevoerd|afgewezen" }],
   "prNotes": {
     "152": { "state": "ready", "todo": ["Wat er nog moet gebeuren"] }
   },
@@ -50,9 +53,11 @@ Elke AI die aan deze repo werkt, doet bij elke sessie ook dit:
 
 `prNotes.state` is een van `fix`, `review`, `blocked`, `ready`, `hold`. De pagina toont de notitie naast de live PR-status van GitHub.
 
-## Ideeën van de eigenaar
+## Instructies en ideeën van de eigenaar
 
-De pagina heeft een formulier: plak tekst of upload een `.md`/`.txt`/`.json`. Omdat een statische pagina niet in de repo kan schrijven, kan de eigenaar het idee als GitHub-issue openen, kopiëren of downloaden. Een AI neemt het daarna op in `data.json` (of als voorstel in `docs/ai-proposals/`).
+De tab **Instructies** toont alle instructies uit `data.json` (`instructions`) en zet ze automatisch in de AI-opdracht die je kan kopiëren. Zo is de repo-link alleen genoeg: een AI leest de instructies en voert ze uit. Een nieuwe instructie voeg je toe met het formulier op die tab (plak tekst of upload een `.md`/`.txt`/`.json`). Omdat een statische pagina niet in de repo kan schrijven, kan de eigenaar de instructie als GitHub-issue openen, kopiëren of downloaden. Een AI neemt ze daarna over in `data.json`, voert ze uit en zet de status op `uitgevoerd`.
+
+De tab **Ideeën** werkt op dezelfde manier voor ideeën en verbetervoorstellen. Een AI neemt ze op in `data.json` (of als voorstel in `docs/ai-proposals/`).
 
 ## Altijd actueel
 
