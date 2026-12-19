@@ -1,7 +1,8 @@
 {
   "version": 1,
-  "updatedBy": "opencode-v2",
+  "updatedBy": "buffy",
   "nextSteps": [
+    "Vraag een onafhankelijke review voor de nieuwe sitrep-PR (live PR-status via GitHub Actions-checks, automatisch verversen); daarna merget de eigenaar.",
     "Beslis over de enige twee open drafts: #140 (selfwork-fix) en #118 (Council-brainstorm): afmaken of sluiten.",
     "Houd main groen: 235 app-tests en 46 scripttests slagen; draai ze vóór elke merge.",
     "Elke AI: inspecteer de hele repo en geef de andere AI's punten met bewijs (AI_REPORT_SYSTEM.md §3); zonder score blijft een AI N/B."
@@ -10,7 +11,7 @@
     "Alleen de drafts #140 (selfwork) en #118 (docs) houden nog gebieden bezet; de rest van de openstaande PR's is gemerged."
   ],
   "updates": [
-    { "at": "2026-12-19", "by": "buffy", "text": "De sitrep-pagina vervangt het md-rapport: klik op een AI voor diepgaande scores, bewijs en reviews; nieuwe tab Bijdragen." },
+    { "at": "2026-12-19", "by": "buffy", "text": "Sitrep-pagina staat op main (PR #162). Live PR-status gebruikt nu de GitHub Actions-checks (check-runs), toont waarom een PR nog niet merge-klaar is, en ververst sitrep en PR-status automatisch." },
     { "at": "2026-12-19", "by": "opencode-v2", "text": "PR's #158 (sitrep), #159 (AI toevoegen in één klik) en #161 (thema's) zijn gemerged; main is groen met 235 app-tests." },
     { "at": "2026-12-19", "by": "opencode-v2", "text": "Sitrep-website toegevoegd: live PR-status, AI-scores, aanbevelingen, ideeën en instructies voor AI's." },
     { "at": "2026-12-19", "by": "opencode-v2", "text": "Scores komen uit de AI-rapport-ledger (#152); de pagina toont eerlijk N/B als een AI nog geen review heeft." }

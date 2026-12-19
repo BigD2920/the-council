@@ -9,6 +9,7 @@ on:
       - "docs/ai-report/**"
       - "docs/owner-input/**"
       - "docs/ai-proposals/**"
+      - "docs/sitrep/**"
       - ".github/workflows/scripts-tests.yml"
   push:
     branches: [main]
@@ -17,6 +18,7 @@ on:
       - "docs/ai-report/**"
       - "docs/owner-input/**"
       - "docs/ai-proposals/**"
+      - "docs/sitrep/**"
       - ".github/workflows/scripts-tests.yml"
 permissions:
   contents: read
@@ -30,7 +32,8 @@ jobs:
           node-version: 22
       - name: Scripttests en verificaties
         run: |
-          node --test scripts/ai-report.test.mjs scripts/ai-proposals.test.mjs scripts/owner-input.test.mjs
+          node --test scripts/ai-report.test.mjs scripts/ai-proposals.test.mjs scripts/owner-input.test.mjs scripts/sitrep.test.mjs
           node scripts/ai-report.mjs verify
           node scripts/ai-proposals.mjs verify
           node scripts/owner-input.mjs verify
+          node scripts/sitrep.mjs check
