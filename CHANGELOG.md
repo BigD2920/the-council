@@ -1,3 +1,8 @@
+## Unreleased — onboarding bij de eerste start
+- Bij de eerste start (of na een reset) verschijnt een korte onboarding met drie stappen: je eerste AI verbinden, je eerste vraag stellen en starten. Daarna nooit meer ongevraagd.
+- Over te slaan, en de vlag wordt lokaal bewaard zodat het niet bij elke start terugkomt.
+- Nieuw `app/src/onboarding.js` + `app/tests/onboarding.test.js` (3 tests); de volledige app-suite slaagt (273/273).
+
 ## Unreleased — robuuster bewaren van GitHub-aanmelding
 - "Bewaren mislukt: Platform secure storage failure: Windows error code 8" wordt opgevangen: The Council probeert het geheim één keer opnieuw nadat het oude is verwijderd, en de melding legt nu uit wat je kan doen (Credential Manager controleren, oude inloggegevens opruimen).
 - Geldt voor zowel de keyless GitHub-aanmelding als de oude datasleutel.
