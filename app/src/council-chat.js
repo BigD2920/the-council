@@ -96,7 +96,7 @@ export function chatModeBar(data, esc) {
   return `<div class="mode-bar"><label>Antwoord van: <select id="chat-mode"><option value="council" ${prefs.chatMode === "council" ? "selected" : ""}>Council-ronde (gratis AI's${prefs.claudeRole !== "uit" ? " + Claude" : ""})</option><option value="local" ${prefs.chatMode === "local" ? "selected" : ""}>Lokaal model (Ollama)</option></select></label>${prefs.chatMode === "council" ? `<label>Team/rol: <select id="chat-team">${teamOpts}</select></label>` : ""}${ensureLibraryData(data).preferences.contextFiles.length && prefs.chatMode === "council" ? `<small>📎 ${data.preferences.contextFiles.length} bestand(en) uit de bibliotheek</small>` : ""}${councilStatus.text ? `<small class="council-status">${esc(councilStatus.text)}</small>` : ""}</div>`;
 }
 
-export function councilDetails(m, esc) {
+export function councilDetails(m, esc, showSteps = false) {
   const c = m.council;
   if (!c || !Array.isArray(c.answers)) return "";
   const okAnswers = c.answers.filter(a => a.ok);
@@ -105,7 +105,7 @@ export function councilDetails(m, esc) {
     ? ` · bijdragers: ${contributors.slice(0, 3).join(", ")}${contributors.length > 3 ? ` +${contributors.length - 3}` : ""}`
     : "";
   const answers = c.answers.map(a => `<div class="council-answer ${a.ok ? "" : "err"}"><small>${esc(a.label)}${a.ms ? " · " + (a.ms / 1000).toFixed(1) + " s" : ""}</small><p>${esc(a.ok ? a.text : "Afgewezen / geen geldig antwoord: " + a.error)}</p></div>`).join("");
-  return `<details class="council-details"><summary>Bekijk het overleg · ${okAnswers.length}/${c.answers.length} geldige antwoorden${esc(contribHint)} · synthese door ${esc(c.chair || "?")}</summary>${answers}${c.critique ? `<div class="council-answer"><small>Kritiek & foutencontrole door ${esc(c.critic || "?")}</small><p>${esc(c.critique)}</p></div>` : ""}${(c.notes || []).map(n => `<small class="council-note">${esc(n)}</small>`).join("")}</details>`;
+  return `<details class="council-details"${showSteps ? " open" : ""}><summary>Bekijk het overleg · ${okAnswers.length}/${c.answers.length} geldige antwoorden${esc(contribHint)} · synthese door ${esc(c.chair || "?")}</summary>${answers}${c.critique ? `<div class="council-answer"><small>Kritiek & foutencontrole door ${esc(c.critic || "?")}</small><p>${esc(c.critique)}</p></div>` : ""}${(c.notes || []).map(n => `<small class="council-note">${esc(n)}</small>`).join("")}</details>`;
 }
 
 export async function councilSubmit({ data, text, imageDataUrl = null, invoke, runtime, activeProject, logMessage, addLog, recordMetric, save, shell, setBusy }) {

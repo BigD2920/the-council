@@ -8,6 +8,8 @@ mod secret_store;
 
 #[cfg(desktop)]
 const COMPANION_LABEL: &str = "companion";
+#[cfg(desktop)]
+const PET_LABEL: &str = "pet";
 
 #[cfg(desktop)]
 fn focus_main_impl(app: &tauri::AppHandle) -> Result<(), String> {
@@ -72,6 +74,72 @@ fn toggle_companion_impl(app: &tauri::AppHandle) -> Result<bool, String> {
 #[cfg(mobile)]
 fn toggle_companion_impl(_app: &tauri::AppHandle) -> Result<bool, String> {
     Err("Het zwevende Companion-venster is alleen beschikbaar op desktop.".into())
+}
+
+// Desktop pet: klein, transparant, altijd bovenop en zonder taakbalk-knop. Het toont de stand
+// van de app en laat voorstellen goedkeuren of afwijzen; het roept zelf nooit een model aan.
+#[cfg(desktop)]
+fn open_pet_impl(app: &tauri::AppHandle) -> Result<(), String> {
+    if let Some(window) = app.get_webview_window(PET_LABEL) {
+        let _ = window.unminimize();
+        let _ = window.show();
+        return Ok(());
+    }
+    let mut builder = WebviewWindowBuilder::new(app, PET_LABEL, WebviewUrl::App("index.html".into()))
+        .initialization_script("window.__COUNCIL_MODE = 'pet';")
+        .title("The Council — Desktop pet")
+        .inner_size(220.0, 250.0)
+        .resizable(false)
+        .maximizable(false)
+        .minimizable(false)
+        .decorations(false)
+        .transparent(true)
+        .shadow(false)
+        .skip_taskbar(true)
+        .always_on_top(true)
+        .disable_drag_drop_handler();
+    if let Ok(Some(monitor)) = app.primary_monitor() {
+        let scale = monitor.scale_factor();
+        let size = monitor.size();
+        let width = size.width as f64 / scale;
+        let height = size.height as f64 / scale;
+        builder = builder.position(width - 250.0, height - 320.0);
+    }
+    builder.build().map(|_| ()).map_err(|e| format!("Desktop pet kon niet worden geopend: {e}"))
+}
+
+#[cfg(mobile)]
+fn open_pet_impl(_app: &tauri::AppHandle) -> Result<(), String> {
+    Err("De desktop pet is alleen beschikbaar op desktop.".into())
+}
+
+#[cfg(desktop)]
+fn toggle_pet_impl(app: &tauri::AppHandle) -> Result<bool, String> {
+    if let Some(window) = app.get_webview_window(PET_LABEL) {
+        if window.is_visible().unwrap_or(false) {
+            window.hide().map_err(|e| format!("Desktop pet kon niet worden verborgen: {e}"))?;
+            return Ok(false);
+        }
+        let _ = window.show();
+        return Ok(true);
+    }
+    open_pet_impl(app)?;
+    Ok(true)
+}
+
+#[cfg(mobile)]
+fn toggle_pet_impl(_app: &tauri::AppHandle) -> Result<bool, String> {
+    Err("De desktop pet is alleen beschikbaar op desktop.".into())
+}
+
+#[tauri::command]
+fn open_pet_window(app: tauri::AppHandle) -> Result<(), String> {
+    open_pet_impl(&app)
+}
+
+#[tauri::command]
+fn toggle_pet_window(app: tauri::AppHandle) -> Result<bool, String> {
+    toggle_pet_impl(&app)
 }
 
 #[tauri::command]
@@ -152,18 +220,20 @@ pub fn run() {
                     menu::{Menu, MenuItem},
                     tray::{MouseButton, MouseButtonState, TrayIconBuilder, TrayIconEvent},
                 };
-                if let (Ok(comp_i), Ok(dash_i), Ok(quit_i)) = (
+                if let (Ok(comp_i), Ok(pet_i), Ok(dash_i), Ok(quit_i)) = (
                     MenuItem::with_id(app, "companion", "Companion tonen / verbergen (Ctrl+Alt+C)", true, None::<&str>),
+                    MenuItem::with_id(app, "pet", "Desktop pet tonen / verbergen", true, None::<&str>),
                     MenuItem::with_id(app, "dashboard", "Open dashboard", true, None::<&str>),
                     MenuItem::with_id(app, "quit", "Afsluiten", true, None::<&str>),
                 ) {
-                    if let Ok(menu) = Menu::with_items(app, &[&comp_i, &dash_i, &quit_i]) {
+                    if let Ok(menu) = Menu::with_items(app, &[&comp_i, &pet_i, &dash_i, &quit_i]) {
                         let mut builder = TrayIconBuilder::new()
                             .tooltip("The Council")
                             .menu(&menu)
                             .show_menu_on_left_click(false)
                             .on_menu_event(|app, event| match event.id.as_ref() {
                                 "companion" => { let _ = toggle_companion_impl(app); }
+                                "pet" => { let _ = toggle_pet_impl(app); }
                                 "dashboard" => { let _ = focus_main_impl(app); }
                                 "quit" => app.exit(0),
                                 _ => {}
@@ -202,7 +272,8 @@ pub fn run() {
             Ok(())
         })
         .invoke_handler(tauri::generate_handler![ollama_list_models, ollama_chat, ollama_pull, open_project_window,
-            open_companion_window, toggle_companion_window, set_companion_always_on_top, focus_main_window, open_external,
+            open_companion_window, toggle_companion_window, set_companion_always_on_top,
+            open_pet_window, toggle_pet_window, focus_main_window, open_external,
             load_app_state, save_app_state,
             providers::provider_list, providers::provider_save_key, providers::provider_delete_key,
             providers::cloud_list_models, providers::cloud_chat, providers::cli_status, providers::cli_chat,

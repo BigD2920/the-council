@@ -43,7 +43,7 @@ export function companionView({ data, rt, esc, chatBusy, chatQueue, privacyHint 
   ${live}
   <div class="comp-history" id="chat-history" style="position:relative">
     ${projectChat.length
-      ? projectChat.map((m, idx) => `<article class="chat-msg ${m.role === "user" ? "user" : m.role === "assistant" ? "assistant" : "system"}"><small>${m.role === "user" ? "Jij" : m.role === "assistant" ? "The Council" : "Status"} · ${esc(m.at || "")}${m.role === "assistant" ? ` <button type="button" class="link-btn" data-comp-copy="${idx}" title="Antwoord kopiëren">${rt.copiedMsg === m ? "✓ Gekopieerd" : "📋 Kopieer"}</button>` : ""}</small><div class="message-body">${m.role === "assistant" ? renderMarkdown(m.text, esc) : esc(m.text)}</div>${councilDetails(m, esc)}</article>`).join("")
+      ? projectChat.map((m, idx) => `<article class="chat-msg ${m.role === "user" ? "user" : m.role === "assistant" ? "assistant" : "system"}"><small>${m.role === "user" ? "Jij" : m.role === "assistant" ? "The Council" : "Status"} · ${esc(m.at || "")}${m.role === "assistant" ? ` <button type="button" class="link-btn" data-comp-copy="${idx}" title="Antwoord kopiëren">${rt.copiedMsg === m ? "✓ Gekopieerd" : "📋 Kopieer"}</button>` : ""}</small><div class="message-body">${m.role === "assistant" ? renderMarkdown(m.text, esc) : esc(m.text)}</div>${councilDetails(m, esc, !!data.preferences?.showSteps)}</article>`).join("")
       : `<div class="comp-empty"><p>Stel snel een vraag zonder Alt+Tab. Antwoorden worden bewaard bij dit project.</p></div>`}
     <button type="button" id="comp-scroll-bottom" class="chat-scroll-bottom" title="Naar nieuwste bericht" hidden>↓</button>
   </div>
