@@ -1,3 +1,10 @@
+## Unreleased — één-klik AI toevoegen (AI-verbindingen)
+- AI-verbindingen tonen één console: alle AI's links, het gekozen detail rechts, met statusstip en monogram per AI.
+- Eén klik na het plakken van een sleutel: sleutel bewaren → modellen laden → beste model kiezen → testen → meteen in de raad zetten.
+- Verbonden modellen zijn als chips aan de raad toe te voegen; lokale Ollama-modellen en CLI-tools (Claude Code, Gemini CLI) delen dezelfde console.
+- Handmatige sleutel-dialoog: API-sleutel + optionele model-ID + één knop "Bewaren en controleren"; CLI-tools tonen een native terminal-login in plaats van een wachtwoordveld.
+- Gebruikt alleen bestaande Tauri-opdrachten en veiligheidsregels; geen wijziging aan sleutelopslag. Automatische tests in `app/tests/connections.test.js` (23/23 geslaagd); de echte app is niet op Windows uitgevoerd.
+
 ## Unreleased — thema's voor de app
 - Instellingen heeft een themakiezer met 10 donkere thema's (Orchestrate, Tokyo Night, Dracula, Nord, Gruvbox, Rosé Pine, One Dark, GitHub Dark, Catppuccin, Vercel); de keuze wordt lokaal op het apparaat bewaard.
 - De vaste kleuren van de app zijn vervangen door semantische CSS-variabelen, zodat elk thema alle schermen kleurt; statuskleuren (groen/rood/geel) blijven bewust gelijk.
