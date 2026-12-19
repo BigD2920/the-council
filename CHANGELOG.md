@@ -1,3 +1,9 @@
+## Unreleased — desktop pet laat de app niet meer hangen
+- Het pet-venster startte als een tweede volledige app: takenrij, synchronisatie, updater en achtergrondmonitors. Dat kon de app laten hangen (Windows-log: Application Hang) of zelfs afsluiten. In pet-modus worden die diensten nu niet gestart en schrijft het venster de gedeelde app-stand niet terug.
+- Het pet-venster heeft nu ook dezelfde Tauri-capability als de andere vensters.
+- De pet zelf blijft werken: status tonen en voorstellen goedkeuren of afwijzen kan nog (dat schrijft alleen bij jouw klik).
+- Getest: 270/270 app-tests en de build; **niet** op een echte Windows-desktop, omdat de fix eerst in een nieuwe release moet zitten.
+
 ## Unreleased — robuuster bewaren van GitHub-aanmelding
 - "Bewaren mislukt: Platform secure storage failure: Windows error code 8" wordt opgevangen: The Council probeert het geheim één keer opnieuw nadat het oude is verwijderd, en de melding legt nu uit wat je kan doen (Credential Manager controleren, oude inloggegevens opruimen).
 - Geldt voor zowel de keyless GitHub-aanmelding als de oude datasleutel.

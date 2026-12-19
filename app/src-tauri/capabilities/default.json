@@ -5,7 +5,8 @@
   "windows": [
     "main",
     "project-*",
-    "companion"
+    "companion",
+    "pet"
   ],
   "permissions": [
     "core:default",
