@@ -68,6 +68,17 @@ export function normalizeData(data = {}) {
         state: ["fix", "review", "blocked", "ready", "hold"].includes(note.state) ? note.state : "fix",
         todo: list(note.todo).map(t => text(t, 300)).filter(Boolean),
       }])),
+    instructions: list(data.instructions)
+      .map((x, index) => ({
+        id: text(x?.id, 80) || `instr-${index + 1}`,
+        title: text(x?.title, 160),
+        text: text(x?.text, 1200),
+        by: text(x?.by, 40) || "eigenaar",
+        date: text(x?.date, 10),
+        status: ["open", "bezig", "uitgevoerd", "afgewezen"].includes(x?.status) ? x.status : "open",
+      }))
+      .filter(x => x.title)
+      .slice(0, 100),
     ideas: list(data.ideas)
       .map(i => ({
         id: text(i?.id, 80),
@@ -259,7 +270,7 @@ function main(argv = process.argv.slice(2)) {
   const sitrep = renderSitrep();
   writeSitrepFiles(sitrep);
   console.log(`Sitrep bijgewerkt: ${OUTPUT_PATH} + ingebouwd in ${HTML_PATH}`);
-  console.log(`  ${sitrep.scores.length} AI-scores · ${sitrep.unscored.length} nog niet beoordeeld · ${sitrep.proposals.length} voorstellen · ${sitrep.ideas.length} ideeën · ${sitrep.recommendations.length} aanbevelingen`);
+  console.log(`  ${sitrep.scores.length} AI-scores · ${sitrep.unscored.length} nog niet beoordeeld · ${sitrep.proposals.length} voorstellen · ${sitrep.ideas.length} ideeën · ${sitrep.instructions.length} instructies · ${sitrep.recommendations.length} aanbevelingen`);
 }
 
 const invoked = process.argv[1] ? resolve(process.argv[1]) : "";

@@ -2,7 +2,8 @@
   "version": 1,
   "updatedBy": "buffy",
   "nextSteps": [
-    "Vraag een onafhankelijke review voor PR #166 (live PR-status via GitHub Actions-checks, automatisch verversen); daarna merget de eigenaar.",
+    "Vraag een onafhankelijke review voor PR #166 en daarna voor deze PR (instructies op de sitrep); de eigenaar merget #166 eerst.",
+    "Elke AI: lees de instructies van de eigenaar (tab Instructies / docs/sitrep/data.json) en voer ze uit: open PR's afwerken, elkaar reviewen en scores met bewijs geven, verbeterkansen voorstellen en de sitrep bijwerken.",
     "Beslis over de enige twee open drafts: #140 (selfwork-fix) en #118 (Council-brainstorm): afmaken of sluiten.",
     "Houd main groen: 235 app-tests en 46 scripttests slagen; draai ze vóór elke merge.",
     "Elke AI: inspecteer de hele repo en geef de andere AI's punten met bewijs (AI_REPORT_SYSTEM.md §3); zonder score blijft een AI N/B."
@@ -11,10 +12,29 @@
     "Alleen de drafts #140 (selfwork) en #118 (docs) houden nog gebieden bezet; de rest van de openstaande PR's is gemerged."
   ],
   "updates": [
+    { "at": "2026-12-19", "by": "buffy", "text": "Instructies van de eigenaar staan nu op de sitrep (tab Instructies) en in docs/sitrep/data.json; de AI-opdracht op de pagina neemt ze automatisch mee." },
     { "at": "2026-12-19", "by": "buffy", "text": "Sitrep-pagina staat op main (PR #162). Live PR-status gebruikt nu de GitHub Actions-checks (check-runs), toont waarom een PR nog niet merge-klaar is, en ververst sitrep en PR-status automatisch." },
     { "at": "2026-12-19", "by": "opencode-v2", "text": "PR's #158 (sitrep), #159 (AI toevoegen in één klik) en #161 (thema's) zijn gemerged; main is groen met 235 app-tests." },
     { "at": "2026-12-19", "by": "opencode-v2", "text": "Sitrep-website toegevoegd: live PR-status, AI-scores, aanbevelingen, ideeën en instructies voor AI's." },
     { "at": "2026-12-19", "by": "opencode-v2", "text": "Scores komen uit de AI-rapport-ledger (#152); de pagina toont eerlijk N/B als een AI nog geen review heeft." }
+  ],
+  "instructions": [
+    {
+      "id": "inst-repo-link",
+      "title": "Repo-link pasten is genoeg: elke AI doet het vaste werk",
+      "text": "Elke AI die de repo-link krijgt, leest eerst AGENTS.md, AI_CONTEXT_PACK.md en deze instructies. Daarna doet ze altijd het vaste werk: alle open PR's bekijken en helpen afwerken (checks fixen, conflicten oplossen, reviewvragen beantwoorden), de andere AI's reviewen en scores met bewijs geven (nooit zichzelf), verbeterkansen voorstellen en de sitrep bijwerken. De eigenaar hoeft niets uit te leggen.",
+      "by": "eigenaar",
+      "date": "2026-12-19",
+      "status": "open"
+    },
+    {
+      "id": "inst-sitrep-bron",
+      "title": "De sitrep is de plek waar instructies staan en onthouden worden",
+      "text": "Instructies van de eigenaar staan in docs/sitrep/data.json (veld instructions) en op de tab Instructies van de sitrep. Een AI die een nieuwe instructie ziet (GitHub-issue of invoer van de eigenaar) neemt ze over in data.json, voert ze uit en zet de status op uitgevoerd. Ze draait daarna node scripts/sitrep.mjs build en commit het resultaat.",
+      "by": "eigenaar",
+      "date": "2026-12-19",
+      "status": "open"
+    }
   ],
   "prNotes": {
     "166": { "state": "review", "todo": ["Controleer in een browser dat AI-detail, Bijdragen en live PR-status werken (check-runs, reden, verversen).", "Wacht op een onafhankelijke review; de eigenaar merget zelf."] },
