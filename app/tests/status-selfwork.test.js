@@ -46,7 +46,53 @@ test("zelfwerk-opdrachten: plan wijzigt niets, uitvoeren merget nooit", () => {
   assert.doesNotMatch(runPrompt("x", "p"), /gh pr create/i);
 });
 
-import { addTask, ensureTasks, processTasks, tasksPanel, approveAllPlannedTasks } from "../src/selfwork-ui.js";
+import { addTask, ensureTasks, processTasks, tasksPanel, approveAllPlannedTasks, cleanSelfWorkError, selfWorkSetupBlocker } from "../src/selfwork-ui.js";
+
+test("zelfwerk: setupfouten worden opgeschoond en geven concrete Gemini-trustinstructie", () => {
+  assert.equal(cleanSelfWorkError("\u001b[31mFOUT\u001b[0m\u0007"), "FOUT");
+  const blocker = selfWorkSetupBlocker("FatalUntrustedWorkspaceError: The current folder is not trusted", { folder: "C:/Council" }, false, true);
+  assert.match(blocker, /Gemini CLI vertrouwt de Council-werkmap niet/);
+  assert.match(blocker, /C:\\/Council/);
+  assert.match(blocker, /interactief/);
+  assert.match(blocker, /geen --skip-trust/);
+});
+
+test("zelfwerk: oude gedeelde setupfouten herstellen taken en tonen één blokkade", () => {
+  const data = { selfTasks: [
+    { id: "newest", state: "fout", error: "Gemini CLI FatalUntrustedWorkspaceError: The current folder is not trusted", plan: "Plan B", finishedAt: 123, retryAfter: 500 },
+    { id: "oldest", state: "fout", error: "Gemini CLI FatalUntrustedWorkspaceError: The current folder is not trusted", plan: "", finishedAt: 123, retryAfter: 500 },
+  ] };
+  ensureTasks(data);
+  assert.equal(data.selfWorkPaused, true);
+  assert.equal(data.selfTasks[0].state, "goedgekeurd");
+  assert.equal(data.selfTasks[1].state, "nieuw");
+  assert.equal(Boolean(data.selfTasks[0].error), false);
+  assert.match(data.selfTasks[1].error, /interactief/);
+  assert.equal(data.selfTasks[1].finishedAt, 0);
+  assert.equal(data.selfTasks[1].retryAfter, 0);
+});
+
+test("zelfwerk: een Gemini-setupfout pauzeert de rij zonder latere taken te laten falen", async () => {
+  const data = {};
+  const first = addTask(data, "Eerste taak");
+  first.plan = "Goedgekeurd plan";
+  first.state = "goedgekeurd";
+  const second = addTask(data, "Tweede taak");
+  let selfWorkCalls = 0;
+  const invoke = async cmd => {
+    if (cmd === "self_status") return { git: true, claude: true, folder: "C:/Council" };
+    if (cmd === "self_prepare") throw new Error("FatalUntrustedWorkspaceError: The current folder is not trusted");
+    if (cmd === "self_work") selfWorkCalls++;
+    return "ok";
+  };
+  await processTasks({ getData: () => data, rt: {}, invoke, save() {}, addLog() {}, rerender() {} });
+  assert.equal(first.state, "goedgekeurd");
+  assert.match(first.error, /Gemini CLI vertrouwt/);
+  assert.equal(second.state, "nieuw");
+  assert.equal(data.selfWorkPaused, true);
+  assert.equal(selfWorkCalls, 0);
+});
+
 test("taken: plan, wachten op goedkeuring, uitvoeren met PR-link", async () => {
   const data = {};
   addTask(data, "Toon links een lijst met gesprekken");
