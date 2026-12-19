@@ -44,8 +44,10 @@ export function enqueueMessage(queue, { projectId, text = "", attachment = null 
 export function dequeueNext(queue, projectId = null) {
   if (!queue || !Array.isArray(queue.items) || !queue.items.length) return null;
   if (projectId) {
+    // Alleen berichten van het gevraagde project mogen terugkomen; nooit terugvallen
+    // op een bericht van een ander project (Issue #22).
     const idx = queue.items.findIndex(item => item.projectId === projectId);
-    if (idx !== -1) return queue.items.splice(idx, 1)[0];
+    return idx === -1 ? null : queue.items.splice(idx, 1)[0];
   }
   return queue.items.shift() || null;
 }

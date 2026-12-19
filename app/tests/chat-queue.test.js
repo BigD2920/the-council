@@ -36,10 +36,32 @@ test("enqueueMessage, FIFO dequeueNext, and project scoping work without losing 
   assert.equal(first.text, "Eerste vervolgvraag");
   const second = dequeueNext(q, "p1");
   assert.equal(second.attachment.name, "screen.jpg");
-  // Then drains remaining queued project
-  const third = dequeueNext(q, "p1");
+  // Project p1 is leeg: het bericht van p2 blijft staan en wordt niet teruggegeven.
+  assert.equal(dequeueNext(q, "p1"), null);
+  assert.equal(queueForProject(q, "p2").length, 1);
+  // Zonder projectId blijft de globale FIFO werken.
+  const third = dequeueNext(q);
   assert.equal(third.projectId, "p2");
   assert.equal(dequeueNext(q, "p1"), null);
+});
+
+test("dequeueNext houdt projecten gescheiden en bewaart FIFO per project", () => {
+  const q = createChatQueue();
+  enqueueMessage(q, { projectId: "A", text: "A1" });
+  enqueueMessage(q, { projectId: "B", text: "B1" });
+  enqueueMessage(q, { projectId: "A", text: "A2" });
+  enqueueMessage(q, { projectId: "B", text: "B2" });
+
+  // Project C heeft niets: mag nooit een bericht van A of B pakken.
+  assert.equal(dequeueNext(q, "C"), null);
+  assert.equal(q.items.length, 4);
+
+  assert.equal(dequeueNext(q, "A").text, "A1");
+  assert.equal(dequeueNext(q, "B").text, "B1");
+  assert.equal(dequeueNext(q, "A").text, "A2");
+  assert.equal(dequeueNext(q, "A"), null);
+  assert.equal(dequeueNext(q, "B").text, "B2");
+  assert.equal(dequeueNext(q, "B"), null);
 });
 
 test("moveQueuedToFront, popForEdit, removeQueued, and MAX_QUEUE_ITEMS cap work reliably", () => {
