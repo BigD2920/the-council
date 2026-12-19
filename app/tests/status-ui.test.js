@@ -28,7 +28,6 @@ test("memberState weigert null, lege en numerieke ms/at als ongeldig", () => {
     { ms: "", at: "" },
     { ms: -1, at: 0 },
     { ms: "123", at: 1766148000000 },
-    { ms: 500, at: "geen-datum" },
   ];
   for (const extra of cases) {
     const data = { metrics: [{ provider: "groq", model: "llama-3.3-70b-versatile", ok: true, ...extra }] };
@@ -40,6 +39,10 @@ test("memberState weigert null, lege en numerieke ms/at als ongeldig", () => {
     assert.ok(!s.note.includes("Invalid"));
     assert.ok(!s.note.includes("1970"));
   }
+  // Geldige tijd, ongeldige datum: alleen de datum valt terug.
+  const badDate = memberState({ metrics: [{ provider: "groq", model: "llama-3.3-70b-versatile", ok: true, ms: 500, at: "geen-datum" }] }, member);
+  assert.equal(badDate.state, "ok");
+  assert.match(badDate.note, /^0\.5 s · datum onbekend$/);
 });
 
 test("memberState herkent rust, fout en nog niet gebruikt", () => {
