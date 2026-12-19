@@ -2,7 +2,7 @@
 // Gebruikt UITSLUITEND geanonimiseerde lokale statistieken (nooit profiel, geheimen of ruwe privéchats).
 // Leden doen onafhankelijk verbetervoorstellen, een criticus beoordeelt en bewaart minderheidsstandpunten,
 // en alle voorstellen komen op het Improvement Board ter beslissing van de eigenaar (Goedkeuren/Afwijzen/Uitstellen).
-import { ensureCouncilPrefs, roundMembers, memberLabel, clip } from "./council-round.js";
+import { ensureCouncilPrefs, roundMembers, memberLabel, clip, memberKey } from "./council-round.js";
 import { ensureBenchmarks } from "./benchmarks.js";
 import { analyzeConcentration } from "./roster-policy.js";
 
@@ -65,7 +65,7 @@ export function parseImprovementProposal(rawText, authorLabel) {
 
 export async function runImprovementCycle({ data, keys = {}, claudeAvailable = false, ask, onProgress = () => {} }) {
   const telemetry = buildAnonymizedTelemetry(data);
-  const { members, claudeChair } = roundMembers(data, { keys, claudeAvailable });
+  const { members, claudeChair, benchPool } = roundMembers(data, { keys, claudeAvailable });
   const participants = members.length ? members.slice(0, 6) : (claudeChair ? [claudeChair] : []);
   if (!participants.length) {
     throw new Error("Geen verbonden raadsleden beschikbaar voor een verbetercyclus. Koppel eerst minstens één gratis AI of Claude Code.");
@@ -103,7 +103,10 @@ export async function runImprovementCycle({ data, keys = {}, claudeAvailable = f
 
   // Kritiekronde door onafhankelijk lid (bewaart minderheidsstandpunten)
   let critique = "";
-  const critic = participants.find(p => p.kind === "cloud") || participants[0];
+  const critKey = m => (m.kind === "cli" ? `cli|${m.tool}` : memberKey(m));
+  const authorKeys = new Set(participants.map(critKey));
+  const criticPool = [...members, ...(Array.isArray(benchPool) ? benchPool : []), ...(claudeChair ? [claudeChair] : [])];
+  const critic = criticPool.find(p => !authorKeys.has(critKey(p))) || participants.find(p => p.kind === "cloud") || participants[0];
   if (proposals.length >= 2 && critic) {
     onProgress("Onafhankelijke kritiek op verbetervoorstellen…");
     try {
