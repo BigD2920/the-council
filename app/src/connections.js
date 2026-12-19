@@ -115,7 +115,10 @@ export function looksLikeKey(key) {
 }
 
 export function createRuntime() {
-  return { loaded: false, providers: [], cli: [], models: {}, loadedProviders: {}, results: {}, busy: {}, batchSummary: null };
+  return {
+    loaded: false, providers: [], cli: [], models: {}, loadedProviders: {}, results: {}, busy: {}, batchSummary: null,
+    aiUpdates: { loaded: false, checking: false, busy: false, running: "", items: [], error: "", summary: "", progress: { done: 0, total: 0 } },
+  };
 }
 
 /** Bepaalt welke actieve Council-leden op dit apparaat momenteel geen sleutel hebben of verdwenen zijn uit een geladen lijst. */
@@ -200,6 +203,7 @@ ${resultBlock(esc, runtime.results["cli-" + t.id])}</article>`;
   return `<div class="intro"><div><h2>AI-verbindingen</h2><p>Koppel gratis AI's aan The Council. Er wordt alleen iets verstuurd als jij op Test klikt.</p></div><div class="conn-row"><button class="primary" id="conn-test-all" ${batchBusy || !hasAnyKey ? "disabled" : ""}>${batchBusy ? "Alle AI's testen…" : "⚡ Laad & test alle verbonden AI's"}</button><button id="conn-refresh" ${batchBusy ? "disabled" : ""}>Opnieuw controleren</button></div></div>${runtime.loadError ? `<div class="conn-result err"><small>Controle onvolledig</small><p>${esc(runtime.loadError)}. Klik op Opnieuw controleren. Je bewaarde sleutels staan in Windows Referentiebeheer en blijven bewaard.</p></div>` : ""}
 ${runtime.batchSummary ? resultBlock(esc, runtime.batchSummary) : ""}
 <div class="panel"><b>Status & Privacy</b><p>${health.connectedProviders} verbonden aanbieder(s) · ${health.totalModels} geladen bruikbare modellen · ${esc(cliNote)}.</p><small>Wat je naar een cloud-AI stuurt, gaat naar die aanbieder. Sleutels worden alleen op dit apparaat bewaard (Windows Referentiebeheer / keystore), niet in de database, sync of logboeken.</small></div>
+${aiUpdatesView(runtime.aiUpdates, esc)}
 ${recommendView(data, runtime, esc)}
 ${membersView(data, runtime, esc, health)}
 ${coverageView(runtime, esc)}
@@ -257,6 +261,201 @@ function coverageView(runtime, esc) {
 }
 
 const errText = error => String(error?.message ?? error ?? "Onbekende fout");
+
+const AI_VERSION_RE = /^[0-9][0-9A-Za-z.+-]{0,39}$/;
+
+/** Maakt een AI-toolstatus uit de Rust-laag veilig voor weergave; onbekende velden worden niet geraden. */
+export function normalizeAiTool(raw) {
+  if (!raw || typeof raw !== "object") return null;
+  const id = String(raw.id || "").trim();
+  const label = String(raw.label || "").trim();
+  if (!/^[a-z0-9-]{1,40}$/.test(id) || !label) return null;
+  const version = value => typeof value === "string" && AI_VERSION_RE.test(value) ? value : null;
+  return {
+    id,
+    label,
+    current: version(raw.current),
+    latest: version(raw.latest),
+    state: ["outdated", "current", "unknown"].includes(raw.state) ? raw.state : "unknown",
+    source: typeof raw.source === "string" ? raw.source.slice(0, 40) : "",
+    can_update: raw.can_update === true,
+    note: typeof raw.note === "string" ? raw.note.slice(0, 300) : "",
+    error: "",
+    updatedTo: null,
+  };
+}
+
+export function aiUpdatesSummary(ai) {
+  if (!ai || !ai.loaded) return "AI-programma's worden gecontroleerd…";
+  if (ai.checking) return "Controleren op nieuwe versies…";
+  if (ai.busy) {
+    const done = ai.progress?.done ?? 0, total = ai.progress?.total ?? 0;
+    const running = (ai.items || []).find(item => item.id === ai.running);
+    return `Bijwerken… ${done}/${total || "?"}${running ? " · " + running.label : ""}`;
+  }
+  if (ai.error) return "Controleren mislukt.";
+  const items = Array.isArray(ai.items) ? ai.items : [];
+  const outdated = items.filter(item => item.state === "outdated").length;
+  const base = !items.length
+    ? "Geen bekende AI-programma's op deze pc gevonden."
+    : outdated
+      ? `${outdated} van ${items.length} AI-programma('s) kan bijgewerkt worden.`
+      : `Alle ${items.length} gevonden AI-programma's zijn bij.`;
+  return ai.summary ? `${base} ${ai.summary}` : base;
+}
+
+export function aiUpdatesView(ai, esc) {
+  const state = ai || {};
+  const items = Array.isArray(state.items) ? state.items : [];
+  const outdated = items.filter(item => item.state === "outdated");
+  const busy = !!state.busy, checking = !!state.checking;
+  const running = items.find(item => item.id === state.running);
+  const total = state.progress?.total || 0, done = state.progress?.done || 0;
+  const overall = total ? Math.min(100, Math.round(((done + (running ? 0.5 : 0)) / total) * 100)) : 0;
+  const rows = items.map(item => {
+    const isRunning = state.running === item.id;
+    const showBar = item.state === "outdated" || !!item.updatedTo;
+    const pct = item.state === "outdated" ? (isRunning ? 50 : item.updatedTo ? 100 : 0) : 100;
+    const pill = item.state === "outdated"
+      ? `<span class="pill conn-off">bij te werken</span>`
+      : item.state === "current"
+        ? `<span class="pill conn-ok">✓ nieuwste</span>`
+        : `<span class="pill">versie onbekend</span>`;
+    const versions = `${item.current ? "v" + esc(item.current) : "huidige versie onbekend"} → ${item.latest ? "v" + esc(item.latest) : "nieuwste versie onbekend"}`;
+    const note = item.error
+      ? `<div class="conn-result err"><small>${esc(item.error)}</small></div>`
+      : item.note ? `<small>${esc(item.note)}</small>` : "";
+    const disabled = busy || checking || item.state !== "outdated" || !item.can_update;
+    return `<div class="conn-card ai-upd-row" style="gap:6px;padding:12px">
+      <div class="conn-head"><b>${esc(item.label)}</b>${pill}</div>
+      <small>${versions}${item.source ? " · " + esc(item.source) : ""}${item.updatedTo ? " · bijgewerkt naar v" + esc(item.updatedTo) : ""}</small>
+      ${showBar ? `<div class="progress-track" style="height:9px"><i style="width:${pct}%"></i></div>` : ""}
+      ${note}
+      <div class="conn-row"><button data-ai-upd="${esc(item.id)}" ${disabled ? "disabled" : ""}>${isRunning ? "Bezig…" : "Bijwerken"}</button></div>
+    </div>`;
+  }).join("");
+  const headerPill = !state.loaded
+    ? "…"
+    : outdated.length
+      ? `${outdated.length} update${outdated.length === 1 ? "" : "s"} beschikbaar`
+      : "alles bij";
+  return `<div class="panel" id="ai-upd-card">
+    <div class="paneltitle"><h3>🤖 AI-programma's bijwerken</h3><span class="pill ${outdated.length ? "conn-off" : "conn-ok"}">${headerPill}</span></div>
+    <p>Eén klik werkt de AI-programma's op deze pc bij: npm-pakketten via <code>npm install -g …@latest</code> en Claude Code/Codex via hun eigen updatecommando. Alleen officiële updates, geen sleutels en geen betaalde diensten. Dit wijzigt je globale installatie, niet alleen The Council.</p>
+    <div class="conn-row"><button class="primary" id="ai-upd-all" ${busy || checking || !outdated.length ? "disabled" : ""}>${busy ? "Bijwerken…" : "Alles bijwerken"}</button><button id="ai-upd-check" ${busy || checking ? "disabled" : ""}>${checking ? "Controleren…" : "Opnieuw controleren"}</button><small>${esc(aiUpdatesSummary(state))}</small></div>
+    ${state.error ? `<div class="conn-result err"><p>${esc(state.error)}</p></div>` : ""}
+    ${busy && total ? `<div class="progress-track" style="height:11px;margin-top:8px"><i style="width:${overall}%"></i></div>` : ""}
+    ${items.length ? `<div style="display:grid;gap:8px;margin-top:10px">${rows}</div>` : `<p><small>${state.loaded ? "Geen bekend AI-programma gevonden. Installeer bijvoorbeeld Claude Code, Codex of Gemini CLI." : "Bezig met zoeken…"}</small></p>`}
+  </div>`;
+}
+
+/** Vraagt de Rust-kant welke bekende AI-programma's op deze pc staan en wat hun nieuwste versie is. */
+export async function refreshAiTools(runtime, invoke, ms = 30000) {
+  const ai = runtime.aiUpdates;
+  if (ai.busy || ai.checking) return ai.items;
+  ai.checking = true;
+  ai.error = "";
+  ai.summary = "";
+  try {
+    const raw = await withTimeout(Promise.resolve().then(() => invoke("ai_tools_status")), ms, "AI-programma's controleren");
+    ai.items = (Array.isArray(raw) ? raw : []).map(normalizeAiTool).filter(Boolean);
+    ai.loaded = true;
+    ai.checkedAt = Date.now();
+  } catch (e) {
+    ai.error = errText(e);
+    ai.loaded = true;
+  } finally {
+    ai.checking = false;
+  }
+  return ai.items;
+}
+
+/** Verwerkt een update-antwoord: alleen een echt teruggelezen versie geldt als resultaat. */
+export function applyAiUpdateResult(item, result) {
+  const to = typeof result?.to === "string" && AI_VERSION_RE.test(result.to) ? result.to : "";
+  if (to) item.current = to;
+  item.updatedTo = to || null;
+  if (!to) {
+    item.state = "unknown";
+    item.note = "Bijgewerkt, maar de nieuwe versie kon niet worden gelezen.";
+  } else if (!item.latest) {
+    item.state = "unknown";
+  } else {
+    item.state = to === item.latest ? "current" : "outdated";
+  }
+  return item;
+}
+
+function aiUpdateLogText(item, result) {
+  const from = typeof result?.from === "string" && AI_VERSION_RE.test(result.from) ? ` van ${result.from}` : "";
+  const to = typeof result?.to === "string" && AI_VERSION_RE.test(result.to) ? ` naar ${result.to}` : "";
+  return `AI-programma bijgewerkt: ${item.label}${from}${to}`;
+}
+
+/** Werkt één AI-programma bij via het vaste id (nooit een commando uit de UI). */
+export async function updateOneAiTool({ runtime, invoke, addLog, rerender, id }) {
+  const ai = runtime.aiUpdates;
+  if (ai.busy) return { ok: false, error: "Er loopt al een update." };
+  const item = ai.items.find(entry => entry.id === id);
+  if (!item || !item.can_update) return { ok: false, error: "Dit AI-programma kan niet automatisch bijgewerkt worden." };
+  ai.busy = true;
+  ai.running = id;
+  ai.error = "";
+  item.error = "";
+  ai.progress = { done: 0, total: 1 };
+  rerender?.();
+  try {
+    const result = await invoke("ai_tool_update", { toolId: id });
+    applyAiUpdateResult(item, result);
+    addLog?.(aiUpdateLogText(item, result));
+    ai.progress = { done: 1, total: 1 };
+    return { ok: true, item, result };
+  } catch (e) {
+    item.error = errText(e);
+    addLog?.(`AI-programma bijwerken mislukt: ${item.label}`);
+    return { ok: false, error: item.error };
+  } finally {
+    ai.running = "";
+    ai.busy = false;
+    rerender?.();
+  }
+}
+
+/** "Alles bijwerken": werkt elk bij te werken AI-programma na elkaar bij (npm-globale installaties niet parallel). */
+export async function updateAllAiTools({ runtime, invoke, addLog, rerender }) {
+  const ai = runtime.aiUpdates;
+  if (ai.busy || ai.checking) return { ok: 0, failed: 0 };
+  const targets = ai.items.filter(item => item.state === "outdated" && item.can_update);
+  if (!targets.length) return { ok: 0, failed: 0 };
+  ai.busy = true;
+  ai.error = "";
+  ai.running = "";
+  ai.summary = "";
+  ai.progress = { done: 0, total: targets.length };
+  let ok = 0, failed = 0;
+  for (const item of targets) {
+    ai.running = item.id;
+    item.error = "";
+    rerender?.();
+    try {
+      const result = await invoke("ai_tool_update", { toolId: item.id });
+      applyAiUpdateResult(item, result);
+      ok++;
+      addLog?.(aiUpdateLogText(item, result));
+    } catch (e) {
+      item.error = errText(e);
+      failed++;
+      addLog?.(`AI-programma bijwerken mislukt: ${item.label}`);
+    }
+    ai.progress = { done: ok + failed, total: targets.length };
+    rerender?.();
+  }
+  ai.running = "";
+  ai.busy = false;
+  ai.summary = failed ? `${ok} bijgewerkt, ${failed} mislukt.` : `${ok} AI-programma('s) bijgewerkt.`;
+  rerender?.();
+  return { ok, failed };
+}
 
 /** Rejects when a check takes too long, so the page never stays on "worden gecontroleerd…" (owner bug 2026-12-14). */
 export function withTimeout(promise, ms, label) {
@@ -349,6 +548,10 @@ export function bindConnections({ getData, runtime, invoke, save, addLog, rerend
   const $ = sel => document.querySelector(sel);
   const all = sel => document.querySelectorAll(sel);
   if (!runtime.loaded) { refreshConnections(runtime, invoke).then(rerender); return; }
+  const aiUpdates = runtime.aiUpdates;
+  if (!aiUpdates.loaded && !aiUpdates.checking && !aiUpdates.busy) {
+    refreshAiTools(runtime, invoke).then(() => rerender?.());
+  }
   const prefsNow = () => ensureConnectionPrefs(getData());
   const run = async (busyKey, task) => {
     if (runtime.busy[busyKey]) return;
@@ -488,5 +691,13 @@ export function bindConnections({ getData, runtime, invoke, save, addLog, rerend
         addLog("Programma getest: " + tool);
       } catch (e) { runtime.results[key] = { ok: false, text: errText(e), ms: performance.now() - started }; }
     });
+  });
+
+  const aiAll = $("#ai-upd-all");
+  if (aiAll) aiAll.onclick = () => { updateAllAiTools({ runtime, invoke, addLog, rerender }); };
+  const aiCheck = $("#ai-upd-check");
+  if (aiCheck) aiCheck.onclick = () => { refreshAiTools(runtime, invoke).then(() => rerender?.()); };
+  all("[data-ai-upd]").forEach(b => b.onclick = () => {
+    updateOneAiTool({ runtime, invoke, addLog, rerender, id: b.dataset.aiUpd });
   });
 }
