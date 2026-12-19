@@ -84,14 +84,16 @@ export function updatesCard(data, rt, esc) {
     const date = new Date(value);
     return Number.isNaN(date.getTime()) ? "Tijdstip onbekend" : date.toLocaleString("nl-BE", { dateStyle: "medium", timeStyle: "short" });
   };
-  const syncActive = auth.ok && s.enabled;
-  const syncLabel = !auth.ok ? "Account niet gekoppeld" : syncActive ? "Automatisch actief" : "Sync gepauzeerd";
-  const syncTone = !auth.ok ? "off" : syncActive ? "ok" : "wait";
+  const syncActive = auth.ok && s.enabled && !s.lastError;
+  const syncLabel = !auth.ok ? "Account niet gekoppeld" : rt.syncing ? "Synchroniseert…" : s.lastError ? "Actie nodig" : syncActive ? "Automatisch actief" : "Sync gepauzeerd";
+  const syncTone = !auth.ok || s.lastError ? "off" : rt.syncing || !syncActive ? "wait" : "ok";
   const devices = [];
-  if (auth.ok) devices.push({ device: deviceId(), current: true, platform: deviceId().startsWith("mob-") ? "Gsm" : "Computer", savedAt: data.syncSavedAt || s.lastSync || "" });
-  for (const device of Array.isArray(s.knownDevices) ? s.knownDevices : []) {
-    if (!device?.device || devices.some(item => item.device === device.device)) continue;
-    devices.push({ device: device.device, platform: device.platform === "gsm" ? "Gsm" : "Computer", savedAt: device.savedAt || "" });
+  if (auth.ok) {
+    devices.push({ device: deviceId(), current: true, platform: deviceId().startsWith("mob-") ? "Gsm" : "Computer", savedAt: data.syncSavedAt || s.lastSync || "" });
+    for (const device of Array.isArray(s.knownDevices) ? s.knownDevices : []) {
+      if (!device?.device || devices.some(item => item.device === device.device)) continue;
+      devices.push({ device: device.device, platform: device.platform === "gsm" ? "Gsm" : "Computer", savedAt: device.savedAt || "" });
+    }
   }
   const deviceRows = devices.slice(0, 5).map((device, index) =>
     '<li class="upd-device"><span class="upd-device-icon" aria-hidden="true">' + (device.platform === "Gsm" ? "▯" : "▣") + '</span><span class="upd-device-main"><b>' +
