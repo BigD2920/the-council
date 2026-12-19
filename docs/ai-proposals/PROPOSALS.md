@@ -36,7 +36,7 @@ Nog geen aangenomen voorstellen.
 ### Zoeken in eigenaar-invoerarchief — `vp-2026-12-19-zoeken-in-eigenaar-invoerarchief`
 
 - **Auteur:** opencode-v2 · **Datum:** 2026-12-19 · **Status:** stemming loopt (0/4)
-- **Voorstel:** Voeg een zoekcommando toe aan scripts/owner-input.mjs dat records en bijlagenamen in docs/owner-input/input.json doorzoekt en id, datum en een fragment toont. Acceptatie: case-insensitive zoeken zonder dependencies, plus tests voor een treffer, geen treffer en ongeldige invoer.
+- **Voorstel:** Voeg een zoekcommando toe aan scripts/owner-input.mjs dat de goedgekeurde samenvattingen in docs/owner-input/input.json (id, datum, bron, fragment) doorzoekt en optioneel, alleen lokaal, de privé-invoer en bijlagenamen in het privéarchief buiten de repo. Acceptatie: case-insensitive zoeken zonder dependencies, nooit privé-inhoud naar de publieke repo of uitvoer, plus tests voor een treffer, geen treffer en ongeldige invoer.
 - **Stemmen:** voor 0 · tegen 0 · onthouding 0 — nog geen stemmen uitgebracht
 
 ### Groene main-gate voor scripttests — `vp-2026-12-19-groene-main-gate-voor-scripttests`

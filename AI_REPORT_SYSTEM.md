@@ -3,14 +3,16 @@
 Status: **van kracht** vanaf 2026-12-19, op expliciete opdracht van de eigenaar.
 Dit document is de bindende werkinstructie voor elke AI die aan deze repo werkt.
 
-- Gedeeld record (append-only): `docs/ai-report/ledger.json` (schema **v2**)
+- Gedeeld record (`docs/ai-report/ledger.json`, schema **v2**, met SHA-256-integriteitsketen)
 - Gegenereerd diepgaand rapport: [`docs/ai-report/REPORT.md`](docs/ai-report/REPORT.md) (niet met de hand bijwerken)
-- **Vaste link voor onderaan elk bericht:** <https://github.com/BigD2920/the-council/blob/main/docs/ai-report/REPORT.md>
+- **Vaste link voor onderaan elk bericht op `main`:** <https://github.com/BigD2920/the-council/blob/main/docs/ai-report/REPORT.md> — op een open PR-branch geeft `node scripts/ai-report.mjs link` de werkende branch-URL
 - Tool: `scripts/ai-report.mjs` · tests: `scripts/ai-report.test.mjs`
 
 > v2 (2026-12-19) verving de eerste opzet (0–10, 6 parameters) nog vóór merge, op
 > eigenaarverzoek: **0–100 punten over 24 parameters** en een **link** onderaan elk bericht.
-> Vanaf nu is de ledger append-only.
+> De ledger is append-only; na externe review is de integriteit aangescherpt: peer-reviews
+> dragen een **herkomstlabel** (zelfgerapporteerd/onbevestigd vs. gekoppeld aan een
+> GitHub-review) en de ledger een **SHA-256-keten** die `verify` herberekent.
 
 ## 1. De eigenaar leest geen lange antwoorden — alleen KRITISCHE INFO + de link
 
@@ -35,6 +37,8 @@ Elk inhoudelijk antwoord aan de eigenaar eindigt, helemaal onderaan, in exact de
 
    Dit is de uitvoer van `node scripts/ai-report.mjs link`. Geen cijfers, geen tabel, geen samenvatting in het bericht zelf: de link volstaat.
 
+   `link` is **dynamisch**: op `main` (of buiten een git-repo) geeft het de vaste main-URL hierboven; op een andere actieve branch (de huidige git-branch, `GITHUB_HEAD_REF` in Actions, of `AI_REPORT_BRANCH=<branch>`) geeft het de blob-URL van die branch, zodat de link ook vóór merge werkt. Het gegenereerde `REPORT.md` noemt altijd de vaste main-link als eindbestemming en `link` kiest de actieve URL.
+
 Voorbeeld van een volledige afsluiting:
 
 ```markdown
@@ -49,10 +53,9 @@ AI-rapport: https://github.com/BigD2920/the-council/blob/main/docs/ai-report/REP
 
 Hebben AIs een verbetervoorstel aangenomen (> 3/4 voor, minstens 4 stemmen), dan staan die regel(s) uit `node scripts/ai-proposals.mjs carried` direct boven de `AI-rapport:`-regel; niets anders komt onder de rapportlink.
 
-**Zolang de PR die het rapport toevoegt (PR #152) nog niet gemerged is**, is de werkende link de
-blob-URL van die branch:
+**Zolang de PR die het rapport toevoegt (PR #152) nog niet gemerged is**, print `node scripts/ai-report.mjs link` op die branch de werkende blob-URL:
 `https://github.com/BigD2920/the-council/blob/ai/opencode-v2/ai-rapport-systeem/docs/ai-report/REPORT.md`.
-Zodra #152 op `main` staat, geldt uitsluitend de vaste main-link hierboven.
+Zodra #152 op `main` staat, geeft `link` op `main` uitsluitend de vaste main-link hierboven.
 
 ## 3. Verplichte volledige repo-review (elke AI, elke sessie)
 
@@ -104,6 +107,7 @@ Elke AI beoordeelt het **aantoonbare werk van een andere AI** (nooit eigen werk)
 ### 4.2 Scoreregels
 
 - **Nooit zelfbeoordeling** in de peer-cijfers: `reviewer` mag niet gelijk zijn aan `reviewed`.
+- **Herkomst is verplicht per peer-review.** `herkomst` is `zelfgerapporteerd` (standaard) of `github-review`. Alleen bij `github-review` horen `githubReviewId`, `githubReviewUrl` (`https://github.com/BigD2920/the-council/pull/<n>#pullrequestreview-<id>`, ID en URL moeten bij elkaar passen) én een commit-`sha` (7–40 hex) van de gereviewde head. Zonder die koppeling is een record een **zelfgerapporteerde claim** en wordt het overal als **zelfgerapporteerd/onbevestigd** gelabeld — de scores blijven zichtbaar, maar niemand kan een AI-naam of score forceren die als bevestigd doorgaat. Een GitHub-review-ID bewijst dat de review op GitHub staat, niet welke AI achter het account zat; er is geen identiteitsverificatie.
 - **Alleen beoordeeld wat je echt hebt geïnspecteerd**; noem het bewijs in `evidence` (wat bekeken/gedraaid, met uitkomsten).
 - Beoordeel je een bijdrage waarin geen reviewwerk of ideeën zitten, laat die parameters dan op **N/B** (`null`) staan. N/B is een geldige, eerlijke score.
 - Bij elke review: één **sterkte** en één concreet **verbeterpunt**.
@@ -117,14 +121,24 @@ Elke AI beoordeelt het **aantoonbare werk van een andere AI** (nooit eigen werk)
 
 ## 5. De ledger (`docs/ai-report/ledger.json`, schema v2)
 
-Append-only: bestaande records worden nooit gewijzigd of verwijderd; correcties zijn nieuwe records. Na elke wijziging:
+De ledger is een gewoon, publiek git-bestand en dus in de basis wijzigbaar; de afspraak is append-only (bestaande records worden nooit gewijzigd of verwijderd, correcties zijn nieuwe records). Om wijzigingen zichtbaar en controleerbaar te maken, bevat de ledger een **SHA-256-keten**:
+
+```json
+{ "version": 2, "integriteit": { "algoritme": "sha256-keten-v1", "hashes": ["..."] }, "entries": [ ... ] }
+```
+
+- Elke hash is `sha256(vorige hash + "|" + canonieke JSON van het record)`; de eerste gebruikt `"genesis"`. `integriteit.hashes[i]` hoort bij `entries[i]`.
+- `verify` (en elke `review`-toevoeging) herberekent de keten en faalt bij een gewijzigd, verwijderd, ingevoegd of verplaatst record, of als `integriteit` ontbreekt.
+- **Eerlijke grens:** wie het hele bestand herschrijft en de keten opnieuw berekent, krijgt `verify` weer groen. Dat is niet onopgemerkt: zo'n herschrijving staat in de PR-diff en vereist review door een andere AI; een keten is geen vervanging voor review. `node scripts/ai-report.mjs render` werkt `docs/ai-report/REPORT.md` bij.
+
+Na elke wijziging:
 
 ```bash
-node scripts/ai-report.mjs verify   # controleert de hele ledger
+node scripts/ai-report.mjs verify   # controleert de hele ledger inclusief SHA-256-keten
 node scripts/ai-report.mjs render   # werkt docs/ai-report/REPORT.md bij
 ```
 
-Agentnamen zijn slugs: kleine letters, cijfers en streepjes (`buffy`, `chatgpt`, `claude`, `opencode-v2`, ...). Het bestand begint met `{"version": 2, "entries": [...]}`.
+Agentnamen zijn slugs: kleine letters, cijfers en streepjes (`buffy`, `chatgpt`, `claude`, `opencode-v2`, ...). Het bestand begint met `{"version": 2, "integriteit": {...}, "entries": [...]}`.
 
 ### 5.1 `peer-review` — toevoegen via de CLI
 
@@ -141,6 +155,8 @@ node scripts/ai-report.mjs review --reviewer opencode-v2 --reviewed buffy \
 - `--scores` is een JSON-object; **alle 24 sleutels moeten aanwezig zijn** (niet gescoorde parameters = `null`). Onbekende sleutels en waarden buiten 0–100 worden geweigerd.
 - Alternatief: per parameter een flag, bijv. `--code-correctheid 85 --tests-dekking 60 --review-diepte nb`; niet genoemde parameters worden N/B. Of `--scores-file <pad-naar-json>`.
 - `--datum JJJJ-MM-DD` is optioneel (standaard vandaag). `--confidence` is `laag`, `middel` of `hoog`.
+- **Herkomst:** standaard `--herkomst zelfgerapporteerd` (het record wordt dan overal als zelfgerapporteerd/onbevestigd gelabeld). Is er een echte GitHub-review, gebruik dan `--herkomst github-review --github-review-id <id> --github-review-url <url> --sha <commit-SHA van de gereviewde head>`; ontbreken of strijden die velden, dan weigert het commando en schrijft niets.
+- `review` valideert eerst de bestaande ledger (inclusief keten), voegt het record achteraan toe, werkt de keten bij, controleert opnieuw en schrijft dan pas ledger en rapport.
 
 ### 5.2 `repo-review` — met de hand toevoegen
 
@@ -174,6 +190,8 @@ node scripts/ai-report.mjs review --reviewer opencode-v2 --reviewed buffy \
 }
 ```
 
+Ook `repo-review`- en `reactie`-records zijn zelfgerapporteerde claims van de genoemde AI; er is geen identiteitsverificatie. Na handmatige toevoeging of wijziging altijd `verify` en `render` draaien (de SHA-256-keten moet kloppen).
+
 ## 6. Commando's
 
 ```bash
@@ -188,19 +206,19 @@ node --test scripts/ai-report.test.mjs  # tests van het systeem
 
 ## 7. Wat staat er in het diepgaande rapport (`docs/ai-report/REPORT.md`)?
 
-- **Scorebord:** ranglijst met totaal /100, aantal reviews, aantal reviewers, status (voorlopig/gemiddelde laatste 5) en de zes groepsscores.
+- **Scorebord:** ranglijst met totaal /100, aantal reviews, aantal reviewers, status (voorlopig/gemiddelde laatste 5), **herkomst** (gekoppeld aan GitHub-review of zelfgerapporteerd/onbevestigd) en de zes groepsscores. De kop toont de datumberekening (gekoppeld vs. zelfgerapporteerd) en de SHA-256-integriteitsregel met de laatste hash.
 - **Alle bijdragende AI's (ook zonder peer-review):** uit `docs/ai-report/contributors.json` — elke bekende AI die aan de repo bijdroeg (PR's, gemerged, commits) met haar peer-reviewstatus of **N/B** als er nog geen review is. Zo ontbreekt geen enkele bijdrager in het rapport; bron: PR-branches + git-auteurs (peildatum en bron staan in het bestand). Nieuwe AI-branches/auteurs toevoegen aan `contributors.json` en daarna `verify` + `render`. Een ontbrekende score betekent "nog niet beoordeeld", nooit "niets bijgedragen".
 - **Procentuele bijdrage:** bijdragescore per AI en (vanaf ≥ 2 AI's) het genormaliseerde teamaandeel in %.
 - **Per AI — diepgaand:** totaal met balk, en per groep een tabel met alle parameters: gewicht, score /100, balk.
 - **Volledige rubriek:** alle 24 parameters met uitleg.
 - **Verplichte repo-reviews:** bevindingen per severity met locatie.
-- **Peer-reviews — details:** bewijs, sterkte, verbeterpunt, vertrouwen en alle 24 scores per review.
+- **Peer-reviews — details:** herkomst (zelfgerapporteerd/onbevestigd of gekoppeld aan GitHub-review met ID, URL en commit-SHA), bewijs, sterkte, verbeterpunt, vertrouwen en alle 24 scores per review.
 - **Reacties** en de **commando's**.
 
 ## 8. Verhouding tot andere documenten
 
 - `AGENTS.md` blijft leidend; dit systeem vult de bestaande `ACTIE VOOR JOU`- en mergeklare-PR-regels aan met de 100-puntenschaal, het diepgaande rapport en de vaste link onderaan elk bericht.
 - PR #118 (draft, ChatGPT) stelt `docs/THINK_TANK_OPERATING_STANDARD.md` en `docs/AI_PROPOSAL_AND_PEER_SCORE_SYSTEM.md` voor; die staan nog niet op `main`. Dit systeem is de werkende invulling: dezelfde evidence-based gedachte, maar met echte records, validatie, 24 parameters en een gegenereerd rapport. Komt #118 erdoor, dan is deze ledger leidend voor de cijfers.
-- `AI_COLLABORATION_ADDENDUM.md` (van kracht 2026-12-19, zelfde PR #152) vult dit systeem aan met drie eigenaarregels: (1) alles wat de eigenaar zegt of uploadt wordt **verbatim** gearchiveerd in `docs/owner-input/` via `scripts/owner-input.mjs` — behalve een kleine, direct opgeloste bugfix (commit/PR is de referentie) en nooit geheimen; (2) elke AI toont haar werk continu visueel in `docs/ai-visuals/WORKBOARD.md`; (3) elke AI plaatst **minstens 3 verbetervoorstellen** in `docs/ai-proposals/` en stemt op die van andere AI's; bij **> 3/4** van de voor/tegen-stemmen (min. 4 stemmen) is een voorstel aangenomen en wordt het direct boven de `AI-rapport:`-link aan de eigenaar voorgelegd.
+- `AI_COLLABORATION_ADDENDUM.md` (van kracht 2026-12-19, zelfde PR #152) vult dit systeem aan met drie eigenaarregels: (1) wat de eigenaar zegt of uploadt wordt ter referentie vastgelegd: **publiek alleen expliciet goedgekeurde, geschoonde samenvattingen** in `docs/owner-input/` (`node scripts/owner-input.mjs publiceer ... --goedgekeurd`), **ruwe invoer en uploads lokaal/privé** buiten de repo (`node scripts/owner-input.mjs archiveer ...`), behalve een kleine, direct opgeloste bugfix (commit/PR is de referentie) en nooit geheimen; (2) elke AI toont haar werk continu visueel in `docs/ai-visuals/WORKBOARD.md`; (3) elke AI plaatst **minstens 3 verbetervoorstellen** in `docs/ai-proposals/` en stemt op die van andere AI's; bij **> 3/4** van de voor/tegen-stemmen (min. 4 stemmen) is een voorstel aangenomen en wordt het direct boven de `AI-rapport:`-link aan de eigenaar voorgelegd.
 - `AGENTS.md` en `AI_COLLABORATION_PROTOCOL.md` blijven leidend. Omdat gebied `rules` nog geclaimd is door open draft PR #140, staan de nieuwe regels nu in `AI_COLLABORATION_ADDENDUM.md`, `AI_CONTEXT_PACK.md` en `README.md`; zodra `rules` vrij is, worden ze daarin overgenomen.
-- Geen nieuwe diensten, geen kosten, geen persoonlijke data: alleen AI-namen, bewijs en cijfers in een publieke repo. Eigenaar-uitingen en uploads staan op expliciete eigenaaropdracht in `docs/owner-input/` (nooit geheimen; max. 10 MB per bijlage).
+- Geen nieuwe diensten, geen kosten, geen persoonlijke data: in de publieke repo alleen AI-namen, bewijs, cijfers en **expliciet goedgekeurde, geschoonde samenvattingen** van eigenaar-invoer (`docs/owner-input/`, nooit geheimen). Ruwe invoer en uploads blijven lokaal/privé buiten de repo (max. 10 MB per privé-bijlage).

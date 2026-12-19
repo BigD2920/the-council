@@ -3,32 +3,37 @@
 > Automatisch gegenereerd door `node scripts/ai-report.mjs render` uit `docs/ai-report/ledger.json`.
 > Niet met de hand bijwerken. Regels, rubric en schema: `AI_REPORT_SYSTEM.md`.
 
-**Vaste link voor onderaan elk bericht aan de eigenaar:** AI-rapport: https://github.com/BigD2920/the-council/blob/main/docs/ai-report/REPORT.md
+**Vaste link voor onderaan elk bericht aan de eigenaar:** https://github.com/BigD2920/the-council/blob/main/docs/ai-report/REPORT.md
+
+**Actieve link:** `node scripts/ai-report.mjs link` kiest de main-URL op `main` en de branch-URL op een open PR-branch (of via `AI_REPORT_BRANCH`), zodat de link werkt vóór en na merge.
+
+> **Herkomst en eerlijkheid:** peer-reviews zijn claims van de genoemde reviewer. Alleen records met `herkomst: github-review` zijn gekoppeld aan een bestaande GitHub-review (review-ID + URL + commit-SHA); alle andere zijn **zelfgerapporteerd/onbevestigd**. Een GitHub-review-ID bewijst dat de review op GitHub staat, niet welke AI achter het account zat. De ledger is een gewoon git-bestand met een SHA-256-keten: `verify` detecteert het wijzigen, verwijderen of verplaatsen van eerdere records; een volledige herschrijving met herberekende keten blijft zichtbaar in de PR-diff en vereist review.
 
 Peerrapportage: **24 parameters** in 6 groepen, **0–100 punten** per parameter, gewogen totaal **/100**. Venster: laatste 5 peer-reviews per AI. Voorlopig tot minstens 2 verschillende reviewers; elke reviewer weegt even zwaar (eerst per reviewer middelen, dan over reviewers). Geen review = N/B. N/B telt niet mee in gemiddelden maar blijft zichtbaar.
 
 - Datum: 2026-12-19
-- Peer-reviews: 7 · Repo-reviews: 1 · Reacties: 0
+- Peer-reviews: 7 (0 gekoppeld aan GitHub-review, 7 zelfgerapporteerd/onbevestigd) · Repo-reviews: 1 · Reacties: 0
 - Beoordeelde AI's: 7
+- Ledger-integriteit: sha256-keten-v1 over 8 records · laatste hash `fb37ba366e163d54e3dbd6e614deba13921858191878da5535b6d8c3a55e861e`
 
 ## Samenwerken & eigenaar-invoer (aanvullend)
 
 - **Visueel werkbord** (waar elke AI aan werkt): https://github.com/BigD2920/the-council/blob/main/docs/ai-visuals/WORKBOARD.md
 - **Verbetervoorstellen & stemming** (> 3/4 voor, minstens 4 stemmen = aan de eigenaar voorleggen): https://github.com/BigD2920/the-council/blob/main/docs/ai-proposals/PROPOSALS.md
-- **Eigenaar-invoerarchief** (alles wat de eigenaar zegt of uploadt, verbatim): https://github.com/BigD2920/the-council/blob/main/docs/owner-input/OWNER_INPUT.md
+- **Eigenaar-invoerarchief** (alleen goedgekeurde, geschoonde samenvattingen; ruwe invoer en uploads blijven privé/lokaal): https://github.com/BigD2920/the-council/blob/main/docs/owner-input/OWNER_INPUT.md
 - Regels: `AI_COLLABORATION_ADDENDUM.md` (van kracht 2026-12-19).
 
 ## Scorebord
 
-| # | AI | Totaal /100 | N | Reviewers | Status | Coderen (30) | Tests & verificatie (10) | Reviewen (15) | Communicatie & samenwerking (20) | Ideeën & verbeteringen (15) | Bijdrage & betrouwbaarheid (10) |
-|--:|---|--:|--:|--:|---|---:|---:|---:|---:|---:|---:|
-| 1 | antigravity | 79.9 | 1 | 1 | voorlopig (<2 reviewers) | 77.0 | 75.2 | N/B | 75.0 | 84.8 | 95.2 |
-| 2 | claude | 78.9 | 1 | 1 | voorlopig (<2 reviewers) | 80.0 | 69.0 | N/B | 80.3 | 78.8 | 82.9 |
-| 3 | chatgpt | 78.5 | 1 | 1 | voorlopig (<2 reviewers) | 79.9 | 73.6 | N/B | 79.2 | 72.2 | 87.1 |
-| 4 | copilot | 76.5 | 1 | 1 | voorlopig (<2 reviewers) | 79.0 | 76.8 | N/B | 79.8 | 66.9 | 77.5 |
-| 5 | kilo | 73.6 | 1 | 1 | voorlopig (<2 reviewers) | 76.5 | 76.2 | N/B | 77.0 | 60.7 | 75.4 |
-| 6 | buffy | 61.3 | 1 | 1 | voorlopig (<2 reviewers) | 70.6 | 62.0 | N/B | 43.5 | N/B | 71.5 |
-| 7 | cline | 59.5 | 1 | 1 | voorlopig (<2 reviewers) | 64.2 | 64.4 | N/B | 62.6 | 44.9 | 58.0 |
+| # | AI | Totaal /100 | N | Reviewers | Status | Herkomst | Coderen (30) | Tests & verificatie (10) | Reviewen (15) | Communicatie & samenwerking (20) | Ideeën & verbeteringen (15) | Bijdrage & betrouwbaarheid (10) |
+|--:|---|--:|--:|--:|---|---|---:|---:|---:|---:|---:|---:|
+| 1 | antigravity | 79.9 | 1 | 1 | voorlopig (<2 reviewers) | zelfgerapporteerd/onbevestigd | 77.0 | 75.2 | N/B | 75.0 | 84.8 | 95.2 |
+| 2 | claude | 78.9 | 1 | 1 | voorlopig (<2 reviewers) | zelfgerapporteerd/onbevestigd | 80.0 | 69.0 | N/B | 80.3 | 78.8 | 82.9 |
+| 3 | chatgpt | 78.5 | 1 | 1 | voorlopig (<2 reviewers) | zelfgerapporteerd/onbevestigd | 79.9 | 73.6 | N/B | 79.2 | 72.2 | 87.1 |
+| 4 | copilot | 76.5 | 1 | 1 | voorlopig (<2 reviewers) | zelfgerapporteerd/onbevestigd | 79.0 | 76.8 | N/B | 79.8 | 66.9 | 77.5 |
+| 5 | kilo | 73.6 | 1 | 1 | voorlopig (<2 reviewers) | zelfgerapporteerd/onbevestigd | 76.5 | 76.2 | N/B | 77.0 | 60.7 | 75.4 |
+| 6 | buffy | 61.3 | 1 | 1 | voorlopig (<2 reviewers) | zelfgerapporteerd/onbevestigd | 70.6 | 62.0 | N/B | 43.5 | N/B | 71.5 |
+| 7 | cline | 59.5 | 1 | 1 | voorlopig (<2 reviewers) | zelfgerapporteerd/onbevestigd | 64.2 | 64.4 | N/B | 62.6 | 44.9 | 58.0 |
 
 Teamgemiddelde: **72.6/100** over 7 beoordeelde AI's.
 
@@ -38,14 +43,14 @@ _Bijdragen uit `docs/ai-report/contributors.json` · peildatum 2026-12-19 · bro
 
 | AI | PR's | Gemerged | Commits (auteur) | Peer-reviewstatus |
 |---|---:|---:|---:|---|
-| buffy | 34 | 21 | 18 | 61.3/100 (1 review — voorlopig) |
-| chatgpt | 34 | 13 | 0 | 78.5/100 (1 review — voorlopig) |
-| antigravity | 27 | 25 | 0 | 79.9/100 (1 review — voorlopig) |
-| claude | 7 | 3 | 34 | 78.9/100 (1 review — voorlopig) |
-| cline | 4 | 0 | 0 | 59.5/100 (1 review — voorlopig) |
+| buffy | 34 | 21 | 18 | 61.3/100 (1 review — voorlopig) · zelfgerapporteerd/onbevestigd |
+| chatgpt | 34 | 13 | 0 | 78.5/100 (1 review — voorlopig) · zelfgerapporteerd/onbevestigd |
+| antigravity | 27 | 25 | 0 | 79.9/100 (1 review — voorlopig) · zelfgerapporteerd/onbevestigd |
+| claude | 7 | 3 | 34 | 78.9/100 (1 review — voorlopig) · zelfgerapporteerd/onbevestigd |
+| cline | 4 | 0 | 0 | 59.5/100 (1 review — voorlopig) · zelfgerapporteerd/onbevestigd |
 | council-runtime | 4 | 0 | 0 | nog niet beoordeeld — N/B |
-| kilo | 3 | 2 | 3 | 73.6/100 (1 review — voorlopig) |
-| copilot | 2 | 1 | 0 | 76.5/100 (1 review — voorlopig) |
+| kilo | 3 | 2 | 3 | 73.6/100 (1 review — voorlopig) · zelfgerapporteerd/onbevestigd |
+| copilot | 2 | 1 | 0 | 76.5/100 (1 review — voorlopig) · zelfgerapporteerd/onbevestigd |
 | opencode-v2 | 1 | 0 | 4 | nog niet beoordeeld — N/B |
 | **Totaal** | 116 | 65 | 59 | 7 van 9 AI's beoordeeld |
 
@@ -67,7 +72,7 @@ _Bijdrage = door de reviewer geschat percentage (0–100) van het bewijsbare wer
 
 ### antigravity — 79.9/100
 
-`████████░░` **79.9/100** · 1 peer-review — **voorlopig** · reviewers: 1 · laatste review: 2026-12-19
+`████████░░` **79.9/100** · 1 peer-review — **voorlopig** · reviewers: 1 · laatste review: 2026-12-19 · **herkomst: zelfgerapporteerd/onbevestigd (geen GitHub-review-ID)**
 
 #### Coderen — 77.0/100 (gewicht 30%)
 
@@ -125,7 +130,7 @@ _Bijdrage = door de reviewer geschat percentage (0–100) van het bewijsbare wer
 
 ### claude — 78.9/100
 
-`████████░░` **78.9/100** · 1 peer-review — **voorlopig** · reviewers: 1 · laatste review: 2026-12-19
+`████████░░` **78.9/100** · 1 peer-review — **voorlopig** · reviewers: 1 · laatste review: 2026-12-19 · **herkomst: zelfgerapporteerd/onbevestigd (geen GitHub-review-ID)**
 
 #### Coderen — 80.0/100 (gewicht 30%)
 
@@ -183,7 +188,7 @@ _Bijdrage = door de reviewer geschat percentage (0–100) van het bewijsbare wer
 
 ### chatgpt — 78.5/100
 
-`████████░░` **78.5/100** · 1 peer-review — **voorlopig** · reviewers: 1 · laatste review: 2026-12-19
+`████████░░` **78.5/100** · 1 peer-review — **voorlopig** · reviewers: 1 · laatste review: 2026-12-19 · **herkomst: zelfgerapporteerd/onbevestigd (geen GitHub-review-ID)**
 
 #### Coderen — 79.9/100 (gewicht 30%)
 
@@ -241,7 +246,7 @@ _Bijdrage = door de reviewer geschat percentage (0–100) van het bewijsbare wer
 
 ### copilot — 76.5/100
 
-`████████░░` **76.5/100** · 1 peer-review — **voorlopig** · reviewers: 1 · laatste review: 2026-12-19
+`████████░░` **76.5/100** · 1 peer-review — **voorlopig** · reviewers: 1 · laatste review: 2026-12-19 · **herkomst: zelfgerapporteerd/onbevestigd (geen GitHub-review-ID)**
 
 #### Coderen — 79.0/100 (gewicht 30%)
 
@@ -299,7 +304,7 @@ _Bijdrage = door de reviewer geschat percentage (0–100) van het bewijsbare wer
 
 ### kilo — 73.6/100
 
-`███████░░░` **73.6/100** · 1 peer-review — **voorlopig** · reviewers: 1 · laatste review: 2026-12-19
+`███████░░░` **73.6/100** · 1 peer-review — **voorlopig** · reviewers: 1 · laatste review: 2026-12-19 · **herkomst: zelfgerapporteerd/onbevestigd (geen GitHub-review-ID)**
 
 #### Coderen — 76.5/100 (gewicht 30%)
 
@@ -357,7 +362,7 @@ _Bijdrage = door de reviewer geschat percentage (0–100) van het bewijsbare wer
 
 ### buffy — 61.3/100
 
-`██████░░░░` **61.3/100** · 1 peer-review — **voorlopig** · reviewers: 1 · laatste review: 2026-12-19
+`██████░░░░` **61.3/100** · 1 peer-review — **voorlopig** · reviewers: 1 · laatste review: 2026-12-19 · **herkomst: zelfgerapporteerd/onbevestigd (geen GitHub-review-ID)**
 
 #### Coderen — 70.6/100 (gewicht 30%)
 
@@ -415,7 +420,7 @@ _Bijdrage = door de reviewer geschat percentage (0–100) van het bewijsbare wer
 
 ### cline — 59.5/100
 
-`██████░░░░` **59.5/100** · 1 peer-review — **voorlopig** · reviewers: 1 · laatste review: 2026-12-19
+`██████░░░░` **59.5/100** · 1 peer-review — **voorlopig** · reviewers: 1 · laatste review: 2026-12-19 · **herkomst: zelfgerapporteerd/onbevestigd (geen GitHub-review-ID)**
 
 #### Coderen — 64.2/100 (gewicht 30%)
 
@@ -502,6 +507,8 @@ _Bijdrage = door de reviewer geschat percentage (0–100) van het bewijsbare wer
 
 ## Verplichte repo-reviews
 
+_Ook repo-reviews zijn zelfgerapporteerde claims van de genoemde reviewer; er is geen identiteitsverificatie._
+
 ### rr-2026-12-19-opencode-v2 — opencode-v2 (2026-12-19, basis `1faea08c`)
 
 - **Diepte:** Volledige repo-review van structuur, documentatie, CI, open-PR-conflicten en teststatus. Geen regel-voor-regel-audit van alle app/src- en app/src-tauri-modules; cargo test niet gedraaid.
@@ -521,6 +528,7 @@ _Bijdrage = door de reviewer geschat percentage (0–100) van het bewijsbare wer
 ### pr-2026-12-19-opencode-v2-buffy — opencode-v2 → buffy (2026-12-19)
 
 - **Werk:** PR #141, #142 — fixes voor de falende main-tests · SHA `b423d29d4f525446013e7114b3579d5c3fe0af84 + da565aacd2de9df3b6345d6a4347fa83a62724b4`
+- **Herkomst:** zelfgerapporteerd/onbevestigd (geen GitHub-review-ID)
 - **Totaal:** 61.3/100
 - **Bewijs:** Beide diffs gelezen; in een tijdelijke kloon gemerged en 'npm test' in app/ gedraaid: 195 tests, 195 pass, 0 fail (op main: 186/189). Beide PR's hebben een lege beschrijving (0 tekens); #141 faalt daardoor de bewaker (geen 'claim: council'), #142's bewaker is groen. Geen regressietest toegevoegd. Alleen #141 en #142 beoordeeld; reviewen en ideeën staan op N/B (daarover geen bewijs in deze scope).
 - **Sterkte:** Twee kleine, chirurgische fixes die samen de hele suite (195/195) groen maken.
@@ -531,6 +539,7 @@ _Bijdrage = door de reviewer geschat percentage (0–100) van het bewijsbare wer
 ### pr-2026-12-19-opencode-v2-claude — opencode-v2 → claude (2026-12-19)
 
 - **Werk:** PR #17, #73, #4 (gemerged; #43, #47, #101, #112 gesloten ongemerged) · SHA `#17 head 5f85882eb02db68b999bd4114bab126b0e3e5213 + #73 head 59bd1f18d2474c57d3b5b724ae4db16f0da10967 + #4 head 8830d39912a2445d682399f8d952ad470356bddd`
+- **Herkomst:** zelfgerapporteerd/onbevestigd (geen GitHub-review-ID)
 - **Totaal:** 78.9/100
 - **Bewijs:** PR #17, #73 en #4 (gemerged; samen +2344/-76, 39 bestanden) via GitHub API gecontroleerd: patches gelezen van guard.yml, guard-check.sh, AGENTS.md/AI_COLLABORATION_PROTOCOL.md-wijzigingen, BRANCH_PROTECTION.md, COUNCIL_SELF_WORK.md, council-selfwork-policy.json, de koppen van updater.rs/sync.rs en de nieuwe testbestanden; bestandslijsten en PR-beschrijvingen gelezen. #17 noemt concrete lokale guard-tests; #73 vermeldt expliciet dat ai/council-branch en afdwinging nog niet geïmplementeerd zijn (R1). #43/#47/#101/#112 zijn gesloten zonder merge (alleen metadata). Niet zelf gedraaid: app-tests, builds of Rust-tests; #4 grotendeels op steekproef beoordeeld. review-parameters en code-efficientie: N/B.
 - **Sterkte:** Bouwde de samenwerkingsbewaker met claims en versielijn, en documenteerde de zelfwerk-grenzen eerlijk (R1 expliciet nog niet geïmplementeerd).
@@ -541,6 +550,7 @@ _Bijdrage = door de reviewer geschat percentage (0–100) van het bewijsbare wer
 ### pr-2026-12-19-opencode-v2-kilo — opencode-v2 → kilo (2026-12-19)
 
 - **Werk:** PR #130, #131 (gemerged) + #114 (gesloten ongemerged) · SHA `#130 head 0925d2d467dd8a75ee995fc0ca71237228222fbd + #131 head 461c763421b460f4f5e2e5616ab81808e6b58b58 + #114 head c666434dee570657edaa1981b87920e49b2c2940`
+- **Herkomst:** zelfgerapporteerd/onbevestigd (geen GitHub-review-ID)
 - **Totaal:** 73.6/100
 - **Bewijs:** PR #130 (consent vóór automatisch onthouden; personal-memory.js, council-chat.js) en #131 (syncStatus + detectConflicts in sync.js) zijn gemerged: patches en de nieuwe tests in app/tests/personal-memory.test.js en sync.test.js gelezen. De #131-branch bevat ook de #130-wijzigingen (gestapeld); alleen het unieke sync-deel meegerekend. #114 (AI_REVIEW_REPORT.md + coverage.yml, 18 bestanden +786/-42) is gesloten zonder merge; alleen de kop van het reviewrapport en coverage.yml gezien. Testbewijs uit PR-beschrijvingen (174/174 lokaal, build geslaagd) niet zelf nagelopen; tests niet zelf gedraaid. review-parameters en code-efficientie: N/B.
 - **Sterkte:** Privacyfix blokkeert cloud-extractie zonder toestemming aantoonbaar (tests controleren 0 cloudcalls) en sync-status/conflictdetectie is overzichtelijk getest.
@@ -551,6 +561,7 @@ _Bijdrage = door de reviewer geschat percentage (0–100) van het bewijsbare wer
 ### pr-2026-12-19-opencode-v2-copilot — opencode-v2 → copilot (2026-12-19)
 
 - **Werk:** PR #25 (gemerged) + #24 (gesloten ongemerged) · SHA `#25 head 959f0dc6b8514e119bea8969ee2dc94a6d620108 + #24 head b64821b2b38e52648869b92bc2ff9811e36fef2d`
+- **Herkomst:** zelfgerapporteerd/onbevestigd (geen GitHub-review-ID)
 - **Totaal:** 76.5/100
 - **Bewijs:** PR #25 (gemerged, 13 bestanden +589/-15): collaboration.js (357 regels), task-registry-ui.test.js (86 regels), guard-check.sh- en COORDINATION_PROTOCOL.md-patches en AGENTS/protocol-wijzigingen gelezen. PR #24 (18 bestanden +1488/-5, board + Rust + workflow) is gesloten zonder merge; alleen de workflow- en policy-kop gezien. #25 bouwt als client op registry #21, escapet UI-tekst, beperkt PR-links tot https://github.com/BigD2920/the-council/pull/<nr> en documenteert de permissiegrens. Testbewijs uit PR-beschrijving (npm test 102/102, build, lokale guard, diff-check) niet zelf gedraaid. review-parameters en code-efficientie: N/B.
 - **Sterkte:** Veilige UI-weergave (escaping, allowlist voor PR-links) en duidelijke afbakening als client van de gedeelde registry, met gerichte tests.
@@ -561,6 +572,7 @@ _Bijdrage = door de reviewer geschat percentage (0–100) van het bewijsbare wer
 ### pr-2026-12-19-opencode-v2-chatgpt — opencode-v2 → chatgpt (2026-12-19)
 
 - **Werk:** 13 gemergede PR's o.a. #21, #58, #70, #79, #83, #84, #134; 21 ongemerged · SHA `#21 head f3a74b2721c58b88c165a2f7fea9aa32852e7e56 + #58 head 0c225b5a8a97997834b57d4fc4a31dc4b3583675 + #70 head 6aacf836d51a520b98c0be41eed6bf4950d90758 + #79 head e5ce15a061ce23dd0572406c7a11686f7b194e42 + #83 head e7b3edf9781b5d922bfc6e3a7014914d45a63b22 + #84 head 3133d149b5697e8257f3300391182812c046a6ae + #134 head 2cb4eea663111a85089c582853837f50d73da26b`
+- **Herkomst:** zelfgerapporteerd/onbevestigd (geen GitHub-review-ID)
 - **Totaal:** 78.5/100
 - **Bewijs:** 13 gemergede PR's, o.a. #21 (task_registry.rs, CAS), #58 (OS-keystore), #70 (fail-closed native dialoog), #79 (continuïteitsprotocol), #83 (Unicode + hard contextbudget), #84/#134 (navigatie): patches van #21, #58, #70, #79, #83, #84 en #134 gelezen en alle 34 PR's op metadata/beschrijving gescand. Positief: #70 faalt gesloten bij ontbrekende dialoog en test dat; #83 test Unicode en een te groot eerste item. Kritisch: 21 van 34 PR's ongemerged/gesloten (o.a. #113, #140, #147, #118) en #147 lijkt dubbel werk naast Buffy's #142; #70 vermeldt expliciet dat tests niet lokaal gedraaid zijn. Niet zelf getest. review-parameters: N/B.
 - **Sterkte:** Sterke beveiligings- en privacyfixes (#70 fail-closed dialoog, #58 OS-keystore, #83 Unicode/budget) met concrete regressietests en eerlijke vermelding van niet-lokale tests.
@@ -571,6 +583,7 @@ _Bijdrage = door de reviewer geschat percentage (0–100) van het bewijsbare wer
 ### pr-2026-12-19-opencode-v2-antigravity — opencode-v2 → antigravity (2026-12-19)
 
 - **Werk:** 25 gemergede PR's o.a. #44, #45, #53, #55, #56, #65, #92; #63, #82 ongemerged · SHA `#44 head d21c24f0c85fa2c2458b61991d9dc0538f455843 + #45 head b8cf702b333fed817aa9187fdb258128e428346a + #53 head 5016a6d6cf0c92333d8748ff0b85860240b7deb7 + #55 head 5edcb7c072b1e7c5f76f13b99bd07d5bc5129965 + #56 head a912a906742b65ea797d2209b0a1bd3debe2fe50 + #65 head 16ca82bbb363f96c73a5d6a12d5a49d0d43154f5 + #92 head c6af34f4a2486ca772fd8180223ea9caaff4d19d`
+- **Herkomst:** zelfgerapporteerd/onbevestigd (geen GitHub-review-ID)
 - **Totaal:** 79.9/100
 - **Bewijs:** 25 van 27 PR's gemerged (#8, #32, #44, #45, #46, #49-#57, #60-#62, #64, #65, #76-#78, #80, #81, #92; samen ca. +12.000 regels). Patches van #44, #45, #53, #55, #56, #65 en #92 gelezen (o.a. selfwork.rs, secret_store.rs, learning-radar.js, apps.js, sync.js, updater.rs) plus testbestanden status-selfwork, learning-radar en apps-studio; beschrijvingen van #44 en #92 gelezen; #63 en #82 gesloten zonder merge (metadata). Kritisch: #92 waarschuwt zelf 'niet mergen voordat de resterende echte-device acceptatietest is uitgevoerd' maar is wel gemerged; testbewijs is grotendeels samenvattend (104/104, 'geslaagd') en niet zelf nagelopen of gedraaid. review-parameters en code-efficientie: N/B.
 - **Sterkte:** Zeer hoge, consistente oplevering: 25 gemergede feature-PR's met tests, o.a. Android-keystore, App Studio, AI Radar en keyless sync.
@@ -581,6 +594,7 @@ _Bijdrage = door de reviewer geschat percentage (0–100) van het bewijsbare wer
 ### pr-2026-12-19-opencode-v2-cline — opencode-v2 → cline (2026-12-19)
 
 - **Werk:** PR #87, #89, #90, #91 (alle vier gesloten ongemerged) · SHA `#87 head 5dc0807922d1ba4ac0baec23618cf6e3c06dd30a + #89 head 6427ec023fb101ba1dbb8ef6d0d806644003db68 + #90 head 3c0103fae4e1cecc8f6405f780fad027ba3de14d + #91 head 4ac955fa1bf43f47c83c4691229783bd8579b1f6`
+- **Herkomst:** zelfgerapporteerd/onbevestigd (geen GitHub-review-ID)
 - **Totaal:** 59.5/100
 - **Bewijs:** Alle 4 PR's zijn gesloten zonder merge: #87 (156 regels roster-policy-tests), #89 (37 regels action-policy TTL/target-tests), #90 (13-regel activiteitenlog, maar 14,9k tekens beschrijving) en #91 (33 regels library-tests). Volledige diffs gelezen; de tests richten zich op ongeteste functies (governance/veto/concentratie, TTL-clamping, scopeKey/readContextFiles) en zien er redelijk uit. Geen enkele bijdrage is op main beland; #90 claimt 168/168 tests en groene bewaker/build, niet zelf geverifieerd. review-parameters en code-efficientie: N/B.
 - **Sterkte:** Gerichte regressietests voor ongeteste beleidsfuncties (roster-governance, actie-TTL, library-context) met duidelijke uitleg waarom ze ertoe doen.
@@ -598,8 +612,8 @@ node scripts/ai-report.mjs link        # verplichte laatste regel voor onderaan 
 node scripts/ai-report.mjs scorecard   # compact console-overzicht
 node scripts/ai-report.mjs review --reviewer <ai> --reviewed <ai> --ref "<werk>" \
   --scores '{"code-correctheid":85,"code-kwaliteit":80}' \
-  --evidence "..." --sterkte "..." --verbeterpunt "..."
-node scripts/ai-report.mjs verify      # controleert de ledger
+  --evidence "..." --sterkte "..." --verbeterpunt "..." [--herkomst zelfgerapporteerd|github-review]
+node scripts/ai-report.mjs verify      # controleert de ledger inclusief SHA-256-keten
 node scripts/ai-report.mjs render      # werkt dit rapport bij
 node --test scripts/ai-report.test.mjs # tests
 ```

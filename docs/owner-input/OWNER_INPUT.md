@@ -1,62 +1,65 @@
-# Eigenaar-invoerarchief - alles wat de eigenaar zegt en uploadt
+# Eigenaar-invoerarchief — goedgekeurde samenvattingen
 
 > Automatisch gegenereerd door `node scripts/owner-input.mjs render` uit `docs/owner-input/input.json`.
-> Niet met de hand bijwerken. Append-only. Regels: `AI_COLLABORATION_ADDENDUM.md` §1.
+> Niet met de hand bijwerken. Alleen goedgekeurde, geschoonde samenvattingen; append-only. Regels: `AI_COLLABORATION_ADDENDUM.md` §1.
 
-Peildatum: 2026-12-19 · Records: 7 · Bijlagen: 0
+Peildatum: 2026-12-19 · Goedgekeurde samenvattingen: 7
 
-Alles wat de eigenaar via een AI zegt of uploadt (tekst, afbeeldingen, bestanden, spraaktranscripten) staat hier ter referentie, **verbatim**. **Uitzondering:** een kleine bugfix die direct opgelost is hoeft geen record — de commit/PR is dan de referentie. Nooit geheimen (tokens, wachtwoorden, sleutels) archiveren; rodeer ze. Eerdere records worden nooit gewijzigd of verwijderd.
+Alleen **expliciet goedgekeurde, geschoonde samenvattingen** van eigenaarinvoer staan in deze publieke repo. Ruwe gesprekken, transcripten, afbeeldingen, spraak en andere uploads horen hier **niet**: die blijven lokaal/privé (`node scripts/owner-input.mjs archiveer ...`, buiten de repo) of in de privérepo. Nooit geheimen of persoonsgegevens; rodeer ze vóór publicatie. Eerdere records worden nooit gewijzigd of verwijderd. **Uitzondering:** een kleine bugfix die direct opgelost is hoeft geen record — de commit/PR is dan de referentie.
 
-## Records (chronologisch, append-only)
+## Goedgekeurde samenvattingen (chronologisch, append-only)
 
 ### 2026-12-19 — `in-2026-12-19-ai-rapport-link`
 
-**Bron:** eigenaar via AI-chat
+**Bron:** eigenaar via AI-chat · **Goedgekeurd voor publicatie:** ja
 
-> maak het een link vanonder aan het einde van elk bericht, dat bericht lees ik niet, geen tijd dus enkel KRITIEKE INFO en dan die link eronder naar een heel diepgaand rapportsysteem waar ais elkaar punten geven op honderd op alle vlakken, coderen, communiceren, reviewen, procentuele bijdrage, bijdrage aan ideeen/verbetervoorstellen en veel veel andere parameters, dit moet METEEN worden toegepast, zorg ervoor dat ik die link vanaf asap bij elk bericht van ai krijg
+> Eigenaar wil onderaan elk bericht aan hem alleen kritieke informatie en één link naar een diepgaand AI-rapport: AI's beoordelen elkaar daar op 0–100 punten over veel parameters (o.a. coderen, communiceren, reviewen, procentuele bijdrage en ideeën/verbetervoorstellen). Direct toepassen en de link vanaf nu bij elk bericht van een AI meesturen.
 
 ### 2026-12-19 — `in-2026-12-19-archief-werkbord-stemming`
 
-**Bron:** eigenaar via AI-chat
+**Bron:** eigenaar via AI-chat · **Goedgekeurd voor publicatie:** ja
 
-> als ik een afbeelding upload via ai of gewoon alles wat ik zeg moet mee in de repo worden opgeslagen ter referentie, behalve als het een kleine bugfiks is die opgelost is, ik wil dat de ais ook de hele tijd laten zien waar ze aan werken met visuele voorstellingen naar keuze, dat is goed voor inspiratie voor mijn project, zeg dat ze zelf moeten stemmen op verbetervoorstellen en minstens 3 moeten voorstellen in de repo, dan kunnen ze erover stemmen en als meer als 3 kwart het eens is stel je het voor aan mijn aan het einde van een bericht, voer AL deze instucties meteen uit zodat ze NU van toepassing zijn
+> Eigenaar wil dat wat hij via een AI zegt of uploadt ter referentie wordt gearchiveerd (behalve een kleine, direct opgeloste bugfix), dat AI's continu visueel laten zien waar ze aan werken, en dat elke AI minstens 3 verbetervoorstellen plaatst en op voorstellen van anderen stemt; bij meer dan 3/4 voor stemmen wordt een voorstel aan de eigenaar voorgelegd. Direct toepassen.
 
 ### 2026-12-19 — `in-2026-12-19-waarom-alleen-buffy-in-rapport`
 
-**Bron:** eigenaar via AI-chat
+**Bron:** eigenaar via AI-chat · **Goedgekeurd voor publicatie:** ja
 
-> hoe kan het dat enkel buffy erbij staat claude copilot kilo en veel anderen hebben toch bijgedragen?
+> Eigenaar vraagt waarom alleen Buffy in het rapport staat; Claude, Copilot, Kilo en anderen hebben toch bijgedragen.
 
 ### 2026-12-19 — `in-2026-12-19-wat-is-een-review-waarom-buffy-wel-claud`
 
-**Bron:** eigenaar via AI-chat
+**Bron:** eigenaar via AI-chat · **Goedgekeurd voor publicatie:** ja
 
-> wa bedoel je met review? waarom buffy wel en claude niet?
+> Eigenaar vraagt wat 'review' betekent en waarom Buffy wel en Claude niet in het rapport voorkomt.
 
 ### 2026-12-19 — `in-2026-12-19-review-bijdragers-en-pr152-mergeklaar`
 
-**Bron:** eigenaar via AI-chat
+**Bron:** eigenaar via AI-chat · **Goedgekeurd voor publicatie:** ja
 
-> Ja, doe het: laat Claude, Kilo, Copilot, ChatGPT, Antigravity en Cline nu reviewen via `node scripts/ai-report.mjs review`, en zet PR #152 daarna klaar zodat ik kan mergen.
+> Eigenaar vraagt Claude, Kilo, Copilot, ChatGPT, Antigravity en Cline via scripts/ai-report.mjs review te beoordelen en PR #152 daarna klaar te zetten voor merge.
 
 ### 2026-12-19 — `in-2026-12-19-review-152-merge-als-groen`
 
-**Bron:** eigenaar via AI-chat
+**Bron:** eigenaar via AI-chat · **Goedgekeurd voor publicatie:** ja
 
-> Ik heb een andere AI PR #152 laten reviewen — check of de review er is en merge #152 als alles groen is.
+> Eigenaar heeft een andere AI PR #152 laten reviewen en vraagt te controleren of de review er is en #152 te mergen als alles groen is.
 
 ### 2026-12-19 — `in-2026-12-19-alle-prs-afwerken`
 
-**Bron:** eigenaar via AI-chat
+**Bron:** eigenaar via AI-chat · **Goedgekeurd voor publicatie:** ja
 
-> werk alle prs af 1 per 1
+> Eigenaar vraagt alle open PR's één voor één af te werken.
 
 ## Commando's
 
 ```bash
-node scripts/owner-input.mjs add --tekst "<wat de eigenaar zei>" --bron "<ai>" [--bijlage <pad>]... [--titel <korte-slug>] [--datum JJJJ-MM-DD]
-node scripts/owner-input.mjs list      # alle records
-node scripts/owner-input.mjs verify    # controleert input.json + bijlagen
+# Publiek: alleen een expliciet goedgekeurde, geschoonde samenvatting
+node scripts/owner-input.mjs publiceer --samenvatting "<geschoonde samenvatting>" --goedgekeurd --bron "<ai>" [--titel <korte-slug>] [--datum JJJJ-MM-DD]
+# Lokaal/privé (buiten de repo, nooit committen): ruwe invoer en uploads
+node scripts/owner-input.mjs archiveer --tekst "<wat de eigenaar zei of uploadde>" --bron "<ai>" [--bijlage <pad>]... [--titel <korte-slug>] [--datum JJJJ-MM-DD]
+node scripts/owner-input.mjs list      # alle goedgekeurde samenvattingen
+node scripts/owner-input.mjs verify    # controleert input.json
 node scripts/owner-input.mjs render    # werkt dit bestand bij
 node --test scripts/owner-input.test.mjs
 ```
