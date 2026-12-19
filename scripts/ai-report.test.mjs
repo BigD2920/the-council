@@ -11,6 +11,7 @@ import {
   GROUPS,
   MAX_REVIEWS,
   REPORT_URL,
+  SITREP_WEB_URL,
   SCORE_MIN,
   SCORE_MAX,
   INTEGRITY_ALGO,
@@ -575,6 +576,8 @@ test("de echte ledger is v2, geldig met SHA-256-keten, herkomstlabels en REPORT.
   assert.ok(contributors.deelnemers.length >= 5, "alle bekende bijdragende AI's staan in contributors.json");
   const shipped = readFileSync(SHIPPED_REPORT, "utf8").replace(/\r\n/g, "\n");
   assert.equal(shipped, renderReport(ledger, { bijdragers: contributors }), "draai `node scripts/ai-report.mjs render` na elke ledgerwijziging");
+  assert.ok(shipped.includes(`**Bekijk de sitrep als webpagina (mooier om te lezen):** ${SITREP_WEB_URL}`), "boven aan het rapport staat de link naar de sitrep-webpagina");
+  assert.ok(shipped.indexOf(SITREP_WEB_URL) < shipped.indexOf("## Scorebord"), "de sitrep-link staat vanboven, voor het scorebord");
   assert.ok(shipped.includes("## Alle bijdragende AI's (ook zonder peer-review)"));
   assert.ok(shipped.includes("Herkomst en eerlijkheid"));
   assert.ok(shipped.includes("zelfgerapporteerd/onbevestigd"));

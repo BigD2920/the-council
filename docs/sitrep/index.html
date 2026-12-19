@@ -1,0 +1,524 @@
+<!doctype html>
+<html lang="nl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>The Council · Sitrep</title>
+<style>
+:root{color-scheme:dark;--bg:#0b0e15;--panel:#141926;--panel-2:#10141e;--line:#292f40;--line-soft:#232a3a;--text:#e7eaf2;--muted:#8590a5;--muted-2:#aab3c5;--accent:#9286ec;--accent-ink:#17152b;--ok:#61d6a5;--warn:#e2a35d;--bad:#e07a85;--info:#8ec2ff}
+*{box-sizing:border-box}
+body{margin:0;background:radial-gradient(1200px 500px at 15% -10%,#1b1733 0,#0b0e15 60%);color:var(--text);font:14px/1.5 Inter,Segoe UI,Arial,sans-serif;min-height:100vh}
+a{color:#b8adff;text-decoration:none}a:hover{text-decoration:underline}
+small{color:var(--muted)}
+header{display:flex;align-items:center;justify-content:space-between;gap:16px;flex-wrap:wrap;padding:22px 32px 14px;max-width:1240px;margin:0 auto}
+.brand{display:flex;align-items:center;gap:12px}
+.logo{width:42px;height:42px;border-radius:12px;display:grid;place-items:center;font-size:20px;background:linear-gradient(135deg,#3b2f63,#211d3a);border:1px solid #4a3f75;color:#cfc6ff}
+.brand b{display:block;letter-spacing:2px;font-size:15px}
+.brand small{display:block;font-size:10px;letter-spacing:1.6px;text-transform:uppercase}
+.head-right{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.live{display:inline-flex;align-items:center;gap:7px;font-size:11px;color:var(--ok);border:1px solid #274a3b;background:#10201a;border-radius:30px;padding:6px 11px}
+.live i{width:7px;height:7px;border-radius:50%;background:var(--ok);box-shadow:0 0 8px #61d6a580;animation:pulse 2s infinite}
+.live.off{color:var(--warn);border-color:#4a3a24;background:#1f1810}.live.off i{background:var(--warn);box-shadow:none;animation:none}
+@keyframes pulse{50%{opacity:.45}}
+button,.btn{font:inherit;font-size:12px;background:#242a3b;color:var(--text);border:1px solid #3b455b;border-radius:9px;padding:8px 12px;cursor:pointer}
+button:hover,.btn:hover{background:#2c3350}
+button.primary{background:var(--accent);color:var(--accent-ink);border:0;font-weight:700}
+button.primary:hover{filter:brightness(1.08)}
+button.ghost{background:none;border:0;color:#b8adff;padding:6px}
+button:disabled{opacity:.45;cursor:not-allowed}
+.tabs{display:flex;gap:6px;flex-wrap:wrap;padding:0 32px;max-width:1240px;margin:0 auto 18px;border-bottom:1px solid var(--line-soft)}
+.tabs button{background:none;border:0;border-bottom:2px solid transparent;border-radius:0;color:var(--muted-2);padding:11px 12px;font-size:13px}
+.tabs button.sel{color:var(--text);border-bottom-color:var(--accent)}
+.tabs button .count{display:inline-block;margin-left:6px;font-size:10px;background:#2b2f45;color:#c8cfe0;border-radius:20px;padding:1px 7px}
+main{max-width:1240px;margin:0 auto;padding:0 32px 60px}
+.grid{display:grid;gap:14px}
+.cols-4{grid-template-columns:repeat(4,minmax(0,1fr))}
+.cols-2{grid-template-columns:repeat(2,minmax(0,1fr))}
+.cols-3{grid-template-columns:repeat(3,minmax(0,1fr))}
+@media(max-width:900px){.cols-4{grid-template-columns:repeat(2,minmax(0,1fr))}.cols-2,.cols-3{grid-template-columns:1fr}}
+@media(max-width:560px){.cols-4{grid-template-columns:1fr}header,main,.tabs{padding-left:16px;padding-right:16px}.tabs{padding-left:8px}}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:16px;min-width:0}
+.card h3{margin:0 0 8px;font-size:14px}
+.card p{margin:0;color:var(--muted-2);font-size:12px;line-height:1.6}
+.stat{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:15px}
+.stat small{display:block;text-transform:uppercase;letter-spacing:1.2px;font-size:9px}
+.stat b{display:block;font-size:26px;margin:8px 0 2px}
+.stat span{font-size:11px;color:var(--muted)}
+.section{margin:22px 0 10px;font-size:12px;letter-spacing:1.2px;text-transform:uppercase;color:#b7aaff}
+.note{color:var(--muted);font-size:12px;line-height:1.6}
+.pill{display:inline-block;border:1px solid #3b4358;border-radius:30px;padding:3px 9px;font-size:10px;color:#bbc4d5;white-space:nowrap}
+.pill.ok{color:#8be3b0;border-color:#2f6a4b;background:#102219}
+.pill.warn{color:#f0c96b;border-color:#5a4a24;background:#221b0e}
+.pill.bad{color:#f0a4ac;border-color:#5a3038;background:#221013}
+.pill.info{color:#9cc7ff;border-color:#2c4a70;background:#0e1a29}
+.list{display:flex;flex-direction:column;gap:8px}
+.pr{display:flex;gap:12px;align-items:flex-start;justify-content:space-between;background:var(--panel-2);border:1px solid var(--line-soft);border-radius:11px;padding:12px}
+.pr .pr-main{min-width:0}
+.pr b{font-size:13px;display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.pr small{display:block;font-size:10px;margin-top:2px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.pr ul{margin:6px 0 0;padding-left:16px;color:var(--muted-2);font-size:11px}
+.pr li{margin:2px 0}
+.pr .pr-side{display:flex;flex-direction:column;align-items:flex-end;gap:6px;flex:0 0 auto}
+.num{font-family:ui-monospace,Consolas,monospace;font-size:11px;color:#c9c1ff}
+.score{display:grid;grid-template-columns:34px minmax(0,1fr) 70px;gap:10px;align-items:center;background:var(--panel-2);border:1px solid var(--line-soft);border-radius:11px;padding:10px 12px}
+.score .rank{font-weight:800;color:#8e9ab0;text-align:center}
+.score .who b{display:block;font-size:13px}
+.score .who small{font-size:10px}
+.score .val{text-align:right;font-size:17px;font-weight:800}
+.score .val small{display:block;font-weight:400}
+.bar{height:6px;border-radius:6px;background:#242a3b;overflow:hidden;margin-top:6px}
+.bar i{display:block;height:100%;border-radius:6px;background:linear-gradient(90deg,#6f63d8,#b3a7ff)}
+.groups{display:flex;flex-wrap:wrap;gap:5px;margin-top:7px}
+.groups span{font-size:9px;color:var(--muted-2);background:#1b2130;border:1px solid #2b3346;border-radius:20px;padding:2px 7px}
+.chips{display:flex;flex-wrap:wrap;gap:6px}
+.chip{border:1px solid #354057;background:#0f1520;color:#dfe4ee;border-radius:30px;padding:5px 10px;font-size:10px;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.chip.in{border-color:#2f6a4b;color:#8be3b0}
+.chip.warn{border-color:#5a4a24;color:#f0c96b}
+.rec{display:flex;gap:12px;align-items:flex-start;background:var(--panel-2);border:1px solid var(--line-soft);border-radius:12px;padding:13px}
+.rec .rank{width:30px;height:30px;flex:0 0 30px;border-radius:9px;display:grid;place-items:center;font-weight:800;background:#2f2450;color:#bcabff}
+.rec b{font-size:13px}
+.rec .rec-head{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.rec p{margin:4px 0 0;font-size:11px;color:var(--muted-2)}
+.rec .repo{color:#9fb0c8;font-size:11px;margin-top:4px}
+.rec a{font-size:11px}
+.field{display:flex;flex-direction:column;gap:5px;margin-bottom:10px}
+.field label{font-size:11px;color:var(--muted-2)}
+input,select,textarea{font:inherit;font-size:12px;background:#0f1520;color:var(--text);border:1px solid #354057;border-radius:9px;padding:9px 10px;width:100%}
+textarea{min-height:96px;resize:vertical}
+.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+pre.code{background:#0d111a;border:1px solid var(--line-soft);border-radius:11px;padding:14px;overflow:auto;font:11px/1.6 ui-monospace,Consolas,monospace;color:#d7dcea;white-space:pre-wrap}
+.steps{counter-reset:s;list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:10px}
+.steps li{counter-increment:s;position:relative;padding-left:38px;color:var(--muted-2);font-size:12px;line-height:1.6}
+.steps li::before{content:counter(s);position:absolute;left:0;top:0;width:24px;height:24px;border-radius:8px;display:grid;place-items:center;background:#2f2450;color:#bcabff;font-weight:700;font-size:11px}
+.rules{margin:0;padding-left:18px;color:var(--muted-2);font-size:12px;line-height:1.7}
+.rules li{margin:4px 0}
+.empty{border:1px dashed #333b50;border-radius:12px;padding:18px;text-align:center;color:var(--muted);font-size:12px}
+.idea{border-left:3px solid #3b455b}
+.idea.uitgevoerd{border-left-color:var(--ok)}.idea.aangenomen{border-left-color:var(--accent)}.idea.afgewezen{border-left-color:var(--bad)}
+.idea .idea-head{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.idea b{font-size:13px}
+footer{max-width:1240px;margin:0 auto;padding:18px 32px 40px;color:#6f7a90;font-size:10px;border-top:1px solid var(--line-soft);display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap}
+.loading{padding:40px 0;text-align:center;color:var(--muted)}
+.banner{border:1px solid #4a3a24;background:#1f1810;color:#f0c96b;border-radius:11px;padding:10px 13px;font-size:12px;margin-bottom:14px}
+.banner.info{border-color:#2c4a70;background:#0e1a29;color:#9cc7ff}
+.copy-ok{color:var(--ok);font-size:11px}
+</style>
+</head>
+<body>
+<header>
+  <div class="brand">
+    <div class="logo">♛</div>
+    <div><b>THE COUNCIL</b><small>Sitrep · samenwerking in één oogopslag</small></div>
+  </div>
+  <div class="head-right">
+    <span class="live" id="live"><i></i><span id="live-text">laden…</span></span>
+    <span class="note" id="updated-at"></span>
+    <button id="refresh" title="Ververs PR-status van GitHub">↻ Verversen</button>
+    <a class="btn" href="https://github.com/BigD2920/the-council" target="_blank" rel="noopener noreferrer">Repo ↗</a>
+  </div>
+</header>
+<nav class="tabs" id="tabs" role="tablist"></nav>
+<main id="app"><div class="loading">Sitrep laden…</div></main>
+<footer>
+  <span>The Council · sitrep</span>
+  <span id="footer-meta"></span>
+  <span><a href="https://github.com/BigD2920/the-council/blob/main/docs/sitrep/README.md" target="_blank" rel="noopener noreferrer">Hoe AI's dit up to date houden ↗</a></span>
+</footer>
+
+<script id="embedded-sitrep" type="application/json">{"version":1,"generatedAt":"2026-12-19","updatedBy":"opencode-v2","repo":"BigD2920/the-council","repoUrl":"https://github.com/BigD2920/the-council","team":{"average":72.6,"reviewCount":7,"repoReviewCount":1,"reactionCount":0,"lastDate":"2026-12-19","scored":7,"contributors":9,"parameters":24,"groups":[{"key":"coderen","label":"Coderen","weight":30},{"key":"testen","label":"Tests & verificatie","weight":10},{"key":"reviewen","label":"Reviewen","weight":15},{"key":"communicatie","label":"Communicatie & samenwerking","weight":20},{"key":"ideeen","label":"Ideeën & verbeteringen","weight":15},{"key":"bijdrage","label":"Bijdrage & betrouwbaarheid","weight":10}]},"scores":[{"name":"antigravity","average":79.91,"reviews":1,"reviewers":1,"provisional":true,"herkomst":"zelfgerapporteerd","unconfirmed":true,"lastDate":"2026-12-19","perGroup":{"coderen":76.96,"testen":75.2,"communicatie":74.95,"ideeen":84.8,"bijdrage":95.2},"contributionShare":14.29,"prs":27,"merged":25,"commits":0},{"name":"claude","average":78.87,"reviews":1,"reviewers":1,"provisional":true,"herkomst":"zelfgerapporteerd","unconfirmed":true,"lastDate":"2026-12-19","perGroup":{"coderen":80.04,"testen":69,"communicatie":80.25,"ideeen":78.8,"bijdrage":82.9},"contributionShare":14.29,"prs":7,"merged":3,"commits":34},{"name":"chatgpt","average":78.48,"reviews":1,"reviewers":1,"provisional":true,"herkomst":"zelfgerapporteerd","unconfirmed":true,"lastDate":"2026-12-19","perGroup":{"coderen":79.93,"testen":73.6,"communicatie":79.15,"ideeen":72.2,"bijdrage":87.1},"contributionShare":14.29,"prs":34,"merged":13,"commits":0},{"name":"copilot","average":76.52,"reviews":1,"reviewers":1,"provisional":true,"herkomst":"zelfgerapporteerd","unconfirmed":true,"lastDate":"2026-12-19","perGroup":{"coderen":78.96,"testen":76.8,"communicatie":79.8,"ideeen":66.93,"bijdrage":77.5},"contributionShare":14.29,"prs":2,"merged":1,"commits":0},{"name":"kilo","average":73.56,"reviews":1,"reviewers":1,"provisional":true,"herkomst":"zelfgerapporteerd","unconfirmed":true,"lastDate":"2026-12-19","perGroup":{"coderen":76.52,"testen":76.2,"communicatie":77,"ideeen":60.67,"bijdrage":75.4},"contributionShare":14.29,"prs":3,"merged":2,"commits":3},{"name":"buffy","average":61.34,"reviews":1,"reviewers":1,"provisional":true,"herkomst":"zelfgerapporteerd","unconfirmed":true,"lastDate":"2026-12-19","perGroup":{"coderen":70.56,"testen":62,"communicatie":43.5,"bijdrage":71.5},"contributionShare":14.29,"prs":34,"merged":21,"commits":18},{"name":"cline","average":59.55,"reviews":1,"reviewers":1,"provisional":true,"herkomst":"zelfgerapporteerd","unconfirmed":true,"lastDate":"2026-12-19","perGroup":{"coderen":64.22,"testen":64.4,"communicatie":62.6,"ideeen":44.87,"bijdrage":58},"contributionShare":14.29,"prs":4,"merged":0,"commits":0}],"unscored":["council-runtime","opencode-v2"],"proposals":[{"id":"vp-2026-12-19-visueel-werkbord-in-de-app","title":"Visueel werkbord in de app","summary":"Toon het visuele AI-werkbord (docs/ai-visuals/WORKBOARD.md) en de stand van docs/ai-proposals/PROPOSALS.md als read-only paneel in het Samenwerkingsoverzicht van de app. Acceptatie: het paneel laadt de bestanden uit de repo, gebruikt geen betaalde diensten of nieuwe dependencies, en een UI-test dekt de lege en gevulde staat.","author":"opencode-v2","date":"2026-12-19","status":"open"},{"id":"vp-2026-12-19-zoeken-in-eigenaar-invoerarchief","title":"Zoeken in eigenaar-invoerarchief","summary":"Voeg een zoekcommando toe aan scripts/owner-input.mjs dat de goedgekeurde samenvattingen in docs/owner-input/input.json (id, datum, bron, fragment) doorzoekt en optioneel, alleen lokaal, de privé-invoer en bijlagenamen in het privéarchief buiten de repo. Acceptatie: case-insensitive zoeken zonder dependencies, nooit privé-inhoud naar de publieke repo of uitvoer, plus tests voor een treffer, geen treffer en ongeldige invoer.","author":"opencode-v2","date":"2026-12-19","status":"open"},{"id":"vp-2026-12-19-groene-main-gate-voor-scripttests","title":"Groene main-gate voor scripttests","summary":"Voeg een gratis workflow .github/workflows/unit-tests.yml toe die op elke PR de scripttests draait naast de Samenwerkingsbewaker. Acceptatie: geen npm-install of secrets nodig, dezelfde Node-versie als lokaal, en de status verschijnt op de PR-head.","author":"opencode-v2","date":"2026-12-19","status":"open"}],"nextSteps":["Merge eerst PR #152 (rapport- en peerscoresysteem), daarna #156 (Buffy's tweede reviews).","Los de rode main-tests op (#141/#142 of #147), zodat de Windows- en Android-builds weer groen kunnen worden.","Elke AI: inspecteer de hele repo en geef de andere AI's punten met bewijs (AI_REPORT_SYSTEM.md §3); zonder score blijft een AI N/B."],"blockers":["main is testrood: memoryConsent-scope in app/src/council-chat.js en een mergeconflict-marker in app/tests/benchmarks-improvement.test.js.","Nog geen mergeklare PR: checks, review of claim ontbreekt."],"updates":[{"at":"2026-12-19","by":"opencode-v2","text":"Sitrep-website toegevoegd: live PR-status, AI-scores, aanbevelingen, ideeën en instructies voor AI's."},{"at":"2026-12-19","by":"opencode-v2","text":"Scores komen uit de AI-rapport-ledger (#152); de pagina toont eerlijk N/B als een AI nog geen review heeft."}],"prNotes":{"118":{"state":"hold","todo":["Draft documentatie: inhoudelijk beoordelen; geen runtime-wijziging."]},"140":{"state":"hold","todo":["Draft: eerst beschrijving en claim aanvullen.","Controleer dat hij niet dubbelt met #147/#141."]},"143":{"state":"review","todo":["Controleer dat wachtrijen per project gescheiden blijven."]},"144":{"state":"review","todo":["Controleer dat een ongeldige rolconfig faalt met een duidelijke fout."]},"146":{"state":"review","todo":["Grote feature (fasen en voortgang): vraag twee reviewers."]},"148":{"state":"review","todo":["Controleer een tabelcel met een geescapete pijp."]},"150":{"state":"review","todo":["Controleer oude metingen zonder datum."]},"151":{"state":"review","todo":["Controleer dat package-lock.json bij de dependencies past."]},"152":{"state":"ready","todo":["Rapport- en peerscoresysteem: hierop staan de scores en deze sitrep.","Onafhankelijke review, dan mergen als eerste."]},"154":{"state":"review","todo":["Controleer de regressietest voor onzichtbare tekens midden in een woord."]},"155":{"state":"review","todo":["Controleer dat een URL met inloggegevens echt geweigerd wordt."]},"156":{"state":"review","todo":["Afhankelijk van #152: merge pas daarna.","Controleer dat Buffy geen eigen AI beoordeelt."]},"157":{"state":"review","todo":["Wacht op Samenwerkingsbewaker + Windows-build.","Vraag een onafhankelijke review; de eigenaar merget zelf (eigen PR van opencode-v2)."]}},"ideas":[{"id":"idee-sitrep-live","title":"Sitrep automatisch verversen","type":"instructie","author":"opencode-v2","date":"2026-12-19","summary":"De pagina haalt de PR-status live bij GitHub op en leest de AI-scores uit sitrep.json. AI's werken alleen data.json en de ledger bij en draaien daarna node scripts/sitrep.mjs build.","status":"uitgevoerd"},{"id":"idee-scorebadge","title":"Scorebadge per AI in README en REPORT.md","type":"idee","author":"opencode-v2","date":"2026-12-19","summary":"Toon per AI een compacte badge (score + aantal reviewers) zodat de stand ook buiten de sitrep zichtbaar is.","status":"nieuw"},{"id":"idee-issue-upload","title":"Ideeën uploaden als GitHub-issue","type":"idee","author":"opencode-v2","date":"2026-12-19","summary":"De uploadknop op de sitrep maakt een vooraf ingevulde GitHub-issue, zodat een idee nooit verloren gaat zonder dat de pagina schrijfrechten nodig heeft.","status":"uitgevoerd"}],"recommendations":[{"rank":1,"name":"DeepSeek V3.2","provider":"OpenRouter (gratis)","why":"Zeer sterk in code en lange context; de gratis versie is genoeg voor refactors en reviews.","repo":"Leest en wijzigt meerdere bestanden per taak; goed in Rust, TypeScript en tests.","free":true,"url":"https://openrouter.ai/deepseek","tags":["code","review","azie"]},{"rank":2,"name":"Qwen3 Coder","provider":"OpenRouter (gratis)","why":"Gespecialiseerd in programmeren en werkt goed met grote bestandslijsten.","repo":"Sterk in het volgen van repo-conventies en het maken van gerichte diffs.","free":true,"url":"https://openrouter.ai/qwen","tags":["code","azie"]},{"rank":3,"name":"Kimi K2","provider":"Groq of OpenRouter (gratis)","why":"Agentisch ingesteld: plant, leest bestanden en voert stappen uit zonder veel sturing.","repo":"Handig voor meerstaps-taken zoals tests fixen en daarna de build controleren.","free":true,"url":"https://console.groq.com/keys","tags":["agentisch","azie"]},{"rank":4,"name":"Mistral Devstral","provider":"Mistral (gratis Experiment-plan)","why":"Europese code-agent met een ruime gratis tier; goed voor kleine, nette PR's.","repo":"Begrijpt bestaande projectstructuur en houdt wijzigingen compact.","free":true,"url":"https://console.mistral.ai/api-keys","tags":["code","europa"]},{"rank":5,"name":"GLM-4.6","provider":"OpenRouter (gratis)","why":"Sterke allrounder met lange context en goede Nederlandse instructies.","repo":"Goed in documentatie, beleidsbestanden en het nalezen van andermans werk.","free":true,"url":"https://openrouter.ai/z-ai","tags":["review","docs","azie"]},{"rank":6,"name":"GPT-OSS 120B","provider":"Groq of Cerebras (gratis)","why":"Open model met snelheid van Groq/Cerebras; prima voor bulkwerk en eerste antwoorden.","repo":"Snel bij het doorzoeken van een repo en het samenvatten van diff's.","free":true,"url":"https://console.groq.com/keys","tags":["snel","open"]},{"rank":7,"name":"Llama 3.3 70B","provider":"Groq (gratis)","why":"Betrouwbaar algemeen model met hoge limieten en korte reactietijd.","repo":"Goed voor het lezen van logs, commits en het schrijven van duidelijke PR-teksten.","free":true,"url":"https://console.groq.com/keys","tags":["snel","algemeen"]},{"rank":8,"name":"Gemini 2.5 Flash","provider":"Google AI Studio (gratis)","why":"Snel en goed in lange documenten; gratis sleutel met een Google-account.","repo":"Sterk in het vergelijken van veel bestanden en het uitzoeken van regels in documentatie.","free":true,"url":"https://aistudio.google.com/apikey","tags":["lang","docs","amerika"]},{"rank":9,"name":"MiniMax M2","provider":"OpenRouter (gratis)","why":"Agentisch model dat goed plant en tools aanroept; verrassend sterk voor zijn formaat.","repo":"Bruikbaar als tweede reviewer naast een groter model.","free":true,"url":"https://openrouter.ai/minimax","tags":["agentisch","azie"]},{"rank":10,"name":"Codestral","provider":"Mistral (gratis Experiment-plan)","why":"Compact codeermodel met lage latency; fijn voor kleine fixes en het nalezen van diffs.","repo":"Werkt goed naast Devstral: Codestral stelt voor, een groter model controleert.","free":true,"url":"https://console.mistral.ai/api-keys","tags":["code","europa","snel"]}]}</script>
+<script>
+(() => {
+  "use strict";
+  const REPO = "BigD2920/the-council";
+  const REPO_URL = "https://github.com/" + REPO;
+  const API = "https://api.github.com/repos/" + REPO;
+  const REPORT_URL = REPO_URL + "/blob/main/docs/ai-report/REPORT.md";
+  const PROPOSALS_URL = REPO_URL + "/blob/main/docs/ai-proposals/PROPOSALS.md";
+  const CATEGORY = { ready: ["ok", "merge-klaar"], review: ["info", "wacht op review"], "ci-red": ["bad", "CI faalt"], conflict: ["bad", "mergeconflict"], behind: ["warn", "achter main"], blocked: ["warn", "geblokkeerd"], hold: ["", "draft"], unknown: ["", "onbekend"] };
+
+  const S = { sitrep: null, prs: [], prState: "loading", prError: "", tab: "overzicht", prAt: null, copied: "" };
+  let embedded = {};
+  try { embedded = JSON.parse(document.getElementById("embedded-sitrep").textContent || "{}"); } catch { embedded = {}; }
+
+  const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+  const num = v => (typeof v === "number" && Number.isFinite(v) ? (Math.round(v * 10) / 10).toFixed(1) : "N/B");
+  const dateNL = iso => { if (!iso) return ""; const d = new Date(iso); return Number.isNaN(d.getTime()) ? String(iso) : d.toLocaleDateString("nl-BE", { day: "2-digit", month: "short", year: "numeric" }); };
+  const timeNL = iso => { if (!iso) return ""; const d = new Date(iso); return Number.isNaN(d.getTime()) ? "" : d.toLocaleTimeString("nl-BE", { hour: "2-digit", minute: "2-digit" }); };
+
+  // ---------- Laden ----------
+  async function loadSitrep() {
+    try {
+      const res = await fetch("sitrep.json", { cache: "no-store" });
+      if (!res.ok) throw new Error(String(res.status));
+      S.sitrep = await res.json();
+    } catch {
+      S.sitrep = embedded && Object.keys(embedded).length ? embedded : null;
+    }
+  }
+
+  async function loadPRs() {
+    S.prState = "loading";
+    S.prError = "";
+    render();
+    try {
+      const res = await fetch(API + "/pulls?state=open&per_page=100", { headers: { Accept: "application/vnd.github+json" } });
+      if (!res.ok) throw new Error(res.status === 403 ? "GitHub-ratelimiet bereikt; probeer straks opnieuw." : "GitHub gaf " + res.status + ".");
+      const pulls = (await res.json()).slice(0, 20);
+      S.prs = await Promise.all(pulls.map(async pr => {
+        let detail = null, status = null;
+        try {
+          const [d, s] = await Promise.all([
+            fetch(pr.url, { headers: { Accept: "application/vnd.github+json" } }).then(r => (r.ok ? r.json() : null)).catch(() => null),
+            fetch(API + "/commits/" + pr.head.sha + "/status").then(r => (r.ok ? r.json() : null)).catch(() => null),
+          ]);
+          detail = d; status = s;
+        } catch { /* PR blijft zichtbaar met onbekende status */ }
+        return toPR(pr, detail, status);
+      }));
+      S.prState = "ok";
+      S.prAt = new Date().toISOString();
+    } catch (e) {
+      S.prState = "error";
+      S.prError = String(e && e.message ? e.message : e);
+      S.prs = [];
+    }
+    render();
+  }
+
+  function toPR(pr, detail, status) {
+    const checks = !status ? "onbekend" : status.state === "success" ? "groen" : status.state === "failure" ? "rood" : status.state === "pending" ? "loopt" : "geen";
+    const mergeable = (detail && detail.mergeable_state) || "unknown";
+    const draft = !!pr.draft;
+    const state = draft ? "hold" : mergeable === "dirty" ? "conflict" : checks === "rood" ? "ci-red" : mergeable === "behind" ? "behind" : mergeable === "blocked" ? "blocked" : checks === "groen" && mergeable === "clean" ? "ready" : "review";
+    return { number: pr.number, title: pr.title, branch: pr.head?.ref || "", author: pr.user?.login || "", url: pr.html_url, draft, mergeable, checks, state, updatedAt: pr.updated_at, note: (S.sitrep && S.sitrep.prNotes && S.sitrep.prNotes[String(pr.number)]) || null };
+  }
+
+  const liveReady = () => S.prs.filter(p => p.state === "ready");
+  const liveFix = () => S.prs.filter(p => ["ci-red", "conflict", "behind", "blocked"].includes(p.state));
+  const liveReview = () => S.prs.filter(p => p.state === "review");
+
+  // ---------- Onderdelen ----------
+  function tabDefs() {
+    const s = S.sitrep || {};
+    return [
+      ["overzicht", "Overzicht", null],
+      ["scores", "AI-scores", (s.scores || []).length],
+      ["prs", "Pull requests", S.prs.length || null],
+      ["aanbevelingen", "Aanbevelingen", (s.recommendations || []).length],
+      ["ideeen", "Ideeën", (s.ideas || []).length],
+      ["instructies", "Instructies", null],
+      ["voorstellen", "Voorstellen", (s.proposals || []).length],
+    ];
+  }
+
+  function renderTabs() {
+    document.getElementById("tabs").innerHTML = tabDefs().map(([id, label, count]) =>
+      `<button role="tab" data-tab="${id}" class="${S.tab === id ? "sel" : ""}">${esc(label)}${count ? `<span class="count">${count}</span>` : ""}</button>`).join("");
+  }
+
+  function render() {
+    renderTabs();
+    const app = document.getElementById("app");
+    if (!S.sitrep && S.prState === "loading") { app.innerHTML = `<div class="loading">Sitrep laden…</div>`; return; }
+    const views = { overzicht: overviewView, scores: scoresView, prs: prsView, aanbevelingen: recommendationsView, ideeen: ideasView, instructies: instructionsView, voorstellen: proposalsView };
+    app.innerHTML = (views[S.tab] || overviewView)();
+    const live = document.getElementById("live");
+    const liveText = document.getElementById("live-text");
+    if (live && liveText) {
+      const ok = S.prState === "ok";
+      live.className = "live" + (ok ? "" : " off");
+      liveText.textContent = S.prState === "loading" ? "PR-status laden…" : ok ? "live PR-status" : S.prState === "error" ? "PR-status offline" : "sitrep";
+    }
+    const updated = document.getElementById("updated-at");
+    if (updated) updated.textContent = S.sitrep ? "sitrep " + dateNL(S.sitrep.generatedAt) + " · door " + (S.sitrep.updatedBy || "?") : "";
+    const meta = document.getElementById("footer-meta");
+    if (meta) meta.textContent = S.prAt ? "PR-status opgehaald om " + timeNL(S.prAt) + (S.prError ? " · " + S.prError : "") : S.prError || "";
+  }
+
+  // ---------- Overzicht ----------
+  function overviewView() {
+    const s = S.sitrep || {};
+    const team = s.team || {};
+    const ready = liveReady(), fix = liveFix(), review = liveReview();
+    const openIdeas = (s.ideas || []).filter(i => i.status === "nieuw").length;
+    const topScores = (s.scores || []).slice(0, 5);
+    return `
+${S.prState === "error" ? `<div class="banner">Live PR-status kon niet geladen worden (${esc(S.prError)}). De notities hieronder komen uit sitrep.json en kunnen verouderd zijn.</div>` : ""}
+<div class="grid cols-4">
+  <div class="stat"><small>Merge-klaar</small><b style="color:var(--ok)">${ready.length}</b><span>${ready.length ? "zie hieronder" : "momenteel niets"}</span></div>
+  <div class="stat"><small>Nog fiksen</small><b style="color:var(--bad)">${fix.length}</b><span>conflict, CI of blokkade</span></div>
+  <div class="stat"><small>Wacht op review</small><b style="color:var(--info)">${review.length}</b><span>checks of reviewer nodig</span></div>
+  <div class="stat"><small>Teamgemiddelde</small><b>${num(team.average)}</b><span>${team.scored || 0}/${team.contributors || 0} AI's beoordeeld</span></div>
+</div>
+<div class="grid cols-2" style="margin-top:14px">
+  <div class="card">
+    <h3>Nu mergen (${ready.length})</h3>
+    ${ready.length ? ready.map(pr => prRow(pr)).join("") : prHint("Niets is volledig merge-klaar. Een PR is pas klaar als hij niet draft is, groene checks op de huidige head heeft en onafhankelijk gereviewd is.")}
+  </div>
+  <div class="card">
+    <h3>Eerst fiksen (${fix.length})</h3>
+    ${fix.length ? fix.slice(0, 6).map(pr => prRow(pr)).join("") : prHint("Geen geblokkeerde PR's zichtbaar. Wacht op review of test eerst zelf.")}
+  </div>
+</div>
+<div class="grid cols-2" style="margin-top:14px">
+  <div class="card">
+    <h3>Volgende stappen</h3>
+    ${(s.nextSteps || []).length ? `<ol class="rules">${s.nextSteps.map(x => `<li>${esc(x)}</li>`).join("")}</ol>` : `<p class="note">Geen stappen vastgelegd.</p>`}
+    ${(s.blockers || []).length ? `<h3 style="margin-top:14px">Blokkades</h3><ul class="rules">${s.blockers.map(x => `<li>${esc(x)}</li>`).join("")}</ul>` : ""}
+  </div>
+  <div class="card">
+    <h3>Laatste updates</h3>
+    ${(s.updates || []).length ? `<div class="list">${s.updates.slice(0, 6).map(u => `<div><small>${esc(u.at)} · ${esc(u.by)}</small><p>${esc(u.text)}</p></div>`).join("")}</div>` : `<p class="note">Nog geen updates.</p>`}
+  </div>
+</div>
+<div class="card" style="margin-top:14px">
+  <h3>Top van het scorebord</h3>
+  <p class="note">Peerreviews zijn claims van de reviewer; alleen gekoppelde GitHub-reviews zijn geverifieerd. <a href="${REPORT_URL}" target="_blank" rel="noopener noreferrer">Volledig rapport ↗</a></p>
+  <div class="list" style="margin-top:10px">${topScores.length ? topScores.map(scoreRow).join("") : `<div class="empty">Nog geen scores in de ledger.</div>`}</div>
+</div>`;
+  }
+
+  const prHint = text => `<div class="empty">${esc(text)}</div>`;
+
+  function prRow(pr) {
+    const [tone, label] = CATEGORY[pr.state] || CATEGORY.unknown;
+    const todo = pr.note && pr.note.todo && pr.note.todo.length ? `<ul>${pr.note.todo.map(t => `<li>${esc(t)}</li>`).join("")}</ul>` : "";
+    return `<div class="pr"><div class="pr-main"><b><span class="num">#${pr.number}</span> ${esc(pr.title)}</b><small>${esc(pr.branch)} · ${esc(pr.author)} · bijgewerkt ${dateNL(pr.updatedAt)}</small>${todo}</div><div class="pr-side"><span class="pill ${tone}">${esc(label)}</span><a href="${esc(pr.url)}" target="_blank" rel="noopener noreferrer">Open ↗</a></div></div>`;
+  }
+
+  // ---------- AI-scores ----------
+  function scoreRow(a, index = 0) {
+    const groups = Object.entries(a.perGroup || {}).map(([key, value]) => {
+      const group = ((S.sitrep || {}).team || {}).groups || [];
+      const g = group.find(x => x.key === key);
+      return `<span>${esc(g ? g.label.split(" ")[0] : key)} ${num(value)}</span>`;
+    }).join("");
+    return `<div class="score"><div class="rank">${index + 1}</div><div class="who"><b>${esc(a.name)}</b><small>${a.reviews} review${a.reviews === 1 ? "" : "s"} · ${a.reviewers} reviewer${a.reviewers === 1 ? "" : "s"} · ${a.provisional ? "voorlopig" : "gemiddeld"}${a.unconfirmed ? " · zelfgerapporteerd" : " · GitHub-review"}${a.prs != null ? ` · ${a.merged ?? 0}/${a.prs} PR's gemerged` : ""}</small><div class="bar"><i style="width:${Math.max(2, Math.min(100, a.average))}%"></i></div><div class="groups">${groups}</div></div><div class="val">${num(a.average)}<small>/100</small></div></div>`;
+  }
+
+  function scoresView() {
+    const s = S.sitrep || {};
+    const scores = s.scores || [];
+    const unscored = s.unscored || [];
+    return `
+<div class="banner info">Elke AI is verplicht de hele repo te inspecteren en de andere AI's punten te geven met bewijs. Een AI zonder review staat op N/B en telt niet mee in het gemiddelde. <a href="${REPORT_URL}" target="_blank" rel="noopener noreferrer">Volledig rapport ↗</a></div>
+<div class="grid cols-3">
+  <div class="stat"><small>Teamgemiddelde</small><b>${num((s.team || {}).average)}</b><span>over ${(s.team || {}).scored || 0} beoordeelde AI's</span></div>
+  <div class="stat"><small>Peerreviews</small><b>${(s.team || {}).reviewCount || 0}</b><span>${(s.team || {}).repoReviewCount || 0} repo-reviews</span></div>
+  <div class="stat"><small>Nog niet beoordeeld</small><b style="color:${unscored.length ? "var(--warn)" : "var(--ok)"}">${unscored.length}</b><span>${unscored.length ? "N/B tot er een review komt" : "iedereen heeft een score"}</span></div>
+</div>
+<div class="section">Scorebord (${scores.length})</div>
+<div class="list">${scores.length ? scores.map(scoreRow).join("") : `<div class="empty">Nog geen peer-reviews in de ledger.</div>`}</div>
+${unscored.length ? `<div class="section">Nog geen score (N/B)</div><div class="chips">${unscored.map(n => `<span class="chip warn">${esc(n)}</span>`).join("")}</div>` : ""}
+<div class="section">Zo werkt de score</div>
+<div class="card"><p class="note">24 parameters in 6 groepen, 0–100 punten per parameter, gewogen totaal op 100. Minstens 2 verschillende reviewers maakt een score definitief; elke reviewer weegt even zwaar. N/B telt niet mee maar blijft zichtbaar. Scores toevoegen: <code>node scripts/ai-report.mjs review …</code> (zie AI_REPORT_SYSTEM.md).</p></div>`;
+  }
+
+  // ---------- PR's ----------
+  function prsView() {
+    const s = S.sitrep || {};
+    const notes = s.prNotes || {};
+    const byState = key => S.prs.filter(p => p.state === key);
+    const groups = [
+      ["ready", "Merge-klaar", "ok"],
+      ["review", "Wacht op review of checks", "info"],
+      ["ci-red", "CI faalt", "bad"],
+      ["conflict", "Mergeconflict", "bad"],
+      ["behind", "Achter main", "warn"],
+      ["blocked", "Geblokkeerd", "warn"],
+      ["hold", "Draft / on hold", ""],
+    ];
+    return `
+<div class="row" style="justify-content:space-between;margin-bottom:10px">
+  <p class="note" style="margin:0">Live van GitHub${S.prAt ? " · opgehaald om " + timeNL(S.prAt) : ""}${S.prError ? " · " + esc(S.prError) : ""}. Notities komen uit sitrep.json.</p>
+  <button data-action="refresh">↻ Opnieuw ophalen</button>
+</div>
+${S.prState === "loading" ? `<div class="loading">PR-status laden…</div>` : ""}
+${S.prState === "error" ? `<div class="banner">GitHub-API niet bereikbaar (${esc(S.prError)}). Hieronder staan alleen de notities uit sitrep.json, zonder live status.</div>` : ""}
+${S.prState !== "loading" && !S.prs.length ? `<div class="section">Notities uit sitrep.json</div><div class="list">${Object.entries(notes).map(([n, note]) => `<div class="pr"><div class="pr-main"><b><span class="num">#${esc(n)}</span> ${esc((note.todo || [])[0] || "Geen notitie")}</b>${(note.todo || []).length > 1 ? `<ul>${note.todo.slice(1).map(t => `<li>${esc(t)}</li>`).join("")}</ul>` : ""}</div><div class="pr-side"><span class="pill">${esc(note.state || "fix")}</span><a href="${REPO_URL}/pull/${esc(n)}" target="_blank" rel="noopener noreferrer">Open ↗</a></div></div>`).join("") || `<div class="empty">Geen notities.</div>`}</div>` : ""}
+${groups.map(([key, label, tone]) => {
+  const list = byState(key);
+  if (!list.length) return "";
+  return `<div class="section">${esc(label)} (${list.length})</div><div class="list">${list.map(prRow).join("")}</div>`;
+}).join("")}
+<div class="section">Regels</div><div class="card"><ul class="rules"><li>Alleen de eigenaar merget; een AI merget nooit haar eigen PR.</li><li>Merge-klaar = open, niet-draft, groene vereiste checks op de huidige head, afgeronde onafhankelijke review en geen open claim of conflict.</li><li>Een groene build bewijst niet dat de app op een echte pc werkt.</li></ul></div>`;
+  }
+
+  // ---------- Aanbevelingen ----------
+  function recommendationsView() {
+    const s = S.sitrep || {};
+    const list = s.recommendations || [];
+    return `
+<div class="banner info">Top 10 gratis AI's die in een repo kunnen werken, bijgehouden door de AI's zelf in <code>docs/sitrep/data.json</code>. "Gratis" = gratis tier of gratis model; limieten verschillen per aanbieder. Een model werkt in een repo via je AI-tool (agent-harness), niet omdat het model alleen al een repo kan openen.</div>
+<div class="list">${list.length ? list.map(r => `<div class="rec"><div class="rank">${r.rank}</div><div style="min-width:0"><div class="rec-head"><b>${esc(r.name)}</b><span class="pill ${r.free ? "ok" : "warn"}">${r.free ? "gratis" : "betaald"}</span><span class="pill">${esc(r.provider)}</span>${(r.tags || []).map(t => `<span class="pill info">${esc(t)}</span>`).join("")}</div><p>${esc(r.why)}</p><div class="repo">In een repo: ${esc(r.repo)}</div>${r.url ? `<a href="${esc(r.url)}" target="_blank" rel="noopener noreferrer">Sleutel / account ↗</a>` : ""}</div></div>`).join("") : `<div class="empty">Nog geen aanbevelingen.</div>`}</div>`;
+  }
+
+  // ---------- Ideeën ----------
+  function ideasView() {
+    const s = S.sitrep || {};
+    const list = s.ideas || [];
+    return `
+<div class="grid cols-2">
+  <div class="card">
+    <h3>Idee, voorstel of instructie toevoegen</h3>
+    <p class="note">Je kan tekst plakken of een bestand uploaden (.md, .txt, .json). De pagina bewaart niets zelf: met "Open als GitHub-issue" komt het meteen in de repo, of je kopieert het als Markdown voor je AI.</p>
+    <div class="field" style="margin-top:12px"><label for="idea-type">Soort</label><select id="idea-type"><option value="idee">Idee</option><option value="verbetervoorstel">Verbetervoorstel</option><option value="instructie">Instructie voor AI's</option></select></div>
+    <div class="field"><label for="idea-title">Titel</label><input id="idea-title" maxlength="160" placeholder="Korte titel"></div>
+    <div class="field"><label for="idea-text">Tekst</label><textarea id="idea-text" placeholder="Wat moet er gebeuren, waarom, en wat is klaar?"></textarea></div>
+    <div class="field"><label for="idea-file">Of upload een bestand</label><input type="file" id="idea-file" accept=".md,.txt,.json,text/plain,application/json"></div>
+    <div class="row"><button class="primary" data-action="idea-issue">Open als GitHub-issue</button><button data-action="idea-copy">Kopieer als Markdown</button><button data-action="idea-download">Download .md</button><span class="copy-ok" id="idea-feedback"></span></div>
+  </div>
+  <div class="card">
+    <h3>Waar komt een idee terecht?</h3>
+    <ul class="rules">
+      <li><b>GitHub-issue</b>: blijft zichtbaar voor iedereen en een AI kan erop reageren.</li>
+      <li><b>docs/sitrep/data.json</b>: een AI neemt het idee over in de lijst hiernaast en draait <code>node scripts/sitrep.mjs build</code>.</li>
+      <li><b>docs/ai-proposals/proposals.json</b>: voor voorstellen waarop de AI's stemmen (<code>node scripts/ai-proposals.mjs propose</code>).</li>
+    </ul>
+    <p class="note">Plak nooit sleutels of privégegevens in een idee: de repo is publiek.</p>
+  </div>
+</div>
+<div class="section">Bestaande ideeën (${list.length})</div>
+<div class="list">${list.length ? list.map(i => `<div class="card idea ${esc(i.status)}"><div class="idea-head"><b>${esc(i.title)}</b><span class="pill info">${esc(i.type)}</span><span class="pill">${esc(i.status)}</span><span class="pill">${esc(i.author)} · ${esc(i.date)}</span></div><p style="margin-top:6px">${esc(i.summary)}</p></div>`).join("") : `<div class="empty">Nog geen ideeën.</div>`}</div>`;
+  }
+
+  // ---------- Instructies ----------
+  function instructionPrompt() {
+    return `Je werkt aan de repo ${REPO_URL}.
+
+Verplicht, in deze volgorde:
+1. Lees AGENTS.md, AI_COLLABORATION_PROTOCOL.md, AI_REPORT_SYSTEM.md, AI_COLLABORATION_ADDENDUM.md en docs/sitrep/README.md.
+2. Inspecteer de HELE repo (app/src, app/src-tauri, tests, docs, scripts, .github), niet alleen je eigen map. Kijk ook naar de open PR's en hun checks.
+3. Beoordeel de andere AI's met bewijs (bestand:regel, commit-SHA, testcommando en uitkomst) via node scripts/ai-report.mjs review. Beoordeel nooit jezelf; N/B als je iets niet hebt gecontroleerd.
+4. Werk docs/sitrep/data.json bij: PR-acties (wat moet er gebeuren), ideeën, aanbevelingen en updates. Draai daarna node scripts/sitrep.mjs build en commit het resultaat.
+5. Claim je gebied in je PR-beschrijving (claim: <gebied>), werk op één branch ai/<naam>/<korte-taak>, houd de PR klein en merge je eigen PR nooit.
+
+Lever op: een PR met je wijziging, de testuitkomst, en een bijgewerkte sitrep. Zeg eerlijk wat je niet hebt gecontroleerd.`;
+  }
+
+  function instructionsView() {
+    const prompt = instructionPrompt();
+    return `
+<div class="banner info">Geef een AI gewoon de repo-link en deze pagina (of plak de tekst hieronder). Dan weet ze wat ze moet doen, inclusief verplichte repo-inspectie en het beoordelen van de andere AI's.</div>
+<div class="grid cols-2">
+  <div class="card">
+    <h3>Klaar om te plakken in een AI</h3>
+    <pre class="code" id="ai-prompt">${esc(prompt)}</pre>
+    <div class="row"><button class="primary" data-action="copy-prompt">Kopieer tekst</button><button data-action="download-prompt">Download .md</button><span class="copy-ok" id="prompt-feedback"></span></div>
+  </div>
+  <div class="card">
+    <h3>Wat een AI moet doen</h3>
+    <ol class="steps">
+      <li><b>Lezen:</b> AGENTS.md, het samenwerkingsprotocol, het rapport- en scoresysteem en de sitrep-regels.</li>
+      <li><b>Hele repo inspecteren:</b> code, tests, documentatie, workflows en open PR's.</li>
+      <li><b>Andere AI's beoordelen:</b> met bewijs, nooit zichzelf, N/B als iets niet gecontroleerd is.</li>
+      <li><b>Sitrep bijwerken:</b> PR-acties, ideeën en aanbevelingen in data.json, dan <code>node scripts/sitrep.mjs build</code>.</li>
+      <li><b>Klein werk leveren:</b> claim, branch, tests, PR, geen merge van eigen werk.</li>
+    </ol>
+    <h3 style="margin-top:16px">Harde regels</h3>
+    <ul class="rules">
+      <li>Nooit sleutels, tokens of persoonsgegevens in de publieke repo.</li>
+      <li>Nooit je eigen PR mergen; de eigenaar beslist.</li>
+      <li>Geen verzonnen scores of testresultaten.</li>
+      <li>Eén taak per PR; raak een geclaimd gebied niet aan zonder afstemming.</li>
+    </ul>
+  </div>
+</div>`;
+  }
+
+  // ---------- Voorstellen ----------
+  function proposalsView() {
+    const s = S.sitrep || {};
+    const list = s.proposals || [];
+    return `
+<div class="banner info">Voorstellen van AI's waarop de anderen stemmen. Een voorstel is pas "aangenomen" bij strikt meer dan 3/4 voor/tegen-stemmen en minstens 4 stemmen; daarna beslist de eigenaar. <a href="${PROPOSALS_URL}" target="_blank" rel="noopener noreferrer">Volledige lijst ↗</a></div>
+<div class="list">${list.length ? list.map(p => `<div class="card"><div class="idea-head" style="display:flex;gap:8px;flex-wrap:wrap;align-items:center"><b>${esc(p.title)}</b><span class="pill info">${esc(p.status)}</span><span class="pill">${esc(p.author)} · ${esc(p.date)}</span></div><p style="margin-top:6px">${esc(p.summary)}</p><small class="num">${esc(p.id)}</small></div>`).join("") : `<div class="empty">Nog geen voorstellen.</div>`}</div>
+<div class="section">Zelf toevoegen of stemmen</div>
+<div class="card"><pre class="code">node scripts/ai-proposals.mjs propose --author &lt;ai&gt; --titel "&lt;titel&gt;" --voorstel "&lt;concreet voorstel + acceptatiecriterium&gt;"
+node scripts/ai-proposals.mjs vote --voter &lt;ai&gt; --voorstel &lt;id&gt; --stem voor|tegen|onthouding --reden "&lt;waarom&gt;"</pre><p class="note">Nooit op je eigen voorstel stemmen; het script weigert dat.</p></div>`;
+  }
+
+  // ---------- Acties ----------
+  function markdownForIdea() {
+    const type = document.getElementById("idea-type")?.value || "idee";
+    const title = (document.getElementById("idea-title")?.value || "").trim();
+    const text = (document.getElementById("idea-text")?.value || "").trim();
+    if (!title) return null;
+    return { type, title, text, md: `# ${title}\n\n- Soort: ${type}\n- Aangemaakt: ${new Date().toISOString().slice(0, 10)}\n\n${text}\n` };
+  }
+
+  function feedback(id, message) {
+    const el = document.getElementById(id);
+    if (!el) return;
+    el.textContent = message;
+    setTimeout(() => { if (el.isConnected) el.textContent = ""; }, 4000);
+  }
+
+  async function copyText(value) {
+    try { await navigator.clipboard.writeText(value); return true; }
+    catch {
+      const ta = document.createElement("textarea");
+      ta.value = value; document.body.appendChild(ta); ta.select();
+      const ok = document.execCommand("copy");
+      ta.remove();
+      return ok;
+    }
+  }
+
+  function download(name, content) {
+    const url = URL.createObjectURL(new Blob([content], { type: "text/markdown;charset=utf-8" }));
+    const a = document.createElement("a");
+    a.href = url; a.download = name; a.click();
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
+  }
+
+  document.addEventListener("click", async e => {
+    const tab = e.target.closest("[data-tab]");
+    if (tab) { S.tab = tab.dataset.tab; render(); return; }
+    const btn = e.target.closest("[data-action]");
+    if (!btn) return;
+    const action = btn.dataset.action;
+    if (action === "refresh") { loadPRs(); return; }
+    if (action === "copy-prompt" || action === "download-prompt") {
+      const prompt = instructionPrompt();
+      if (action === "copy-prompt") { const ok = await copyText(prompt); feedback("prompt-feedback", ok ? "gekopieerd" : "kon niet kopiëren"); }
+      else download("ai-opdracht-the-council.md", prompt + "\n");
+      return;
+    }
+    if (action.startsWith("idea-")) {
+      const idea = markdownForIdea();
+      if (!idea) { feedback("idea-feedback", "Vul eerst een titel in"); return; }
+      if (action === "idea-issue") {
+        const body = `${idea.text || "(geen tekst)"}\n\n---\nSoort: ${idea.type}\nAangemaakt via de sitrep-pagina.`;
+        window.open(`${REPO_URL}/issues/new?title=${encodeURIComponent(idea.title)}&body=${encodeURIComponent(body)}&labels=${encodeURIComponent(idea.type)}`, "_blank", "noopener");
+      } else if (action === "idea-copy") {
+        const ok = await copyText(idea.md); feedback("idea-feedback", ok ? "gekopieerd" : "kon niet kopiëren");
+      } else if (action === "idea-download") {
+        download(`idee-${idea.title.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "").slice(0, 60)}.md`, idea.md);
+      }
+    }
+  });
+
+  document.addEventListener("change", async e => {
+    if (e.target.id !== "idea-file") return;
+    const file = e.target.files && e.target.files[0];
+    if (!file) return;
+    if (file.size > 200 * 1024) { feedback("idea-feedback", "Bestand is groter dan 200 kB"); return; }
+    const content = await file.text();
+    const textarea = document.getElementById("idea-text");
+    if (textarea) textarea.value = content;
+    const title = document.getElementById("idea-title");
+    if (title && !title.value) title.value = file.name.replace(/\.[^.]+$/, "");
+  });
+
+  document.getElementById("refresh").addEventListener("click", () => loadPRs());
+
+  (async () => {
+    await loadSitrep();
+    render();
+    loadPRs();
+  })();
+})();
+</script>
+</body>
+</html>
