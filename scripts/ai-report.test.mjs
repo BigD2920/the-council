@@ -2,7 +2,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { execFileSync } from "node:child_process";
-import { mkdtempSync, readFileSync, existsSync, rmSync, writeFileSync } from "node:fs";
+import { mkdtempSync, mkdirSync, copyFileSync, readFileSync, existsSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join, dirname, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -10,7 +10,6 @@ import {
   PARAMETERS,
   GROUPS,
   MAX_REVIEWS,
-  REPORT_URL,
   SITREP_WEB_URL,
   SCORE_MIN,
   SCORE_MAX,
@@ -25,7 +24,6 @@ import {
   formatScorecard,
   footerLink,
   reportUrlForBranch,
-  renderReport,
   loadLedger,
   loadContributors,
   validateContributors,
@@ -35,7 +33,7 @@ const HERE = dirname(fileURLToPath(import.meta.url));
 const ROOT = resolve(HERE, "..");
 const SCRIPT = join(HERE, "ai-report.mjs");
 const SHIPPED_LEDGER = join(ROOT, "docs", "ai-report", "ledger.json");
-const SHIPPED_REPORT = join(ROOT, "docs", "ai-report", "REPORT.md");
+const SHIPPED_HTML = join(ROOT, "docs", "sitrep", "index.html");
 const SHIPPED_CONTRIBUTORS = join(ROOT, "docs", "ai-report", "contributors.json");
 
 const KEYS = PARAMETERS.map(p => p.key);
@@ -261,13 +259,13 @@ test("formatScorecard: compact met 24 parameters en /100; leeg blijft eerlijk", 
   assert.match(empty, /Nog geen peer-reviews — alle scores N\/B\./);
 });
 
-test("footerLink: vaste main-link op main, branch-URL op een open PR-branch", () => {
-  assert.equal(footerLink({ branch: "main" }), `AI-rapport: ${REPORT_URL}`);
-  assert.match(REPORT_URL, /\/blob\/main\/docs\/ai-report\/REPORT\.md$/);
-  assert.equal(reportUrlForBranch("ai/opencode-v2/ai-rapport-systeem"), "https://github.com/BigD2920/the-council/blob/ai/opencode-v2/ai-rapport-systeem/docs/ai-report/REPORT.md");
-  assert.equal(footerLink({ branch: "ai/opencode-v2/ai-rapport-systeem" }), "AI-rapport: https://github.com/BigD2920/the-council/blob/ai/opencode-v2/ai-rapport-systeem/docs/ai-report/REPORT.md");
-  assert.equal(reportUrlForBranch("slecht branch!"), REPORT_URL, "ongeldige branch valt terug op main");
-  assert.equal(reportUrlForBranch(""), REPORT_URL);
+test("footerLink: sitrep-webpagina op main, branch-versie op een open PR-branch", () => {
+  assert.equal(footerLink({ branch: "main" }), `Sitrep: ${SITREP_WEB_URL}`);
+  assert.match(SITREP_WEB_URL, /\/main\/docs\/sitrep\/index\.html$/);
+  assert.equal(reportUrlForBranch("ai/opencode-v2/ai-rapport-systeem"), "https://raw.githack.com/BigD2920/the-council/ai/opencode-v2/ai-rapport-systeem/docs/sitrep/index.html");
+  assert.equal(footerLink({ branch: "ai/opencode-v2/ai-rapport-systeem" }), "Sitrep: https://raw.githack.com/BigD2920/the-council/ai/opencode-v2/ai-rapport-systeem/docs/sitrep/index.html");
+  assert.equal(reportUrlForBranch("slecht branch!"), SITREP_WEB_URL, "ongeldige branch valt terug op main");
+  assert.equal(reportUrlForBranch(""), SITREP_WEB_URL);
 });
 
 test("validateLedger: herkomst is verplicht; github-review vereist review-ID, URL en commit-SHA", () => {
@@ -322,16 +320,7 @@ test("aggregate en rapport labelen zelfgerapporteerd/onbevestigd versus gekoppel
   const mixed = aggregate([confirmed, unconfirmed]).agents[0];
   assert.equal(mixed.onbevestigd, true);
   assert.equal(mixed.herkomst, "zelfgerapporteerd");
-  const md = renderReport(ledgerOf(confirmed, unconfirmed), { datum: "2026-12-19" });
-  for (const fragment of [
-    "Herkomst en eerlijkheid",
-    "1 gekoppeld aan GitHub-review, 1 zelfgerapporteerd/onbevestigd",
-    "Ledger-integriteit: sha256-keten-v1 over 2 records",
-    "| Herkomst |",
-    "**herkomst: zelfgerapporteerd/onbevestigd (geen GitHub-review-ID)**",
-    "- **Herkomst:** gekoppeld aan GitHub-review [#123](https://github.com/BigD2920/the-council/pull/1#pullrequestreview-123) op commit `" + "b".repeat(40) + "`",
-    "- **Herkomst:** zelfgerapporteerd/onbevestigd (geen GitHub-review-ID)",
-  ]) assert.ok(md.includes(fragment), `mist: ${fragment}`);
+  assert.equal(mixed.gekoppeld, 1);
 });
 
 test("contributors: alle bijdragende AI's worden gevalideerd (ook zonder peer-review)", () => {
@@ -358,76 +347,15 @@ test("contributors: alle bijdragende AI's worden gevalideerd (ook zonder peer-re
   has({ version: 1, deelnemers: [{ name: "buffy", prs: 2, merged: 1, commits: 0, bewijs: 5 }] }, "bewijs moet tekst");
 });
 
-test("renderReport: alle bijdragende AI's in het rapport, N/B voor wie nog geen peer-review heeft", () => {
-  const md = renderReport(ledgerOf(peerReview({ reviewed: "bob", scores: scores(80) })), {
-    datum: "2026-12-19",
-    bijdragers: {
-      version: 1,
-      peildatum: "2026-12-19",
-      bron: "test",
-      deelnemers: [
-        { name: "bob", prs: 4, merged: 2, commits: 3, bewijs: "x" },
-        { name: "claude", prs: 7, merged: 3, commits: 34, bewijs: "y" },
-        { name: "kilo", prs: 3, merged: 2, commits: 3 },
-      ],
-    },
-  });
-  for (const fragment of [
-    "## Alle bijdragende AI's (ook zonder peer-review)",
-    "| bob | 4 | 2 | 3 | 80.0/100 (1 review — voorlopig) · zelfgerapporteerd/onbevestigd |",
-    "| claude | 7 | 3 | 34 | nog niet beoordeeld — N/B |",
-    "| kilo | 3 | 2 | 3 | nog niet beoordeeld — N/B |",
-    "| **Totaal** | 14 | 7 | 40 | 1 van 3 AI's beoordeeld |",
-  ]) assert.ok(md.includes(fragment), `mist: ${fragment}`);
-  // Zonder bijdragerslijst blijft het rapport zoals voorheen (geen lege sectie).
-  assert.ok(!renderReport(ledgerOf(peerReview()), { datum: "2026-12-19" }).includes("## Alle bijdragende AI's"));
-});
-
-test("renderReport: diepgaand rapport met alle secties, alle 24 parameters en de link", () => {
-  const md = renderReport(ledgerOf(repoReview(), peerReview({ scores: { ...scores(80), "code-veiligheid": null, bijdrage: 70 } })), { datum: "2026-12-19" });
-  for (const fragment of [
-    "# AI-rapport — diepgaand",
-    `**Vaste link voor onderaan elk bericht aan de eigenaar:** ${REPORT_URL}`,
-    "**Actieve link:**",
-    "Herkomst en eerlijkheid",
-    `${INTEGRITY_ALGO} over 2 records`,
-    "24 parameters",
-    "## Samenwerken & eigenaar-invoer (aanvullend)",
-    "docs/ai-visuals/WORKBOARD.md",
-    "docs/ai-proposals/PROPOSALS.md",
-    "docs/owner-input/OWNER_INPUT.md",
-    "alleen goedgekeurde, geschoonde samenvattingen",
-    "## Scorebord",
-    "| Herkomst |",
-    "zelfgerapporteerd/onbevestigd",
-    "## Procentuele bijdrage",
-    "## Per AI — diepgaand",
-    "### bob — ",
-    "#### Coderen",
-    "#### Ideeën & verbeteringen",
-    "## Volledige rubriek — 24 parameters",
-    "## Verplichte repo-reviews",
-    "## Peer-reviews — details",
-    "## Reacties",
-    "## Commando's",
-    "### rr-2026-12-19-alice — alice",
-    "**HIGH** `app/x.js:1`",
-    "**Bewijs:** Diff gelezen en tests gedraaid: 12/12 pass.",
-    "Teamgemiddelde: **N/B**",
-    "| 1 | bob |",
-  ]) assert.ok(md.includes(fragment), `mist: ${fragment}`);
-  for (const p of PARAMETERS) {
-    const token = "`" + p.key + "`";
-    assert.ok(md.split(token).length - 1 >= 2, `parameter ${p.key} moet in de per-AI-tabel én de rubriek staan`);
-  }
-  assert.ok(md.endsWith("\n"));
-});
-
 test("CLI: verify, link, review, scorecard en render werken end-to-end in een tijdelijke map", () => {
   const dir = mkdtempSync(join(tmpdir(), "ai-report-"));
   const ledgerFile = join(dir, "ledger.json");
-  const reportFile = join(dir, "REPORT.md");
-  const env = { ...process.env, AI_REPORT_LEDGER: ledgerFile, AI_REPORT_OUTPUT: reportFile, AI_REPORT_CONTRIBUTORS: join(dir, "contributors.json"), AI_REPORT_BRANCH: "main" };
+  const sitrepDir = join(dir, "sitrep");
+  mkdirSync(sitrepDir);
+  copyFileSync(SHIPPED_HTML, join(sitrepDir, "index.html"));
+  const sitrepFile = join(sitrepDir, "sitrep.json");
+  const readSitrep = () => JSON.parse(readFileSync(sitrepFile, "utf8"));
+  const env = { ...process.env, AI_REPORT_LEDGER: ledgerFile, AI_REPORT_CONTRIBUTORS: join(dir, "contributors.json"), AI_REPORT_BRANCH: "main", AI_SITREP_DIR: sitrepDir };
   const run = (...args) => execFileSync(process.execPath, [SCRIPT, ...args], { env, encoding: "utf8" });
   const runFail = (...args) => assert.throws(() => execFileSync(process.execPath, [SCRIPT, ...args], { env, encoding: "utf8", stdio: "pipe" }));
   try {
@@ -436,7 +364,7 @@ test("CLI: verify, link, review, scorecard en render werken end-to-end in een ti
     assert.equal(run("link").trim(), footerLink({ branch: "main" }));
     const branchLink = execFileSync(process.execPath, [SCRIPT, "link"], { env: { ...env, AI_REPORT_BRANCH: "ai/opencode-v2/ai-rapport-systeem" }, encoding: "utf8" }).trim();
     assert.equal(branchLink, footerLink({ branch: "ai/opencode-v2/ai-rapport-systeem" }));
-    assert.ok(branchLink.includes("/blob/ai/opencode-v2/ai-rapport-systeem/docs/ai-report/REPORT.md"));
+    assert.ok(branchLink.includes("raw.githack.com/BigD2920/the-council/ai/opencode-v2/ai-rapport-systeem/docs/sitrep/index.html"));
     const scoreJson = JSON.stringify({ ...scores(80), "code-correctheid": 90, bijdrage: 60 });
     const added = run(
       "review", "--reviewer", "alice", "--reviewed", "bob", "--ref", "PR #1", "--sha", "abc1234",
@@ -448,7 +376,7 @@ test("CLI: verify, link, review, scorecard en render werken end-to-end in een ti
     assert.match(added, /Toegevoegd: pr-2026-12-19-alice-bob/);
     assert.match(added, /bob\s+████████░░\s+80\.0\/100/);
     assert.ok(existsSync(ledgerFile));
-    assert.ok(existsSync(reportFile));
+    assert.ok(existsSync(sitrepFile), "de sitrep-pagina wordt direct bijgewerkt na een review");
     const ledger = JSON.parse(readFileSync(ledgerFile, "utf8"));
     assert.equal(ledger.version, 2);
     assert.equal(ledger.entries.length, 1);
@@ -459,7 +387,13 @@ test("CLI: verify, link, review, scorecard en render werken end-to-end in een ti
     assert.equal(ledger.integriteit.algoritme, INTEGRITY_ALGO);
     assert.equal(ledger.integriteit.hashes.length, 1);
     assert.deepEqual(ledger.integriteit.hashes, computeChain(ledger.entries));
-    assert.equal(readFileSync(reportFile, "utf8"), renderReport(ledger));
+    const sitrep1 = readSitrep();
+    assert.equal(sitrep1.scores.length, 1);
+    assert.equal(sitrep1.scores[0].name, "bob");
+    assert.equal(sitrep1.scores[0].average, 80);
+    assert.equal(sitrep1.reviews.length, 1);
+    assert.equal(sitrep1.reviews[0].evidence, "Diff gelezen; tests gedraaid: 12/12 pass.");
+    assert.equal(sitrep1.reviews[0].verbeterpunt, "Voeg regressietest toe");
     assert.match(run("verify"), /OK: 1 records/);
     assert.match(run("scorecard", "--datum", "2026-12-19"), /24 parameters · 1 peer-review/);
 
@@ -476,7 +410,7 @@ test("CLI: verify, link, review, scorecard en render werken end-to-end in een ti
     assert.equal(after.entries[1].scores["code-correctheid"], 70);
     assert.equal(after.entries[1].scores["review-diepte"], null);
     assert.equal(after.entries[1].scores["tests-dekking"], null);
-    assert.equal(readFileSync(reportFile, "utf8"), renderReport(after));
+    assert.equal(readSitrep().reviews.length, 2);
 
     // ongeldige reviews (zelfbeoordeling, score > 100) schrijven niets weg
     runFail("review", "--reviewer", "alice", "--reviewed", "alice", "--ref", "PR #3", "--scores", scoreJson, "--evidence", "Eigen werk gecontroleerd; 3/3 tests pass.", "--sterkte", "Goed", "--verbeterpunt", "Meer tests");
@@ -484,8 +418,8 @@ test("CLI: verify, link, review, scorecard en render werken end-to-end in een ti
     runFail("review", "--reviewer", "carol", "--reviewed", "bob", "--ref", "PR #4", "--scores", JSON.stringify({ "code-correctheid": 150 }), "--evidence", "Iets gecontroleerd met voldoende tekst hier.", "--sterkte", "Goed", "--verbeterpunt", "Meer tests");
     assert.equal(JSON.parse(readFileSync(ledgerFile, "utf8")).entries.length, 2);
 
-    assert.match(run("render"), /Geschreven:/);
-    assert.equal(readFileSync(reportFile, "utf8"), renderReport(after));
+    assert.match(run("render"), /Sitrep bijgewerkt:/);
+    assert.equal(readSitrep().scores[0].name, "bob");
 
     // Bijdragerslijst: alle bekende AI's komen in het rapport, ook zonder peer-review (N/B)
     const contrib = {
@@ -498,16 +432,17 @@ test("CLI: verify, link, review, scorecard en render werken end-to-end in een ti
     };
     writeFileSync(join(dir, "contributors.json"), JSON.stringify(contrib), "utf8");
     assert.match(run("verify"), /OK: 2 bijdragende AI's in contributors\.json \(1 beoordeeld\)/);
-    assert.match(run("render"), /Geschreven:/);
-    const withContrib = readFileSync(reportFile, "utf8");
-    assert.equal(withContrib, renderReport(after, { bijdragers: contrib }));
-    assert.match(withContrib, /\| zoe \| 1 \| 0 \| 0 \| nog niet beoordeeld — N\/B \|/);
+    assert.match(run("render"), /Sitrep bijgewerkt:/);
+    const withContrib = readFileSync(sitrepFile, "utf8");
+    const sitrepContrib = JSON.parse(withContrib);
+    assert.deepEqual(sitrepContrib.unscored, ["zoe"], "een bijdrager zonder peer-review staat op N/B");
+    assert.equal(sitrepContrib.contributors.find(c => c.name === "zoe").prs, 1);
 
-    // Ongeldige bijdragerslijst wordt geweigerd en laat het rapport ongemoeid
+    // Ongeldige bijdragerslijst wordt geweigerd en laat de sitrep ongemoeid
     writeFileSync(join(dir, "contributors.json"), JSON.stringify({ version: 1, deelnemers: [{ name: "bob", prs: 1, merged: 5, commits: 0 }] }), "utf8");
     runFail("render");
     runFail("verify");
-    assert.equal(readFileSync(reportFile, "utf8"), withContrib);
+    assert.equal(readFileSync(sitrepFile, "utf8"), withContrib);
 
     // Gemanipuleerde ledger: de SHA-256-keten faalt en niets wordt weggeschreven.
     writeFileSync(join(dir, "contributors.json"), JSON.stringify(contrib), "utf8");
@@ -530,8 +465,10 @@ test("CLI: verify, link, review, scorecard en render werken end-to-end in een ti
 test("CLI: github-review-herkomst vereist review-ID, URL en SHA en wordt als gekoppeld gelabeld", () => {
   const dir = mkdtempSync(join(tmpdir(), "ai-report-gh-"));
   const ledgerFile = join(dir, "ledger.json");
-  const reportFile = join(dir, "REPORT.md");
-  const env = { ...process.env, AI_REPORT_LEDGER: ledgerFile, AI_REPORT_OUTPUT: reportFile, AI_REPORT_CONTRIBUTORS: join(dir, "contributors.json"), AI_REPORT_BRANCH: "main" };
+  const sitrepDir = join(dir, "sitrep");
+  mkdirSync(sitrepDir);
+  copyFileSync(SHIPPED_HTML, join(sitrepDir, "index.html"));
+  const env = { ...process.env, AI_REPORT_LEDGER: ledgerFile, AI_REPORT_CONTRIBUTORS: join(dir, "contributors.json"), AI_REPORT_BRANCH: "main", AI_SITREP_DIR: sitrepDir };
   const run = (...args) => execFileSync(process.execPath, [SCRIPT, ...args], { env, encoding: "utf8" });
   const runFail = (...args) => assert.throws(() => execFileSync(process.execPath, [SCRIPT, ...args], { env, encoding: "utf8", stdio: "pipe" }));
   try {
@@ -549,16 +486,18 @@ test("CLI: github-review-herkomst vereist review-ID, URL en SHA en wordt als gek
     assert.equal(ledger.entries[0].githubReviewUrl, url);
     assert.equal(ledger.entries[0].sha, "a".repeat(40));
     assert.match(run("verify"), /OK: integriteit/);
-    const md = readFileSync(reportFile, "utf8");
-    assert.ok(md.includes("1 gekoppeld aan GitHub-review, 0 zelfgerapporteerd/onbevestigd"));
-    assert.ok(md.includes("gekoppeld aan GitHub-review"));
-    assert.ok(md.includes(`[#1234567](${url})`));
+    const sitrep = JSON.parse(readFileSync(join(sitrepDir, "sitrep.json"), "utf8"));
+    assert.equal(sitrep.reviews.length, 1);
+    assert.equal(sitrep.reviews[0].herkomst, "github-review");
+    assert.equal(sitrep.scores[0].unconfirmed, false, "gekoppelde GitHub-review telt als bevestigd");
+    assert.equal(sitrep.scores[0].herkomst, "github-review");
+    assert.equal(sitrep.scores[0].reviewers, 1);
   } finally {
     rmSync(dir, { recursive: true, force: true });
   }
 });
 
-test("de echte ledger is v2, geldig met SHA-256-keten, herkomstlabels en REPORT.md is exact in sync", () => {
+test("de echte ledger is v2, geldig met SHA-256-keten en herkomstlabels; er is geen md-rapport meer", () => {
   const ledger = loadLedger(SHIPPED_LEDGER);
   assert.equal(ledger.version, 2);
   assert.deepEqual(validateLedger(ledger), []);
@@ -574,13 +513,9 @@ test("de echte ledger is v2, geldig met SHA-256-keten, herkomstlabels en REPORT.
   assert.equal(contributors.version, 1);
   assert.deepEqual(validateContributors(contributors), []);
   assert.ok(contributors.deelnemers.length >= 5, "alle bekende bijdragende AI's staan in contributors.json");
-  const shipped = readFileSync(SHIPPED_REPORT, "utf8").replace(/\r\n/g, "\n");
-  assert.equal(shipped, renderReport(ledger, { bijdragers: contributors }), "draai `node scripts/ai-report.mjs render` na elke ledgerwijziging");
-  assert.ok(shipped.includes(`**Bekijk de sitrep als webpagina (mooier om te lezen):** ${SITREP_WEB_URL}`), "boven aan het rapport staat de link naar de sitrep-webpagina");
-  assert.ok(shipped.indexOf(SITREP_WEB_URL) < shipped.indexOf("## Scorebord"), "de sitrep-link staat vanboven, voor het scorebord");
-  assert.ok(shipped.includes("## Alle bijdragende AI's (ook zonder peer-review)"));
-  assert.ok(shipped.includes("Herkomst en eerlijkheid"));
-  assert.ok(shipped.includes("zelfgerapporteerd/onbevestigd"));
-  for (const d of contributors.deelnemers) assert.ok(shipped.includes(`| ${d.name} | ${d.prs} |`), `ontbreekt in het rapport: ${d.name}`);
-  assert.ok(shipped.includes(REPORT_URL));
+  assert.ok(!existsSync(join(ROOT, "docs", "ai-report", "REPORT.md")), "er is geen md-rapport meer; de interactieve sitrep-pagina is de enige rapportpagina");
+  assert.ok(existsSync(SHIPPED_HTML));
+  const html = readFileSync(SHIPPED_HTML, "utf8");
+  assert.ok(html.includes("embedded-sitrep"), "de pagina bevat de ingebouwde sitrep");
+  for (const d of contributors.deelnemers) assert.ok(html.includes(`\\"name\\":\\"${d.name}\\"`) || html.includes(`"name":"${d.name}"`), `ontbreekt in de sitrep: ${d.name}`);
 });

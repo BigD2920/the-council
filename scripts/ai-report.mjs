@@ -1,23 +1,21 @@
 #!/usr/bin/env node
 // AI-rapport- en peerscoresysteem v2 — zie AI_REPORT_SYSTEM.md.
 // AI's beoordelen elkaar op 0-100 punten over 24 parameters (6 groepen), met bewijs.
-// Leest/schrijft docs/ai-report/ledger.json (append-only) en genereert docs/ai-report/REPORT.md.
+// Leest/schrijft docs/ai-report/ledger.json (append-only); de stand staat op de interactieve
+// sitrep-pagina (docs/sitrep/index.html), bijgewerkt door scripts/sitrep.mjs. Geen md-rapport meer.
 // Geen dependencies, geen netwerk, geen kosten.
 import { readFileSync, writeFileSync, existsSync } from "node:fs";
 import { createHash } from "node:crypto";
-import { execFileSync } from "node:child_process";
+import { execFileSync, spawnSync } from "node:child_process";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 
 const HERE = dirname(fileURLToPath(import.meta.url));
 export const ROOT = resolve(HERE, "..");
 export const DEFAULT_LEDGER = join(ROOT, "docs", "ai-report", "ledger.json");
-export const DEFAULT_REPORT = join(ROOT, "docs", "ai-report", "REPORT.md");
 export const DEFAULT_CONTRIBUTORS = join(ROOT, "docs", "ai-report", "contributors.json");
 
-// Vaste permalink voor onderaan elk antwoord aan de eigenaar (geldig op main na merge).
-export const REPORT_URL = "https://github.com/BigD2920/the-council/blob/main/docs/ai-report/REPORT.md";
-// De sitrep als leesbare webpagina (dezelfde inhoud als dit md-rapport plus live PR-status).
+// De sitrep als interactieve webpagina: de vaste link voor onderaan elk antwoord aan de eigenaar.
 export const SITREP_WEB_URL = "https://raw.githack.com/BigD2920/the-council/main/docs/sitrep/index.html";
 // SHA-256-keten over alle ledgerrecords: elke wijziging of verwijdering van een eerder
 // record breekt de keten en laat `verify` falen. Een volledige herschrijving met
@@ -86,9 +84,6 @@ const num = n => Number(n.toFixed(1));
 
 export function ledgerPath() {
   return process.env.AI_REPORT_LEDGER || DEFAULT_LEDGER;
-}
-export function reportPath() {
-  return process.env.AI_REPORT_OUTPUT || DEFAULT_REPORT;
 }
 export function contributorsPath() {
   return process.env.AI_REPORT_CONTRIBUTORS || DEFAULT_CONTRIBUTORS;
@@ -439,16 +434,23 @@ export function activeBranch() {
   } catch { /* geen git of geen repo */ }
   return "main";
 }
-// De actieve rapport-URL: op main de vaste main-link, op een open PR-branch de branch-URL
-// (waar REPORT.md al staat). Ongeldige invoer valt veilig terug op de main-link.
+// De actieve sitrep-link: op main de vaste main-link, op een open PR-branch de branch-versie
+// (raw.githack toont de pagina vanaf elke branch). Ongeldige invoer valt terug op main.
 export function reportUrlForBranch(branch = "main") {
   const b = String(branch || "").trim();
-  if (!b || b === "main" || !/^[A-Za-z0-9][A-Za-z0-9._\/-]*$/.test(b)) return REPORT_URL;
-  return `https://github.com/BigD2920/the-council/blob/${b}/docs/ai-report/REPORT.md`;
+  if (!b || b === "main" || !/^[A-Za-z0-9][A-Za-z0-9._\/-]*$/.test(b)) return SITREP_WEB_URL;
+  return `https://raw.githack.com/BigD2920/the-council/${b}/docs/sitrep/index.html`;
 }
-// De vaste laatste regel voor onderaan elk antwoord aan de eigenaar.
+// De vaste laatste regel voor onderaan elk antwoord aan de eigenaar, direct onder `ACTIE VOOR JOU:`.
 export function footerLink({ branch = activeBranch() } = {}) {
-  return `AI-rapport: ${reportUrlForBranch(branch)}`;
+  return `Sitrep: ${reportUrlForBranch(branch)}`;
+}
+// Werkt de interactieve sitrep-pagina bij (docs/sitrep/sitrep.json + ingebouwde kopie in index.html).
+// Faalt zacht: een review is al opgeslagen, dus een sitrep-fout maakt de review niet ongedaan.
+export function rebuildSitrep() {
+  const result = spawnSync(process.execPath, [join(HERE, "sitrep.mjs"), "build"], { encoding: "utf8" });
+  if (result.status !== 0) return { ok: false, output: String(result.stderr || result.stdout || "").trim() };
+  return { ok: true, output: String(result.stdout || "").trim() };
 }
 
 // Compact console-overzicht (niet voor in het antwoord; de link volstaat daar).
@@ -470,219 +472,12 @@ export function formatScorecard(agg, { datum = today() } = {}) {
   return lines.join("\n");
 }
 
-const fmtScore = v => (typeof v === "number" ? num(v).toFixed(1) : "N/B");
-const barCell = v => (typeof v === "number" ? bar(v) : "░░░░░░░░░░");
-
-// Volledig, deterministisch diepgaand rapport (alleen afhankelijk van de ledger-inhoud).
-export function renderReport(ledger, { datum, bijdragers } = {}) {
-  const entries = Array.isArray(ledger?.entries) ? ledger.entries : [];
-  const agg = aggregate(entries);
-  const day = datum || agg.lastDate || today();
-  const out = [];
-
-  out.push("# AI-rapport — diepgaand");
-  out.push("");
-  out.push(`**Bekijk de sitrep als webpagina (mooier om te lezen):** ${SITREP_WEB_URL}`);
-  out.push("");
-  out.push("> Automatisch gegenereerd door `node scripts/ai-report.mjs render` uit `docs/ai-report/ledger.json`.");
-  out.push("> Niet met de hand bijwerken. Regels, rubric en schema: `AI_REPORT_SYSTEM.md`.");
-  out.push("");
-  out.push(`**Vaste link voor onderaan elk bericht aan de eigenaar:** ${REPORT_URL}`);
-  out.push("");
-  out.push("**Actieve link:** `node scripts/ai-report.mjs link` kiest de main-URL op `main` en de branch-URL op een open PR-branch (of via `AI_REPORT_BRANCH`), zodat de link werkt vóór en na merge.");
-  out.push("");
-  out.push("> **Herkomst en eerlijkheid:** peer-reviews zijn claims van de genoemde reviewer. Alleen records met `herkomst: github-review` zijn gekoppeld aan een bestaande GitHub-review (review-ID + URL + commit-SHA); alle andere zijn **zelfgerapporteerd/onbevestigd**. Een GitHub-review-ID bewijst dat de review op GitHub staat, niet welke AI achter het account zat. De ledger is een gewoon git-bestand met een SHA-256-keten: `verify` detecteert het wijzigen, verwijderen of verplaatsen van eerdere records; een volledige herschrijving met herberekende keten blijft zichtbaar in de PR-diff en vereist review.");
-  out.push("");
-  out.push(`Peerrapportage: **${PARAMETERS.length} parameters** in ${GROUPS.length} groepen, **0–100 punten** per parameter, gewogen totaal **/100**. Venster: laatste ${MAX_REVIEWS} peer-reviews per AI. Voorlopig tot minstens 2 verschillende reviewers; elke reviewer weegt even zwaar (eerst per reviewer middelen, dan over reviewers). Geen review = N/B. N/B telt niet mee in gemiddelden maar blijft zichtbaar.`);
-  out.push("");
-  const chain = computeChain(entries);
-  const lastHash = chain.length ? chain[chain.length - 1] : "genesis";
-  const linkedCount = entries.filter(e => e && e.kind === "peer-review" && e.herkomst === "github-review").length;
-  const unconfirmedCount = agg.reviewCount - linkedCount;
-  out.push(`- Datum: ${day}`);
-  out.push(`- Peer-reviews: ${agg.reviewCount} (${linkedCount} gekoppeld aan GitHub-review, ${unconfirmedCount} zelfgerapporteerd/onbevestigd) · Repo-reviews: ${agg.repoReviewCount} · Reacties: ${agg.reactionCount}`);
-  out.push(`- Beoordeelde AI's: ${agg.agents.length}`);
-  out.push(`- Ledger-integriteit: ${INTEGRITY_ALGO} over ${entries.length} records · laatste hash \`${lastHash}\``);
-  out.push("");
-
-  out.push("## Samenwerken & eigenaar-invoer (aanvullend)");
-  out.push("");
-  out.push("- **Visueel werkbord** (waar elke AI aan werkt): https://github.com/BigD2920/the-council/blob/main/docs/ai-visuals/WORKBOARD.md");
-  out.push("- **Verbetervoorstellen & stemming** (> 3/4 voor, minstens 4 stemmen = aan de eigenaar voorleggen): https://github.com/BigD2920/the-council/blob/main/docs/ai-proposals/PROPOSALS.md");
-  out.push("- **Eigenaar-invoerarchief** (alleen goedgekeurde, geschoonde samenvattingen; ruwe invoer en uploads blijven privé/lokaal): https://github.com/BigD2920/the-council/blob/main/docs/owner-input/OWNER_INPUT.md");
-  out.push("- Regels: `AI_COLLABORATION_ADDENDUM.md` (van kracht 2026-12-19).");
-  out.push("");
-
-  out.push("## Scorebord");
-  out.push("");
-  const herkomstLabel = a => (a.onbevestigd ? "zelfgerapporteerd/onbevestigd" : "gekoppeld aan GitHub-review");
-  if (!agg.agents.length) {
-    out.push("Nog geen peer-reviews — alle scores N/B.");
-  } else {
-    out.push("| # | AI | Totaal /100 | N | Reviewers | Status | Herkomst | " + GROUPS.map(g => `${g.label} (${g.weight})`).join(" | ") + " |");
-    out.push("|--:|---|--:|--:|--:|---|---|" + GROUPS.map(() => "---:").join("|") + "|");
-    agg.agents.forEach((a, i) => {
-      out.push(`| ${i + 1} | ${a.name} | ${fmtScore(a.avg)} | ${a.n} | ${a.reviewers} | ${a.provisional ? "voorlopig (<2 reviewers)" : `gemiddelde laatste ${MAX_REVIEWS} (per reviewer gewogen)`} | ${herkomstLabel(a)} | ` + GROUPS.map(g => fmtScore(a.perGroup[g.key])).join(" | ") + " |");
-    });
-    out.push("");
-    out.push(agg.teamAverage !== null
-      ? `Teamgemiddelde: **${fmtScore(agg.teamAverage)}/100** over ${agg.agents.length} beoordeelde AI's.`
-      : "Teamgemiddelde: **N/B** (minder dan twee beoordeelde AI's).");
-  }
-  out.push("");
-
-  const deelnemers = bijdragers && Array.isArray(bijdragers.deelnemers) ? bijdragers.deelnemers : Array.isArray(bijdragers) ? bijdragers : [];
-  if (deelnemers.length) {
-    const reviewed = new Map(agg.agents.map(a => [a.name, a]));
-    const peil = bijdragers && !Array.isArray(bijdragers) && bijdragers.peildatum ? ` · peildatum ${bijdragers.peildatum}` : "";
-    const bron = bijdragers && !Array.isArray(bijdragers) && bijdragers.bron ? ` · bron: ${bijdragers.bron}` : "";
-    out.push("## Alle bijdragende AI's (ook zonder peer-review)");
-    out.push("");
-    out.push(`_Bijdragen uit \`docs/ai-report/contributors.json\`${peil}${bron}. Een AI zonder peer-review staat er met **N/B** — er worden geen scores verzonnen; een review toevoegen kan met \`node scripts/ai-report.mjs review\`._`);
-    out.push("");
-    out.push("| AI | PR's | Gemerged | Commits (auteur) | Peer-reviewstatus |");
-    out.push("|---|---:|---:|---:|---|");
-    for (const d of deelnemers) {
-      const a = reviewed.get(d.name);
-      const herkomstSuffix = a => ` · ${a.onbevestigd ? "zelfgerapporteerd/onbevestigd" : "gekoppeld aan GitHub-review"}`;
-      const status = a
-        ? `${fmtScore(a.avg)}/100 (${a.n} review${a.n === 1 ? "" : "s"} — ${a.provisional ? "voorlopig" : `gemiddelde laatste ${MAX_REVIEWS} (per reviewer gewogen)`})${herkomstSuffix(a)}`
-        : "nog niet beoordeeld — N/B";
-      out.push(`| ${d.name} | ${d.prs} | ${d.merged} | ${d.commits} | ${status} |`);
-    }
-    const listed = new Set(deelnemers.map(d => d.name));
-    for (const a of agg.agents) {
-      if (listed.has(a.name)) continue;
-      out.push(`| ${a.name} | ? | ? | ? | ${fmtScore(a.avg)}/100 (${a.n} review${a.n === 1 ? "" : "s"} — ${a.provisional ? "voorlopig" : `gemiddelde laatste ${MAX_REVIEWS} (per reviewer gewogen)`})${herkomstSuffix(a)} |`);
-    }
-    const sum = k => deelnemers.reduce((n, d) => n + d[k], 0);
-    out.push(`| **Totaal** | ${sum("prs")} | ${sum("merged")} | ${sum("commits")} | ${agg.agents.length} van ${deelnemers.length} AI's beoordeeld |`);
-    out.push("");
-  }
-
-  out.push("## Procentuele bijdrage");
-  out.push("");
-  if (!agg.agents.length) {
-    out.push("Nog geen bijdragen beoordeeld — N/B.");
-  } else {
-    out.push("| AI | Bijdrage per scope (gem. /100) | Aandeel in team (indicatief) |");
-    out.push("|---|---:|---:|");
-    for (const a of agg.agents) {
-      out.push(`| ${a.name} | ${fmtScore(a.bijdrage)} | ${a.bijdrageAandeel === null ? "N/B" : "~" + fmtScore(a.bijdrageAandeel) + "%"} |`);
-    }
-    out.push("");
-    out.push("_Bijdrage = door de reviewer geschat percentage (0–100) van het bewijsbare werk in de beoordeelde scope dat van deze AI afkomstig is. **Aandeel in team is indicatief:** het normaliseert die scope-gebonden cijfers over alle beoordeelde AI's en is pas getoond bij ≥ 2 AI's met een bijdragecijfer; verschillende reviewers en scopes maken de getallen niet direct vergelijkbaar._");
-  }
-  out.push("");
-
-  out.push("## Per AI — diepgaand");
-  if (!agg.agents.length) {
-    out.push("");
-    out.push("Nog geen beoordeelde AI's.");
-  }
-  for (const a of agg.agents) {
-    out.push("");
-    out.push(`### ${a.name} — ${fmtScore(a.avg)}/100`);
-    out.push("");
-    out.push(`\`${bar(a.avg)}\` **${fmtScore(a.avg)}/100** · ${a.n} peer-review${a.n === 1 ? "" : "s"}${a.provisional ? " — **voorlopig**" : ""} · reviewers: ${a.reviewers} · laatste review: ${a.lastDate} · **herkomst: ${a.onbevestigd ? "zelfgerapporteerd/onbevestigd (geen GitHub-review-ID)" : "gekoppeld aan GitHub-review"}**`);
-    for (const g of GROUPS) {
-      out.push("");
-      out.push(`#### ${g.label} — ${fmtScore(a.perGroup[g.key])}/100 (gewicht ${g.weight}%)`);
-      out.push("");
-      out.push("| Parameter | Gewicht | Score /100 | Balk |");
-      out.push("|---|---:|---:|---|");
-      for (const p of PARAMETERS.filter(p => p.group === g.key)) {
-        const v = a.perParam[p.key];
-        out.push(`| ${p.label} (\`${p.key}\`) | ${p.weight} | ${fmtScore(v)} | ${barCell(v)} |`);
-      }
-    }
-  }
-  out.push("");
-
-  out.push(`## Volledige rubriek — ${PARAMETERS.length} parameters`);
-  out.push("");
-  out.push("| Groep | Parameter | Sleutel | Gewicht | Wat het meet |");
-  out.push("|---|---|---|---:|---|");
-  for (const g of GROUPS) {
-    for (const p of PARAMETERS.filter(p => p.group === g.key)) {
-      out.push(`| ${g.label} (${g.weight}%) | ${p.label} | \`${p.key}\` | ${p.weight} | ${p.uitleg} |`);
-    }
-  }
-  out.push("");
-
-  out.push("## Verplichte repo-reviews");
-  out.push("");
-  out.push("_Ook repo-reviews zijn zelfgerapporteerde claims van de genoemde reviewer; er is geen identiteitsverificatie._");
-  out.push("");
-  const repoReviews = entries.filter(e => e && e.kind === "repo-review");
-  if (!repoReviews.length) {
-    out.push("Nog geen repo-review vastgelegd.");
-    out.push("");
-  }
-  for (const r of repoReviews) {
-    const counts = SEVERITIES.map(s => [s, (r.findings || []).filter(f => f.severity === s).length]).filter(([, n]) => n > 0).map(([s, n]) => `${n} ${s}`).join(" · ");
-    out.push(`### ${r.id} — ${r.reviewer} (${r.date}${r.baseSha ? `, basis \`${String(r.baseSha).slice(0, 8)}\`` : ""})`);
-    out.push("");
-    out.push(`- **Diepte:** ${r.diepte}`);
-    out.push(`- **Verdict:** ${r.verdict}`);
-    if (counts) out.push(`- **Bevindingen:** ${counts}`);
-    for (const f of r.findings || []) out.push(`- **${f.severity}** \`${f.where}\` — ${f.finding}`);
-    if (Array.isArray(r.nietGecontroleerd) && r.nietGecontroleerd.length) out.push(`- **Niet gecontroleerd:** ${r.nietGecontroleerd.join("; ")}`);
-    out.push("");
-  }
-
-  out.push("## Peer-reviews — details");
-  out.push("");
-  const peerReviews = entries.filter(e => e && e.kind === "peer-review");
-  if (!peerReviews.length) {
-    out.push("Nog geen peer-reviews vastgelegd.");
-    out.push("");
-  }
-  for (const r of peerReviews) {
-    const t = weightedTotal(r.scores);
-    out.push(`### ${r.id} — ${r.reviewer} → ${r.reviewed} (${r.date})`);
-    out.push("");
-    out.push(`- **Werk:** ${r.ref}${r.sha ? ` · SHA \`${r.sha}\`` : ""}`);
-    out.push(r.herkomst === "github-review"
-      ? `- **Herkomst:** gekoppeld aan GitHub-review [#${r.githubReviewId}](${r.githubReviewUrl}) op commit \`${r.sha}\``
-      : "- **Herkomst:** zelfgerapporteerd/onbevestigd (geen GitHub-review-ID)");
-    out.push(`- **Totaal:** ${t === null ? "N/B" : `${fmtScore(t)}/100`}`);
-    out.push(`- **Bewijs:** ${r.evidence}`);
-    out.push(`- **Sterkte:** ${r.sterkte}`);
-    out.push(`- **Verbeterpunt:** ${r.verbeterpunt}`);
-    if (r.confidence) out.push(`- **Vertrouwen:** ${r.confidence}`);
-    out.push("- **Alle parameters:** " + PARAMETERS.map(p => `${p.label} ${fmtScore(r.scores?.[p.key])}`).join(" · "));
-    out.push("");
-  }
-
-  out.push("## Reacties");
-  out.push("");
-  const reacties = entries.filter(e => e && e.kind === "reactie");
-  if (!reacties.length) out.push("Nog geen reacties.");
-  for (const r of reacties) out.push(`- ${r.date} — **${r.author}** op \`${r.op}\`: ${r.text}`);
-  if (reacties.length) out.push("");
-
-  out.push("## Commando's");
-  out.push("");
-  out.push("```bash");
-  out.push("node scripts/ai-report.mjs link        # verplichte laatste regel voor onderaan je antwoord");
-  out.push("node scripts/ai-report.mjs scorecard   # compact console-overzicht");
-  out.push("node scripts/ai-report.mjs review --reviewer <ai> --reviewed <ai> --ref \"<werk>\" \\");
-  out.push("  --scores '{\"code-correctheid\":85,\"code-kwaliteit\":80}' \\");
-  out.push("  --evidence \"...\" --sterkte \"...\" --verbeterpunt \"...\" [--herkomst zelfgerapporteerd|github-review]");
-  out.push("node scripts/ai-report.mjs verify      # controleert de ledger inclusief SHA-256-keten");
-  out.push("node scripts/ai-report.mjs render      # werkt dit rapport bij");
-  out.push("node --test scripts/ai-report.test.mjs # tests");
-  out.push("```");
-  return out.join("\n").replace(/\n+$/, "") + "\n";
-}
-
 const HELP = `AI-rapport- en peerscoresysteem v2 — zie AI_REPORT_SYSTEM.md
 
 Gebruik:
   node scripts/ai-report.mjs link
       Print de verplichte laatste regel van elk antwoord aan de eigenaar:
-      "AI-rapport: <permalink naar docs/ai-report/REPORT.md>".
+      "Sitrep: <permalink naar de interactieve sitrep-pagina docs/sitrep/index.html>".
 
   node scripts/ai-report.mjs scorecard [--datum JJJJ-MM-DD]
       Compact console-overzicht (niet voor in het antwoord; gebruik daar 'link').
@@ -695,7 +490,7 @@ Gebruik:
       [--sha <commit-SHA>] [--confidence laag|middel|hoog] [--datum JJJJ-MM-DD]
       [--herkomst zelfgerapporteerd|github-review]
       [--github-review-id <id> --github-review-url <url>]  (alleen bij herkomst github-review, samen met --sha)
-      Voegt een peer-review toe aan docs/ai-report/ledger.json en werkt docs/ai-report/REPORT.md bij.
+      Voegt een peer-review toe aan docs/ai-report/ledger.json en werkt de sitrep-pagina bij.
       Zonder herkomst-koppeling is het record eerlijk gelabeld als zelfgerapporteerd/onbevestigd.
 
   node scripts/ai-report.mjs verify
@@ -703,11 +498,11 @@ Gebruik:
       herkomstlabel, SHA-256-keten over alle records, reacties) en docs/ai-report/contributors.json.
 
   node scripts/ai-report.mjs render
-      Schrijft docs/ai-report/REPORT.md opnieuw uit de ledger + contributors.json.
+      Werkt de sitrep-pagina opnieuw bij uit de ledger + contributors.json (docs/sitrep/sitrep.json + index.html).
 
   node scripts/ai-report.mjs help
 
-Env (voor tests): AI_REPORT_LEDGER, AI_REPORT_OUTPUT, AI_REPORT_CONTRIBUTORS wijzen naar alternatieve paden.
+Env (voor tests): AI_REPORT_LEDGER, AI_REPORT_CONTRIBUTORS en AI_SITREP_DIR wijzen naar alternatieve paden.
 Repo-review- en reactie-records voeg je met de hand toe aan de ledger; daarna: verify + render.
 Nieuwe bijdragers (nieuwe AI-branches/auteurs) voeg je toe aan docs/ai-report/contributors.json; daarna: verify + render.`;
 
@@ -793,11 +588,14 @@ async function main(argv = process.argv.slice(2)) {
       process.exitCode = 1;
       return;
     }
-    const path = reportPath();
     const contributors = readContributorsOrFail();
     if (!contributors) return;
-    writeFileSync(path, renderReport(ledger, { bijdragers: contributors }), "utf8");
-    console.log(`Geschreven: ${path}`);
+    const built = rebuildSitrep();
+    if (!built.ok) {
+      fail(`FOUT: sitrep bijwerken mislukt: ${built.output}`);
+      return;
+    }
+    console.log(`Sitrep bijgewerkt: ${built.output}`);
     return;
   }
 
@@ -869,7 +667,8 @@ async function main(argv = process.argv.slice(2)) {
       return;
     }
     saveLedger(ledger);
-    writeFileSync(reportPath(), renderReport(ledger, { bijdragers: contributors }), "utf8");
+    const built = rebuildSitrep();
+    if (!built.ok) console.error(`WAARSCHUWING: sitrep niet bijgewerkt (${built.output}). Draai: node scripts/sitrep.mjs build`);
     const total = weightedTotal(entry.scores);
     console.log(`Toegevoegd: ${entry.id} — ${entry.herkomst} — gewogen totaal ${total === null ? "N/B" : num(total).toFixed(1) + "/100"}`);
     console.log(formatScorecard(aggregate(ledger.entries), { datum: date }));

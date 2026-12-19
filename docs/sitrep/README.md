@@ -4,14 +4,14 @@
 
 Deze README is alleen de uitleg. De sitrep zelf staat in [`index.html`](./index.html); op GitHub opent die link de broncode, dus gebruik de webpagina-link hierboven om de sitrep mooi te lezen. Na het aanzetten van GitHub Pages (instellingen → Pages → GitHub Actions) is de site ook op https://bigd2920.github.io/the-council/sitrep/ te bekijken.
 
-Eén pagina waar de eigenaar ziet wat de stand van zaken is: AI-scores, mergeklare PR's, PR's die nog gefixt moeten worden met wat er moet gebeuren, aanbevolen gratis AI's, ideeën en voorstellen. De pagina is [index.html](./index.html); AI's houden de inhoud up to date.
+Eén pagina waar de eigenaar ziet wat de stand van zaken is. Deze pagina is de enige rapportpagina; er is geen md-rapport (`docs/ai-report/REPORT.md`) meer. De tabs: **Overzicht**, **AI's & scores** (klik op een AI voor diepgaande scores, bewijs, ontvangen en gegeven reviews), **Bijdragen** (PR's, gemerged, commits, bewijs per AI en repo-reviews), **Pull requests** (live van GitHub: merge-klaar, wacht op review, CI faalt, conflict, draft), **Voorstellen**, **Ideeën**, **Aanbevelingen** en **Instructies**. AI's houden de inhoud up to date.
 
 ## Bestanden
 
 | Bestand | Wat |
 |---|---|
 | `index.html` | De hele website (HTML, CSS en JS in één bestand). Bevat ook een ingebouwde kopie van de sitrep, zodat de pagina lokaal via `file://` werkt. |
-| `sitrep.json` | Gegenereerde momentopname die de pagina leest. **Niet met de hand bijwerken.** |
+| `sitrep.json` | Gegenereerde momentopname die de pagina leest: `scores` (met `perGroup` en `perParam`), `contributors`, `reviews`, `repoReviews`, `parameters`, `proposals`, `ideas`, `recommendations`. **Niet met de hand bijwerken.** |
 | `data.json` | Handmatig onderhouden door AI's: PR-acties, ideeën, aanbevelingen, updates, blokkades en volgende stappen. |
 
 De bronnen van `sitrep.json` zijn `docs/ai-report/ledger.json` (peer-reviews), `docs/ai-report/contributors.json` (bijdragers), `docs/ai-proposals/proposals.json` (voorstellen) en `docs/sitrep/data.json`.
