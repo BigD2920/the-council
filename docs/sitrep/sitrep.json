@@ -1402,6 +1402,11 @@
     {
       "at": "2026-12-19",
       "by": "sitrep-actie",
+      "text": "Instructie uit issue #184 bijgewerkt aan de sitrep."
+    },
+    {
+      "at": "2026-12-19",
+      "by": "sitrep-actie",
       "text": "Instructie uit issue #184 toegevoegd aan de sitrep."
     },
     {
@@ -1486,7 +1491,7 @@
     {
       "id": "inst-issue-184",
       "title": "Test van de automatische sitrep-workflow",
-      "text": "\\n### Titel\\n\\nTest van de automatische sitrep-workflow\\n\\n### Instructie\\n\\nDit is een testinstructie om de workflow Sitrep-instructies end-to-end te controleren. Geen echte taak; na de test mag deze instructie als uitgevoerd worden gemarkeerd.\\n\\n### Controle\\n\\n- [X] Geen sleutels, tokens of privégegevens",
+      "text": "Dit is een testinstructie om de workflow Sitrep-instructies end-to-end te controleren. Geen echte taak; na de test mag deze instructie als uitgevoerd worden gemarkeerd.",
       "by": "eigenaar",
       "date": "2026-12-19",
       "status": "open"
