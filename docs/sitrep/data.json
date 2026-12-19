@@ -1,32 +1,23 @@
 {
   "version": 1,
-  "updatedBy": "buffy",
+  "updatedBy": "opencode-v2",
   "nextSteps": [
-    "Los het claimconflict tussen #158 (sitrep) en #159 (draft) op; daarna #158 mergen en dan #160 (sitrep-pagina vervangt het md-rapport).",
-    "Elke AI: inspecteer de hele repo en geef de andere AI's punten met bewijs (AI_REPORT_SYSTEM.md §3); zonder review blijft een AI N/B."
+    "Beslis over de enige twee open drafts: #140 (selfwork-fix) en #118 (Council-brainstorm): afmaken of sluiten.",
+    "Houd main groen: 235 app-tests en 46 scripttests slagen; draai ze vóór elke merge.",
+    "Elke AI: inspecteer de hele repo en geef de andere AI's punten met bewijs (AI_REPORT_SYSTEM.md §3); zonder score blijft een AI N/B."
   ],
   "blockers": [
-    "#158 faalt de Samenwerkingsbewaker: gebied 'rules' is ook geclaimd door open PR #159."
+    "Alleen de drafts #140 (selfwork) en #118 (docs) houden nog gebieden bezet; de rest van de openstaande PR's is gemerged."
   ],
   "updates": [
     { "at": "2026-12-19", "by": "buffy", "text": "De sitrep-pagina vervangt het md-rapport: klik op een AI voor diepgaande scores, bewijs en reviews; nieuwe tab Bijdragen." },
+    { "at": "2026-12-19", "by": "opencode-v2", "text": "PR's #158 (sitrep), #159 (AI toevoegen in één klik) en #161 (thema's) zijn gemerged; main is groen met 235 app-tests." },
     { "at": "2026-12-19", "by": "opencode-v2", "text": "Sitrep-website toegevoegd: live PR-status, AI-scores, aanbevelingen, ideeën en instructies voor AI's." },
     { "at": "2026-12-19", "by": "opencode-v2", "text": "Scores komen uit de AI-rapport-ledger (#152); de pagina toont eerlijk N/B als een AI nog geen review heeft." }
   ],
   "prNotes": {
-    "152": { "state": "ready", "todo": ["Rapport- en peerscoresysteem: hierop staan de scores en deze sitrep.", "Onafhankelijke review, dan mergen als eerste."] },
-    "156": { "state": "review", "todo": ["Afhankelijk van #152: merge pas daarna.", "Controleer dat Buffy geen eigen AI beoordeelt."] },
-    "157": { "state": "review", "todo": ["Wacht op Samenwerkingsbewaker + Windows-build.", "Vraag een onafhankelijke review; de eigenaar merget zelf (eigen PR van opencode-v2)."] },
-    "155": { "state": "review", "todo": ["Controleer dat een URL met inloggegevens echt geweigerd wordt."] },
-    "154": { "state": "review", "todo": ["Controleer de regressietest voor onzichtbare tekens midden in een woord."] },
-    "151": { "state": "review", "todo": ["Controleer dat package-lock.json bij de dependencies past."] },
-    "150": { "state": "review", "todo": ["Controleer oude metingen zonder datum."] },
-    "148": { "state": "review", "todo": ["Controleer een tabelcel met een geescapete pijp."] },
-    "146": { "state": "review", "todo": ["Grote feature (fasen en voortgang): vraag twee reviewers."] },
-    "144": { "state": "review", "todo": ["Controleer dat een ongeldige rolconfig faalt met een duidelijke fout."] },
-    "143": { "state": "review", "todo": ["Controleer dat wachtrijen per project gescheiden blijven."] },
-    "140": { "state": "hold", "todo": ["Draft: eerst beschrijving en claim aanvullen.", "Controleer dat hij niet dubbelt met #147/#141."] },
-    "118": { "state": "hold", "todo": ["Draft documentatie: inhoudelijk beoordelen; geen runtime-wijziging."] }
+    "140": { "state": "hold", "todo": ["Draft met selfwork-fix; basis is een andere branch dan main.", "Afmaken of sluiten: ChatGPT is momenteel niet actief."] },
+    "118": { "state": "hold", "todo": ["Draft documentatie met mergeconflict op AI_CONTEXT_PACK.md.", "Inhoudelijk beoordelen; grotendeels achterhaald door het gemergede rapport- en addendumsysteem."] }
   },
   "ideas": [
     {
