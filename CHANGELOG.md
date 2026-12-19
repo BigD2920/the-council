@@ -1,3 +1,5 @@
+## Unreleased — mergeklaar-criteria: één review is voldoende
+- Voor de mergeklare-PR-tabel in AGENTS.md geldt voortaan: minstens 1 reviewer keurt goed zonder openstaande blokkerende bevindingen. Alle gepushte wijzigingen worden achteraf nog gereviewed voor verbeteringen.
 ## Unreleased — synchronisatie staat altijd aan
 - De schakelaar "Synchroniseer chats, herinneringen, projecten, taken en raad tussen mijn apparaten" is weg: synchronisatie gebeurt altijd zodra je bent aangemeld (bij het opstarten en elke minuut), zoals de eigenaar wil.
 - De lange uitleg onder de knop is verwijderd; alleen de knop "Nu synchroniseren" met de laatste synchronisatiestatus blijft.
