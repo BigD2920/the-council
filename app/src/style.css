@@ -603,3 +603,42 @@ body.pet-body{background:transparent;min-width:0;overflow:hidden}
 .tab-new{background:none;border:0;color:var(--muted);font-size:15px;padding:6px 10px;cursor:pointer;border-radius:8px;flex:0 0 auto}
 .tab-new:hover{background:var(--panel-2);color:var(--text)}
 @media(max-width:560px){.tab{max-width:150px}.tab-label{max-width:110px}}
+
+/* Rekrutering: strakke lijst met filters en detailpaneel (2026-12-19). */
+.recruit-bar{display:flex;gap:8px;flex-wrap:wrap;margin:10px 0}
+.recruit-bar .search{flex:1 1 240px;margin:0}
+.recruit-bar select{flex:0 1 180px}
+.recruit-console{display:grid;grid-template-columns:minmax(0,1fr) 340px;gap:14px;align-items:start}
+.recruit-list{display:flex;flex-direction:column;gap:4px;background:var(--panel-2);border:1px solid var(--line);border-radius:14px;padding:8px;max-height:560px;overflow:auto}
+.recruit-row{display:flex;align-items:center;gap:10px;width:100%;padding:8px 10px;border:0;border-radius:10px;background:none;color:var(--text);cursor:pointer;text-align:left;font:inherit}
+.recruit-row:hover{background:var(--panel)}
+.recruit-row.sel{background:var(--panel);box-shadow:inset 2px 0 0 var(--accent)}
+.recruit-avatar{width:30px;height:30px;flex:0 0 30px;border-radius:9px;display:grid;place-items:center;font-size:11px;font-weight:700;background:var(--panel-2);color:var(--accent-soft);border:1px solid var(--line)}
+.recruit-name{display:flex;flex-direction:column;min-width:0;flex:1;line-height:1.3}
+.recruit-name b{font-size:12px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.recruit-name small{font-size:10px;color:var(--muted);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.recruit-chevron{color:var(--muted);font-size:16px}
+.recruit-row .pill{font-size:9px}
+.recruit-detail{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:16px;display:flex;flex-direction:column;gap:10px;min-height:120px}
+.recruit-list .empty,.recruit-detail .empty{padding:14px;color:var(--muted);font-size:11px;text-align:center}
+@media (max-width:900px){.recruit-console{grid-template-columns:1fr}}
+
+/* Zetelbezetting 5/5/5/5 met animatie en automatisch aanvullen (2026-12-19). */
+.recruit-side{display:flex;flex-direction:column;gap:14px;min-width:0}
+.seat-balance{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:14px;display:flex;flex-direction:column;gap:10px}
+.seat-balance-head{display:flex;justify-content:space-between;align-items:center;font-size:13px}
+.seat-bloc{display:flex;flex-direction:column;gap:5px}
+.seat-bloc-top{display:flex;justify-content:space-between;font-size:11px;color:var(--muted)}
+.seat-bloc-top b{color:var(--text);font-weight:600}
+.seat-bloc-top em{font-style:normal;color:var(--accent-soft)}
+.seat-dots{display:flex;gap:5px}
+.seat-dots i{width:14px;height:14px;border-radius:50%;border:1px solid var(--line);background:var(--bg-2);animation:seat-pop .35s ease both}
+.seat-dots i.on{background:var(--accent);border-color:var(--accent);box-shadow:0 0 8px color-mix(in srgb,var(--accent) 50%,transparent)}
+.seat-dots i.planned{border-style:dashed;border-color:var(--accent-soft);background:transparent}
+.seat-track{height:5px;border-radius:5px;background:var(--panel-2);overflow:hidden}
+.seat-track i{display:block;height:100%;border-radius:5px;background:linear-gradient(90deg,var(--accent),var(--accent-soft));animation:seat-grow .6s ease both}
+.seat-autofill{align-self:stretch}
+.seat-balance small{color:var(--muted);font-size:10px;line-height:1.45}
+@keyframes seat-pop{from{transform:scale(.4);opacity:0}}
+@keyframes seat-grow{from{width:0}}
+@media (prefers-reduced-motion:reduce){.seat-dots i,.seat-track i{animation:none}}
