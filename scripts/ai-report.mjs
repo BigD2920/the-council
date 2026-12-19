@@ -17,6 +17,8 @@ export const DEFAULT_CONTRIBUTORS = join(ROOT, "docs", "ai-report", "contributor
 
 // Vaste permalink voor onderaan elk antwoord aan de eigenaar (geldig op main na merge).
 export const REPORT_URL = "https://github.com/BigD2920/the-council/blob/main/docs/ai-report/REPORT.md";
+// De sitrep als leesbare webpagina (dezelfde inhoud als dit md-rapport plus live PR-status).
+export const SITREP_WEB_URL = "https://raw.githack.com/BigD2920/the-council/main/docs/sitrep/index.html";
 // SHA-256-keten over alle ledgerrecords: elke wijziging of verwijdering van een eerder
 // record breekt de keten en laat `verify` falen. Een volledige herschrijving met
 // herberekende keten blijft zichtbaar in de PR-diff en vereist review.
@@ -479,6 +481,8 @@ export function renderReport(ledger, { datum, bijdragers } = {}) {
   const out = [];
 
   out.push("# AI-rapport — diepgaand");
+  out.push("");
+  out.push(`**Bekijk de sitrep als webpagina (mooier om te lezen):** ${SITREP_WEB_URL}`);
   out.push("");
   out.push("> Automatisch gegenereerd door `node scripts/ai-report.mjs render` uit `docs/ai-report/ledger.json`.");
   out.push("> Niet met de hand bijwerken. Regels, rubric en schema: `AI_REPORT_SYSTEM.md`.");

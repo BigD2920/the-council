@@ -1,5 +1,9 @@
 # Sitrep-website
 
+**Bekijk de sitrep als webpagina:** https://raw.githack.com/BigD2920/the-council/main/docs/sitrep/index.html
+
+Deze README is alleen de uitleg. De sitrep zelf staat in [`index.html`](./index.html); op GitHub opent die link de broncode, dus gebruik de webpagina-link hierboven om de sitrep mooi te lezen. Na het aanzetten van GitHub Pages (instellingen → Pages → GitHub Actions) is de site ook op https://bigd2920.github.io/the-council/sitrep/ te bekijken.
+
 Eén pagina waar de eigenaar ziet wat de stand van zaken is: AI-scores, mergeklare PR's, PR's die nog gefixt moeten worden met wat er moet gebeuren, aanbevolen gratis AI's, ideeën en voorstellen. De pagina is [index.html](./index.html); AI's houden de inhoud up to date.
 
 ## Bestanden
