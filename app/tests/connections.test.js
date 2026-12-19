@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { CLOUD_PROVIDERS, ensureConnectionPrefs, isValidModelName, pickDefaultModel, looksLikeKey, connectionsView, createRuntime } from "../src/connections.js";
+import { CLOUD_PROVIDERS, ensureConnectionPrefs, isValidModelName, filterProviderModels, pickDefaultModel, looksLikeKey, connectionsView, createRuntime } from "../src/connections.js";
 
 const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
 
@@ -37,6 +37,14 @@ test("default model prefers current, then preferred list, then first", () => {
   assert.equal(pickDefaultModel("groq", ["a", "llama-3.3-70b-versatile"], "gone"), "llama-3.3-70b-versatile");
   assert.equal(pickDefaultModel("groq", ["z", "y"]), "z");
   assert.equal(pickDefaultModel("groq", []), "");
+});
+
+test("OpenRouter houdt betaalde modellen buiten de lijst en de standaardkeuze", () => {
+  const listed = ["openai/gpt-4o", "deepseek/deepseek-r1:free", "meta-llama/llama-3.3-70b-instruct:free", "whisper-large-v3"];
+  assert.deepEqual(filterProviderModels("openrouter", listed), ["deepseek/deepseek-r1:free", "meta-llama/llama-3.3-70b-instruct:free"]);
+  assert.deepEqual(filterProviderModels("openrouter", null), []);
+  assert.equal(pickDefaultModel("openrouter", ["openai/gpt-4o", "deepseek/deepseek-r1:free"]), "deepseek/deepseek-r1:free", "betaald model mag nooit de standaard worden");
+  assert.equal(pickDefaultModel("openrouter", ["openai/gpt-4o"]), "", "alleen betaalde modellen betekent geen standaardkeuze");
 });
 
 test("key shape check matches the Rust validation", () => {
@@ -109,6 +117,30 @@ test("refreshConnections blijft niet hangen als een controle nooit antwoordt", a
   assert.equal(rt.loaded, true);
   assert.equal(rt.providers[0].has_key, true);
   assert.match(rt.loadError, /CLI zoeken/);
+});
+
+test("refreshConnections wist verouderde Ollama-modellen als Ollama niet meer draait", async () => {
+  const rt = {};
+  let up = true;
+  const invoke = async cmd => {
+    if (cmd === "provider_list") return [{ id: "groq", has_key: true }];
+    if (cmd === "cli_status") return [];
+    if (cmd === "ollama_list_models") {
+      if (!up) throw new Error("Ollama offline");
+      return [{ name: "llama3.1:8b" }];
+    }
+    return [];
+  };
+  await refreshForTimeout(rt, invoke, 200);
+  assert.equal(rt.ollamaRunning, true);
+  assert.deepEqual(rt.models.ollama, ["llama3.1:8b"]);
+  assert.equal(rt.providers.find(p => p.id === "ollama")?.has_key, true);
+
+  up = false;
+  await refreshForTimeout(rt, invoke, 200);
+  assert.equal(rt.ollamaRunning, false);
+  assert.deepEqual(rt.models.ollama, []);
+  assert.equal(rt.providers.some(p => p.id === "ollama"), false);
 });
 
 test("summarizeConnectionHealth & pruneUnavailableCouncilMembers verplaatsen onbereikbare leden veilig naar de reservebank", () => {

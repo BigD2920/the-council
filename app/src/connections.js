@@ -97,11 +97,16 @@ export function isValidModelName(providerId, model) {
   return true;
 }
 
+export function filterProviderModels(providerId, list) {
+  return (Array.isArray(list) ? list : []).filter(m => isUsefulModel(m) && isValidModelName(providerId, m));
+}
+
 export function pickDefaultModel(providerId, models, current = "") {
-  if (current && models.includes(current)) return current;
+  const valid = (Array.isArray(models) ? models : []).filter(m => isValidModelName(providerId, m));
+  if (current && valid.includes(current)) return current;
   const provider = CLOUD_PROVIDERS.find(p => p.id === providerId);
-  const preferred = provider?.preferred.find(m => models.includes(m));
-  return preferred || models[0] || "";
+  const preferred = provider?.preferred.find(m => valid.includes(m));
+  return preferred || valid[0] || "";
 }
 
 export function looksLikeKey(key) {
@@ -278,7 +283,13 @@ export async function refreshConnections(runtime, invoke, ms = 8000) {
     runtime.models.ollama = names;
     runtime.ollamaRunning = true;
     runtime.providers = [...runtime.providers.filter(p => p.id !== "ollama"), { id: "ollama", label: "Ollama (lokaal)", has_key: names.length > 0 }];
-  } catch { runtime.ollamaRunning = false; }
+  } catch {
+    runtime.ollamaRunning = false;
+    // Geen oude modellen of "gekoppeld"-status laten staan als Ollama niet bereikbaar is.
+    runtime.models ??= {};
+    runtime.models.ollama = [];
+    runtime.providers = (runtime.providers || []).filter(p => p.id !== "ollama");
+  }
   runtime.loaded = true;
 }
 
@@ -298,7 +309,7 @@ export async function testAllConnectedProviders({ getData, runtime, invoke, save
     const started = performance.now();
     try {
       const listed = await invoke("cloud_list_models", { provider: id });
-      const models = (Array.isArray(listed) ? listed : []).filter(isUsefulModel);
+      const models = filterProviderModels(id, listed);
       runtime.models[id] = models;
       runtime.loadedProviders[id] = true;
       const entry = ensureConnectionPrefs(getData())[id];
@@ -404,7 +415,7 @@ export function bindConnections({ getData, runtime, invoke, save, addLog, rerend
     run(id, async () => {
       try {
         const all = await invoke("cloud_list_models", { provider: id });
-        const models = all.filter(isUsefulModel);
+        const models = filterProviderModels(id, all);
         runtime.models[id] = models;
         runtime.loadedProviders ??= {};
         runtime.loadedProviders[id] = true;
