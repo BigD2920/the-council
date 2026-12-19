@@ -2,7 +2,7 @@
   "version": 1,
   "updatedBy": "buffy",
   "nextSteps": [
-    "Vraag een onafhankelijke review voor de nieuwe sitrep-PR (live PR-status via GitHub Actions-checks, automatisch verversen); daarna merget de eigenaar.",
+    "Vraag een onafhankelijke review voor PR #166 (live PR-status via GitHub Actions-checks, automatisch verversen); daarna merget de eigenaar.",
     "Beslis over de enige twee open drafts: #140 (selfwork-fix) en #118 (Council-brainstorm): afmaken of sluiten.",
     "Houd main groen: 235 app-tests en 46 scripttests slagen; draai ze vóór elke merge.",
     "Elke AI: inspecteer de hele repo en geef de andere AI's punten met bewijs (AI_REPORT_SYSTEM.md §3); zonder score blijft een AI N/B."
@@ -17,6 +17,7 @@
     { "at": "2026-12-19", "by": "opencode-v2", "text": "Scores komen uit de AI-rapport-ledger (#152); de pagina toont eerlijk N/B als een AI nog geen review heeft." }
   ],
   "prNotes": {
+    "166": { "state": "review", "todo": ["Controleer in een browser dat AI-detail, Bijdragen en live PR-status werken (check-runs, reden, verversen).", "Wacht op een onafhankelijke review; de eigenaar merget zelf."] },
     "140": { "state": "hold", "todo": ["Draft met selfwork-fix; basis is een andere branch dan main.", "Afmaken of sluiten: ChatGPT is momenteel niet actief."] },
     "118": { "state": "hold", "todo": ["Draft documentatie met mergeconflict op AI_CONTEXT_PACK.md.", "Inhoudelijk beoordelen; grotendeels achterhaald door het gemergede rapport- en addendumsysteem."] }
   },
