@@ -1,12 +1,12 @@
 # Current handoff — Issue #139 self-work setup blockers
 
-- Branch: `ai/chatgpt/selfwork-setup-blockers` from `main` at `1faea08`.
-- Status: draft PR #140 open; focused regression tests and CI are pending.
-- Scope: `app/src/selfwork-ui.js`, `CHANGELOG.md`, `AGENT_HANDOFF.md`; claims `selfwork` and `rules`.
-- Change: shared setup failures pause the queue; older duplicate Git/AI/Gemini-trust failures are restored as pending tasks with one actionable message. Terminal ANSI codes are stripped. Gemini trust is never bypassed.
-- Tests: NOT RUN. No Windows runtime validation.
-- `AI_ACTIVITY_LOG.md` not edited because open PRs #118 and #129 currently touch it.
-- Next: add focused regression tests, verify CI on PR #140, then update the owner with the exact result.
+- Branch: `ai/chatgpt/selfwork-setup-blockers`; base: `ai/chatgpt/fix-main-test-blockers` (PR #147).
+- Status: draft PR #140 open; focused regression tests added, branch CI verified on the prior head.
+- Scope: `app/src/selfwork-ui.js`, `app/tests/status-selfwork.test.js`, `CHANGELOG.md`, `AGENT_HANDOFF.md`; claims `selfwork` and `rules`.
+- Change: shared setup failures pause the queue; older duplicate setup failures are restored as pending, with one message that may be stale and requires manual resume. ANSI terminal codes are stripped. Gemini trust is never bypassed.
+- Tests: `node --test app/tests/status-selfwork.test.js` — 21/21 passed on the preceding head; rerun CI after the current recovery-message update. No Windows runtime validation.
+- `AI_ACTIVITY_LOG.md` not edited because it is shared with other active PRs.
+- Next: verify current head checks and obtain independent review; do not merge until the draft is finalized and the #147 dependency is integrated.
 
 ---
 # Latest handoff — continuity protocol work — 2026-12-15
