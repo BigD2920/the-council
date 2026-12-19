@@ -8,6 +8,7 @@ import { THEMES, normalizeTheme, applyTheme } from "./themes.js";
 import { connectionsView, bindConnections, createRuntime } from "./connections.js";
 import { chatModeBar, councilDetails, councilSubmit, activityPanel } from "./council-chat.js";
 import { ensureCouncilPrefs } from "./council-round.js";
+import { normalizeTabs, activePage, tabsAfterNavigate, tabsAfterNew, tabsAfterClose } from "./tabs.js";
 import { libraryView, bindLibrary, createLibraryRuntime } from "./library.js";
 import { observatoryView, bindObservatory, maybeAutoManage } from "./observatory.js";
 import { appsView, bindApps } from "./apps.js";
@@ -62,7 +63,24 @@ const isPetMode=urlParams.get("mode")==="pet"||globalThis.__COUNCIL_MODE==="pet"
 const requestedProject=urlParams.get("project")||globalThis.__COUNCIL_PROJECT;if(requestedProject&&data.projects.some(p=>p.id===requestedProject))data.activeProjectId=requestedProject;
 migrateWorkspaceState(data);
 data.jobs=Array.isArray(data.jobs)?data.jobs:[];
-let page=requestedProject?"Chat":"Overzicht";
+// Tabbalk: pagina's openen als tabs (zoals in de browser), met herstel na een herstart.
+const TAB_PAGES=["Overzicht","Projecten","Chat","Bibliotheek","Leercentrum","Apps","Activiteit","Raadsleden","AI-verbindingen","Council-leden","Kandidaten","Samenwerking","Zelf verbeteren","Verbeteringen","Instellingen","Mijn geheugen","Mijn profiel"];
+const readSavedTabs=()=>{try{return JSON.parse(localStorage.getItem("council-tabs-v1")||"null")}catch{return null}};
+let tabState=normalizeTabs(readSavedTabs()||{tabs:[{id:"t1",page:requestedProject?"Chat":"Overzicht"}],activeId:"t1"},TAB_PAGES);
+let page=activePage(tabState);
+const persistTabs=()=>{try{localStorage.setItem("council-tabs-v1",JSON.stringify(tabState))}catch{/* geen opslag: tabs blijven in het geheugen */}};
+function activateTab(id){if(!tabState.tabs.some(t=>t.id===id))return;tabState.activeId=id;page=activePage(tabState);persistTabs();shell()}
+function newTab(pageName="Overzicht"){tabState=tabsAfterNew(tabState,pageName);page=activePage(tabState);persistTabs();shell()}
+function closeTab(id){tabState=tabsAfterClose(tabState,id);page=activePage(tabState);persistTabs();shell()}
+function tabBarView(){
+  return `<div class="tabbar" role="tablist" aria-label="Open pagina's">
+    ${tabState.tabs.map(t=>`<div class="tab ${t.id===tabState.activeId?"sel":""}" role="tab" aria-selected="${t.id===tabState.activeId}">
+      <button type="button" class="tab-label" data-tab-activate="${esc(t.id)}" title="${esc(t.page)}">${esc(t.page)}</button>
+      <button type="button" class="tab-close" data-tab-close="${esc(t.id)}" aria-label="Sluit ${esc(t.page)}">×</button>
+    </div>`).join("")}
+    <button type="button" class="tab-new" id="tab-new" title="Nieuwe tab">＋</button>
+  </div>`;
+}
 let chatBusy=false;
 let chatAttachment=null;
 let chatStickyBottom=true;
@@ -209,6 +227,7 @@ async function submitChatPrompt(text,imageDataUrl=null){
 
 function shell(opts={}){
   applyTheme(data.preferences?.theme);
+  if(tabState.tabs.find(t=>t.id===tabState.activeId)?.page!==page){tabState=tabsAfterNavigate(tabState,page);persistTabs();}
   const preserveDraft=opts.preserveDraft!==false;
   const prevInput=document.querySelector("#chat-input");
   const wasFocused=Boolean(prevInput&&document.activeElement===prevInput);
@@ -235,7 +254,7 @@ function shell(opts={}){
     if(wasFocused||opts.focusChat){const nextInput=document.querySelector("#chat-input");if(nextInput){nextInput.focus();const pos=opts.focusChat?nextInput.value.length:selStart;const end=opts.focusChat?nextInput.value.length:selEnd;if(typeof pos==="number"&&typeof end==="number")nextInput.setSelectionRange(pos,end);}}
     return;
   }
-  document.querySelector("#app").innerHTML=`<aside><div class="brand"><div class="logo">♛</div><div><b>THE COUNCIL</b><small>AI command workspace</small></div></div><nav class="side-nav"><div class="nav-section"><label>WERKRUIMTE</label>${[["Overzicht","▦"],["Projecten","▣"],["Chat","▤"],["Bibliotheek","▥"],["Leercentrum","⌘"],["Apps","⊞"],["Activiteit","◷"]].map(([x,ic])=>`<button data-page="${x}" class="${page===x?"sel":""}"><span class="nav-icon">${ic}</span>${x}</button>`).join("")}</div><div class="nav-section"><label>RAAD</label><button data-page="Raadsleden" class="${["Raadsleden","AI-verbindingen","Council-leden","Kandidaten","Verbeteringen","Samenwerking","Zelf verbeteren"].includes(page)?"sel":""}"><span class="nav-icon">♛</span>Raadsleden</button>${["Raadsleden","AI-verbindingen","Council-leden","Kandidaten","Samenwerking","Zelf verbeteren","Verbeteringen"].includes(page)?`<div class="nav-subgroup">${[["Council-leden","Leden & rollen"],["Kandidaten","Rekrutering"],["Samenwerking","Samenwerking"],["Zelf verbeteren","Zelf verbeteren"],["Verbeteringen","Voorstellen"],["AI-verbindingen","AI-verbindingen"]].map(([x,label])=>`<button data-page="${x}" class="${page===x?"sel":""}">${label}</button>`).join("")}</div>`:""}</div><div class="nav-section"><label>PERSOONLIJK</label><button data-page="Instellingen" class="${["Instellingen","Mijn geheugen","Mijn profiel"].includes(page)?"sel":""}"><span class="nav-icon">⚙</span>Instellingen</button>${["Instellingen","Mijn geheugen","Mijn profiel"].includes(page)?`<div class="nav-subgroup">${[["Mijn geheugen","Mijn geheugen"],["Mijn profiel","Mijn profiel"]].map(([x,label])=>`<button data-page="${x}" class="${page===x?"sel":""}">${label}</button>`).join("")}</div>`:""}</div></nav><div class="sidefoot"><span class="dot"></span> Lokale modus <small>VERSIE ${esc(updateRuntime.status?.current||"?")} · PREVIEW</small><a target="_blank" href="https://github.com/BigD2920/the-council">GitHub repository ↗</a></div></aside><main>${screenCaptureBanner(screenRuntime,esc)}<header><div><small>PERSOONLIJKE AI-WERKRUIMTE</small><h1>${page}</h1></div><div class="header-actions">${updateProgressView(updateRuntime, esc)}<button class="pill-btn" id="open-companion" title="Open altijd-bovenop mini-venster (Ctrl+Alt+C)">📌 Companion</button><span class="pill"><i class="dot"></i> Offline-vriendelijk · ${data.projects.length} projecten</span></div></header><section id="view">${view()}</section><footer>THE COUNCIL PREVIEW · v${esc(updateRuntime.status?.current||"?")} <span>LOKALE GEGEVENS · JIJ BESLIST</span></footer></main>`;
+  document.querySelector("#app").innerHTML=`<aside><div class="brand"><div class="logo">♛</div><div><b>THE COUNCIL</b><small>AI command workspace</small></div></div><nav class="side-nav"><div class="nav-section"><label>WERKRUIMTE</label>${[["Overzicht","▦"],["Projecten","▣"],["Chat","▤"],["Bibliotheek","▥"],["Leercentrum","⌘"],["Apps","⊞"],["Activiteit","◷"]].map(([x,ic])=>`<button data-page="${x}" class="${page===x?"sel":""}"><span class="nav-icon">${ic}</span>${x}</button>`).join("")}</div><div class="nav-section"><label>RAAD</label><button data-page="Raadsleden" class="${["Raadsleden","AI-verbindingen","Council-leden","Kandidaten","Verbeteringen","Samenwerking","Zelf verbeteren"].includes(page)?"sel":""}"><span class="nav-icon">♛</span>Raadsleden</button>${["Raadsleden","AI-verbindingen","Council-leden","Kandidaten","Samenwerking","Zelf verbeteren","Verbeteringen"].includes(page)?`<div class="nav-subgroup">${[["Council-leden","Leden & rollen"],["Kandidaten","Rekrutering"],["Samenwerking","Samenwerking"],["Zelf verbeteren","Zelf verbeteren"],["Verbeteringen","Voorstellen"],["AI-verbindingen","AI-verbindingen"]].map(([x,label])=>`<button data-page="${x}" class="${page===x?"sel":""}">${label}</button>`).join("")}</div>`:""}</div><div class="nav-section"><label>PERSOONLIJK</label><button data-page="Instellingen" class="${["Instellingen","Mijn geheugen","Mijn profiel"].includes(page)?"sel":""}"><span class="nav-icon">⚙</span>Instellingen</button>${["Instellingen","Mijn geheugen","Mijn profiel"].includes(page)?`<div class="nav-subgroup">${[["Mijn geheugen","Mijn geheugen"],["Mijn profiel","Mijn profiel"]].map(([x,label])=>`<button data-page="${x}" class="${page===x?"sel":""}">${label}</button>`).join("")}</div>`:""}</div></nav><div class="sidefoot"><span class="dot"></span> Lokale modus <small>VERSIE ${esc(updateRuntime.status?.current||"?")} · PREVIEW</small><a target="_blank" href="https://github.com/BigD2920/the-council">GitHub repository ↗</a></div></aside><main>${tabBarView()}${screenCaptureBanner(screenRuntime,esc)}<header><div><small>PERSOONLIJKE AI-WERKRUIMTE</small><h1>${page}</h1></div><div class="header-actions">${updateProgressView(updateRuntime, esc)}<button class="pill-btn" id="open-companion" title="Open altijd-bovenop mini-venster (Ctrl+Alt+C)">📌 Companion</button><span class="pill"><i class="dot"></i> Offline-vriendelijk · ${data.projects.length} projecten</span></div></header><section id="view">${view()}</section><footer>THE COUNCIL PREVIEW · v${esc(updateRuntime.status?.current||"?")} <span>LOKALE GEGEVENS · JIJ BESLIST</span></footer></main>`;
   document.querySelectorAll("[data-page]").forEach(b=>b.onclick=()=>{page=b.dataset.page;shell()});
   bind();
   if(wasFocused||opts.focusChat){
@@ -314,6 +333,9 @@ if(page==="Council-leden"||page==="Zelf verbeteren")bindGovernanceControls({getD
 if(page==="Chat"&&chatTool==="screen")bindScreen({getData:()=>data,rt:screenRuntime,connectionRuntime,invoke,activeProject,recordMetric,logMessage,addLog,rerender:shell});
 if(page==="Chat"&&chatTool==="voice")bindVoice({getData:()=>data,rt:voiceRuntime,connectionRuntime,invoke,askAssistant:submitChatPrompt,recordMetric,logMessage,addLog,rerender:shell});
 document.querySelectorAll("[data-page]").forEach(b=>b.onclick=()=>{page=b.dataset.page;if(page==="Chat")chatStickyBottom=true;chatTool="";shell()});
+document.querySelectorAll("[data-tab-activate]").forEach(b=>b.onclick=()=>activateTab(b.dataset.tabActivate));
+document.querySelectorAll("[data-tab-close]").forEach(b=>b.onclick=e=>{e.stopPropagation();closeTab(b.dataset.tabClose)});
+const tabNewBtn=document.querySelector("#tab-new");if(tabNewBtn)tabNewBtn.onclick=()=>newTab();
 document.querySelectorAll("[data-chat-tool]").forEach(b=>b.onclick=()=>{chatTool=chatTool===b.dataset.chatTool?"":b.dataset.chatTool;shell()});
 document.querySelectorAll("[data-pin]").forEach(b=>b.onclick=()=>{let s=data.seats.find(x=>String(x.id)===b.dataset.pin);if(!s)return;s.pinned=!s.pinned;save();shell()});
 document.querySelectorAll("[data-approve]").forEach(b=>b.onclick=()=>decide(b.dataset.approve,"approve"));

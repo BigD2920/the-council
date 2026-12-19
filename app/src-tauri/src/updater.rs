@@ -14,6 +14,7 @@ use base64::Engine;
 use ed25519_dalek::{Signature, VerifyingKey};
 use serde::{Deserialize, Serialize};
 use std::time::Duration;
+use tauri::Emitter;
 
 const REPO: &str = "BigD2920/the-council";
 const KEYRING_SERVICE: &str = "the-council";
@@ -247,7 +248,16 @@ async fn latest_release() -> Result<Release, String> {
     Ok(release)
 }
 
-async fn download_asset(asset: &Asset) -> Result<Vec<u8>, String> {
+#[derive(Clone, serde::Serialize)]
+struct DownloadProgress {
+    asset: String,
+    downloaded: u64,
+    total: u64,
+}
+
+/// Downloadt een release-bestand in stukken en meldt de voortgang aan de UI,
+/// zodat een langzame of vastgelopen download zichtbaar is in het balkje rechtsboven.
+async fn download_asset(asset: &Asset, app: &tauri::AppHandle) -> Result<Vec<u8>, String> {
     if asset.size as usize > MAX_INSTALLER_BYTES {
         return Err(format!("{} is te groot.", asset.name));
     }
@@ -266,11 +276,19 @@ async fn download_asset(asset: &Asset) -> Result<Vec<u8>, String> {
     if response.content_length().is_some_and(|length| length > MAX_INSTALLER_BYTES as u64) {
         return Err(format!("{} is te groot.", asset.name));
     }
-    let bytes = response.bytes().await.map_err(|error| format!("Download van {} mislukt: {error}", asset.name))?;
-    if bytes.len() > MAX_INSTALLER_BYTES {
-        return Err(format!("{} is te groot.", asset.name));
+    let total = response.content_length().unwrap_or(asset.size);
+    let mut stream = response;
+    let mut bytes: Vec<u8> = Vec::new();
+    let mut downloaded: u64 = 0;
+    while let Some(chunk) = stream.chunk().await.map_err(|error| format!("Download van {} mislukt: {error}", asset.name))? {
+        downloaded += chunk.len() as u64;
+        if downloaded > MAX_INSTALLER_BYTES as u64 {
+            return Err(format!("{} is te groot.", asset.name));
+        }
+        bytes.extend_from_slice(&chunk);
+        let _ = app.emit("update-download", DownloadProgress { asset: asset.name.clone(), downloaded, total });
     }
-    Ok(bytes.to_vec())
+    Ok(bytes)
 }
 
 fn current_version(app: &tauri::AppHandle) -> String {
@@ -351,12 +369,12 @@ pub async fn update_install(app: tauri::AppHandle) -> Result<String, String> {
     let installer = release.assets.iter().find(|a| a.name == name).cloned().ok_or("Installatiebestand ontbreekt.")?;
     let sums_asset = release.assets.iter().find(|a| a.name == "SHA256SUMS.txt").cloned().ok_or("De release mist SHA256SUMS.txt; update geweigerd.")?;
     let sig_asset = release.assets.iter().find(|a| a.name == SIGNATURE_ASSET).cloned().ok_or("De release mist de cryptografische handtekening; update geweigerd.")?;
-    let sums_bytes = download_asset(&sums_asset).await?;
-    let signature = String::from_utf8(download_asset(&sig_asset).await?).map_err(|_| "Releasehandtekening is ongeldig.")?;
+    let sums_bytes = download_asset(&sums_asset, &app).await?;
+    let signature = String::from_utf8(download_asset(&sig_asset, &app).await?).map_err(|_| "Releasehandtekening is ongeldig.")?;
     verify_manifest_signature(&sums_bytes, &signature)?;
     let sums = String::from_utf8(sums_bytes).map_err(|_| "SHA256SUMS.txt is ongeldig.")?;
     let expected = checksum_for(&sums, &name).ok_or("Geen controlegetal voor het installatiebestand; update geweigerd.")?;
-    let bytes = download_asset(&installer).await?;
+    let bytes = download_asset(&installer, &app).await?;
     if sha256_hex(&bytes) != expected {
         return Err("Controlegetal klopt niet; het bestand is niet geïnstalleerd.".into());
     }
