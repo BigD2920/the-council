@@ -81,7 +81,11 @@ test("settings card offers one-click sign-in first and keeps the old key as a fa
   const rt = createUpdateRuntime();
   rt.status = { current: "0.2.30", has_token: false, auth_kind: "none" };
   let html = updatesCard(data, rt, esc);
-  assert.match(html, /id="upd-login"[^>]*>Aanmelden met GitHub</);
+  assert.match(html, /id="upd-login"[^>]*>Apparaten verbinden</);
+  assert.match(html, /class="upd-grid"/);
+  assert.match(html, /id="sync-enabled"/);
+  assert.match(html, /Laatst gesynchroniseerd/);
+  assert.doesNotMatch(html, /Dit apparaat: [a-z0-9-]+/);
   assert.match(html, /gsm/);
   assert.match(html, /id="upd-token"/, "de oude PAT-methode blijft beschikbaar");
   assert.match(html, /id="sync-now" disabled/);
@@ -95,8 +99,8 @@ test("settings card offers one-click sign-in first and keeps the old key as a fa
   rt.status = { current: "0.2.30", has_token: true, auth_kind: "app" };
   data.preferences.sync = { enabled: true };
   html = updatesCard(data, rt, esc);
-  assert.match(html, /Opnieuw aanmelden met GitHub/);
-  assert.match(html, /aangemeld bij GitHub/);
+  assert.match(html, /Opnieuw aanmelden/);
+  assert.match(html, /Automatisch actief/);
   assert.ok(!/id="sync-now" disabled/.test(html));
   assert.deepEqual(authSummary({ auth_kind: "pat" }), { label: "oude datasleutel bewaard", ok: true });
   assert.deepEqual(authSummary({ auth_kind: "none" }), { label: "nog niet aangemeld", ok: false });
