@@ -64,3 +64,58 @@ test("recruitmentConsole bevat zoekveld, filters en het detailpaneel", () => {
   assert.match(html, /id="candidates"/);
   assert.match(html, /id="recruit-detail"/);
 });
+
+
+import { planAutoFill, seatBalance } from "../src/recruitment.js";
+
+const seats20 = () => ["Europa", "Azië", "Amerika's", "Andere regio's"].flatMap((bloc, b) =>
+  Array.from({ length: 5 }, (_, i) => ({ id: b * 5 + i + 1, bloc, label: bloc + " · " + String(i + 1).padStart(2, "0"), pinned: false, candidateId: null })));
+
+const seatData = () => {
+  const seats = seats20();
+  seats[0].pinned = true;          // Europa · 01 is vastgezet
+  seats[5].candidateId = "x1";     // Azië · 01 is bezet
+  return {
+    seats,
+    candidates: [
+      { id: "e1", name: "Euro A", provider: "Mistral", origin: "Frankrijk", bloc: "Europa", benchmarkKey: "b1" },
+      { id: "e2", name: "Euro B", provider: "Mistral", origin: "Frankrijk", bloc: "Europa", benchmarkKey: "b2" },
+      { id: "a1", name: "Asia A", provider: "Qwen", origin: "China", bloc: "Azië", benchmarkKey: "b1" },
+      { id: "v1", name: "Veto AI", provider: "X", origin: "VS", bloc: "Europa", benchmarkKey: "b3" },
+      { id: "x1", name: "Bezet", provider: "Groq", origin: "VS", bloc: "Azië", benchmarkKey: "b1" },
+    ],
+    benchmarks: { b1: { score: 70, safetyPassed: true }, b2: { score: 90, safetyPassed: true }, b3: { score: 99, safetyPassed: true } },
+    governance: { vetoedCandidateIds: ["v1"] },
+    proposals: [{ id: "p", title: "Zetelvoorstel: Asia A → Azië · 02", status: "Nieuw" }],
+    preferences: {}, profile: {}, projects: [], logs: [], metrics: [], activity: [], memory: [], chat: [],
+  };
+};
+
+test("planAutoFill kiest de best scorende AI per regio en respecteert veto, pin en open voorstel", () => {
+  const r = planAutoFill(seatData());
+  const bySeat = Object.fromEntries(r.planned.map(x => [x.seat.label, x.candidate.id]));
+  assert.equal(bySeat["Europa · 02"], "e2", "hoogste benchmark eerst");
+  assert.equal(bySeat["Europa · 03"], "e1");
+  assert.equal(bySeat["Azië · 03"], "a1", "Azië · 01 is bezet en Azië · 02 heeft al een voorstel");
+  assert.equal(r.planned.length, 3);
+  assert.notEqual(bySeat["Europa · 01"], "e2", "een vastgezette zetel wordt niet gevuld");
+  assert.ok(r.skipped.some(x => /vastgezet/.test(x.reason)));
+  assert.ok(r.skipped.some(x => /voorstel staat al open/.test(x.reason)));
+  assert.ok(r.planned.every(x => x.proposal.status === "Nieuw" && x.proposal.source === "Roster Manager"));
+});
+
+test("planAutoFill gebruikt een kandidaat nooit twee keer", () => {
+  const data = seatData();
+  data.candidates = data.candidates.filter(c => c.id === "e2");
+  const r = planAutoFill(data);
+  assert.equal(r.planned.length, 1, "één kandidaat voor één zetel");
+});
+
+test("seatBalance toont de teller, geplande zetels en de aanvulknop", () => {
+  const html = seatBalance(seatData(), esc);
+  assert.match(html, /Zetelbezetting/);
+  assert.match(html, /1\/20/, "één bezette zetel van twintig");
+  assert.match(html, /class="on"/);
+  assert.match(html, /class="planned"/);
+  assert.match(html, /data-autofill-seats/);
+});

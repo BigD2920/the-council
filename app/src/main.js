@@ -8,7 +8,7 @@ import { THEMES, normalizeTheme, applyTheme } from "./themes.js";
 import { connectionsView, bindConnections, createRuntime } from "./connections.js";
 import { chatModeBar, councilDetails, councilSubmit, activityPanel } from "./council-chat.js";
 import { ensureCouncilPrefs } from "./council-round.js";
-import { recruitmentConsole, recruitRows, recruitDetail } from "./recruitment.js";
+import { recruitmentConsole, recruitRows, recruitDetail, planAutoFill } from "./recruitment.js";
 import { normalizeTabs, activePage, tabsAfterNavigate, tabsAfterNew, tabsAfterClose } from "./tabs.js";
 import { libraryView, bindLibrary, createLibraryRuntime } from "./library.js";
 import { observatoryView, bindObservatory, maybeAutoManage } from "./observatory.js";
@@ -340,6 +340,7 @@ document.querySelectorAll("[data-tab-close]").forEach(b=>b.onclick=e=>{e.stopPro
 const tabNewBtn=document.querySelector("#tab-new");if(tabNewBtn)tabNewBtn.onclick=()=>newTab();
 document.querySelectorAll("[data-chat-tool]").forEach(b=>b.onclick=()=>{chatTool=chatTool===b.dataset.chatTool?"":b.dataset.chatTool;shell()});
 document.querySelectorAll("[data-pin]").forEach(b=>b.onclick=()=>{let s=data.seats.find(x=>String(x.id)===b.dataset.pin);if(!s)return;s.pinned=!s.pinned;save();shell()});
+const autoFillSeats=document.querySelector("[data-autofill-seats]");if(autoFillSeats)autoFillSeats.onclick=()=>{const r=planAutoFill(data);if(r.planned.length){data.proposals.unshift(...r.planned.map(x=>x.proposal));addLog(`Automatisch aangevuld: ${r.planned.length} zetelvoorstel(len)`);govRuntime.roleNotice=`${r.planned.length} zetelvoorstel(len) aangemaakt voor lege zetels${r.skipped.length?` (${r.skipped.length} overgeslagen)`:""}. Ga naar Verbeteringen om ze goed te keuren.`;}else{govRuntime.roleNotice=r.skipped.length?`Niets aangevuld: ${r.skipped[0].reason}.`:"Alle zetels zijn al bezet of gepland.";}save();shell();};
 document.querySelectorAll("[data-approve]").forEach(b=>b.onclick=()=>decide(b.dataset.approve,"approve"));
 document.querySelectorAll("[data-defer]").forEach(b=>b.onclick=()=>decide(b.dataset.defer,"defer"));
 document.querySelectorAll("[data-reject]").forEach(b=>b.onclick=()=>decide(b.dataset.reject,"reject"));
