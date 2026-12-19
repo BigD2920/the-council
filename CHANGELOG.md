@@ -8,6 +8,11 @@
 - Model-ID en Verwijderen staan op één regel onder de invoer; de een-klik-actie bewaart, laadt, test en zet het model nog steeds in de raad.
 - `connections.test.js` bijgewerkt en geslaagd; de echte app is niet op Windows uitgevoerd.
 
+## Unreleased — updater gebruikt je GitHub-aanmelding
+- "Nu op updates controleren" faalde met "GitHub beperkt de openbare release-aanvraag" (anonieme limiet van 60 aanvragen per uur). De updater gebruikt nu eerst de bestaande GitHub-aanmelding (keyless sessie of oude sleutel) en valt altijd terug op anoniem, zodat een verlopen sleutel nooit een update blokkeert.
+- Bij een echte limiet toont de melding nu hoe lang je moet wachten.
+- Rust-test toegevoegd voor de limietmelding; de Rust-kant is lokaal niet gecompileerd (cargo ontbreekt op deze pc) - de Windows-build controleert dat.
+
 ## Unreleased — één-klik AI toevoegen (AI-verbindingen)
 - AI-verbindingen tonen één console: alle AI's links, het gekozen detail rechts, met statusstip en monogram per AI.
 - Eén klik na het plakken van een sleutel: sleutel bewaren → modellen laden → beste model kiezen → testen → meteen in de raad zetten.
