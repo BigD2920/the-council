@@ -1,3 +1,8 @@
+## Unreleased — Gemini CLI vertrouwt de werkmap
+- Gemini CLI faalde in de doorlopende takenrij met "current folder is not trusted" en "Approval mode overridden to 'default'". De app start Gemini nu met `--skip-trust` en `GEMINI_CLI_TRUST_WORKSPACE=true`, in zowel het zelfwerk-pad (`selfwork.rs`) als de gewone CLI-chat (`providers.rs`).
+- Geen ruimere rechten: de werkmap wordt door The Council gekozen en de bestaande approval-modi (`plan`, `auto_edit`) blijven staan.
+- Rust-tests toegevoegd voor beide argumentlijsten; de Rust-kant is lokaal niet gecompileerd (cargo ontbreekt op deze pc) - de Windows-build controleert dat.
+
 ## Unreleased — compacte sleutelrij in AI-verbindingen
 - De API-sleutel-invoer is compact zoals het voorbeeld: titel en korte status met de link naar de sleutelpagina eronder, een kleine pil-invoer met sleutelicoon en een Toon/Verberg-knop, en de Bewaren-knop rechts.
 - Model-ID en Verwijderen staan op één regel onder de invoer; de een-klik-actie bewaart, laadt, test en zet het model nog steeds in de raad.
