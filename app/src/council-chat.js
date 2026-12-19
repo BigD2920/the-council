@@ -125,6 +125,7 @@ export async function councilSubmit({ data, text, imageDataUrl = null, invoke, r
   let finalReply = "";
   let rememberWith = [];
   let handledByTeam = false;
+  let memoryConsent = false;
   try {
     await refreshConnections(runtime, invoke);
     const keys = Object.fromEntries(runtime.providers.map(p => [p.id, !!p.has_key]));
@@ -134,7 +135,7 @@ export async function councilSubmit({ data, text, imageDataUrl = null, invoke, r
     const teams = ensureSpecialistTeams(data);
     const selectedTeam = imageDataUrl ? "screen" : (prefs.chatTeam || "all");
 
-    const memoryConsent = memoryConsentFor(data, typeof globalThis.confirm === "function" ? m => globalThis.confirm(m) : null);
+    memoryConsent = memoryConsentFor(data, typeof globalThis.confirm === "function" ? m => globalThis.confirm(m) : null);
     const personal = personalContext(data, () => memoryConsent);
     const files = await readContextFiles(data, invoke);
     const fileContext = buildLibraryContext(files, question);
