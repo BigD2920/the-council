@@ -47,6 +47,15 @@ test("geescapete pijp in een tabelcel blijft in dezelfde cel",()=>{
  assert.ok(!html.includes("<td>a \\</td>"),html);
 });
 
+test("telt backslashes: even aantal voor een pijp splitst de cel, oneven escapet",()=>{
+ const even = renderMarkdown("| A | B |\n| --- | --- |\n| x " + "\\\\" + "| y |",esc);
+ assert.ok(even.includes("<tr><th>A</th><th>B</th></tr>"),even);
+ assert.ok(even.includes("<td>x \\</td><td>y</td>"),even);
+
+ const odd = renderMarkdown("| A | B | C |\n| --- | --- | --- |\n| p " + "\\\\\\" + "| q | r |",esc);
+ assert.ok(odd.includes("<td>p \\| q</td><td>r</td>"),odd);
+});
+
 test("preserves inline code and snake_case identifiers without corrupting underscores or links",()=>{
  const html=renderMarkdown("Gebruik `the_council_lib` en `[geen link](https://example.com)` en `*letterlijk*` bij save_app_state met _echte nadruk_.",esc);
  assert.ok(html.includes("<code>the_council_lib</code>"),html);

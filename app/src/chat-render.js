@@ -50,8 +50,22 @@ export function renderMarkdown(value, escapeHtml) {
         let cur = "";
         for (let k = 0; k < raw.length; k++) {
           const ch = raw[k];
-          if (ch === "\\" && raw[k + 1] === "|") { cur += "|"; k++; }
-          else if (ch === "|") { parts.push(cur.trim()); cur = ""; }
+          if (ch === "\\") {
+            // Tel de hele reeks backslashes: alleen een oneven aantal escapet de pijp.
+            let n = 1;
+            while (raw[k + n] === "\\") n++;
+            if (raw[k + n] === "|") {
+              cur += "\\".repeat(Math.floor(n / 2));
+              if (n % 2 === 1) cur += "|";
+              else { parts.push(cur.trim()); cur = ""; }
+              k += n;
+              continue;
+            }
+            cur += "\\".repeat(n);
+            k += n - 1;
+            continue;
+          }
+          if (ch === "|") { parts.push(cur.trim()); cur = ""; }
           else cur += ch;
         }
         parts.push(cur.trim());
