@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { runDeviceLogin, formatUserCode, authSummary, updatesCard, createUpdateRuntime, DEVICE_LOGIN_URL } from "../src/updates-ui.js";
+import { runDeviceLogin, formatUserCode, authSummary, updatesCard, createUpdateRuntime, DEVICE_LOGIN_URL, availableUpdateNotice, confirmInstall } from "../src/updates-ui.js";
 
 const START = { device_code: "3584d83530557fdd1f46af8289938c8ef79f9dc5", user_code: "WDJB-MJHT", verification_uri: "https://github.com/login/device", expires_in: 900, interval: 5 };
 
@@ -100,4 +100,21 @@ test("settings card offers one-click sign-in first and keeps the old key as a fa
   assert.ok(!/id="sync-now" disabled/.test(html));
   assert.deepEqual(authSummary({ auth_kind: "pat" }), { label: "oude datasleutel bewaard", ok: true });
   assert.deepEqual(authSummary({ auth_kind: "none" }), { label: "nog niet aangemeld", ok: false });
+});
+
+test("beschikbare update toont alleen een melding en installeert nooit stil", () => {
+  assert.equal(availableUpdateNotice({ available: false, latest: "9.9.9" }), "");
+  const notice = availableUpdateNotice({ available: true, latest: "9.9.9" });
+  assert.match(notice, /9\.9\.9/);
+  assert.match(notice, /Instellingen/);
+  assert.doesNotMatch(notice, /wordt geïnstalleerd/);
+});
+
+test("installeren en herstarten vraagt eerst bevestiging", () => {
+  const info = { available: true, latest: "9.9.9" };
+  assert.equal(confirmInstall(info, null), false, "zonder bevestiging geen installatie");
+  assert.equal(confirmInstall(info, () => false), false);
+  let asked = "";
+  assert.equal(confirmInstall(info, m => { asked = m; return true; }), true);
+  assert.match(asked, /opnieuw/);
 });
