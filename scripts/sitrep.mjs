@@ -8,18 +8,19 @@
 //   docs/sitrep/data.json          handmatig onderhouden: PR-acties, ideeën, aanbevelingen, updates
 //
 // Gebruik:
-//   node scripts/sitrep.mjs build   # schrijft docs/sitrep/sitrep.json
-//   node scripts/sitrep.mjs check   # faalt als sitrep.json niet meer klopt met de bronnen
+//   node scripts/sitrep.mjs build   # schrijft docs/sitrep/sitrep.json + de ingebouwde kopie in index.html
+//   node scripts/sitrep.mjs check   # faalt als sitrep.json of index.html niet meer klopt met de bronnen
 //
-// De website leest alleen sitrep.json (plus live PR-data van de GitHub-API), nooit de ruwe ledger.
-import { readFileSync, writeFileSync, existsSync } from "node:fs";
+// De website (docs/sitrep/index.html) is de plek waar de eigenaar alles ziet: scores, bijdragen,
+// reviews, live PR-status, voorstellen en ideeën. Er is geen apart md-rapport meer.
+import { readFileSync, writeFileSync, existsSync, mkdirSync } from "node:fs";
 import { join, dirname, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
-import { aggregate, loadLedger, loadContributors, GROUPS, PARAMETERS, today } from "./ai-report.mjs";
+import { aggregate, loadLedger, loadContributors, GROUPS, PARAMETERS, today, weightedTotal } from "./ai-report.mjs";
 
 const HERE = dirname(fileURLToPath(import.meta.url));
 export const ROOT = join(HERE, "..");
-export const SITREP_DIR = join(ROOT, "docs", "sitrep");
+export const SITREP_DIR = process.env.AI_SITREP_DIR || join(ROOT, "docs", "sitrep");
 export const DATA_PATH = join(SITREP_DIR, "data.json");
 export const OUTPUT_PATH = join(SITREP_DIR, "sitrep.json");
 export const HTML_PATH = join(SITREP_DIR, "index.html");
@@ -117,13 +118,60 @@ export function buildSitrep({ ledger, contributors, proposals, data, date = toda
       unconfirmed: a.onbevestigd,
       lastDate: a.lastDate,
       perGroup: a.perGroup,
+      perParam: a.perParam,
       contributionShare: a.bijdrageAandeel,
       prs: Number.isInteger(p?.prs) ? p.prs : null,
       merged: Number.isInteger(p?.merged) ? p.merged : null,
       commits: Number.isInteger(p?.commits) ? p.commits : null,
+      bewijs: text(p?.bewijs, 400),
     };
   });
   const unscored = people.map(p => p?.name).filter(name => name && !scores.some(s => s.name === name));
+  const entries = Array.isArray(ledger?.entries) ? ledger.entries : [];
+  const peer = entries.filter(e => e && e.kind === "peer-review");
+  const person2 = name => people.find(p => p?.name === name) || null;
+  // Alle bijdragende AI's (ook zonder score): wat ze deden en hoeveel reviews ze gaven/ontvingen.
+  const contributorsList = people.filter(p => p && p.name).map(p => ({
+    name: text(p.name, 40),
+    prs: Number.isInteger(p.prs) ? p.prs : null,
+    merged: Number.isInteger(p.merged) ? p.merged : null,
+    commits: Number.isInteger(p.commits) ? p.commits : null,
+    bewijs: text(p.bewijs, 400),
+    share: (scores.find(s => s.name === p.name) || {}).contributionShare ?? null,
+    reviewsReceived: peer.filter(r => r.reviewed === p.name).length,
+    reviewsGiven: peer.filter(r => r.reviewer === p.name).length,
+  }));
+  // Peer-reviews met bewijs, sterkte en verbeterpunt, zodat de pagina per AI diep kan gaan.
+  const reviews = peer.map(r => ({
+    id: text(r.id, 80),
+    reviewer: text(r.reviewer, 40),
+    reviewed: text(r.reviewed, 40),
+    date: text(r.date, 10),
+    ref: text(r.ref, 300),
+    sha: text(r.sha, 120),
+    herkomst: r.herkomst === "github-review" ? "github-review" : "zelfgerapporteerd",
+    confidence: text(r.confidence, 20),
+    evidence: text(r.evidence, 1200),
+    sterkte: text(r.sterkte, 400),
+    verbeterpunt: text(r.verbeterpunt, 500),
+    gegeven: person2(r.reviewer)?.bewijs ? text(person2(r.reviewer).bewijs, 400) : "",
+    total: typeof r.scores === "object" && r.scores ? weightedTotal(r.scores) : null,
+    scores: Object.fromEntries(PARAMETERS.map(p => [p.key, typeof r.scores?.[p.key] === "number" && Number.isFinite(r.scores[p.key]) ? r.scores[p.key] : null])),
+  }));
+  // Verplichte repo-reviews (hele repo gecontroleerd).
+  const repoReviews = entries.filter(e => e && e.kind === "repo-review").map(r => ({
+    id: text(r.id, 80),
+    reviewer: text(r.reviewer, 40),
+    date: text(r.date, 10),
+    scope: text(r.scope, 800),
+    diepte: text(r.diepte, 600),
+    baseSha: text(r.baseSha, 60),
+    findings: (Array.isArray(r.findings) ? r.findings : []).slice(0, 30).map(f => ({
+      severity: text(f?.severity, 12),
+      where: text(f?.where, 160),
+      finding: text(f?.finding, 600),
+    })).filter(f => f.finding),
+  }));
   const proposalEntries = (Array.isArray(proposals?.entries) ? proposals.entries : []).map(p => ({
     id: text(p?.id, 80),
     title: text(p?.title, 160),
@@ -152,6 +200,10 @@ export function buildSitrep({ ledger, contributors, proposals, data, date = toda
     scores,
     unscored,
     proposals: proposalEntries,
+    parameters: PARAMETERS.map(p => ({ key: p.key, label: p.label, group: p.group, weight: p.weight, uitleg: p.uitleg })),
+    contributors: contributorsList,
+    reviews,
+    repoReviews,
     ...manual,
   };
 }
@@ -167,6 +219,14 @@ export function readSources() {
 
 export function renderSitrep(date = today()) {
   return buildSitrep({ ...readSources(), date });
+}
+
+/** Schrijft sitrep.json en de ingebouwde kopie in index.html. */
+export function writeSitrepFiles(sitrep = renderSitrep()) {
+  if (!existsSync(SITREP_DIR)) mkdirSync(SITREP_DIR, { recursive: true });
+  writeFileSync(OUTPUT_PATH, JSON.stringify(sitrep, null, 2) + "\n");
+  if (existsSync(HTML_PATH)) writeFileSync(HTML_PATH, embedSitrep(readFileSync(HTML_PATH, "utf8"), sitrep));
+  return sitrep;
 }
 
 function sameContent(a, b) {
@@ -197,8 +257,7 @@ function main(argv = process.argv.slice(2)) {
     return;
   }
   const sitrep = renderSitrep();
-  writeFileSync(OUTPUT_PATH, JSON.stringify(sitrep, null, 2) + "\n");
-  writeFileSync(HTML_PATH, embedSitrep(readFileSync(HTML_PATH, "utf8"), sitrep));
+  writeSitrepFiles(sitrep);
   console.log(`Sitrep bijgewerkt: ${OUTPUT_PATH} + ingebouwd in ${HTML_PATH}`);
   console.log(`  ${sitrep.scores.length} AI-scores · ${sitrep.unscored.length} nog niet beoordeeld · ${sitrep.proposals.length} voorstellen · ${sitrep.ideas.length} ideeën · ${sitrep.recommendations.length} aanbevelingen`);
 }

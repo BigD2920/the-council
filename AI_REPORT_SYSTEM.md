@@ -4,8 +4,8 @@ Status: **van kracht** vanaf 2026-12-19, op expliciete opdracht van de eigenaar.
 Dit document is de bindende werkinstructie voor elke AI die aan deze repo werkt.
 
 - Gedeeld record (`docs/ai-report/ledger.json`, schema **v2**, met SHA-256-integriteitsketen)
-- Gegenereerd diepgaand rapport: [`docs/ai-report/REPORT.md`](docs/ai-report/REPORT.md) (niet met de hand bijwerken)
-- **Vaste link voor onderaan elk bericht op `main`:** <https://github.com/BigD2920/the-council/blob/main/docs/ai-report/REPORT.md> — op een open PR-branch geeft `node scripts/ai-report.mjs link` de werkende branch-URL
+- **Interactieve sitrep-pagina:** [`docs/sitrep/index.html`](docs/sitrep/index.html) (gegenereerd door `scripts/sitrep.mjs`) — de enige rapportpagina. Er is **geen md-rapport (`REPORT.md`) meer**: de pagina toont alle scores, per AI de diepgaande scores, bewijs en ontvangen/gegeven reviews, alle bijdragen, live PR-status, voorstellen en ideeën.
+- **Vaste link voor onderaan elk bericht op `main`:** <https://raw.githack.com/BigD2920/the-council/main/docs/sitrep/index.html> — op een open PR-branch geeft `node scripts/ai-report.mjs link` de werkende branch-URL
 - Tool: `scripts/ai-report.mjs` · tests: `scripts/ai-report.test.mjs`
 
 > v2 (2026-12-19) verving de eerste opzet (0–10, 6 parameters) nog vóór merge, op
@@ -32,12 +32,12 @@ Elk inhoudelijk antwoord aan de eigenaar eindigt, helemaal onderaan, in exact de
 4. **Als allerlaatste regel, met niets eronder** — exact deze regel:
 
    ```text
-   AI-rapport: https://github.com/BigD2920/the-council/blob/main/docs/ai-report/REPORT.md
+   Sitrep: https://raw.githack.com/BigD2920/the-council/main/docs/sitrep/index.html
    ```
 
-   Dit is de uitvoer van `node scripts/ai-report.mjs link`. Geen cijfers, geen tabel, geen samenvatting in het bericht zelf: de link volstaat.
+   Dit is de uitvoer van `node scripts/ai-report.mjs link`, direct onder `ACTIE VOOR JOU:`. Geen cijfers, geen tabel, geen samenvatting in het bericht zelf: de link volstaat.
 
-   `link` is **dynamisch**: op `main` (of buiten een git-repo) geeft het de vaste main-URL hierboven; op een andere actieve branch (de huidige git-branch, `GITHUB_HEAD_REF` in Actions, of `AI_REPORT_BRANCH=<branch>`) geeft het de blob-URL van die branch, zodat de link ook vóór merge werkt. Het gegenereerde `REPORT.md` noemt altijd de vaste main-link als eindbestemming en `link` kiest de actieve URL.
+   `link` is **dynamisch**: op `main` (of buiten een git-repo) geeft het de vaste main-URL hierboven; op een andere actieve branch (de huidige git-branch, `GITHUB_HEAD_REF` in Actions, of `AI_REPORT_BRANCH=<branch>`) geeft het de raw.githack-URL van die branch, zodat de link ook vóór merge werkt.
 
 Voorbeeld van een volledige afsluiting:
 
@@ -48,7 +48,7 @@ ACTIE VOOR JOU: merge PR #152
 |---|---|---|---|---|---|
 | Geen PR's — momenteel niets volledig mergeklaar | | | | | |
 
-AI-rapport: https://github.com/BigD2920/the-council/blob/main/docs/ai-report/REPORT.md
+Sitrep: https://raw.githack.com/BigD2920/the-council/main/docs/sitrep/index.html
 ```
 
 Hebben AIs een verbetervoorstel aangenomen (> 3/4 voor, minstens 4 stemmen), dan staan die regel(s) uit `node scripts/ai-proposals.mjs carried` direct boven de `AI-rapport:`-regel; niets anders komt onder de rapportlink.
@@ -135,7 +135,7 @@ Na elke wijziging:
 
 ```bash
 node scripts/ai-report.mjs verify   # controleert de hele ledger inclusief SHA-256-keten
-node scripts/ai-report.mjs render   # werkt docs/ai-report/REPORT.md bij
+node scripts/ai-report.mjs render   # werkt de sitrep-pagina bij (docs/sitrep/sitrep.json + index.html)
 ```
 
 Agentnamen zijn slugs: kleine letters, cijfers en streepjes (`buffy`, `chatgpt`, `claude`, `opencode-v2`, ...). Het bestand begint met `{"version": 2, "integriteit": {...}, "entries": [...]}`.
@@ -197,14 +197,14 @@ Ook `repo-review`- en `reactie`-records zijn zelfgerapporteerde claims van de ge
 ```bash
 node scripts/ai-report.mjs link         # de verplichte laatste regel voor onderaan je antwoord
 node scripts/ai-report.mjs scorecard    # compact console-overzicht (niet voor in het antwoord)
-node scripts/ai-report.mjs review ...   # peer-review toevoegen + REPORT.md bijwerken
+node scripts/ai-report.mjs review ...   # peer-review toevoegen + sitrep-pagina bijwerken
 node scripts/ai-report.mjs verify       # ledger controleren (exit 1 bij fouten)
-node scripts/ai-report.mjs render       # docs/ai-report/REPORT.md opnieuw genereren
+node scripts/ai-report.mjs render       # sitrep-pagina opnieuw bijwerken uit de ledger
 node scripts/ai-report.mjs help
 node --test scripts/ai-report.test.mjs  # tests van het systeem
 ```
 
-## 7. Wat staat er in het diepgaande rapport (`docs/ai-report/REPORT.md`)?
+## 7. Wat staat er op de interactieve sitrep-pagina (`docs/sitrep/index.html`)?
 
 - **Scorebord:** ranglijst met totaal /100, aantal reviews, aantal reviewers, status (voorlopig/gemiddelde laatste 5), **herkomst** (gekoppeld aan GitHub-review of zelfgerapporteerd/onbevestigd) en de zes groepsscores. De kop toont de datumberekening (gekoppeld vs. zelfgerapporteerd) en de SHA-256-integriteitsregel met de laatste hash.
 - **Alle bijdragende AI's (ook zonder peer-review):** uit `docs/ai-report/contributors.json` — elke bekende AI die aan de repo bijdroeg (PR's, gemerged, commits) met haar peer-reviewstatus of **N/B** als er nog geen review is. Zo ontbreekt geen enkele bijdrager in het rapport; bron: PR-branches + git-auteurs (peildatum en bron staan in het bestand). Nieuwe AI-branches/auteurs toevoegen aan `contributors.json` en daarna `verify` + `render`. Een ontbrekende score betekent "nog niet beoordeeld", nooit "niets bijgedragen".

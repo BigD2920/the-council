@@ -84,10 +84,10 @@ Status: **van kracht** vanaf 2026-12-19, op expliciete opdracht van de eigenaar.
 6. **Als allerlaatste regel, met niets eronder:**
 
    ```text
-   AI-rapport: https://github.com/BigD2920/the-council/blob/main/docs/ai-report/REPORT.md
+   Sitrep: https://raw.githack.com/BigD2920/the-council/main/docs/sitrep/index.html
    ```
 
-Zolang PR #152 (die dit alles toevoegt) nog niet gemerged is, print `node scripts/ai-report.mjs link` de branch-URL van de actieve branch:
+Er is geen md-rapport meer: de link wijst naar de interactieve sitrep-pagina. Op een open PR-branch print `node scripts/ai-report.mjs link` de raw.githack-URL van de actieve branch (voorbeeld, oude opzet):
 `https://github.com/BigD2920/the-council/blob/ai/opencode-v2/ai-rapport-systeem/docs/ai-report/REPORT.md`.
 Op `main` geeft hetzelfde commando de vaste main-link hierboven (override: `AI_REPORT_BRANCH=<branch>`).
 
