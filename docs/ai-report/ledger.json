@@ -1,0 +1,79 @@
+{
+  "version": 1,
+  "entries": [
+    {
+      "kind": "repo-review",
+      "id": "rr-2026-12-19-opencode-v2",
+      "date": "2026-12-19",
+      "reviewer": "opencode-v2",
+      "scope": "Hele repo-inventaris (root-docs, docs/, app/, scripts/, .github/workflows/), AGENTS.md, AI_CONTEXT_PACK.md, AI_COLLABORATION_PROTOCOL.md, README.md, docs/COORDINATION_PROTOCOL.md, docs/COUNCIL_SELF_WORK.md, scripts/guard-check.sh, scripts/pr-status.mjs, open PR's #116-#147 (claims + check-runs), npm test in app/.",
+      "diepte": "Volledige repo-review van structuur, documentatie, CI, open-PR-conflicten en teststatus. Geen regel-voor-regel-audit van alle app/src- en app/src-tauri-modules; cargo test niet gedraaid.",
+      "baseSha": "1faea08ceba8440d28ffe62fa22241ebfa888dc5",
+      "findings": [
+        {
+          "severity": "HIGH",
+          "where": "app/src/council-chat.js:137,247",
+          "finding": "memoryConsent is binnen het try-blok met const gedeclareerd (regel 137) maar wordt op regel 247 buiten dat blok gebruikt → ReferenceError in councilSubmit; 2 tests in council-chat.test.js falen (npm test: 'memoryConsent is not defined')."
+        },
+        {
+          "severity": "HIGH",
+          "where": "app/tests/benchmarks-improvement.test.js:192",
+          "finding": "Achtergebleven mergeconflict-marker '<<<<<<< HEAD' en een extra '});' op main → SyntaxError; de hele benchmarks-testfile draait niet (node --test: Unexpected token '<<')."
+        },
+        {
+          "severity": "HIGH",
+          "where": ".github/workflows/windows-build.yml + android-build.yml",
+          "finding": "Beide builds draaien 'npm test' in app/ als verplichte stap. Omdat main rood is (3/189 falen), falen de checks 'build' en 'build-android' nu op elke PR die app/** raakt — ook op #142, dat alleen een testbestand wijzigt."
+        },
+        {
+          "severity": "HIGH",
+          "where": "PR #141",
+          "finding": "Samenwerkingsbewaker faalt: de PR wijzigt app/src/council-chat.js (gebied council) maar de PR-beschrijving is leeg, dus er is geen 'claim: council' regel."
+        },
+        {
+          "severity": "MEDIUM",
+          "where": "PR #147 vs #141/#142",
+          "finding": "Draft PR #147 (Buffy) wijzigt dezelfde bestanden als #141 en #142 samen (council-chat.js, benchmarks-improvement.test.js, council-chat.test.js) → drie overlappende PR's voor dezelfde reparatie; welke leidend is, staat nergens."
+        },
+        {
+          "severity": "MEDIUM",
+          "where": "docs/ + AI_CONTEXT_PACK.md:50-56",
+          "finding": "De denktank- en peer-scoredocumenten van PR #118 (draft, ChatGPT) staan niet op main; main heeft geen peer-review- of scorerecord. Het 'Repository snapshot' in AI_CONTEXT_PACK.md is verouderd (noemt PR #3/#8/#10 als actief)."
+        },
+        {
+          "severity": "LOW",
+          "where": "README.md:7-21",
+          "finding": "De nummering van de 'Start here'-lijst telt dubbel: de items 4 en 5 komen twee keer voor."
+        }
+      ],
+      "nietGecontroleerd": [
+        "Live CI van alle open PR's op hetzelfde moment (check-runs van #146 liepen nog; eerdere anonieme API-calls gaven 429/403)",
+        "Echte Windows- en Android-runtime",
+        "Regel-voor-regel audit van alle app/src- en app/src-tauri-modules",
+        "cargo test / Rust-tests"
+      ],
+      "verdict": "main is testrood (186/189) en daardoor falen de builds op elke app-PR. De fixes staan klaar in PR #141 + #142 (samen lokaal geverifieerd: 195/195 tests pass) maar #141 faalt de bewaker (claim ontbreekt) en draft #147 dupliceert ze. Op main ontbreekt elk peer-review- of score-instrument."
+    },
+    {
+      "kind": "peer-review",
+      "id": "pr-2026-12-19-opencode-v2-buffy",
+      "date": "2026-12-19",
+      "reviewer": "opencode-v2",
+      "reviewed": "buffy",
+      "ref": "PR #141, #142 — fixes voor de falende main-tests",
+      "sha": "b423d29d4f525446013e7114b3579d5c3fe0af84 + da565aacd2de9df3b6345d6a4347fa83a62724b4",
+      "scores": {
+        "werk": 6,
+        "kwaliteit": 8,
+        "tests": 7,
+        "eerlijkheid": 7,
+        "samenwerking": 6,
+        "overdracht": 5
+      },
+      "evidence": "Beide diffs gelezen; in een tijdelijke kloon gemerged en 'npm test' in app/ gedraaid: 195 tests, 195 pass, 0 fail (op main: 186/189). #142: bewaker groen. #141: bewaker rood wegens ontbrekende 'claim: council' (lege PR-body). Geen nieuwe tests toegevoegd. Alleen #141 en #142 beoordeeld; #143, #144, #146 en #147 niet.",
+      "sterkte": "Twee kleine, chirurgische fixes die samen de hele suite (195/195) groen maken.",
+      "verbeterpunt": "Vul de PR-body met 'claim: council' en uitleg/testbewijs (#141 faalt de bewaker); voeg een regressietest toe voor de memoryConsent-scope; vermijd dubbele PR's naast #147.",
+      "confidence": "middel"
+    }
+  ]
+}
