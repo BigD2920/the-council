@@ -858,6 +858,20 @@ fn git(dir: &Path, args: &[&str]) -> Result<String, String> {
 }
 
 /// Runs a resolved local coding agent CLI (`claude` or `gemini`, including Windows `.cmd` wrappers) with a hard timeout.
+/// Stopt het hele proces (cmd.exe én de AI-CLI eronder) in plaats van alleen het bovenste proces.
+fn kill_process_tree(child: &mut std::process::Child) {
+    #[cfg(windows)]
+    {
+        use std::os::windows::process::CommandExt;
+        const CREATE_NO_WINDOW: u32 = 0x0800_0000;
+        let _ = std::process::Command::new("taskkill")
+            .args(["/PID", &child.id().to_string(), "/T", "/F"])
+            .creation_flags(CREATE_NO_WINDOW)
+            .status();
+    }
+    let _ = child.kill();
+}
+
 fn run_agent_process(agent: &str, args: &[&str], prompt: &str, cwd: &Path, timeout: Duration) -> Result<String, String> {
     let label = agent_display_name(agent);
     let mut cmd = command_for_tool(agent)?;
@@ -875,17 +889,22 @@ fn run_agent_process(agent: &str, args: &[&str], prompt: &str, cwd: &Path, timeo
     }
     let stdout = child.stdout.take().ok_or_else(|| format!("Uitvoer van {label} niet beschikbaar."))?;
     let stderr = child.stderr.take().ok_or_else(|| format!("Foutuitvoer van {label} niet beschikbaar."))?;
-    let out_thread = std::thread::spawn(move || {
+    // Lees de uitvoer in aparte threads en haal het resultaat via een kanaal op. Een kleinkind
+    // (node/gemini onder cmd.exe) kan de pijp openhouden nadat het kind stopt; een gewone join
+    // zou dan voor altijd blijven hangen (eigenaar zag een taak uren op "Maakt plan…").
+    let (out_tx, out_rx) = std::sync::mpsc::channel();
+    let (err_tx, err_rx) = std::sync::mpsc::channel();
+    std::thread::spawn(move || {
         use std::io::Read;
         let mut buf = Vec::new();
         let _ = stdout.take(MAX_OUTPUT_BYTES as u64).read_to_end(&mut buf);
-        String::from_utf8_lossy(&buf).into_owned()
+        let _ = out_tx.send(String::from_utf8_lossy(&buf).into_owned());
     });
-    let err_thread = std::thread::spawn(move || {
+    std::thread::spawn(move || {
         use std::io::Read;
         let mut buf = Vec::new();
         let _ = stderr.take(64 * 1024).read_to_end(&mut buf);
-        String::from_utf8_lossy(&buf).into_owned()
+        let _ = err_tx.send(String::from_utf8_lossy(&buf).into_owned());
     });
 
     let started = Instant::now();
@@ -893,7 +912,7 @@ fn run_agent_process(agent: &str, args: &[&str], prompt: &str, cwd: &Path, timeo
         match child.try_wait() {
             Ok(Some(status)) => break status,
             Ok(None) if started.elapsed() >= timeout => {
-                let _ = child.kill();
+                kill_process_tree(&mut child);
                 let _ = child.wait();
                 return Err(format!("{label} duurde langer dan {} minuten en is gestopt.", timeout.as_secs() / 60));
             }
@@ -901,8 +920,9 @@ fn run_agent_process(agent: &str, args: &[&str], prompt: &str, cwd: &Path, timeo
             Err(e) => return Err(format!("Wachten op {label} mislukte: {e}")),
         }
     };
-    let out_text = out_thread.join().unwrap_or_default();
-    let err_text = err_thread.join().unwrap_or_default();
+    // Begrensd wachten: als een kleinkind de pijp openhoudt, gaan we toch verder.
+    let out_text = out_rx.recv_timeout(Duration::from_secs(5)).unwrap_or_default();
+    let err_text = err_rx.recv_timeout(Duration::from_secs(1)).unwrap_or_default();
     if status.success() {
         let trimmed = out_text.trim();
         if trimmed.is_empty() {

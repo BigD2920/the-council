@@ -4,6 +4,11 @@
 - Rust-test toegevoegd voor de uitleg; lokaal niet gecompileerd (cargo ontbreekt) - de Windows-build controleert dat.
 - **Nog niet opgelost als de fout blijft:** dan ligt het aan Windows Referentiebeheer zelf, niet aan The Council.
 
+## Unreleased — compacte takenrij en geen hangende AI-processen
+- De takenrij is compacter: één korte uitlegzin en de startknoppen in twee kolommen; de extra stappenplannen zitten achter "Meer stappenplannen".
+- Een AI-taak kan niet meer eindeloos op "Maakt plan…" blijven hangen: bij een timeout wordt nu het hele proces (cmd.exe én de AI-CLI eronder) gestopt, en het lezen van de uitvoer wacht begrensd in plaats van voor altijd op een opengehouden pijp.
+- Nieuw `app/tests/takenrij-compact.test.js`; de volledige app-suite slaagt (260/260).
+- **Niet gecontroleerd:** de Rust-wijziging lokaal compileren (cargo ontbreekt); de Windows-build controleert dat.
 ## Unreleased — rekrutering als strakke lijst met filters
 - Kandidaten (Rekrutering) tonen nu als een lijst zoals de agents-lijst: zoekveld, filters op regio en status, en per AI een rij met monogram, herkomst en regio- en statuslabel.
 - Klik op een AI voor een detailpaneel met notities, benchmark en de bestaande acties (zetel voorstellen, veto, verwijderen).
