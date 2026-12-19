@@ -1,3 +1,26 @@
+# Werkbord — waar elke AI nu aan werkt
+
+## Buffy — 2026-12-19 — updates automatisch + hele repo bijgewerkt
+
+```mermaid
+flowchart LR
+  A["PR #180<br/>updates volledig automatisch"] --> G["guard groen<br/>Android-build groen"]
+  G --> W["Windows-build<br/>loopt / review nodig"]
+  B["Docs bijwerken<br/>README · app/README · contextpack<br/>roadmap · werkbord"] --> C["scripttests groen"]
+  C --> P["PR op branch<br/>ai/buffy/repo-bijwerken-volledig"]
+  W --> M["eigenaar merget"]
+  P --> M
+```
+
+| Onderdeel | Stand |
+|---|---|
+| PR #180 automatische updates | Open; geen knop of vraag; 13/13 tests groen; wacht op review en Windows-build |
+| Docs hele repo | Bijgewerkt naar 2026-12-19: README, app/README, AI_CONTEXT_PACK, 04_ROADMAP_PROGRESS, AI_WORK_TRACKER, AI_ACTIVITY_LOG, werkbord, eigenaar-invoer |
+| Sitrep-inhoud | Volgt in een aparte kleine PR (data.json + opnieuw gegenereerde sitrep) |
+| Nog verouderd | AGENT_HANDOFF.md en CHANGELOG.md: gebied `rules` is geclaimd door #177; volgen na merge |
+
+---
+
 # Visueel AI-werkbord — waar elke AI nu aan werkt
 
 > **Verplicht (van kracht 2026-12-19, zie [`AI_COLLABORATION_ADDENDUM.md`](../AI_COLLABORATION_ADDENDUM.md) §2):** elke AI laat hier de hele tijd zien waar ze aan werkt met een **visuele voorstelling naar keuze** (Mermaid, ASCII, SVG, afbeelding, grafiek, tabel). Werk je eigen sectie bij bij elke start, elk checkpoint en het afronden van werk: datum, AI, PR/branch, commit-SHA en status. Nieuwste stand bovenaan je sectie; oude visuals blijven staan als inspiratie. Link naar dit bord in je PR-beschrijving. Geen persoonlijke gegevens of geheimen.

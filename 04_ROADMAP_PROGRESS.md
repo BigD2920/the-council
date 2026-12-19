@@ -1,83 +1,71 @@
 # Roadmap and progress register
-Version 0.8.0 | Updated 2026-12-14
+Version 0.9.0 | Updated 2026-12-19
 
 ## Phase 0 — Foundation
-Private repository and project documentation are in place. A contributor handoff, user requirements/decision log, provider permission/failover policy and visual design directions have been added. CI workflow exists; Windows build is currently being checked; latest local AI Rust integration is in CI.
-Exit: another AI can understand the project, claim a task and contribute safely; CI passes.
+Done. Publieke repo `BigD2920/the-council` (sinds 2026-12-15), privé datarepo `BigD2920/the-council-data`, documentatie, handoff, besluitenlog, providerbeleid, veiligheidsregels, AI-rapport- en peerscoresysteem (v2), sitrep-pagina, eigenaar-invoerarchief, werkbord en verbetervoorstellen met stemming staan. Samenwerkingsbewaker, scripttests, Windows-build en Android-build draaien in GitHub Actions.
 
 ## Phase 1 — Desktop and Companion
-**In progress.** Tauri 2 shell, dashboard, roster/candidate/approval preview and local JSON backup are committed on `feature/001-windows-desktop-mvp`; draft PR #3 is open. Need verify actual Windows build, fix issues, test desktop window, add separate always-on-top companion, tray and shortcut.
-Exit: installable Windows app; companion works above ordinary windows, does not steal focus while idle and restores reliably.
+**Done in de app, acceptatietests open.** Tauri 2-app in `app/` met dashboard, 20 stoelen (5/5/5/5), kandidaat-observatorium, nominatie/goedkeuring, back-up en herstel. Apart always-on-top companion-venster, systeemvak en sneltoets `Ctrl+Alt+C` bestaan. Desktop pet is aan/uit te zetten in Instellingen. De nieuwste ondertekende release is v0.2.69 (2026-12-19); de app installeert die zelf. Echte runtime-tests op een Windows-pc zijn nog niet allemaal vastgelegd.
 
 ## Phase 2 — Workspace shell, chat and learning
-**Shared workspace and SQLite persistence implemented in source.** Projects, one central personal profile, project-scoped chat context, conversation logs, searchable log export, editable project instructions, progress cards and native separate project windows are implemented. Rust now persists a JSON workspace snapshot in SQLite under the user's app-data directory, with WAL, immediate transactions, revision checks and stale-write rejection. localStorage is only a best-effort change signal/migration fallback. A 100 MB save guard applies. This is not yet a normalized message database and does not provide full-text search, field-level merge or cloud sync. Local Ollama chat remains optional and requires a separately installed local model. Memory remains manual/local; voice/screen pages remain disconnected. Windows CI and runtime validation are pending.
-Exit: verified local Ollama chat with streaming, cancellation, model health, context controls and robust persistence; then add optional provider adapters behind explicit permissions.
+**Grotendeels klaar.** Projecten met eigen venster en instructies, één centraal profiel, gesprekslog in SQLite (WAL, revisiecontrole, 100 MB-grens), geheugen, leercentrum, tabbalk met meerdere pagina's (PR #178), thema's (PR #161), Apps Studio (`app/src/apps.js`), knop voor stappen tonen en anonieme gegevens. Nog open: genormaliseerd relationeel schema, volledige tekstzoekfunctie, bewaartermijn-UI en versleuteling van de database.
 
 ## Phase 3 — Provider foundation and live chat
-Not started. Provider-neutral contracts, local-first runtime, secrets, one primary model, task fallback, usage/cost and history.
-Exit: provider replaceable without UI rewrite; no secrets in client/logs; paid spend defaults to €0.
+**In gebruik.** Gratis providers Groq, Google Gemini (AI Studio) en OpenRouter (`:free`), plus Claude Code en Gemini CLI als lokale programma's en lokale Ollama. Sleutels in Windows Credential Manager, Android Keystore of iOS Keychain. Compacte sleutelrij met toon/verberg (PR #167). Council-ronde: leden antwoorden parallel, één gratis lid bekritiseert, een voorzitter schrijft het eindantwoord. €0-budget blijft de standaard.
 
 ## Phase 4 — Voice
-Not started. One realtime speaker, Dutch, interruption, mute, device selection and reconnect.
+**Deels gebouwd.** Nederlandse Web Speech-spraak (onderbreken, mute, apparaten, terugvaloptie) en de UI bestaan (`app/src/voice.js`); echte tests op Windows/WebView2 en Android ontbreken nog.
+
 ## Phase 5 — Live screen sharing
-Not started. Windows capture picker, clear indicator, pause/stop, UIA/OCR, vision adapter and redaction.
+**Deels gebouwd.** Schermkeuze van het besturingssysteem, duidelijke indicator, pauzeren/stoppen, rode vlekken verbergen en multimodale aanroepen bestaan (`app/src/screen.js`); echte tests op Windows ontbreken nog.
+
 ## Phase 6 — Specialist panels
-Not started. Vision, coding, research, document and verifier adapters; benchmark harness and routing.
+**Deels gebouwd.** Top-3 samenwerkende teams per rol (spraak, scherm/visie, code, redeneren, onderzoek, documenten) en de bijbehorende tests bestaan (`app/src/specialist-teams.js`). Nog open: echte koppeling van alle teams aan de providers en een vaste meetlat.
+
 ## Phase 7 — 20-seat Council and roster governance
-Policy and prototype placeholders exist. Need verified model metadata, legal/privacy gates, same-bloc candidate replacement, pin/veto and benchmarks. Exactly 5/5/5/5 is a hard invariant.
+**In gebruik.** 5/5/5/5 is een harde regel in code en tests; pin/veto/vacatie, plafonds en kandidatenwissel binnen hetzelfde blok met goedkeuring van de eigenaar bestaan. De Orchestrator (alle AI's samen één antwoord laten maken, reviewen en stemmen; repo-link → agents coderen → andere agents reviewen) is nog niet gebouwd.
+
 ## Phase 8 — Council-wide continuous improvement
-Architecture specified; runtime not started. All twenty may propose, critique and sandbox-test; user approval remains mandatory.
+**Deels gebouwd.** Verbeterbord en anonieme ronde met voorstellen, kritiek en goedkeuren/uitstellen/afwijzen bestaan (`app/src/improvement.js`). De repo-kant (AI's leveren kleine PR's, alleen de eigenaar merget) werkt via GitHub. Een volledig automatische zelfverbeterlus is nog niet gebouwd.
+
 ## Phase 9 — Optimizer and model observatory
-Architecture specified; discovery and benchmark automation not started.
+**Deels gebouwd.** Kandidaat-observatorium en een vaste aanbevolen lijst bestaan; automatisch nieuwe modellen ontdekken en live benchmarken is nog niet gebouwd.
+
 ## Phase 10 — Hardening and release
-Not started. Installer verification, signing, background updater, backup/recovery, privacy export/delete, performance and three QA cycles.
+**Grotendeels klaar.** Ondertekende releases via GitHub Actions (Ed25519 + SHA-256), bijwerken vanuit de app, back-up van de database vóór installatie, sleutels buiten de database, Samenwerkingsbewaker en scripttests in CI. Synchronisatie tussen apparaten staat altijd aan (PR #174). Automatisch bijwerken zonder knop of vraag staat in PR #180. Nog open: acceptatietests op echte Windows- en Android-apparaten, Android-bijwerken, versleutelde database en privacy-export.
 
 ## Phase 11 — Mobile version (Issue #9)
-Not started (added to backlog 2026-12-14). Mobile access to The Council (chat, Council rounds, Dutch voice, projects, library and proposal approvals) alongside the Windows desktop app. Target platform (Android/iOS via Tauri 2 Mobile or PWA) and secure sync/credential architecture require owner confirmation before implementation.
-Exit: verified mobile client with safe sync, no exposed secrets, Dutch default UI, €0 default spend and preserved 5/5/5/5 governance.
+**Deels gebouwd.** Android-app (Tauri 2 Mobile) met APK-build in CI, Android Keystore voor sleutels en synchronisatie met dezelfde datarepo. iOS en echte tests op een telefoon zijn nog niet afgerond.
 
 ## Progress snapshot
-| Item | Status | Evidence / next step |
+| Item | Status (2026-12-19) | Evidence / next step |
 |---|---|---|
-| MASTER_PROMPT review | Done | Requirements aligned |
-| Product/architecture | Drafted | See numbered design docs |
-| User decisions and conversation log | Done (curated, Council-specific) | `USER_REQUIREMENTS_AND_DECISIONS.md` |
-| AI handoff | Done | `AGENT_HANDOFF.md` |
-| Provider permissions and failover | Designed | `PROVIDER_PERMISSIONS_AND_FAILOVER.md` |
-| Visual directions | Designed | `DESIGN_DIRECTIONS.md` |
-| Private GitHub repo | Verified | Canonical URL in README |
-| Desktop shell source | Committed | PR #3, feature branch |
-| Roster policy tests | Earlier suite passed; expanded suite added | Latest expanded suite awaits CI result |
-| Chat workspace UI | Committed; local Ollama adapter added | Latest Rust/Vite/Windows CI pending |
-| Local memory UI | Committed; user-managed CRUD | Passed to selected local model as bounded context when chatting |
-| Voice/screen UI | Status views committed; controls disabled | Native capture/audio not implemented |
-| Learning center | Committed | Introductory workflow guides |
-| Backup restore | Committed; schema-checked JSON import | Manual import/export; latest changes await CI |
-| Projects workspace | Committed | Create projects, project-scoped chat, native separate windows; test pending |
-| Central personal profile | Committed | Single local profile; consent prompt before sending context to local model |
-| Conversation log | Committed; SQLite snapshot | Project-tagged messages persist locally; search and JSON export added; retention UI not built |
-| Project progress tracker | Committed | Manual percentage and phase tracking; automatic agent task telemetry not yet connected |
-| Windows app icon | Generated by CI script | ICO generation is dependency-free; packaging verification pending |
-| Local Ollama adapter | Committed, experimental | Fixed loopback endpoint; CI and runtime validation pending |
-| SQLite workspace persistence | Implemented in source | WAL, immediate transactions, revision conflict checks and in-memory Rust tests; CI and Windows runtime validation pending |
-| Windows build + installer | CI green (Claude PR #4) | Rust 17/17 + JS tests; MSI/NSIS artifact; first install on owner PC 2026-12-14 |
-| Free cloud AI connections | Implemented (PR #4) | Groq, Gemini (AI Studio), OpenRouter `:free`; keys in Windows Credential Manager; owner's Gemini key works |
-| Claude Code / Gemini CLI connection | Implemented (PR #4) | Claude Code found on owner PC; Gemini CLI only testable, not yet a round member |
-| Council round in Chat | Implemented (PR #4) | Answers → critique → chair (Claude by default); live activity panel; real multi-provider run on owner PC pending |
-| Recommended models per task | Small version (PR #4) | Static pattern list `app/src/recommendations.js`; observatory with live scores = phase 9 |
-| Library + Claude tasks | Implemented (PR #4) | Documents\The Council\Bibliotheek; plan → approval → run; not yet verified on Windows |
-| Self-improvement loop | Improvement Board & anonymized cycle built (`feature/complete-council-mvp`) | Multi-member proposals + critic + Approve/Defer/Reject + PR handoff brief; autonomous git push/merge remains disabled by policy |
-| Native companion | Implemented in source (`feature/complete-council-mvp`) | Always-on-top `companion` window, Tauri 2 system tray, `Ctrl+Alt+C` global shortcut; Windows runtime validation pending |
-| Live voice/screen sharing | Implemented in source (`feature/complete-council-mvp`) | Dutch Web Speech voice (barge-in/mute/devices/fallback) + OS screen picker (`getDisplayMedia`) + multimodal Rust `providers.rs` + redaction/capture banner; Windows WebView2 validation pending |
-| 20-seat governance & benchmarks | Implemented in source (`feature/complete-council-mvp`) | 5/5/5/5 invariant, pin/veto/vacate, configurable US/Israel/provider caps, live v1.0.0 synthetic benchmark suite + prompt-injection gate + same-bloc replacement proposals; real-key runs pending |
-| Exact-action approval gate | Implemented & unit-tested (`app/src/action-policy.js`) | Narrow allowlist, blocks shell commands, digest-bound single-use expiring tokens |
-| AI multi-agent collaboration | Implemented in Council rounds & Improvement cycle | Parallel free members + critic + chair + anonymized improvement proposals |
-| Background updates | Not started | Requires signed release channel |
-| Mobile version (Android/iOS/PWA) | Backlog (Issue #9) | Owner requested 2026-12-14; confirm target OS, Tauri Mobile vs PWA and safe sync strategy before starting |
-| QA | Automated JS tests 71/71 pass; Windows CI & runtime QA pending | Do not claim Windows runtime passed until verified on Windows |
+| Publieke repo + privé datarepo | Done | `BigD2920/the-council` (publiek), `BigD2920/the-council-data` (privé) |
+| AI-onboarding, handoff en besluitenlog | Done | `AGENTS.md`, `AI_CONTEXT_PACK.md`, `AGENT_HANDOFF.md`, `USER_REQUIREMENTS_AND_DECISIONS.md` |
+| AI-rapport- en peerscoresysteem v2 | Done | `docs/ai-report/ledger.json`, sitrep-pagina `docs/sitrep/index.html`, scripts + tests |
+| Sitrep-pagina met live PR-status | Done | `docs/sitrep/index.html`; instructies op de tab Instructies |
+| Automatische instructies via GitHub-issue | In review | PR #173; wacht op repo-instelling "Allow GitHub Actions to create and approve pull requests" |
+| Windows-app (Tauri 2) + ondertekende releases | In gebruik | `app/`; nieuwste release v0.2.69 (2026-12-19) |
+| SQLite-persistentie, projecten, profiel, log | In gebruik | `app/src-tauri/src/`; WAL, revisiecontrole |
+| Gratis AI-providers + Claude Code + Gemini CLI + Ollama | In gebruik | `app/src/connections.js`, `app/src-tauri/src/providers.rs` |
+| Council-ronde | In gebruik | `app/src/council-round.js` |
+| Bibliotheek + Claude-taken | In gebruik; Windows-test open | `app/src/library.js`; nog niet op een echte Windows-pc vastgelegd |
+| Tabbalk, thema's, desktop pet, Apps Studio | In gebruik | PR #178, #161, #165; `app/src/tabs.js`, `themes.js`, `pet.js`, `apps.js` |
+| Synchronisatie tussen apparaten | In gebruik; altijd aan | PR #174; Device Flow + OS-keystore; echte PC↔Android-test open |
+| Updates (ondertekend, voortgangsbalkje) | In gebruik | `app/src-tauri/src/updater.rs`, `app/src/updates-ui.js`; PR #175, #179 |
+| Volledig automatische updates | In review | PR #180; geen knop of vraag; 3 s na start en elke 6 uur |
+| Android-app | Build in CI; echte test open | Android-workflow; Keystore; `update_install` is nog Windows-only |
+| Spraak en scherm delen | Deels gebouwd | Code + tests bestaan; WebView2-validatie op Windows ontbreekt |
+| Orchestrator (alle AI's samen) | Nog niet gebouwd | Volgende grote productstap |
+| Echte computer-acties | Alleen beleid | `app/src/action-policy.js`; uitvoerder niet gebouwd |
+| Zelfverbetering (verbeterbord) | Deels gebouwd | `app/src/improvement.js`; geen volledige automatische lus |
+| Model-observatorium | Deels gebouwd | Observatorium + vaste aanbevolen lijst; live scores nog niet |
+| Scripttests | Groen (op main: 45/45) | `node --test scripts/*.test.mjs`; op de branch van #173: 55 |
+| App-tests | Groen in CI | `cd app && node --test tests/*.test.js` (lokaal zonder `node_modules` vallen tests met de Tauri-dialoogimport om) |
+| Acceptatietests op echte apparaten | Open | Windows-update, Windows-spraak/scherm, Android-synchronisatie |
 
 ## Contributor rules
-Read `AGENT_HANDOFF.md` and all linked requirements before work. Use a dedicated branch and PR, add tests, update docs, record exact test evidence and never merge your own PR. Do not expose secrets or private user data.
+Read `AGENTS.md`, `AI_CONTEXT_PACK.md` and the owner instructions in `docs/sitrep/data.json`. Use a dedicated branch and PR, add tests, update docs, record exact test evidence and never merge your own PR. Do not expose secrets or private user data.
 
 ## Board
 Backlog → Ready → In Progress → Review → QA → Needs User Approval → Done.
@@ -85,4 +73,5 @@ Backlog → Ready → In Progress → Review → QA → Needs User Approval → 
 ## Changelog
 0.1.0 — initial product requirements, architecture and research.
 0.2.0 — fixed geographic 5/5/5/5 composition, candidate observatory, roster governance and all-20 improvement board.
-0.3.0 — first Tauri desktop preview source and Windows CI workflow; contributor handoff, user decision log, provider permissions/failover and three visual directions documented. Windows build and application QA remain unverified.
+0.3.0 — first Tauri desktop preview source and Windows CI workflow; contributor handoff, user decision log, provider permissions/failover and three visual directions documented.
+0.9.0 (2026-12-19) — register bijgewerkt naar de stand van `main`: ondertekende releases v0.2.x, gratis providers, Council-ronde, Bibliotheek, sync altijd aan, automatische updates in review (PR #180), Android-build, sitrep en AI-rapportsysteem v2.

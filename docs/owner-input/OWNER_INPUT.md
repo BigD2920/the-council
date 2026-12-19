@@ -3,7 +3,7 @@
 > Automatisch gegenereerd door `node scripts/owner-input.mjs render` uit `docs/owner-input/input.json`.
 > Niet met de hand bijwerken. Alleen goedgekeurde, geschoonde samenvattingen; append-only. Regels: `AI_COLLABORATION_ADDENDUM.md` §1.
 
-Peildatum: 2026-12-19 · Goedgekeurde samenvattingen: 7
+Peildatum: 2026-12-19 · Goedgekeurde samenvattingen: 9
 
 Alleen **expliciet goedgekeurde, geschoonde samenvattingen** van eigenaarinvoer staan in deze publieke repo. Ruwe gesprekken, transcripten, afbeeldingen, spraak en andere uploads horen hier **niet**: die blijven lokaal/privé (`node scripts/owner-input.mjs archiveer ...`, buiten de repo) of in de privérepo. Nooit geheimen of persoonsgegevens; rodeer ze vóór publicatie. Eerdere records worden nooit gewijzigd of verwijderd. **Uitzondering:** een kleine bugfix die direct opgelost is hoeft geen record — de commit/PR is dan de referentie.
 
@@ -50,6 +50,18 @@ Alleen **expliciet goedgekeurde, geschoonde samenvattingen** van eigenaarinvoer 
 **Bron:** eigenaar via AI-chat · **Goedgekeurd voor publicatie:** ja
 
 > Eigenaar vraagt alle open PR's één voor één af te werken.
+
+### 2026-12-19 — `in-2026-12-19-updates-automatisch`
+
+**Bron:** buffy · **Goedgekeurd voor publicatie:** ja
+
+> Eigenaar wil dat het update-systeem volledig geen optie of knop meer is: updates moeten altijd automatisch in de achtergrond gaan, net als bij andere programma's.
+
+### 2026-12-19 — `in-2026-12-19-hele-repo-bijwerken`
+
+**Bron:** buffy · **Goedgekeurd voor publicatie:** ja
+
+> Eigenaar vraagt de hele repo zo bij te werken dat alles is bijgewerkt.
 
 ## Commando's
 

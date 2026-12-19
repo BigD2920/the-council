@@ -49,6 +49,20 @@
       "bron": "eigenaar via AI-chat",
       "goedgekeurd": true,
       "samenvatting": "Eigenaar vraagt alle open PR's één voor één af te werken."
+    },
+    {
+      "id": "in-2026-12-19-updates-automatisch",
+      "date": "2026-12-19",
+      "bron": "buffy",
+      "samenvatting": "Eigenaar wil dat het update-systeem volledig geen optie of knop meer is: updates moeten altijd automatisch in de achtergrond gaan, net als bij andere programma's.",
+      "goedgekeurd": true
+    },
+    {
+      "id": "in-2026-12-19-hele-repo-bijwerken",
+      "date": "2026-12-19",
+      "bron": "buffy",
+      "samenvatting": "Eigenaar vraagt de hele repo zo bij te werken dat alles is bijgewerkt.",
+      "goedgekeurd": true
     }
   ]
 }
