@@ -95,10 +95,8 @@ export function updatesCard(data, rt, esc) {
   </details>
   <div class="conn-row"><button id="upd-check" ${!rt.checking ? "" : "disabled"}>${rt.checking ? "Controleren…" : "Nu op updates controleren"}</button><small>${esc(rt.message || "")}</small></div>
   ${rt.error ? `<div class="conn-result err"><p>${esc(rt.error)}</p></div>` : ""}
-  <label class="obs-check"><input type="checkbox" id="sync-enabled" ${s.enabled ? "checked" : ""}> Synchroniseer chats, herinneringen, projecten, taken en raad tussen mijn apparaten (via mijn privé-repo the-council-data)</label>
-  <div class="conn-row"><button id="sync-now" ${s.enabled && st?.has_token && !rt.syncing ? "" : "disabled"}>${rt.syncing ? "Synchroniseren…" : "Nu synchroniseren"}</button><small>Dit apparaat: ${esc(deviceId())} · laatste synchronisatie: ${esc(when(s.lastSync))}${rt.syncMessage ? " · " + esc(rt.syncMessage) : ""}</small></div>
+  <div class="conn-row"><button id="sync-now" ${st?.has_token && !rt.syncing ? "" : "disabled"}>${rt.syncing ? "Synchroniseren…" : "Nu synchroniseren"}</button><small>Dit apparaat: ${esc(deviceId())} · laatste synchronisatie: ${esc(when(s.lastSync))}${rt.syncMessage ? " · " + esc(rt.syncMessage) : ""}</small></div>
   ${s.lastError ? `<div class="conn-result err"><p>Synchronisatie: ${esc(s.lastError)}</p></div>` : ""}
-  <small>Bestanden uit de Bibliotheek en API-sleutels worden niet gesynchroniseerd; die blijven per apparaat. Wat je op één apparaat verwijdert, wordt via een verwijder-markering ook op de andere verwijderd (samenvoegen verliest nooit iets anders).</small>
 </div>`;
 }
 
@@ -165,13 +163,6 @@ export function bindUpdates({ getData, rt, invoke, save, addLog, rerender }) {
       }
     } catch (e) { rt.error = String(e?.message ?? e); }
     rt.checking = false; rerender();
-  };
-  const en = $("#sync-enabled");
-  if (en) en.onchange = async () => {
-    ensureSyncPrefs(getData()).enabled = en.checked; save();
-    addLog(en.checked ? "Synchronisatie tussen pc's aangezet" : "Synchronisatie tussen pc's uitgezet");
-    rerender();
-    if (en.checked) await runSync({ getData, rt, invoke, save, addLog, rerender });
   };
   const now = $("#sync-now");
   if (now) now.onclick = () => runSync({ getData, rt, invoke, save, addLog, rerender });
