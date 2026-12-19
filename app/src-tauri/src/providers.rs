@@ -327,6 +327,29 @@ fn read_key(provider_id: &str) -> Result<String, String> {
         .map_err(|_| "Er is nog geen sleutel bewaard voor deze aanbieder.".to_string())
 }
 
+/// Zet de omgeving klaar voor de Gemini CLI.
+///
+/// * De werkmap is door The Council gekozen, dus vertrouw ze expliciet ([`--skip-trust`]-gedrag
+///   via `GEMINI_CLI_TRUST_WORKSPACE`), anders weigert de CLI in niet-interactieve modus.
+/// * Google ondersteunt `oauth-personal` (Code Assist voor individuen) niet meer. Is er een
+///   AI Studio-sleutel bewaard in The Council, dan draait de CLI met die sleutel in een eigen,
+///   geïsoleerde configuratiemap. Zo blijft de globale Gemini-configuratie van de eigenaar
+///   ongemoeid en werkt de CLI toch. Zonder sleutel blijft het gedrag zoals voorheen.
+pub(crate) fn configure_gemini_cli(command: &mut Command) {
+    command.env("GEMINI_CLI_TRUST_WORKSPACE", "true");
+    let Ok(key) = read_key("gemini") else { return };
+    let home = std::env::temp_dir().join("the-council-gemini");
+    if std::fs::create_dir_all(&home).is_err() {
+        return;
+    }
+    // Alleen de aanmeldmethode; de sleutel zelf gaat nooit naar dit bestand.
+    if std::fs::write(home.join("settings.json"), r#"{"security":{"auth":{"selectedType":"gemini-api-key"}}}"#).is_err() {
+        return;
+    }
+    command.env("GEMINI_API_KEY", key);
+    command.env("GEMINI_CLI_HOME", &home);
+}
+
 fn http_client(timeout: Duration) -> Result<reqwest::Client, String> {
     reqwest::Client::builder()
         .connect_timeout(Duration::from_secs(8))
@@ -437,9 +460,7 @@ fn base_command(tool: &str) -> Command {
     #[cfg(not(windows))]
     let mut command = Command::new(tool);
     if tool == "gemini" {
-        // De werkmap is door The Council gekozen; vertrouw ze expliciet zodat de CLI niet
-        // interactief om bevestiging vraagt (ook op versies zonder --skip-trust).
-        command.env("GEMINI_CLI_TRUST_WORKSPACE", "true");
+        configure_gemini_cli(&mut command);
     }
     command
 }
