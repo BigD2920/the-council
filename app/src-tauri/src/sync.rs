@@ -216,6 +216,17 @@ fn store_session(session: &AppSession) -> Result<(), String> {
     app_entry()?.set_password(&raw).map_err(|error| format!("Bewaren mislukt: {error}"))
 }
 
+/// Het access-token van de keyless GitHub-sessie, als die er is en nog geldig is.
+/// De updater gebruikt het om de anonieme API-limiet te vermijden; het token gaat nooit
+/// naar de frontend, SQLite, Git of logboeken.
+pub(crate) fn app_token() -> Option<String> {
+    let session = load_session()?;
+    if needs_refresh(&session, now_secs()) {
+        return None;
+    }
+    Some(session.access_token)
+}
+
 pub(crate) fn clear_app_session() -> Result<(), String> {
     match app_entry()?.delete_credential() {
         Ok(()) | Err(keyring::Error::NoEntry) => Ok(()),
