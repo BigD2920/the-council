@@ -158,6 +158,25 @@ fn entry() -> Result<keyring::Entry, String> {
         .map_err(|error| format!("Windows Referentiebeheer is niet beschikbaar: {error}"))
 }
 
+/// Duidelijke uitleg bij een fout van de OS-sleutelopslag.
+pub(crate) fn storage_error(message: &str) -> String {
+    if message.contains("code 8") {
+        format!("Bewaren mislukt: {message}. Windows Referentiebeheer kon het geheim niet opslaan. Controleer of de dienst 'Credential Manager' draait en verwijder oude The Council-inloggegevens via Configuratiescherm → Referentiebeheer.")
+    } else {
+        format!("Bewaren mislukt: {message}")
+    }
+}
+
+/// Bewaart een geheim in de OS-opslag. Windows kan het vervangen van een bestaand geheim
+/// weigeren (fout 8); dan wordt het oude geheim eerst verwijderd en één keer opnieuw geprobeerd.
+pub(crate) fn store_secret(entry: &keyring::Entry, value: &str) -> Result<(), String> {
+    if entry.set_password(value).is_ok() {
+        return Ok(());
+    }
+    let _ = entry.delete_credential();
+    entry.set_password(value).map_err(|error| storage_error(&error.to_string()))
+}
+
 pub(crate) fn read_token() -> Result<String, String> {
     entry()?
         .get_password()
@@ -311,7 +330,7 @@ pub async fn update_save_token(token: String, mode: Option<String>) -> Result<se
     match mode.as_deref() {
         None | Some("") | Some("pat") => {
             let token = validate_token(&token)?;
-            entry()?.set_password(&token).map_err(|error| format!("Bewaren mislukt: {error}"))?;
+            store_secret(&entry()?, &token)?;
             Ok(serde_json::Value::Null)
         }
         Some("device_start") => {
@@ -468,6 +487,13 @@ mod tests {
         assert!(validate_token("github_pat_11ABCDEFG0123456789_abcdefghijklmnopqrstuvwxyz").is_ok());
         assert!(validate_token("sk-123").is_err());
         assert!(validate_token("github_pat_bad token with spaces 1234567890").is_err());
+    }
+
+    #[test]
+    fn storage_fouten_krijgen_duidelijke_uitleg() {
+        let msg = storage_error("Platform secure storage failure: Windows error code 8");
+        assert!(msg.contains("Referentiebeheer"), "{msg}");
+        assert_eq!(storage_error("iets anders"), "Bewaren mislukt: iets anders");
     }
 
     #[test]
