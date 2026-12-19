@@ -1,3 +1,9 @@
+## Unreleased — Gemini CLI werkt weer met je bewaarde AI Studio-sleutel
+- Google ondersteunt het persoonlijke Code Assist-login van de Gemini CLI niet meer ("migrate to Antigravity"). Is er in The Council een Gemini API-sleutel bewaard, dan start de CLI nu met die sleutel in een eigen, geïsoleerde configuratiemap; je globale Gemini-instellingen blijven ongemoeid.
+- Zonder bewaarde sleutel verandert er niets en blijft de foutmelding van Google zichtbaar.
+- De werkmap wordt nog steeds expliciet vertrouwd (`GEMINI_CLI_TRUST_WORKSPACE`) en de beperkte approval-modi (`plan`, `auto_edit`) blijven staan. De sleutel gaat alleen als omgevingsvariabele naar het kindproces, nooit naar argumenten, logs of de repo.
+- Rust-tests: de bestaande argumenttests blijven gelden; lokaal niet gecompileerd (cargo ontbreekt) - de Windows-build controleert dat.
+
 ## Unreleased — synchronisatie staat altijd aan
 - De schakelaar "Synchroniseer chats, herinneringen, projecten, taken en raad tussen mijn apparaten" is weg: synchronisatie gebeurt altijd zodra je bent aangemeld (bij het opstarten en elke minuut), zoals de eigenaar wil.
 - De lange uitleg onder de knop is verwijderd; alleen de knop "Nu synchroniseren" met de laatste synchronisatiestatus blijft.

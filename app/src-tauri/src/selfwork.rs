@@ -245,9 +245,10 @@ fn command_for_tool(tool: &str) -> Result<Command, String> {
     let mut cmd = Command::new(&path);
     configure_no_window(&mut cmd);
     if tool == "gemini" {
-        // Ook als een oudere Gemini-versie --skip-trust nog niet kent: de werkmap is door
-        // The Council gekozen, dus vertrouw ze expliciet in plaats van interactief te vragen.
-        cmd.env("GEMINI_CLI_TRUST_WORKSPACE", "true");
+        // Zelfde omgeving als de gewone CLI-chat: werkmap vertrouwen en, als er een
+        // AI Studio-sleutel bewaard is, die gebruiken in plaats van het stopgezette
+        // Code Assist-login voor persoonlijke accounts.
+        crate::providers::configure_gemini_cli(&mut cmd);
     }
     Ok(cmd)
 }
