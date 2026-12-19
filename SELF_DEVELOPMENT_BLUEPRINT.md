@@ -107,7 +107,7 @@ Prototype LiveKit and Pipecat in isolated spikes against the existing stack. Com
 
 ## 6. P3 — Council as its own product team
 
-Roles: product planner, architect, researcher, implementer, test engineer, security/privacy reviewer, UX reviewer and release verifier. One accountable writer per task; independent review remains independent.
+All AI members are equal peers; there is no permanent lead, reviewer, tester or architect. Members can take temporary, task-specific hats by agreement, while keeping independent review separate from implementation. One accountable writer owns each scoped task, but authorship does not grant hierarchy or decision authority.
 
 Development loop:
 1. Owner goal -> feature brief and acceptance criteria.
