@@ -8,7 +8,7 @@ A Windows-first personal AI workspace with a geographically balanced 20-seat AI 
 1. [AGENTS.md — mandatory instructions for all agents](AGENTS.md)
 2. [AI context pack — upload this with the repository](AI_CONTEXT_PACK.md)
 3. [AI collaboration protocol — communication, task ownership and handoff](AI_COLLABORATION_PROTOCOL.md)
-4. [AI report & peer-score system — mandatory repo review, 24-parameter 100-point peer scores, deep report and the mandatory link at the end of every message](AI_REPORT_SYSTEM.md)
+4. [AI report & peer-score system - mandatory repo review, 24-parameter 100-point peer scores, deep report and the mandatory link at the end of every message](AI_REPORT_SYSTEM.md) · [AI collaboration addendum - eigenaar-invoerarchief, visueel werkbord, verbetervoorstellen & stemming](AI_COLLABORATION_ADDENDUM.md)
 5. [AI contributor handoff](AGENT_HANDOFF.md)
 6. [User requirements, decisions and project conversation log](USER_REQUIREMENTS_AND_DECISIONS.md)
 7. [Product requirements](01_PRODUCT_REQUIREMENTS.md)

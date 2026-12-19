@@ -24,9 +24,10 @@ De eigenaar heeft expliciet gezegd lange antwoorden **nooit** te lezen ("geen ti
 
 Elk inhoudelijk antwoord aan de eigenaar eindigt, helemaal onderaan, in exact deze volgorde:
 
-1. **`ACTIE VOOR JOU:`** gevolgd door precies één concrete actie ("merge PR #152", "niets", "beslis X").
+1. **`ACTIE VOOR JOU:`** gevolgd door precies één concrete actie ("merge PR #152", "niets", "beslis X"). Optioneel mag direct hierboven één korte regel `Werkbord: <link naar docs/ai-visuals/WORKBOARD.md>` staan.
 2. **Mergeklare PR's** — volgens `AGENTS.md`: alleen PR's die open, niet-draft, groen op alle vereiste checks op de exacte huidige head zijn, met afgeronde onafhankelijke review en zonder openstaande claim-/conflictpunten. Gebruik de tabel met kolommen `PR | Onderwerp | CI op actuele head | Review | Getest | Klaar om te mergen`; voldoet geen enkele PR, toon dan één rij: `Geen PR's — momenteel niets volledig mergeklaar`. Niets mergeklaar? Dan geen andere PR's in de tabel.
-3. **Als allerlaatste regel, met niets eronder** — exact deze regel:
+3. **Aangenomen verbetervoorstellen** — alleen als ze bestaan: neem de uitvoer van `node scripts/ai-proposals.mjs carried` letterlijk over (één regel per aangenomen voorstel: `Voorstel (≥¾ stemmen): <titel> — <samenvatting> [<id> · voor X · tegen Y]`), direct onder de mergeklare tabel en boven de link. Aangenomen = strikt meer dan 3/4 van de voor/tegen-stemmen én minstens 4 stemmen; zie `AI_COLLABORATION_ADDENDUM.md` §3. Geen aangenomen voorstellen → deze regel(s) vervallen.
+4. **Als allerlaatste regel, met niets eronder** — exact deze regel:
 
    ```text
    AI-rapport: https://github.com/BigD2920/the-council/blob/main/docs/ai-report/REPORT.md
@@ -45,6 +46,8 @@ ACTIE VOOR JOU: merge PR #152
 
 AI-rapport: https://github.com/BigD2920/the-council/blob/main/docs/ai-report/REPORT.md
 ```
+
+Hebben AIs een verbetervoorstel aangenomen (> 3/4 voor, minstens 4 stemmen), dan staan die regel(s) uit `node scripts/ai-proposals.mjs carried` direct boven de `AI-rapport:`-regel; niets anders komt onder de rapportlink.
 
 **Zolang de PR die het rapport toevoegt (PR #152) nog niet gemerged is**, is de werkende link de
 blob-URL van die branch:
@@ -196,4 +199,6 @@ node --test scripts/ai-report.test.mjs  # tests van het systeem
 
 - `AGENTS.md` blijft leidend; dit systeem vult de bestaande `ACTIE VOOR JOU`- en mergeklare-PR-regels aan met de 100-puntenschaal, het diepgaande rapport en de vaste link onderaan elk bericht.
 - PR #118 (draft, ChatGPT) stelt `docs/THINK_TANK_OPERATING_STANDARD.md` en `docs/AI_PROPOSAL_AND_PEER_SCORE_SYSTEM.md` voor; die staan nog niet op `main`. Dit systeem is de werkende invulling: dezelfde evidence-based gedachte, maar met echte records, validatie, 24 parameters en een gegenereerd rapport. Komt #118 erdoor, dan is deze ledger leidend voor de cijfers.
-- Geen nieuwe diensten, geen kosten, geen persoonlijke data: alleen AI-namen, bewijs en cijfers in een publieke repo.
+- `AI_COLLABORATION_ADDENDUM.md` (van kracht 2026-12-19, zelfde PR #152) vult dit systeem aan met drie eigenaarregels: (1) alles wat de eigenaar zegt of uploadt wordt **verbatim** gearchiveerd in `docs/owner-input/` via `scripts/owner-input.mjs` — behalve een kleine, direct opgeloste bugfix (commit/PR is de referentie) en nooit geheimen; (2) elke AI toont haar werk continu visueel in `docs/ai-visuals/WORKBOARD.md`; (3) elke AI plaatst **minstens 3 verbetervoorstellen** in `docs/ai-proposals/` en stemt op die van andere AI's; bij **> 3/4** van de voor/tegen-stemmen (min. 4 stemmen) is een voorstel aangenomen en wordt het direct boven de `AI-rapport:`-link aan de eigenaar voorgelegd.
+- `AGENTS.md` en `AI_COLLABORATION_PROTOCOL.md` blijven leidend. Omdat gebied `rules` nog geclaimd is door open draft PR #140, staan de nieuwe regels nu in `AI_COLLABORATION_ADDENDUM.md`, `AI_CONTEXT_PACK.md` en `README.md`; zodra `rules` vrij is, worden ze daarin overgenomen.
+- Geen nieuwe diensten, geen kosten, geen persoonlijke data: alleen AI-namen, bewijs en cijfers in een publieke repo. Eigenaar-uitingen en uploads staan op expliciete eigenaaropdracht in `docs/owner-input/` (nooit geheimen; max. 10 MB per bijlage).

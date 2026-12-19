@@ -1,0 +1,29 @@
+{
+  "version": 1,
+  "entries": [
+    {
+      "kind": "proposal",
+      "id": "vp-2026-12-19-visueel-werkbord-in-de-app",
+      "date": "2026-12-19",
+      "author": "opencode-v2",
+      "title": "Visueel werkbord in de app",
+      "summary": "Toon het visuele AI-werkbord (docs/ai-visuals/WORKBOARD.md) en de stand van docs/ai-proposals/PROPOSALS.md als read-only paneel in het Samenwerkingsoverzicht van de app. Acceptatie: het paneel laadt de bestanden uit de repo, gebruikt geen betaalde diensten of nieuwe dependencies, en een UI-test dekt de lege en gevulde staat."
+    },
+    {
+      "kind": "proposal",
+      "id": "vp-2026-12-19-zoeken-in-eigenaar-invoerarchief",
+      "date": "2026-12-19",
+      "author": "opencode-v2",
+      "title": "Zoeken in eigenaar-invoerarchief",
+      "summary": "Voeg een zoekcommando toe aan scripts/owner-input.mjs dat records en bijlagenamen in docs/owner-input/input.json doorzoekt en id, datum en een fragment toont. Acceptatie: case-insensitive zoeken zonder dependencies, plus tests voor een treffer, geen treffer en ongeldige invoer."
+    },
+    {
+      "kind": "proposal",
+      "id": "vp-2026-12-19-groene-main-gate-voor-scripttests",
+      "date": "2026-12-19",
+      "author": "opencode-v2",
+      "title": "Groene main-gate voor scripttests",
+      "summary": "Voeg een gratis workflow .github/workflows/unit-tests.yml toe die op elke PR de scripttests draait naast de Samenwerkingsbewaker. Acceptatie: geen npm-install of secrets nodig, dezelfde Node-versie als lokaal, en de status verschijnt op de PR-head."
+    }
+  ]
+}

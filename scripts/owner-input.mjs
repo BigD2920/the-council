@@ -1,0 +1,365 @@
+#!/usr/bin/env node
+// Eigenaar-invoerarchief — zie AI_COLLABORATION_ADDENDUM.md §1.
+// Append-only: docs/owner-input/input.json (schema v1) + bijlagen in docs/owner-input/bijlagen/;
+// genereert docs/owner-input/OWNER_INPUT.md. Alles wat de eigenaar zegt of uploadt via een AI
+// wordt hier ter referentie vastgelegd, behalve een kleine, direct opgeloste bugfix.
+// Nooit geheimen (tokens, wachtwoorden, sleutels) archiveren: rodeer ze eerst.
+import { readFileSync, writeFileSync, existsSync, mkdirSync, copyFileSync, statSync, readdirSync } from "node:fs";
+import { dirname, join, resolve, basename, extname } from "node:path";
+import { fileURLToPath } from "node:url";
+
+const HERE = dirname(fileURLToPath(import.meta.url));
+export const ROOT = resolve(HERE, "..");
+export const DEFAULT_DATA = join(ROOT, "docs", "owner-input", "input.json");
+export const DEFAULT_OUTPUT = join(ROOT, "docs", "owner-input", "OWNER_INPUT.md");
+export const MAX_ATTACHMENT_BYTES = 10 * 1024 * 1024;
+
+export const DATE_RE = /^\d{4}-\d{2}-\d{2}$/;
+export const ID_RE = /^in-\d{4}-\d{2}-\d{2}-[a-z0-9][a-z0-9-]{1,50}$/;
+const FILE_RE = /^[A-Za-z0-9][A-Za-z0-9._-]{0,120}$/;
+const IMAGE_EXT = new Set([".png", ".jpg", ".jpeg", ".gif", ".webp", ".svg"]);
+// Conservatieve patronen voor veelvoorkomende geheimen; nooit volledig, blijft mensenwerk.
+const SECRET_RE = /(ghp_[A-Za-z0-9]{20,}|github_pat_[A-Za-z0-9_]{20,}|sk-[A-Za-z0-9]{20,}|AKIA[0-9A-Z]{16}|-----BEGIN [A-Z ]*PRIVATE KEY-----)/;
+
+export function dataPath() {
+  return process.env.AI_OWNER_INPUT_DATA || DEFAULT_DATA;
+}
+export function outputPath() {
+  return process.env.AI_OWNER_INPUT_OUTPUT || DEFAULT_OUTPUT;
+}
+export function attachmentsDir(path = dataPath()) {
+  return join(dirname(path), "bijlagen");
+}
+export function today() {
+  return new Date().toISOString().slice(0, 10);
+}
+
+export function slugify(text) {
+  const s = String(text ?? "")
+    .normalize("NFD")
+    .replace(/[\u0300-\u036f]/g, "")
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, "-")
+    .replace(/^-+|-+$/g, "");
+  return (s || "invoer").slice(0, 40).replace(/-+$/g, "") || "invoer";
+}
+
+export function loadData(path = dataPath()) {
+  if (!existsSync(path)) return { version: 1, entries: [] };
+  return JSON.parse(readFileSync(path, "utf8"));
+}
+export function saveData(data, path = dataPath()) {
+  mkdirSync(dirname(path), { recursive: true });
+  writeFileSync(path, JSON.stringify(data, null, 2) + "\n", "utf8");
+}
+
+export function validateData(data, { attachments } = {}) {
+  const errors = [];
+  if (!data || typeof data !== "object" || Array.isArray(data)) return ["data is geen object"];
+  if (data.version !== 1) errors.push("data.version moet 1 zijn");
+  if (!Array.isArray(data.entries)) return [...errors, "data.entries ontbreekt of is geen lijst"];
+
+  const ids = new Set();
+  for (const [i, e] of data.entries.entries()) {
+    const at = `entries[${i}]${e && e.id ? ` (${e.id})` : ""}`;
+    if (!e || typeof e !== "object" || Array.isArray(e)) {
+      errors.push(`${at}: geen object`);
+      continue;
+    }
+    if (typeof e.id !== "string" || !ID_RE.test(e.id)) errors.push(`${at}: id ongeldig (verwacht in-JJJJ-MM-DD-slug)`);
+    else if (ids.has(e.id)) errors.push(`${at}: dubbele id`);
+    else ids.add(e.id);
+    if (typeof e.date !== "string" || !DATE_RE.test(e.date)) errors.push(`${at}: date moet JJJJ-MM-DD zijn`);
+    if (typeof e.bron !== "string" || !e.bron.trim()) errors.push(`${at}: bron ontbreekt`);
+    if (typeof e.tekst !== "string" || e.tekst.trim().length < 2) errors.push(`${at}: tekst ontbreekt`);
+    else if (SECRET_RE.test(e.tekst)) errors.push(`${at}: tekst bevat mogelijk een geheim; rodeer het en probeer opnieuw`);
+    if (!Array.isArray(e.bijlagen)) {
+      errors.push(`${at}: bijlagen moet een lijst zijn`);
+      continue;
+    }
+    const seen = new Set();
+    for (const name of e.bijlagen) {
+      if (typeof name !== "string" || !FILE_RE.test(name) || name === "." || name === "..") {
+        errors.push(`${at}: ongeldige bijlagennaam '${name}'`);
+        continue;
+      }
+      if (seen.has(name)) errors.push(`${at}: dubbele bijlage '${name}'`);
+      seen.add(name);
+      if (attachments !== undefined && !attachments.includes(name)) {
+        errors.push(`${at}: bijlage '${name}' ontbreekt in de bijlagenmap`);
+      }
+    }
+  }
+  return errors;
+}
+
+export function buildEntry({ bron, titel, tekst, bijlagen = [], date, existingIds = [] }) {
+  const base = `in-${date}-${slugify(titel || tekst)}`;
+  const taken = new Set(existingIds);
+  let id = base;
+  for (let n = 2; taken.has(id); n++) id = `${base}-${n}`;
+  return { id, date, bron, tekst, bijlagen };
+}
+
+// Kopieert een bijlage naar de bijlagenmap; weigert te grote of ontbrekende bestanden.
+// Bestaat er al een identiek bestand, dan wordt die hergebruikt; anders komt er -2, -3, ... bij.
+export function importAttachment(sourcePath, dir) {
+  if (!existsSync(sourcePath)) throw new Error(`bijlage niet gevonden: ${sourcePath}`);
+  const size = statSync(sourcePath).size;
+  if (size > MAX_ATTACHMENT_BYTES) throw new Error(`bijlage te groot (${size} bytes; max ${MAX_ATTACHMENT_BYTES})`);
+  mkdirSync(dir, { recursive: true });
+  const cleaned = basename(sourcePath).replace(/[^A-Za-z0-9._-]+/g, "-").replace(/^[-._]+/, "");
+  const rawName = cleaned || "bijlage";
+  const ext = extname(rawName);
+  const stem = rawName.slice(0, rawName.length - ext.length) || "bijlage";
+  let name = rawName;
+  for (let n = 2; existsSync(join(dir, name)); n++) {
+    if (readFileSync(join(dir, name)).equals(readFileSync(sourcePath))) return { name, copied: false };
+    name = `${stem}-${n}${ext}`;
+  }
+  copyFileSync(sourcePath, join(dir, name));
+  return { name, copied: true };
+}
+
+function attachmentMarkdown(name) {
+  const href = `bijlagen/${encodeURIComponent(name)}`;
+  if (IMAGE_EXT.has(extname(name).toLowerCase())) return `![${name}](${href})`;
+  return `- [${name}](${href})`;
+}
+
+export function renderMarkdown(data, { datum } = {}) {
+  const entries = Array.isArray(data?.entries) ? data.entries : [];
+  const day = datum || entries.map(e => e?.date).filter(Boolean).sort().pop() || today();
+  const bijlagen = entries.reduce((a, e) => a + (Array.isArray(e.bijlagen) ? e.bijlagen.length : 0), 0);
+  const out = [];
+
+  out.push("# Eigenaar-invoerarchief - alles wat de eigenaar zegt en uploadt");
+  out.push("");
+  out.push("> Automatisch gegenereerd door `node scripts/owner-input.mjs render` uit `docs/owner-input/input.json`.");
+  out.push("> Niet met de hand bijwerken. Append-only. Regels: `AI_COLLABORATION_ADDENDUM.md` §1.");
+  out.push("");
+  out.push(`Peildatum: ${day} · Records: ${entries.length} · Bijlagen: ${bijlagen}`);
+  out.push("");
+  out.push("Alles wat de eigenaar via een AI zegt of uploadt (tekst, afbeeldingen, bestanden, spraaktranscripten) staat hier ter referentie, **verbatim**. **Uitzondering:** een kleine bugfix die direct opgelost is hoeft geen record — de commit/PR is dan de referentie. Nooit geheimen (tokens, wachtwoorden, sleutels) archiveren; rodeer ze. Eerdere records worden nooit gewijzigd of verwijderd.");
+  out.push("");
+  out.push("## Records (chronologisch, append-only)");
+  out.push("");
+  if (!entries.length) out.push("Nog geen eigenaar-invoer vastgelegd.");
+  for (const e of entries) {
+    out.push(`### ${e.date} — \`${e.id}\``);
+    out.push("");
+    out.push(`**Bron:** ${e.bron}`);
+    out.push("");
+    for (const line of String(e.tekst).split(/\r?\n/)) out.push(`> ${line}`);
+    out.push("");
+    if (Array.isArray(e.bijlagen) && e.bijlagen.length) {
+      out.push("**Bijlagen:**");
+      out.push("");
+      for (const name of e.bijlagen) out.push(attachmentMarkdown(name));
+      out.push("");
+    }
+  }
+
+  out.push("## Commando's");
+  out.push("");
+  out.push("```bash");
+  out.push("node scripts/owner-input.mjs add --tekst \"<wat de eigenaar zei>\" --bron \"<ai>\" [--bijlage <pad>]... [--titel <korte-slug>] [--datum JJJJ-MM-DD]");
+  out.push("node scripts/owner-input.mjs list      # alle records");
+  out.push("node scripts/owner-input.mjs verify    # controleert input.json + bijlagen");
+  out.push("node scripts/owner-input.mjs render    # werkt dit bestand bij");
+  out.push("node --test scripts/owner-input.test.mjs");
+  out.push("```");
+  return out.join("\n").replace(/\n+$/, "") + "\n";
+}
+
+const HELP = `Eigenaar-invoerarchief — zie AI_COLLABORATION_ADDENDUM.md §1
+
+Gebruik:
+  node scripts/owner-input.mjs add --tekst "<wat de eigenaar zei of uploadde>" [--bron "<ai/kanaal>"]
+      [--titel <korte-slug>] [--datum JJJJ-MM-DD] [--bijlage <pad>]...
+      Legt de invoer verbatim vast (append-only) en kopieert bijlagen naar docs/owner-input/bijlagen/.
+
+  node scripts/owner-input.mjs list      Toont alle vastgelegde records.
+  node scripts/owner-input.mjs verify    Controleert docs/owner-input/input.json en de bijlagen.
+  node scripts/owner-input.mjs render    Werkt docs/owner-input/OWNER_INPUT.md bij.
+  node scripts/owner-input.mjs help
+
+Uitzondering: een kleine bugfix die direct opgelost is hoeft geen record (commit/PR is de referentie).
+Nooit geheimen archiveren: tokens, wachtwoorden en sleutels moeten eerst gerodeerd/verwijderd worden.
+Max. ${Math.round(MAX_ATTACHMENT_BYTES / (1024 * 1024))} MB per bijlage. Env (tests): AI_OWNER_INPUT_DATA, AI_OWNER_INPUT_OUTPUT.`;
+
+function parseArgs(argv) {
+  const positional = [];
+  const flags = {};
+  const lists = {};
+  for (let i = 0; i < argv.length; i++) {
+    const a = argv[i];
+    if (!a.startsWith("--")) {
+      positional.push(a);
+      continue;
+    }
+    const eq = a.indexOf("=");
+    let key;
+    let value;
+    if (eq > 0) {
+      key = a.slice(2, eq);
+      value = a.slice(eq + 1);
+    } else {
+      key = a.slice(2);
+      value = argv[i + 1];
+      if (value === undefined || value.startsWith("--")) value = "true";
+      else i++;
+    }
+    flags[key] = value;
+    (lists[key] ||= []).push(value);
+  }
+  return { positional, flags, lists };
+}
+
+function fail(message, code = 1) {
+  console.error(message);
+  process.exitCode = code;
+}
+function errorList(errors) {
+  for (const e of errors) console.error(`FOUT: ${e}`);
+}
+function listAttachments(dir) {
+  if (!existsSync(dir)) return [];
+  try {
+    // Alleen bestandsnamen; submappen horen niet in de bijlagenmap.
+    return readdirSync(dir).filter(name => statSync(join(dir, name)).isFile());
+  } catch {
+    return [];
+  }
+}
+
+async function main(argv = process.argv.slice(2)) {
+  const { positional, flags, lists } = parseArgs(argv);
+  const cmd = positional[0] || "help";
+
+  if (cmd === "help" || cmd === "--help" || flags.help) {
+    console.log(HELP);
+    return;
+  }
+
+  if (cmd === "verify") {
+    const path = dataPath();
+    const data = loadData(path);
+    const errors = validateData(data, { attachments: listAttachments(attachmentsDir(path)) });
+    if (errors.length) {
+      errorList(errors);
+      process.exitCode = 1;
+      return;
+    }
+    const bijlagen = data.entries.reduce((a, e) => a + e.bijlagen.length, 0);
+    console.log(`OK: ${data.entries.length} eigenaar-invoerrecords, ${bijlagen} bijlagen.`);
+    return;
+  }
+
+  if (cmd === "render") {
+    const data = loadData();
+    const errors = validateData(data, { attachments: listAttachments(attachmentsDir()) });
+    if (errors.length) {
+      errorList(errors);
+      process.exitCode = 1;
+      return;
+    }
+    const path = outputPath();
+    writeFileSync(path, renderMarkdown(data), "utf8");
+    console.log(`Geschreven: ${path}`);
+    return;
+  }
+
+  if (cmd === "list") {
+    const data = loadData();
+    const errors = validateData(data, { attachments: listAttachments(attachmentsDir()) });
+    if (errors.length) {
+      errorList(errors);
+      process.exitCode = 1;
+      return;
+    }
+    if (!data.entries.length) {
+      console.log("Nog geen eigenaar-invoer vastgelegd.");
+      return;
+    }
+    for (const e of data.entries) {
+      const first = String(e.tekst).replace(/\s+/g, " ").slice(0, 80);
+      console.log(`${e.id} · ${e.date} · ${e.bron}${e.bijlagen.length ? ` · ${e.bijlagen.length} bijlage(n)` : ""} :: ${first}`);
+    }
+    return;
+  }
+
+  if (cmd === "add") {
+    const path = dataPath();
+    const data = loadData(path);
+    const dir = attachmentsDir(path);
+    const current = listAttachments(dir);
+    const existingErrors = validateData(data, { attachments: current });
+    if (existingErrors.length) {
+      errorList(existingErrors);
+      process.exitCode = 1;
+      return;
+    }
+    const tekst = typeof flags.tekst === "string" ? flags.tekst : "";
+    if (tekst.trim().length < 2) {
+      fail("FOUT: --tekst is verplicht (wat de eigenaar zei of uploadde).");
+      return;
+    }
+    if (SECRET_RE.test(tekst)) {
+      fail("FOUT: de tekst bevat mogelijk een geheim (token/sleutel). Rodeer het en probeer opnieuw; geheimen horen nooit in deze publieke repo.");
+      return;
+    }
+    const date = flags.datum || today();
+    if (!DATE_RE.test(date)) {
+      fail("FOUT: --datum moet JJJJ-MM-DD zijn.");
+      return;
+    }
+    const bron = typeof flags.bron === "string" && flags.bron.trim() ? flags.bron.trim() : "eigenaar via AI";
+    const sources = (lists.bijlage || []).filter(v => v !== "true");
+    // Eerst alle bronnen controleren voordat er iets gekopieerd wordt.
+    for (const src of sources) {
+      if (!existsSync(src)) {
+        fail(`FOUT: bijlage niet gevonden: ${src}`);
+        return;
+      }
+      const size = statSync(src).size;
+      if (size > MAX_ATTACHMENT_BYTES) {
+        fail(`FOUT: bijlage te groot (${size} bytes; max ${MAX_ATTACHMENT_BYTES}): ${src}`);
+        return;
+      }
+    }
+    const imported = [];
+    for (const src of sources) imported.push(importAttachment(src, dir).name);
+    const entry = buildEntry({
+      bron,
+      titel: flags.titel || flags.id,
+      tekst,
+      bijlagen: imported,
+      date,
+      existingIds: data.entries.map(e => e.id),
+    });
+    data.entries.push(entry);
+    const errors = validateData(data, { attachments: listAttachments(dir) });
+    if (errors.length) {
+      errorList(errors);
+      console.error("Niets weggeschreven.");
+      process.exitCode = 1;
+      return;
+    }
+    saveData(data, path);
+    writeFileSync(outputPath(), renderMarkdown(data), "utf8");
+    console.log(`Vastgelegd: ${entry.id}${imported.length ? ` (+${imported.length} bijlage(n): ${imported.join(", ")})` : ""}`);
+    console.log(`Eigenaar-invoerrecords: ${data.entries.length}`);
+    return;
+  }
+
+  fail(`Onbekend commando '${cmd}'. Gebruik: node scripts/owner-input.mjs help`);
+}
+
+const invoked = process.argv[1] ? resolve(process.argv[1]) : "";
+if (invoked && invoked.toLowerCase() === fileURLToPath(import.meta.url).toLowerCase()) {
+  main().catch(err => {
+    console.error(String(err?.message ?? err));
+    process.exit(1);
+  });
+}

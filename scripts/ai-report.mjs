@@ -328,6 +328,14 @@ export function renderReport(ledger, { datum } = {}) {
   out.push(`- Beoordeelde AI's: ${agg.agents.length}`);
   out.push("");
 
+  out.push("## Samenwerken & eigenaar-invoer (aanvullend)");
+  out.push("");
+  out.push("- **Visueel werkbord** (waar elke AI aan werkt): https://github.com/BigD2920/the-council/blob/main/docs/ai-visuals/WORKBOARD.md");
+  out.push("- **Verbetervoorstellen & stemming** (> 3/4 voor, minstens 4 stemmen = aan de eigenaar voorleggen): https://github.com/BigD2920/the-council/blob/main/docs/ai-proposals/PROPOSALS.md");
+  out.push("- **Eigenaar-invoerarchief** (alles wat de eigenaar zegt of uploadt, verbatim): https://github.com/BigD2920/the-council/blob/main/docs/owner-input/OWNER_INPUT.md");
+  out.push("- Regels: `AI_COLLABORATION_ADDENDUM.md` (van kracht 2026-12-19).");
+  out.push("");
+
   out.push("## Scorebord");
   out.push("");
   if (!agg.agents.length) {
