@@ -64,6 +64,23 @@ test("dequeueNext houdt projecten gescheiden en bewaart FIFO per project", () =>
   assert.equal(dequeueNext(q, "B"), null);
 });
 
+test("lege project-ID is een eigen scope en valt nooit terug op globale FIFO", () => {
+  const q = createChatQueue();
+  enqueueMessage(q, { projectId: "A", text: "A1" });
+  enqueueMessage(q, { text: "Zonder project" });
+  enqueueMessage(q, { projectId: "", text: "Leeg project" });
+
+  // Globale FIFO (null/undefined) pakt het eerste item, ongeacht project.
+  assert.equal(dequeueNext(q, null).text, "A1");
+  // Een lege string scope't op de lege project-ID en pakt nooit "B" of iets anders.
+  assert.equal(dequeueNext(q, "").text, "Zonder project");
+  assert.equal(dequeueNext(q, "").text, "Leeg project");
+  enqueueMessage(q, { projectId: "B", text: "B1" });
+  assert.equal(dequeueNext(q, ""), null);
+  assert.equal(q.items.length, 1);
+  assert.equal(dequeueNext(q, "B").text, "B1");
+});
+
 test("moveQueuedToFront, popForEdit, removeQueued, and MAX_QUEUE_ITEMS cap work reliably", () => {
   const q = createChatQueue();
   const r1 = enqueueMessage(q, { projectId: "p1", text: "Een" });
