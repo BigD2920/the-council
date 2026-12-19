@@ -531,3 +531,54 @@ nav button.nav-sub{padding-left:34px;font-size:.92em;opacity:.95}
 .settings .theme-option b{font-size:11px;font-weight:600}
 .theme-dots{display:flex;gap:3px}
 .theme-dots i{width:13px;height:13px;border-radius:50%;border:1px solid rgba(255,255,255,.14)}
+
+/* Compacte sleutelrij in AI-verbindingen (2026-12-19). */
+.ai-key-head{display:flex;gap:12px;align-items:flex-start;justify-content:space-between}
+.ai-key-title{min-width:0}
+.ai-key-title b{display:block;font-size:12px;color:var(--text)}
+.ai-key-title small{display:block;color:var(--muted);line-height:1.45}
+.ai-key-title a{color:var(--accent-soft)}
+.ai-key-save{flex:0 0 auto;padding:7px 14px}
+.ai-key-input{display:flex;align-items:center;gap:8px;background:var(--bg-2);border:1px solid var(--line);border-radius:30px;padding:5px 6px 5px 12px}
+.ai-key-input:focus-within{border-color:var(--accent)}
+.ai-key-icon{color:var(--muted);font-size:13px}
+.ai-key-input input{flex:1;min-width:0;background:none;border:0;padding:5px 0;font-family:ui-monospace,Consolas,monospace;font-size:11px;color:var(--text);outline:none}
+.ai-key-eye{flex:0 0 auto;background:none;border:0;color:var(--muted);font-size:10px;padding:4px 9px;border-radius:20px;cursor:pointer}
+.ai-key-eye:hover{background:var(--panel-2);color:var(--text)}
+.ai-key-foot{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.ai-key-foot input{flex:1 1 200px;min-width:0}
+/* Desktop pet: klein zwevend atoom (2026-12-19). */
+body.pet-body{background:transparent;min-width:0;overflow:hidden}
+.pet-root{position:fixed;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;gap:8px;padding:8px;color:var(--text);font:11px Inter,Segoe UI,Arial,sans-serif;user-select:none}
+.pet-drag{position:absolute;inset:0;-webkit-app-region:drag;cursor:grab}
+.pet-orb{width:70px;height:70px;position:relative;display:grid;place-items:center;border-radius:50%;background:radial-gradient(circle at 35% 30%,#3b2f63,var(--panel) 72%);border:1px solid var(--line);box-shadow:0 10px 30px #0009;z-index:1}
+.pet-orb b{font-size:24px;color:var(--accent-soft)}
+.pet-orb i{position:absolute;inset:-7px;border:1px solid var(--accent);border-radius:50%;opacity:.55;transform:rotate(0deg) scaleX(.45);animation:pet-orbit 7s linear infinite}
+.pet-orb i:nth-child(2){animation-duration:9s;animation-direction:reverse;border-color:var(--accent-soft);opacity:.4}
+.pet-orb i:nth-child(3){animation-duration:11s;inset:-13px;opacity:.25}
+@keyframes pet-orbit{to{transform:rotate(360deg) scaleX(.45)}}
+.pet-root.busy .pet-orb i{animation-duration:2.4s}
+.pet-root.ask .pet-orb{border-color:#d79921;box-shadow:0 0 0 4px #d7992122,0 10px 30px #0009}
+.pet-card{position:relative;z-index:1;width:100%;background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:8px 10px;display:flex;flex-direction:column;gap:6px}
+.pet-status{display:flex;align-items:center;gap:6px;font-size:11px;font-weight:600;overflow-wrap:anywhere}
+.pet-dot{width:7px;height:7px;flex:0 0 7px;border-radius:50%;background:#61d6a5}
+.pet-dot.ask{background:#f0c96b}.pet-dot.busy{background:#8ec2ff;animation:pet-pulse 1.4s infinite}
+@keyframes pet-pulse{50%{opacity:.35}}
+.pet-hint{color:var(--muted);font-size:10px;line-height:1.4}
+.pet-ask{border-top:1px solid var(--line);padding-top:6px;display:flex;flex-direction:column;gap:5px}
+.pet-ask b{font-size:10px;line-height:1.35;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.pet-actions,.pet-tools{display:flex;gap:5px}
+.pet-actions button,.pet-tools button{flex:1;background:var(--panel-2);color:var(--text);border:1px solid var(--line);border-radius:7px;padding:5px 6px;font-size:10px;cursor:pointer}
+.pet-actions button:hover,.pet-tools button:hover{background:var(--panel)}
+.pet-actions button.reject{background:#382a30;color:#e5a5aa;border-color:#5a3a40}
+.pet-notice{color:#f0c96b;font-size:10px}
+@media (prefers-reduced-motion:reduce){.pet-orb i{animation:none}}
+
+/* Schakelaars in Instellingen (desktop pet, stappen, anonieme gegevens). */
+.setting-head{display:flex;justify-content:space-between;gap:16px;align-items:flex-start}
+.setting-head p{max-width:none}
+.switch{width:44px;height:26px;flex:0 0 44px;border-radius:20px;border:1px solid var(--line);background:var(--panel-2);position:relative;cursor:pointer;padding:0;transition:background .15s,border-color .15s}
+.switch i{position:absolute;top:3px;left:3px;width:18px;height:18px;border-radius:50%;background:var(--muted);transition:left .15s,background .15s}
+.switch:hover{background:var(--panel)}
+.switch.on{background:#2d6cdf;border-color:#2d6cdf}
+.switch.on i{left:21px;background:#fff}

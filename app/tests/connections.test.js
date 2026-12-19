@@ -226,7 +226,9 @@ test("AI-console toont elke AI met een eigen detailpaneel en één-klik-actie", 
   assert.match(html, /data-ai-select="github"/);
   assert.match(html, /data-ai-select="cli-claude"/);
   assert.match(html, /data-quick-add="groq"/);
-  assert.match(html, /Bewaren en controleren/);
+  assert.match(html, /ai-key-input/);
+  assert.match(html, /data-key-toggle="groq"/);
+  assert.match(html, />Bewaren</);
   assert.match(html, /model-manual-groq/);
   rt.aiSelected = "gemini";
   assert.match(connectionsView(data, rt, esc), /Open Google AI Studio/);

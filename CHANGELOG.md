@@ -1,9 +1,30 @@
+## Unreleased — Gemini CLI vertrouwt de werkmap
+- Gemini CLI faalde in de doorlopende takenrij met "current folder is not trusted" en "Approval mode overridden to 'default'". De app start Gemini nu met `--skip-trust` en `GEMINI_CLI_TRUST_WORKSPACE=true`, in zowel het zelfwerk-pad (`selfwork.rs`) als de gewone CLI-chat (`providers.rs`).
+- Geen ruimere rechten: de werkmap wordt door The Council gekozen en de bestaande approval-modi (`plan`, `auto_edit`) blijven staan.
+- Rust-tests toegevoegd voor beide argumentlijsten; de Rust-kant is lokaal niet gecompileerd (cargo ontbreekt op deze pc) - de Windows-build controleert dat.
+
+## Unreleased — compacte sleutelrij in AI-verbindingen
+- De API-sleutel-invoer is compact zoals het voorbeeld: titel en korte status met de link naar de sleutelpagina eronder, een kleine pil-invoer met sleutelicoon en een Toon/Verberg-knop, en de Bewaren-knop rechts.
+- Model-ID en Verwijderen staan op één regel onder de invoer; de een-klik-actie bewaart, laadt, test en zet het model nog steeds in de raad.
+- `connections.test.js` bijgewerkt en geslaagd; de echte app is niet op Windows uitgevoerd.
+
+## Unreleased — updater gebruikt je GitHub-aanmelding
+- "Nu op updates controleren" faalde met "GitHub beperkt de openbare release-aanvraag" (anonieme limiet van 60 aanvragen per uur). De updater gebruikt nu eerst de bestaande GitHub-aanmelding (keyless sessie of oude sleutel) en valt altijd terug op anoniem, zodat een verlopen sleutel nooit een update blokkeert.
+- Bij een echte limiet toont de melding nu hoe lang je moet wachten.
+- Rust-test toegevoegd voor de limietmelding; de Rust-kant is lokaal niet gecompileerd (cargo ontbreekt op deze pc) - de Windows-build controleert dat.
+
 ## Unreleased — één-klik AI toevoegen (AI-verbindingen)
 - AI-verbindingen tonen één console: alle AI's links, het gekozen detail rechts, met statusstip en monogram per AI.
 - Eén klik na het plakken van een sleutel: sleutel bewaren → modellen laden → beste model kiezen → testen → meteen in de raad zetten.
 - Verbonden modellen zijn als chips aan de raad toe te voegen; lokale Ollama-modellen en CLI-tools (Claude Code, Gemini CLI) delen dezelfde console.
 - Handmatige sleutel-dialoog: API-sleutel + optionele model-ID + één knop "Bewaren en controleren"; CLI-tools tonen een native terminal-login in plaats van een wachtwoordveld.
 - Gebruikt alleen bestaande Tauri-opdrachten en veiligheidsregels; geen wijziging aan sleutelopslag. Automatische tests in `app/tests/connections.test.js` (23/23 geslaagd); de echte app is niet op Windows uitgevoerd.
+
+## Unreleased — desktop pet
+- Nieuw klein altijd-bovenop venster "Desktop pet": een atoom dat toont wat The Council doet (lopende ronde, wachtende taak of voorstellen) en voorstellen met één klik goedkeurt of afwijst. Het roept zelf nooit een model aan.
+- Te openen via Instellingen → Desktop pet of het systeemvakmenu; de keuze wordt lokaal bewaard.
+- Instellingen krijgt dezelfde schakelaars als het voorbeeld: Desktop pet, Stappen altijd tonen (Council-overleg open in afgeronde antwoorden) en anonieme gebruiksgegevens (alleen lokaal bewaard; The Council verstuurt niets).
+- Frontend-tests: `app/tests/pet.test.js` (5/5) en `npm run build` geslaagd. De Rust-wijziging is lokaal niet gecompileerd (cargo ontbreekt op deze pc); de Windows-build controleert dat.
 
 ## Unreleased — thema's voor de app
 - Instellingen heeft een themakiezer met 10 donkere thema's (Orchestrate, Tokyo Night, Dracula, Nord, Gruvbox, Rosé Pine, One Dark, GitHub Dark, Catppuccin, Vercel); de keuze wordt lokaal op het apparaat bewaard.

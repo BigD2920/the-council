@@ -1,7 +1,8 @@
 //! Automatic updates with authenticated release manifests.
 //!
-//! * BigD2920/the-council is PUBLIC, so release metadata and assets are fetched WITHOUT
-//!   any GitHub key (an expired or revoked key can therefore never block an update).
+//! * BigD2920/the-council is PUBLIC. Release metadata is first requested with the existing
+//!   GitHub sign-in (if any) to avoid the small anonymous rate limit, and ALWAYS falls back
+//!   to an anonymous request: an expired or revoked key can never block an update.
 //! * The separate private data repository uses the keyless GitHub App sign-in (or the
 //!   legacy pasted key) from sync.rs; tokens are never copied into SQLite, the frontend,
 //!   Git or release artifacts.
@@ -182,17 +183,62 @@ pub(crate) fn status_message(status: u16) -> String {
     }
 }
 
-async fn latest_release() -> Result<Release, String> {
-    // The Council repository is public: no Authorization header (a stale key must never block updates).
-    let response = client()?
+/// Bestaande GitHub-aanmelding (keyless app-sessie of oude sleutel), als die er is.
+fn github_token() -> Option<String> {
+    crate::sync::app_token().or_else(|| read_token().ok())
+}
+
+async fn release_request(token: Option<&str>) -> Result<reqwest::Response, String> {
+    let mut request = client()?
         .get(format!("https://api.github.com/repos/{REPO}/releases/latest"))
         .header("Accept", "application/vnd.github+json")
-        .header("X-GitHub-Api-Version", "2022-11-28")
+        .header("X-GitHub-Api-Version", "2022-11-28");
+    if let Some(token) = token {
+        request = request.bearer_auth(token);
+    }
+    request
         .send()
         .await
-        .map_err(|error| format!("Geen verbinding met GitHub: {error}"))?;
+        .map_err(|error| format!("Geen verbinding met GitHub: {error}"))
+}
+
+/// Vriendelijke uitleg met wachttijd als GitHub de anonieme limiet meldt; anders None.
+pub(crate) fn rate_limit_text(remaining: Option<&str>, reset: Option<&str>, now: u64) -> Option<String> {
+    if remaining != Some("0") {
+        return None;
+    }
+    let reset = reset?.parse::<u64>().ok()?;
+    let minutes = (reset.saturating_sub(now) + 59) / 60;
+    Some(if minutes > 1 {
+        format!("GitHub-limiet bereikt. Probeer opnieuw over ongeveer {minutes} minuten, of meld je aan bij GitHub onderaan bij synchronisatie (dat verhoogt de limiet).")
+    } else {
+        "GitHub-limiet bereikt. Probeer over een minuut opnieuw.".to_string()
+    })
+}
+
+fn rate_limit_message(response: &reqwest::Response, now: u64) -> Option<String> {
+    let header = |name: &str| response.headers().get(name).and_then(|value| value.to_str().ok());
+    rate_limit_text(header("x-ratelimit-remaining"), header("x-ratelimit-reset"), now)
+}
+
+fn now_secs() -> u64 {
+    std::time::SystemTime::now()
+        .duration_since(std::time::UNIX_EPOCH)
+        .map(|duration| duration.as_secs())
+        .unwrap_or(0)
+}
+
+async fn latest_release() -> Result<Release, String> {
+    // Eerst met de bestaande GitHub-aanmelding (hogere limiet), daarna altijd anoniem:
+    // een verlopen of geweigerde sleutel mag een update nooit blokkeren.
+    let token = github_token();
+    let mut response = release_request(token.as_deref()).await?;
+    if !response.status().is_success() && token.is_some() && matches!(response.status().as_u16(), 401 | 403) {
+        response = release_request(None).await?;
+    }
     if !response.status().is_success() {
-        return Err(status_message(response.status().as_u16()));
+        return Err(rate_limit_message(&response, now_secs())
+            .unwrap_or_else(|| status_message(response.status().as_u16())));
     }
     let release = response.json::<Release>().await.map_err(|error| format!("Onverwacht antwoord van GitHub: {error}"))?;
     if !valid_release_tag(&release.tag_name) {
@@ -404,5 +450,17 @@ mod tests {
         assert!(validate_token("github_pat_11ABCDEFG0123456789_abcdefghijklmnopqrstuvwxyz").is_ok());
         assert!(validate_token("sk-123").is_err());
         assert!(validate_token("github_pat_bad token with spaces 1234567890").is_err());
+    }
+
+    #[test]
+    fn rate_limit_uitleg_met_wachttijd() {
+        let now = 1_700_000_000u64;
+        let text = rate_limit_text(Some("0"), Some(&(now + 300).to_string()), now).unwrap();
+        assert!(text.contains("5 minuten"), "{text}");
+        assert!(rate_limit_text(Some("0"), Some(&(now + 30).to_string()), now).unwrap().contains("een minuut"));
+        assert_eq!(rate_limit_text(Some("12"), Some(&(now + 300).to_string()), now), None, "geen limiet");
+        assert_eq!(rate_limit_text(Some("0"), None, now), None, "geen reset-header");
+        assert_eq!(rate_limit_text(None, Some("x"), now), None);
+        assert!(rate_limit_text(Some("0"), Some("geen-getal"), now).is_none());
     }
 }

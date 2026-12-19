@@ -415,8 +415,9 @@ pub fn cli_args(tool: &str) -> Result<Vec<&'static str>, String> {
     match tool {
         // Print mode: answer once and exit. The prompt arrives on stdin.
         "claude" => Ok(vec!["-p", "--output-format", "text"]),
-        // Gemini CLI answers non-interactively when stdin is piped.
-        "gemini" => Ok(vec![]),
+        // Gemini CLI answers non-interactively when stdin is piped. --skip-trust is nodig
+        // omdat het anders weigert in een map die het niet vertrouwt ("current folder is not trusted").
+        "gemini" => Ok(vec!["--skip-trust"]),
         _ => Err("Onbekend programma. Alleen Claude Code en Gemini CLI zijn toegestaan.".to_string()),
     }
 }
@@ -425,18 +426,22 @@ fn base_command(tool: &str) -> Command {
     // npm installs these tools as .cmd shims on Windows, which only cmd.exe can start.
     // Only fixed, validated arguments go through cmd.exe; user text goes over stdin.
     #[cfg(windows)]
-    {
+    let mut command = {
         use std::os::windows::process::CommandExt;
         const CREATE_NO_WINDOW: u32 = 0x0800_0000;
         let mut command = Command::new("cmd");
         command.args(["/D", "/C", tool]);
         command.creation_flags(CREATE_NO_WINDOW);
         command
-    }
+    };
     #[cfg(not(windows))]
-    {
-        Command::new(tool)
+    let mut command = Command::new(tool);
+    if tool == "gemini" {
+        // De werkmap is door The Council gekozen; vertrouw ze expliciet zodat de CLI niet
+        // interactief om bevestiging vraagt (ook op versies zonder --skip-trust).
+        command.env("GEMINI_CLI_TRUST_WORKSPACE", "true");
     }
+    command
 }
 
 fn run_cli(tool: &str, prompt: &str, timeout: Duration) -> Result<String, String> {
@@ -974,6 +979,7 @@ mod tests {
     fn only_known_cli_tools_are_allowed() {
         assert!(cli_args("claude").is_ok());
         assert!(cli_args("gemini").is_ok());
+        assert!(cli_args("gemini").unwrap().contains(&"--skip-trust"), "zonder --skip-trust weigert Gemini in een niet-vertrouwde map");
         assert!(cli_args("calc & del").is_err());
     }
 

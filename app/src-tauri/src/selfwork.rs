@@ -90,8 +90,10 @@ pub fn agent_args(agent: &str, mode: &str) -> Result<Vec<&'static str>, String> 
     match (agent, mode) {
         ("claude", "plan") => Ok(vec!["-p", "--output-format", "text", "--permission-mode", "plan"]),
         ("claude", "uitvoeren") => Ok(vec!["-p", "--output-format", "text", "--permission-mode", "acceptEdits"]),
-        ("gemini", "plan") => Ok(vec!["--approval-mode", "plan", "--output-format", "text"]),
-        ("gemini", "uitvoeren") => Ok(vec!["--approval-mode", "auto_edit", "--output-format", "text"]),
+        // --skip-trust: Gemini CLI weigert anders in een niet-interactieve sessie zodra de
+        // werkmap niet als "trusted" bekend staat ("current folder is not trusted").
+        ("gemini", "plan") => Ok(vec!["--skip-trust", "--approval-mode", "plan", "--output-format", "text"]),
+        ("gemini", "uitvoeren") => Ok(vec!["--skip-trust", "--approval-mode", "auto_edit", "--output-format", "text"]),
         (_, "plan" | "uitvoeren") => Err(format!("Onbekende lokale AI-agent: {agent}")),
         _ => Err("Onbekende modus.".into()),
     }
@@ -242,6 +244,11 @@ fn command_for_tool(tool: &str) -> Result<Command, String> {
     #[cfg(not(windows))]
     let mut cmd = Command::new(&path);
     configure_no_window(&mut cmd);
+    if tool == "gemini" {
+        // Ook als een oudere Gemini-versie --skip-trust nog niet kent: de werkmap is door
+        // The Council gekozen, dus vertrouw ze expliciet in plaats van interactief te vragen.
+        cmd.env("GEMINI_CLI_TRUST_WORKSPACE", "true");
+    }
     Ok(cmd)
 }
 
@@ -1579,6 +1586,7 @@ mod tests {
         }
         assert!(agent_args("gemini", "plan").unwrap().contains(&"plan"));
         assert!(agent_args("gemini", "uitvoeren").unwrap().contains(&"auto_edit"));
+        assert!(agent_args("gemini", "plan").unwrap().contains(&"--skip-trust"), "zonder --skip-trust weigert Gemini in een niet-vertrouwde map");
         assert!(agent_args("unknown", "plan").is_err());
         assert!(agent_args("claude", "merge").is_err());
     }
