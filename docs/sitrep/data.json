@@ -3,7 +3,7 @@
   "updatedBy": "buffy",
   "nextSteps": [
     "De eigenaar zet in Settings -> Actions -> General -> Workflow permissions de optie 'Allow GitHub Actions to create and approve pull requests' aan, zodat de workflow Sitrep-instructies een PR kan openen.",
-    "Vraag een onafhankelijke review voor PR #166, daarna #169 en daarna de PR van de workflow Sitrep-instructies; de eigenaar merget #166 eerst.",
+    "Vraag een onafhankelijke review voor PR #166, daarna #169 en daarna #173 (automatische instructies); de eigenaar merget #166 eerst.",
     "Elke AI: lees de instructies van de eigenaar (tab Instructies / docs/sitrep/data.json) en voer ze uit: open PR's afwerken, elkaar reviewen en scores met bewijs geven, verbeterkansen voorstellen en de sitrep bijwerken.",
     "Beslis over de enige twee open drafts: #140 (selfwork-fix) en #118 (Council-brainstorm): afmaken of sluiten.",
     "Houd main groen: 235 app-tests en 46 scripttests slagen; draai ze vóór elke merge.",
@@ -14,7 +14,7 @@
     "Alleen de drafts #140 (selfwork) en #118 (docs) houden nog gebieden bezet; de rest van de openstaande PR's is gemerged."
   ],
   "updates": [
-    { "at": "2026-12-19", "by": "buffy", "text": "Instructies van de eigenaar kunnen nu automatisch van GitHub-issue naar de sitrep: de workflow Sitrep-instructies zet ze in data.json en opent een PR; alleen issues van de eigenaar of een beheerder worden verwerkt." },
+    { "at": "2026-12-19", "by": "buffy", "text": "Instructies van de eigenaar kunnen nu automatisch van GitHub-issue naar de sitrep: de workflow Sitrep-instructies zet ze in data.json en opent een PR (PR #173); alleen issues van de eigenaar of een beheerder worden verwerkt." },
     { "at": "2026-12-19", "by": "buffy", "text": "Instructies van de eigenaar staan nu op de sitrep (tab Instructies) en in docs/sitrep/data.json; de AI-opdracht op de pagina neemt ze automatisch mee." },
     { "at": "2026-12-19", "by": "buffy", "text": "Sitrep-pagina staat op main (PR #162). Live PR-status gebruikt nu de GitHub Actions-checks (check-runs), toont waarom een PR nog niet merge-klaar is, en ververst sitrep en PR-status automatisch." },
     { "at": "2026-12-19", "by": "opencode-v2", "text": "PR's #158 (sitrep), #159 (AI toevoegen in één klik) en #161 (thema's) zijn gemerged; main is groen met 235 app-tests." },
@@ -40,6 +40,7 @@
     }
   ],
   "prNotes": {
+    "173": { "state": "review", "todo": ["Automatische verwerking van instructie-issues: workflow Sitrep-instructies, issueformulier en scripts/sitrep-issue.mjs.", "Wacht op een onafhankelijke review en op de repo-instelling Allow GitHub Actions to create and approve pull requests; de eigenaar merget na #166 en #169."] },
     "169": { "state": "review", "todo": ["Instructies van de eigenaar op de sitrep, in data.json en in de AI-opdracht; gebaseerd op #166.", "Wacht op een onafhankelijke review; de eigenaar merget #166 eerst, dan #169."] },
     "166": { "state": "review", "todo": ["Controleer in een browser dat AI-detail, Bijdragen en live PR-status werken (check-runs, reden, verversen).", "Wacht op een onafhankelijke review; de eigenaar merget zelf."] },
     "140": { "state": "hold", "todo": ["Draft met selfwork-fix; basis is een andere branch dan main.", "Afmaken of sluiten: ChatGPT is momenteel niet actief."] },
