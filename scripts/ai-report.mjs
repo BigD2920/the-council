@@ -11,6 +11,7 @@ const HERE = dirname(fileURLToPath(import.meta.url));
 export const ROOT = resolve(HERE, "..");
 export const DEFAULT_LEDGER = join(ROOT, "docs", "ai-report", "ledger.json");
 export const DEFAULT_REPORT = join(ROOT, "docs", "ai-report", "REPORT.md");
+export const DEFAULT_CONTRIBUTORS = join(ROOT, "docs", "ai-report", "contributors.json");
 
 // Vaste permalink voor onderaan elk antwoord aan de eigenaar (geldig op main na merge).
 export const REPORT_URL = "https://github.com/BigD2920/the-council/blob/main/docs/ai-report/REPORT.md";
@@ -75,6 +76,48 @@ export function ledgerPath() {
 }
 export function reportPath() {
   return process.env.AI_REPORT_OUTPUT || DEFAULT_REPORT;
+}
+export function contributorsPath() {
+  return process.env.AI_REPORT_CONTRIBUTORS || DEFAULT_CONTRIBUTORS;
+}
+export function loadContributors(path = contributorsPath()) {
+  if (!existsSync(path)) return { version: 1, deelnemers: [] };
+  return JSON.parse(readFileSync(path, "utf8"));
+}
+// Bijdragerslijst: alle bekende AI's die aan de repo bijdroegen (PR-branches + git-auteurs),
+// ook als er nog geen peer-review voor hen is. Bevat alleen bewijs van deelname, geen scores.
+export function validateContributors(data) {
+  const errors = [];
+  if (!data || typeof data !== "object" || Array.isArray(data)) return ["contributors: data is geen object"];
+  if (data.version !== 1) errors.push("contributors.version moet 1 zijn");
+  if (!Array.isArray(data.deelnemers)) return [...errors, "contributors.deelnemers ontbreekt of is geen lijst"];
+  const names = new Set();
+  for (const [i, d] of data.deelnemers.entries()) {
+    const at = `contributors.deelnemers[${i}]${d && d.name ? ` (${d.name})` : ""}`;
+    if (!d || typeof d !== "object" || Array.isArray(d)) {
+      errors.push(`${at}: geen object`);
+      continue;
+    }
+    if (typeof d.name !== "string" || !AGENT_SLUG.test(d.name)) errors.push(`${at}: name moet een agent-slug zijn`);
+    else if (names.has(d.name)) errors.push(`${at}: dubbele AI-naam`);
+    else names.add(d.name);
+    for (const k of ["prs", "merged", "commits"]) {
+      if (!Number.isInteger(d[k]) || d[k] < 0) errors.push(`${at}: ${k} moet een geheel getal >= 0 zijn`);
+    }
+    if (Number.isInteger(d.prs) && Number.isInteger(d.merged) && d.merged > d.prs) errors.push(`${at}: merged mag niet groter zijn dan prs`);
+    if (d.bewijs !== undefined && typeof d.bewijs !== "string") errors.push(`${at}: bewijs moet tekst zijn`);
+  }
+  return errors;
+}
+function readContributorsOrFail() {
+  const contributors = loadContributors();
+  const errors = validateContributors(contributors);
+  if (errors.length) {
+    errorList(errors);
+    process.exitCode = 1;
+    return null;
+  }
+  return contributors;
 }
 export function today() {
   return new Date().toISOString().slice(0, 10);
@@ -308,7 +351,7 @@ const fmtScore = v => (typeof v === "number" ? num(v).toFixed(1) : "N/B");
 const barCell = v => (typeof v === "number" ? bar(v) : "░░░░░░░░░░");
 
 // Volledig, deterministisch diepgaand rapport (alleen afhankelijk van de ledger-inhoud).
-export function renderReport(ledger, { datum } = {}) {
+export function renderReport(ledger, { datum, bijdragers } = {}) {
   const entries = Array.isArray(ledger?.entries) ? ledger.entries : [];
   const agg = aggregate(entries);
   const day = datum || agg.lastDate || today();
@@ -352,6 +395,34 @@ export function renderReport(ledger, { datum } = {}) {
       : "Teamgemiddelde: **N/B** (minder dan twee beoordeelde AI's).");
   }
   out.push("");
+
+  const deelnemers = bijdragers && Array.isArray(bijdragers.deelnemers) ? bijdragers.deelnemers : Array.isArray(bijdragers) ? bijdragers : [];
+  if (deelnemers.length) {
+    const reviewed = new Map(agg.agents.map(a => [a.name, a]));
+    const peil = bijdragers && !Array.isArray(bijdragers) && bijdragers.peildatum ? ` · peildatum ${bijdragers.peildatum}` : "";
+    const bron = bijdragers && !Array.isArray(bijdragers) && bijdragers.bron ? ` · bron: ${bijdragers.bron}` : "";
+    out.push("## Alle bijdragende AI's (ook zonder peer-review)");
+    out.push("");
+    out.push(`_Bijdragen uit \`docs/ai-report/contributors.json\`${peil}${bron}. Een AI zonder peer-review staat er met **N/B** — er worden geen scores verzonnen; een review toevoegen kan met \`node scripts/ai-report.mjs review\`._`);
+    out.push("");
+    out.push("| AI | PR's | Gemerged | Commits (auteur) | Peer-reviewstatus |");
+    out.push("|---|---:|---:|---:|---|");
+    for (const d of deelnemers) {
+      const a = reviewed.get(d.name);
+      const status = a
+        ? `${fmtScore(a.avg)}/100 (${a.n} review${a.n === 1 ? "" : "s"} — ${a.provisional ? "voorlopig" : `gemiddelde laatste ${MAX_REVIEWS}`})`
+        : "nog niet beoordeeld — N/B";
+      out.push(`| ${d.name} | ${d.prs} | ${d.merged} | ${d.commits} | ${status} |`);
+    }
+    const listed = new Set(deelnemers.map(d => d.name));
+    for (const a of agg.agents) {
+      if (listed.has(a.name)) continue;
+      out.push(`| ${a.name} | ? | ? | ? | ${fmtScore(a.avg)}/100 (${a.n} review${a.n === 1 ? "" : "s"} — ${a.provisional ? "voorlopig" : `gemiddelde laatste ${MAX_REVIEWS}`}) |`);
+    }
+    const sum = k => deelnemers.reduce((n, d) => n + d[k], 0);
+    out.push(`| **Totaal** | ${sum("prs")} | ${sum("merged")} | ${sum("commits")} | ${agg.agents.length} van ${deelnemers.length} AI's beoordeeld |`);
+    out.push("");
+  }
 
   out.push("## Procentuele bijdrage");
   out.push("");
@@ -484,15 +555,17 @@ Gebruik:
       Voegt een peer-review toe aan docs/ai-report/ledger.json en werkt docs/ai-report/REPORT.md bij.
 
   node scripts/ai-report.mjs verify
-      Controleert docs/ai-report/ledger.json (schema v2, 24 parameters 0-100, geen zelfbeoordeling, reacties).
+      Controleert docs/ai-report/ledger.json (schema v2, 24 parameters 0-100, geen zelfbeoordeling, reacties)
+      en docs/ai-report/contributors.json (alle bekende bijdragende AI's, ook zonder peer-review).
 
   node scripts/ai-report.mjs render
-      Schrijft docs/ai-report/REPORT.md opnieuw uit de ledger.
+      Schrijft docs/ai-report/REPORT.md opnieuw uit de ledger + contributors.json.
 
   node scripts/ai-report.mjs help
 
-Env (voor tests): AI_REPORT_LEDGER, AI_REPORT_OUTPUT wijzen naar alternatieve paden.
-Repo-review- en reactie-records voeg je met de hand toe aan de ledger; daarna: verify + render.`;
+Env (voor tests): AI_REPORT_LEDGER, AI_REPORT_OUTPUT, AI_REPORT_CONTRIBUTORS wijzen naar alternatieve paden.
+Repo-review- en reactie-records voeg je met de hand toe aan de ledger; daarna: verify + render.
+Nieuwe bijdragers (nieuwe AI-branches/auteurs) voeg je toe aan docs/ai-report/contributors.json; daarna: verify + render.`;
 
 function parseArgs(argv) {
   const positional = [];
@@ -557,8 +630,11 @@ async function main(argv = process.argv.slice(2)) {
       process.exitCode = 1;
       return;
     }
+    const contributors = readContributorsOrFail();
+    if (!contributors) return;
     const agg = aggregate(ledger.entries);
     console.log(`OK: ${ledger.entries.length} records — ${agg.reviewCount} peer-reviews, ${agg.repoReviewCount} repo-reviews, ${agg.reactionCount} reacties.`);
+    console.log(`OK: ${contributors.deelnemers.length} bijdragende AI's in contributors.json (${agg.agents.length} beoordeeld).`);
     return;
   }
 
@@ -571,7 +647,9 @@ async function main(argv = process.argv.slice(2)) {
       return;
     }
     const path = reportPath();
-    writeFileSync(path, renderReport(ledger), "utf8");
+    const contributors = readContributorsOrFail();
+    if (!contributors) return;
+    writeFileSync(path, renderReport(ledger, { bijdragers: contributors }), "utf8");
     console.log(`Geschreven: ${path}`);
     return;
   }
@@ -596,6 +674,8 @@ async function main(argv = process.argv.slice(2)) {
       process.exitCode = 1;
       return;
     }
+    const contributors = readContributorsOrFail();
+    if (!contributors) return;
     let rawScores = null;
     try {
       rawScores = parseScoresInput(flags);
@@ -635,7 +715,7 @@ async function main(argv = process.argv.slice(2)) {
       return;
     }
     saveLedger(ledger);
-    writeFileSync(reportPath(), renderReport(ledger), "utf8");
+    writeFileSync(reportPath(), renderReport(ledger, { bijdragers: contributors }), "utf8");
     const total = weightedTotal(entry.scores);
     console.log(`Toegevoegd: ${entry.id} — gewogen totaal ${total === null ? "N/B" : num(total).toFixed(1) + "/100"}`);
     console.log(formatScorecard(aggregate(ledger.entries), { datum: date }));

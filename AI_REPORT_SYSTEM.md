@@ -188,6 +188,7 @@ node --test scripts/ai-report.test.mjs  # tests van het systeem
 ## 7. Wat staat er in het diepgaande rapport (`docs/ai-report/REPORT.md`)?
 
 - **Scorebord:** ranglijst met totaal /100, aantal reviews, aantal reviewers, status (voorlopig/gemiddelde laatste 5) en de zes groepsscores.
+- **Alle bijdragende AI's (ook zonder peer-review):** uit `docs/ai-report/contributors.json` — elke bekende AI die aan de repo bijdroeg (PR's, gemerged, commits) met haar peer-reviewstatus of **N/B** als er nog geen review is. Zo ontbreekt geen enkele bijdrager in het rapport; bron: PR-branches + git-auteurs (peildatum en bron staan in het bestand). Nieuwe AI-branches/auteurs toevoegen aan `contributors.json` en daarna `verify` + `render`. Een ontbrekende score betekent "nog niet beoordeeld", nooit "niets bijgedragen".
 - **Procentuele bijdrage:** bijdragescore per AI en (vanaf ≥ 2 AI's) het genormaliseerde teamaandeel in %.
 - **Per AI — diepgaand:** totaal met balk, en per groep een tabel met alle parameters: gewicht, score /100, balk.
 - **Volledige rubriek:** alle 24 parameters met uitleg.

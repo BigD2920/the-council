@@ -3,7 +3,7 @@
 > Automatisch gegenereerd door `node scripts/owner-input.mjs render` uit `docs/owner-input/input.json`.
 > Niet met de hand bijwerken. Append-only. Regels: `AI_COLLABORATION_ADDENDUM.md` §1.
 
-Peildatum: 2026-12-19 · Records: 2 · Bijlagen: 0
+Peildatum: 2026-12-19 · Records: 3 · Bijlagen: 0
 
 Alles wat de eigenaar via een AI zegt of uploadt (tekst, afbeeldingen, bestanden, spraaktranscripten) staat hier ter referentie, **verbatim**. **Uitzondering:** een kleine bugfix die direct opgelost is hoeft geen record — de commit/PR is dan de referentie. Nooit geheimen (tokens, wachtwoorden, sleutels) archiveren; rodeer ze. Eerdere records worden nooit gewijzigd of verwijderd.
 
@@ -20,6 +20,12 @@ Alles wat de eigenaar via een AI zegt of uploadt (tekst, afbeeldingen, bestanden
 **Bron:** eigenaar via AI-chat
 
 > als ik een afbeelding upload via ai of gewoon alles wat ik zeg moet mee in de repo worden opgeslagen ter referentie, behalve als het een kleine bugfiks is die opgelost is, ik wil dat de ais ook de hele tijd laten zien waar ze aan werken met visuele voorstellingen naar keuze, dat is goed voor inspiratie voor mijn project, zeg dat ze zelf moeten stemmen op verbetervoorstellen en minstens 3 moeten voorstellen in de repo, dan kunnen ze erover stemmen en als meer als 3 kwart het eens is stel je het voor aan mijn aan het einde van een bericht, voer AL deze instucties meteen uit zodat ze NU van toepassing zijn
+
+### 2026-12-19 — `in-2026-12-19-waarom-alleen-buffy-in-rapport`
+
+**Bron:** eigenaar via AI-chat
+
+> hoe kan het dat enkel buffy erbij staat claude copilot kilo en veel anderen hebben toch bijgedragen?
 
 ## Commando's
 

@@ -2,7 +2,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { execFileSync } from "node:child_process";
-import { mkdtempSync, readFileSync, existsSync, rmSync } from "node:fs";
+import { mkdtempSync, readFileSync, existsSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join, dirname, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -22,6 +22,8 @@ import {
   footerLink,
   renderReport,
   loadLedger,
+  loadContributors,
+  validateContributors,
 } from "./ai-report.mjs";
 
 const HERE = dirname(fileURLToPath(import.meta.url));
@@ -29,6 +31,7 @@ const ROOT = resolve(HERE, "..");
 const SCRIPT = join(HERE, "ai-report.mjs");
 const SHIPPED_LEDGER = join(ROOT, "docs", "ai-report", "ledger.json");
 const SHIPPED_REPORT = join(ROOT, "docs", "ai-report", "REPORT.md");
+const SHIPPED_CONTRIBUTORS = join(ROOT, "docs", "ai-report", "contributors.json");
 
 const KEYS = PARAMETERS.map(p => p.key);
 const scores = (value = 80) => Object.fromEntries(PARAMETERS.map(p => [p.key, value]));
@@ -242,6 +245,55 @@ test("footerLink: de vaste laatste regel voor onderaan elk bericht", () => {
   assert.match(REPORT_URL, /\/blob\/main\/docs\/ai-report\/REPORT\.md$/);
 });
 
+test("contributors: alle bijdragende AI's worden gevalideerd (ook zonder peer-review)", () => {
+  const ok = {
+    version: 1,
+    peildatum: "2026-12-19",
+    deelnemers: [
+      { name: "buffy", prs: 34, merged: 21, commits: 18, bewijs: "PR's + commits" },
+      { name: "claude", prs: 7, merged: 3, commits: 34 },
+    ],
+  };
+  assert.deepEqual(validateContributors(ok), []);
+  assert.deepEqual(validateContributors({ version: 1, deelnemers: [] }), []);
+  const has = (d, fragment) => {
+    const errs = validateContributors(d);
+    assert.ok(errs.some(e => e.includes(fragment)), `verwacht '${fragment}', kreeg ${JSON.stringify(errs)}`);
+  };
+  has({ version: 2, deelnemers: [] }, "version moet 1");
+  has({ version: 1 }, "deelnemers ontbreekt");
+  has({ version: 1, deelnemers: [{ name: "Buffy", prs: 1, merged: 0, commits: 0 }] }, "agent-slug");
+  has({ version: 1, deelnemers: [{ name: "buffy", prs: 1, merged: 0, commits: 0 }, { name: "buffy", prs: 1, merged: 0, commits: 0 }] }, "dubbele AI-naam");
+  has({ version: 1, deelnemers: [{ name: "buffy", prs: -1, merged: 0, commits: 0 }] }, "geheel getal >= 0");
+  has({ version: 1, deelnemers: [{ name: "buffy", prs: 2, merged: 5, commits: 0 }] }, "mag niet groter");
+  has({ version: 1, deelnemers: [{ name: "buffy", prs: 2, merged: 1, commits: 0, bewijs: 5 }] }, "bewijs moet tekst");
+});
+
+test("renderReport: alle bijdragende AI's in het rapport, N/B voor wie nog geen peer-review heeft", () => {
+  const md = renderReport(ledgerOf(peerReview({ reviewed: "bob", scores: scores(80) })), {
+    datum: "2026-12-19",
+    bijdragers: {
+      version: 1,
+      peildatum: "2026-12-19",
+      bron: "test",
+      deelnemers: [
+        { name: "bob", prs: 4, merged: 2, commits: 3, bewijs: "x" },
+        { name: "claude", prs: 7, merged: 3, commits: 34, bewijs: "y" },
+        { name: "kilo", prs: 3, merged: 2, commits: 3 },
+      ],
+    },
+  });
+  for (const fragment of [
+    "## Alle bijdragende AI's (ook zonder peer-review)",
+    "| bob | 4 | 2 | 3 | 80.0/100 (1 review — voorlopig) |",
+    "| claude | 7 | 3 | 34 | nog niet beoordeeld — N/B |",
+    "| kilo | 3 | 2 | 3 | nog niet beoordeeld — N/B |",
+    "| **Totaal** | 14 | 7 | 40 | 1 van 3 AI's beoordeeld |",
+  ]) assert.ok(md.includes(fragment), `mist: ${fragment}`);
+  // Zonder bijdragerslijst blijft het rapport zoals voorheen (geen lege sectie).
+  assert.ok(!renderReport(ledgerOf(peerReview()), { datum: "2026-12-19" }).includes("## Alle bijdragende AI's"));
+});
+
 test("renderReport: diepgaand rapport met alle secties, alle 24 parameters en de link", () => {
   const md = renderReport(ledgerOf(repoReview(), peerReview({ scores: { ...scores(80), "code-veiligheid": null, bijdrage: 70 } })), { datum: "2026-12-19" });
   for (const fragment of [
@@ -280,7 +332,7 @@ test("CLI: verify, link, review, scorecard en render werken end-to-end in een ti
   const dir = mkdtempSync(join(tmpdir(), "ai-report-"));
   const ledgerFile = join(dir, "ledger.json");
   const reportFile = join(dir, "REPORT.md");
-  const env = { ...process.env, AI_REPORT_LEDGER: ledgerFile, AI_REPORT_OUTPUT: reportFile };
+  const env = { ...process.env, AI_REPORT_LEDGER: ledgerFile, AI_REPORT_OUTPUT: reportFile, AI_REPORT_CONTRIBUTORS: join(dir, "contributors.json") };
   const run = (...args) => execFileSync(process.execPath, [SCRIPT, ...args], { env, encoding: "utf8" });
   const runFail = (...args) => assert.throws(() => execFileSync(process.execPath, [SCRIPT, ...args], { env, encoding: "utf8", stdio: "pipe" }));
   try {
@@ -331,6 +383,28 @@ test("CLI: verify, link, review, scorecard en render werken end-to-end in een ti
 
     assert.match(run("render"), /Geschreven:/);
     assert.equal(readFileSync(reportFile, "utf8"), renderReport(after));
+
+    // Bijdragerslijst: alle bekende AI's komen in het rapport, ook zonder peer-review (N/B)
+    const contrib = {
+      version: 1,
+      peildatum: "2026-12-19",
+      deelnemers: [
+        { name: "bob", prs: 2, merged: 1, commits: 4 },
+        { name: "zoe", prs: 1, merged: 0, commits: 0 },
+      ],
+    };
+    writeFileSync(join(dir, "contributors.json"), JSON.stringify(contrib), "utf8");
+    assert.match(run("verify"), /OK: 2 bijdragende AI's in contributors\.json \(1 beoordeeld\)/);
+    assert.match(run("render"), /Geschreven:/);
+    const withContrib = readFileSync(reportFile, "utf8");
+    assert.equal(withContrib, renderReport(after, { bijdragers: contrib }));
+    assert.match(withContrib, /\| zoe \| 1 \| 0 \| 0 \| nog niet beoordeeld — N\/B \|/);
+
+    // Ongeldige bijdragerslijst wordt geweigerd en laat het rapport ongemoeid
+    writeFileSync(join(dir, "contributors.json"), JSON.stringify({ version: 1, deelnemers: [{ name: "bob", prs: 1, merged: 5, commits: 0 }] }), "utf8");
+    runFail("render");
+    runFail("verify");
+    assert.equal(readFileSync(reportFile, "utf8"), withContrib);
   } finally {
     rmSync(dir, { recursive: true, force: true });
   }
@@ -344,7 +418,13 @@ test("de echte ledger is v2, geldig en REPORT.md is exact in sync", () => {
   const peer = ledger.entries.find(e => e.kind === "peer-review");
   assert.ok(peer, "minstens één peer-review");
   assert.equal(Object.keys(peer.scores).length, 24);
+  const contributors = loadContributors(SHIPPED_CONTRIBUTORS);
+  assert.equal(contributors.version, 1);
+  assert.deepEqual(validateContributors(contributors), []);
+  assert.ok(contributors.deelnemers.length >= 5, "alle bekende bijdragende AI's staan in contributors.json");
   const shipped = readFileSync(SHIPPED_REPORT, "utf8").replace(/\r\n/g, "\n");
-  assert.equal(shipped, renderReport(ledger), "draai `node scripts/ai-report.mjs render` na elke ledgerwijziging");
+  assert.equal(shipped, renderReport(ledger, { bijdragers: contributors }), "draai `node scripts/ai-report.mjs render` na elke ledgerwijziging");
+  assert.ok(shipped.includes("## Alle bijdragende AI's (ook zonder peer-review)"));
+  for (const d of contributors.deelnemers) assert.ok(shipped.includes(`| ${d.name} | ${d.prs} |`), `ontbreekt in het rapport: ${d.name}`);
   assert.ok(shipped.includes(footerLink()));
 });

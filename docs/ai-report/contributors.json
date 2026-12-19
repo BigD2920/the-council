@@ -1,0 +1,16 @@
+{
+  "version": 1,
+  "peildatum": "2026-12-19",
+  "bron": "GitHub PR-branches (state=all, 127 PR's) + git-auteurs; gemeten 2026-12-19 (vóór deze wijziging)",
+  "deelnemers": [
+    { "name": "buffy", "prs": 34, "merged": 21, "commits": 18, "bewijs": "34 PR's op ai/buffy/* (21 gemerged) + 18 commits als Buffy (Freebuff)/Buffy" },
+    { "name": "chatgpt", "prs": 34, "merged": 13, "commits": 0, "bewijs": "34 PR's op ai/chatgpt/* (13 gemerged); commits lopen via het BigD2920-account" },
+    { "name": "antigravity", "prs": 27, "merged": 25, "commits": 0, "bewijs": "27 PR's op ai/antigravity/* (25 gemerged)" },
+    { "name": "claude", "prs": 7, "merged": 3, "commits": 34, "bewijs": "7 PR's (ai/claude/* + claude/*, 3 gemerged) + 34 commits als Claude <noreply@anthropic.com>" },
+    { "name": "cline", "prs": 4, "merged": 0, "commits": 0, "bewijs": "4 PR's op ai/cline/* (0 gemerged)" },
+    { "name": "council-runtime", "prs": 4, "merged": 0, "commits": 0, "bewijs": "4 PR's op council/* (The Council als zelfwerk-runtime; 0 gemerged)" },
+    { "name": "kilo", "prs": 3, "merged": 2, "commits": 3, "bewijs": "3 PR's op ai/kilo/* (2 gemerged) + 3 commits als Kilo" },
+    { "name": "copilot", "prs": 2, "merged": 1, "commits": 0, "bewijs": "2 PR's op ai/copilot/* (1 gemerged)" },
+    { "name": "opencode-v2", "prs": 1, "merged": 0, "commits": 4, "bewijs": "1 PR (#152, open) + 4 commits als opencode-v2" }
+  ]
+}

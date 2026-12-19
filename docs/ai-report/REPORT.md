@@ -26,6 +26,23 @@ Peerrapportage: **24 parameters** in 6 groepen, **0–100 punten** per parameter
 
 Teamgemiddelde: **N/B** (minder dan twee beoordeelde AI's).
 
+## Alle bijdragende AI's (ook zonder peer-review)
+
+_Bijdragen uit `docs/ai-report/contributors.json` · peildatum 2026-12-19 · bron: GitHub PR-branches (state=all, 127 PR's) + git-auteurs; gemeten 2026-12-19 (vóór deze wijziging). Een AI zonder peer-review staat er met **N/B** — er worden geen scores verzonnen; een review toevoegen kan met `node scripts/ai-report.mjs review`._
+
+| AI | PR's | Gemerged | Commits (auteur) | Peer-reviewstatus |
+|---|---:|---:|---:|---|
+| buffy | 34 | 21 | 18 | 61.3/100 (1 review — voorlopig) |
+| chatgpt | 34 | 13 | 0 | nog niet beoordeeld — N/B |
+| antigravity | 27 | 25 | 0 | nog niet beoordeeld — N/B |
+| claude | 7 | 3 | 34 | nog niet beoordeeld — N/B |
+| cline | 4 | 0 | 0 | nog niet beoordeeld — N/B |
+| council-runtime | 4 | 0 | 0 | nog niet beoordeeld — N/B |
+| kilo | 3 | 2 | 3 | nog niet beoordeeld — N/B |
+| copilot | 2 | 1 | 0 | nog niet beoordeeld — N/B |
+| opencode-v2 | 1 | 0 | 4 | nog niet beoordeeld — N/B |
+| **Totaal** | 116 | 65 | 59 | 1 van 9 AI's beoordeeld |
+
 ## Procentuele bijdrage
 
 | AI | Bijdrage per scope (gem. /100) | Aandeel in team |
