@@ -411,6 +411,16 @@ if(chatInput){
   chatInput.onkeydown=e=>{if(e.key==="Enter"&&!e.shiftKey&&!e.isComposing){e.preventDefault();chatForm?.requestSubmit();}};
   chatInput.onpaste=async e=>{const item=[...(e.clipboardData?.items||[])].find(i=>i.kind==="file"&&/^image\//i.test(i.type));if(item){e.preventDefault();await attachImageFile(item.getAsFile());}};
 }
+
+// Toetsenbordverkortingen (P1-3): Ctrl+Enter verzendt, Ctrl+K focust invoer, Esc wisst invoer.
+function bindChatShortcuts(){
+  document.addEventListener("keydown",e=>{
+    if(e.ctrlKey&&e.key==="Enter"){e.preventDefault();chatForm?.requestSubmit();}
+    if(e.ctrlKey&&e.key==="k"){e.preventDefault();chatInput?.focus();}
+    if(e.key==="Escape"&&document.activeElement===chatInput){chatInput.value="";chatQueue.draft="";}}
+  );
+}
+bindChatShortcuts();
 const attachBtn=document.querySelector("#chat-attach-btn"),imageFile=document.querySelector("#chat-image-file"),attachClear=document.querySelector("#chat-attach-clear");
 if(attachBtn&&imageFile){attachBtn.onclick=()=>imageFile.click();imageFile.onchange=async()=>{const f=imageFile.files?.[0];if(f)await attachImageFile(f);imageFile.value="";};}
 if(attachClear)attachClear.onclick=()=>{chatAttachment=null;shell();};
