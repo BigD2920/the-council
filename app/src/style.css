@@ -767,3 +767,21 @@ button,.panel,.conn-card,.cov-card,.ai-console-list,.ai-console-detail,.recruit-
 .upd-ready:hover{filter:brightness(1.08);background:var(--accent)}
 @keyframes upd-ready-pop{from{transform:scale(.9);opacity:0}}
 @media (prefers-reduced-motion:reduce){.upd-ready{animation:none}}
+
+/* Bezig-indicator rechtsboven + denk-indicator in de chat (2026-12-20). */
+.work-busy{display:inline-flex;align-items:center;gap:8px;font-size:10px;color:var(--muted)}
+.work-busy-bar{width:54px;height:4px;border-radius:4px;background:var(--panel-2);overflow:hidden}
+.work-busy-bar i{display:block;height:100%;width:38%;border-radius:4px;background:linear-gradient(90deg,var(--accent),var(--accent-soft));animation:think-slide 1.15s ease-in-out infinite}
+.thinking{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:10px 12px;margin:8px 0;font-size:11px}
+.thinking summary{display:flex;align-items:center;gap:8px;cursor:pointer;color:var(--muted);list-style:none}
+.thinking summary::-webkit-details-marker{display:none}
+.thinking-dot{width:8px;height:8px;border-radius:50%;background:var(--accent);animation:think-pulse 1.2s infinite}
+.thinking ul{margin:8px 0 0;padding-left:16px;color:var(--muted);display:flex;flex-direction:column;gap:4px;max-height:160px;overflow:auto}
+.thinking li{line-height:1.4}
+.thinking li b{color:var(--text)}
+.thinking li small{color:var(--muted);font-size:9px;margin-left:4px}
+.thinking-bar{height:4px;border-radius:4px;background:var(--panel-2);overflow:hidden;margin-top:8px}
+.thinking-bar i{display:block;height:100%;width:38%;border-radius:4px;background:linear-gradient(90deg,var(--accent),var(--accent-soft));animation:think-slide 1.15s ease-in-out infinite}
+@keyframes think-slide{0%{transform:translateX(-110%)}100%{transform:translateX(300%)}}
+@keyframes think-pulse{50%{opacity:.35}}
+@media (prefers-reduced-motion:reduce){.work-busy-bar i,.thinking-dot,.thinking-bar i{animation:none}}

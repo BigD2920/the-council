@@ -1,3 +1,10 @@
+## Unreleased — chat is chat, de rest gebeurt op de achtergrond
+- De app start nu op een nieuwe chat in plaats van het dashboard; dat is het beginscherm.
+- De Chat-pagina bevat geen takenrij of zelfwerk-paneel meer: chat is alleen chat.
+- Als de AI of de synchronisatie bezig is terwijl je op een andere tab staat, verschijnt rechtsboven een kleine laadbalk met status ("AI denkt na…", "Synchroniseren…"), zoals in een game.
+- In de chat verschijnt tijdens het nadenken een uitklapbare indicator met de huidige stap en de laatste stappen (welke leden wat deden), in plaats van alleen een spinner.
+- Activiteit staat nu bij Instellingen (kaart met "Open activiteit"); de pagina zelf blijft bestaan.
+- Build en 319/319 app-tests slagen; de echte app is niet op Windows gedraaid.
 ## Unreleased — sitrep-tab Zelfverbetering
 - Nieuwe tab **Zelfverbetering** op de sitrep: AI's beoordelen de sitrep (score 0-100 + onderbouwing) en openen dat als GitHub-issue of kopiëren het als JSON-regel voor `docs/sitrep/data.json`.
 - Dezelfde tab bevat de kant-en-klare opdracht om zelf aan de sitrep te werken (lezen, beoordelen, data.json bijwerken, build/check, kleine PR).
