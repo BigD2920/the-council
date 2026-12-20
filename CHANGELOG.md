@@ -1,3 +1,9 @@
+## Unreleased — integratiehub: gegevens importeren uit andere apps
+- Instellingen heeft een importkaart: kies een exportbestand en The Council herkent zelf of het AI-chats (Claude of ChatGPT), browserbladwijzers of e-mails (.mbox/.eml) zijn.
+- AI-chats komen als berichten in een eigen project in Chat; bladwijzers en e-mails worden één Markdown-document in de Bibliotheek. Alles wordt lokaal gelezen, zonder netwerk of sleutels.
+- De parsers zijn begrensd (aantal gesprekken, berichten, bladwijzers, e-mails en tekstlengte) en vangen een kapot bestand netjes op.
+- Nieuw `app/src/integrations.js` + `app/tests/integrations.test.js` (8 tests); de volledige app-suite slaagt (289/289).
+
 ## Unreleased — verbeterrondes
 - `LEES_DIT_EERST.md`: bij een open issue met label `verbetering` geeft elke AI elke sessie 1 voorstel en 1 kritiek; na 3 AI's volgt een samenvatting met top 3 voor de eigenaar.
 ## Unreleased — automatisch mergen van documentatie, spraak-cockpit als topprioriteit
