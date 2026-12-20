@@ -1,3 +1,8 @@
+## Unreleased — sync-ervaring: apparaten, conflicten en voortgang
+- De synchronisatiekaart toont nu een apparaatlijst (dit apparaat eerst, met platform en laatste activiteit), een voortgangsbalk tijdens synchroniseren en een knop Conflicten controleren die per item toont of twee apparaten hetzelfde anders wijzigden.
+- Conflicten worden alleen gemeld; samenvoegen bewaart beide versies zoals voorheen, zonder dat er iets stil wordt overschreven.
+- Nieuw `app/src/sync-ui.js` + `app/tests/sync-ui.test.js` (4 tests); sync-, updates- en UI-tests samen 39/39 geslaagd en de build slaagt.
+
 ## Unreleased — verbeterrondes
 - `LEES_DIT_EERST.md`: bij een open issue met label `verbetering` geeft elke AI elke sessie 1 voorstel en 1 kritiek; na 3 AI's volgt een samenvatting met top 3 voor de eigenaar.
 ## Unreleased — automatisch mergen van documentatie, spraak-cockpit als topprioriteit

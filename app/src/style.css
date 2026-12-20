@@ -673,3 +673,15 @@ body.pet-body{background:transparent;min-width:0;overflow:hidden}
 .onboarding-foot{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;border-top:1px solid var(--line);padding-top:12px}
 .onboarding-foot small{color:var(--muted);font-size:10px}
 @media (max-width:760px){.onboarding-grid{grid-template-columns:1fr}}
+
+/* Synchronisatie-ervaring: apparaatlijst, conflicten en voortgang (2026-12-20). */
+.sync-devices{display:flex;flex-direction:column;gap:6px;margin:8px 0}
+.sync-device{display:flex;align-items:center;gap:10px;background:var(--bg-2);border:1px solid var(--line);border-radius:10px;padding:8px 10px}
+.sync-device.this{border-color:var(--accent)}
+.sync-device-icon{font-size:16px}
+.sync-device b{display:block;font-size:11px}
+.sync-device small{display:block;font-size:10px;color:var(--muted);overflow-wrap:anywhere}
+.sync-conflicts{margin:6px 0;padding-left:16px;color:var(--muted-2);font-size:11px}
+.sync-conflicts li{margin:4px 0}
+.sync-conflicts small{display:block;color:var(--muted);font-size:10px}
+.sync-progress{display:flex;flex-direction:column;gap:4px;margin:8px 0;max-width:260px}
