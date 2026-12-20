@@ -721,3 +721,4 @@ body.pet-body{background:transparent;min-width:0;overflow:hidden}
 .settings button:disabled,.upd-card button:disabled,.conn-row button:disabled{opacity:.45;cursor:not-allowed;border-color:var(--line);background:var(--panel-2)}
 .settings .backup-actions,.upd-card .conn-row{gap:6px}
 .settings article>small,.upd-card small{line-height:1.5}
+.sync-panel .sync-devices{list-style:none;padding:0;margin:8px 0;display:grid;gap:6px}.sync-panel .sync-devices li{background:var(--bg-2);border:1px solid var(--line);border-radius:7px;padding:7px 9px;font-size:11px;display:flex;align-items:center;gap:8px}.sync-panel .sync-devices small{color:var(--muted)}

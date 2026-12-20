@@ -7,6 +7,7 @@ import { validateSeatLayout, ensureGovernance, isCandidateVetoed, checkCandidate
 import { THEMES, normalizeTheme, applyTheme } from "./themes.js";
 import { connectionsView, bindConnections, createRuntime } from "./connections.js";
 import { chatModeBar, councilDetails, councilSubmit, activityPanel } from "./council-chat.js";
+import { syncDevicesPanel, bindSyncPanel } from "./sync.js";
 import { ensureCouncilPrefs } from "./council-round.js";
 import { recruitmentConsole, recruitRows, recruitDetail, planAutoFill } from "./recruitment.js";
 import { normalizeTabs, activePage, tabsAfterNavigate, tabsAfterNew, tabsAfterClose } from "./tabs.js";
@@ -267,6 +268,14 @@ function shell(opts={}){
   document.querySelector("#app").innerHTML=`<aside><div class="brand"><div class="logo">♛</div><div><b>THE COUNCIL</b><small>AI command workspace</small></div></div><nav class="side-nav"><div class="nav-section"><label>WERKRUIMTE</label>${[["Overzicht","▦"],["Sitrep","◫"],["Projecten","▣"],["Chat","▤"],["Bibliotheek","▥"],["Leercentrum","⌘"],["Apps","⊞"],["Activiteit","◷"]].map(([x,ic])=>`<button data-page="${x}" class="${page===x?"sel":""}"><span class="nav-icon">${ic}</span>${x}</button>`).join("")}</div><div class="nav-section"><label>RAAD</label><button data-page="Raadsleden" class="${["Raadsleden","AI-verbindingen","Council-leden","Kandidaten","Verbeteringen","Samenwerking","Zelf verbeteren"].includes(page)?"sel":""}"><span class="nav-icon">♛</span>Raadsleden</button>${["Raadsleden","AI-verbindingen","Council-leden","Kandidaten","Samenwerking","Zelf verbeteren","Verbeteringen"].includes(page)?`<div class="nav-subgroup">${[["Council-leden","Leden & rollen"],["Kandidaten","Rekrutering"],["Samenwerking","Samenwerking"],["Zelf verbeteren","Zelf verbeteren"],["Verbeteringen","Voorstellen"],["AI-verbindingen","AI-verbindingen"]].map(([x,label])=>`<button data-page="${x}" class="${page===x?"sel":""}">${label}</button>`).join("")}</div>`:""}</div><div class="nav-section"><label>PERSOONLIJK</label><button data-page="Instellingen" class="${["Instellingen","Mijn geheugen","Mijn profiel"].includes(page)?"sel":""}"><span class="nav-icon">⚙</span>Instellingen</button>${["Instellingen","Mijn geheugen","Mijn profiel"].includes(page)?`<div class="nav-subgroup">${[["Mijn geheugen","Mijn geheugen"],["Mijn profiel","Mijn profiel"]].map(([x,label])=>`<button data-page="${x}" class="${page===x?"sel":""}">${label}</button>`).join("")}</div>`:""}</div></nav><div class="sidefoot"><span class="dot"></span> Lokale modus <small>VERSIE ${esc(updateRuntime.status?.current||"?")} · PREVIEW</small><a target="_blank" href="https://github.com/BigD2920/the-council">GitHub repository ↗</a></div></aside><main>${tabBarView()}${onboardingView(data,esc)}${screenCaptureBanner(screenRuntime,esc)}<header><div><small>PERSOONLIJKE AI-WERKRUIMTE</small><h1>${page}</h1></div><div class="header-actions">${appVersion?`<span class="pill version-pill" title="Geïnstalleerde versie van The Council">v${esc(appVersion)}</span>`:""}${updateProgressView(updateRuntime, esc)}<button class="pill-btn" id="open-companion" title="Open altijd-bovenop mini-venster (Ctrl+Alt+C)">📌 Companion</button><span class="pill"><i class="dot"></i> Offline-vriendelijk · ${data.projects.length} projecten</span></div></header><section id="view">${view()}</section></main>`;
   document.querySelectorAll("[data-page]").forEach(b=>b.onclick=()=>{page=b.dataset.page;shell()});
   bind();
+  if(page==="Instellingen"){
+    const view=document.querySelector("#view");
+    if(view){
+      view.querySelectorAll(".sync-panel").forEach(e=>e.remove());
+      view.insertAdjacentHTML("beforeend", syncDevicesPanel(esc, data));
+      bindSyncPanel({ getData:()=>data, invoke, save, addLog, storage:globalThis.localStorage, rerender:shell });
+    }
+  }
   if(wasFocused||opts.focusChat){
     const nextInput=document.querySelector("#chat-input");
     if(nextInput){
