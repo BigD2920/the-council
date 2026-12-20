@@ -112,3 +112,19 @@ test("R2: een PR van een andere AI op dat pad mag wel, mits geclaimd", t => {
   assert.equal(r.status, 0);
   assert.match(r.out, /alles in orde/);
 });
+
+test("R2: een onbekend claim-gebied wordt afgewezen", t => {
+  const repo = maakRepo({ "app/src/voorbeeld.js": "// wijziging\n" });
+  t.after(() => rmSync(repo.dir, { recursive: true, force: true }));
+  const r = draai(repo, { headRef: "ai/buffy/onbekend", body: "claim: onbekend-gebied\n" });
+  assert.equal(r.status, 1);
+  assert.match(r.out, /Onbekend claim-gebied/);
+});
+
+test("claim: zero-width tekens tussen claim: en gebied worden genegeerd", t => {
+  const repo = maakRepo({ "app/src/voorbeeld.js": "// wijziging\n" });
+  t.after(() => rmSync(repo.dir, { recursive: true, force: true }));
+  const r = draai(repo, { headRef: "ai/council/taak", body: "claim:\u200bupdater\n" });
+  assert.equal(r.status, 0);
+  assert.match(r.out, /alles in orde/);
+});

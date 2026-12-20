@@ -14,8 +14,23 @@ council-self|^docs/(COUNCIL_SELF_WORK\.md|council-selfwork-policy\.json)$
 rules|^(AGENTS\.md|LEES_DIT_EERST\.md|AI_COLLABORATION_PROTOCOL\.md|AGENT_HANDOFF\.md|CHANGELOG\.md|\.github/workflows/(guard|windows-build|automerge)\.yml|scripts/guard-check\.sh)$'
 
 changed=$(git diff --name-only "$BASE_SHA...$HEAD_SHA")
-claimed=$(printf '%s\n' "${PR_BODY:-}" | grep -ioE '^[[:space:]]*claim:[[:space:]]*[a-z-]+' | sed -E 's/.*:[[:space:]]*//' | tr 'A-Z' 'a-z' | sort -u || true)
+# Normaliseer: strip onzichtbare/zero-width tekens en forceer lowercase voor claim-parse.
+normalized_body=$(printf '%s\n' "${PR_BODY:-}" | tr -d $'\u200b\u200c\u200d\ufeff' | sed 's/[[:cntrl:]]//g')
+known_areas="updater sync selfwork providers council library collaboration council-self rules"
+claimed=$(printf '%s\n' "$normalized_body" | grep -ioE '^[[:space:]]*claim:[[:space:]]*[a-z-]+' | sed -E 's/.*:[[:space:]]*//' | tr 'A-Z' 'a-z' | sort -u || true)
 fail=0
+# Elke claim moet een bekend gebied zijn; onbekende claims worden afgewezen.
+unknown=""
+for area in $claimed; do
+  case " $known_areas " in
+    *" $area "*) ;;
+    *) unknown="$unknown $area" ;;
+  esac
+done
+if [ -n "$unknown" ]; then
+  echo "::error::Onbekend claim-gebied:$unknown. Bekende gebieden: $known_areas"
+  fail=1
+fi
 touched=""
 while IFS='|' read -r area regex; do
   if printf '%s\n' "$changed" | grep -qE "$regex"; then
