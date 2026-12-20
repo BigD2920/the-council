@@ -22,6 +22,26 @@ Werkwijze: kleine PR's naar `main`, één stap per PR, met `claim:` volgens `AGE
 
 ---
 
+## Prioriteit A – Spraak-cockpit en takenlijst (topprioriteit eigenaar, 20-12-2026, parallel aan stap 1)
+
+De eigenaar is moe van zoeken en uitleggen. Doel: **hij praat, The Council doet het, na één bevestiging.** De eigenaar vindt het goed dat de app hiervoor "invasief" is op zijn eigen pc.
+
+**A1 – Spreken → opdracht** (`claim: council` + `claim: collaboration` voor `main.js`)
+- [ ] Een globale sneltoets (instelbaar, standaard `Ctrl+Shift+Spatie`) start opnemen, ook als het venster niet vooraan staat. Loslaten stopt de opname.
+- [ ] Spraak wordt **lokaal en gratis** omgezet naar tekst, bv. met whisper.cpp via een Tauri-sidecar of met de bestaande spraakherkenning als die op WebView2 werkt. Eerst uitzoeken wat echt werkt op Windows, en de keuze met bron in de PR zetten. Geen betaalde dienst. Audio wordt niet bewaard.
+- [ ] Een kleine kaart toont: "Ik heb verstaan: … → Ik ga: … [Ja] [Nee] [Aanpassen]". **Zonder "Ja" gebeurt er niets.**
+
+**A2 – Opdracht → uitvoering** (`claim: selfwork`; geen verboden paden)
+- [ ] Bij "Ja" maakt de app een GitHub-issue met label `ai-task` (de takenlijst, zie A3), of start hij op de pc een gekozen lokale agent-CLI (bv. Freebuff of Orchestrator) met de opdracht in de zelfwerk-map. Dat gaat via de bestaande "lokale CLI"-koppeling, met een vaste lijst toegestane programma's.
+- [ ] Gevaarlijke acties (bestanden verwijderen buiten de zelfwerk-map, iets versturen buiten GitHub, betalen) worden altijd geweigerd, ook na "Ja".
+- [ ] De voortgang verschijnt als compacte kaart in de stijl van de updatekaart uit `SPECIAL_FORCES_UI.md`.
+
+**A3 – Takenlijst via issues** (al van kracht in `LEES_DIT_EERST.md` §3)
+- [x] Elke AI neemt eerst de oudste open issue met label `ai-task` en reageert `bezig: <naam>`.
+- [ ] De app toont de open `ai-task`-issues en wie eraan werkt.
+
+**Klaar als:** de eigenaar op een echte Windows-pc een zin inspreekt, op "Ja" drukt, en er een issue of een lopende agent-taak verschijnt. Zet een schermopname of de exacte stappen in de PR.
+
 ## Stap 1 – Regels afdwingen in code (controlelaag)
 
 `claim: selfwork` (code) en apart `claim: rules` (bewaker). Niet door The Council zelf.
