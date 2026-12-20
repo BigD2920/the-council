@@ -3,6 +3,10 @@
 - De knop installeert pas na jouw klik, met dezelfde handtekeningcontrole en back-up als voorheen; de gedeelde functie `installPendingUpdate` wordt door beide knoppen gebruikt.
 - Test toegevoegd in `app/tests/updates-ui.test.js`; de volledige app-suite slaagt (315/315).
 
+## Unreleased — versienummer rechtsboven in plaats van onderaan
+- De dubbele versie-aanduiding onderaan (footer "THE COUNCIL PREVIEW · v?") is weg; het versienummer staat nu alleen rechtsboven in de header.
+- De pill haalt het nummer rechtstreeks van de app zelf (`getVersion`) in plaats van uit de update-status, zodat er nooit meer "v?" staat.
+- Getest: 315/315 app-tests en de build slagen.
 ## Unreleased — één knopstijl in Instellingen en de updatekaart
 - Alle knoppen in Instellingen, de updatekaart en de verbindingsrijen hebben nu dezelfde minimalistische stijl: neutraal als standaard, accent alleen voor de hoofdactie en een ingetogen rood voor gevaarlijke acties, met dezelfde afronding, grootte en hover.
 - Alleen CSS; de build slaagt en de bestaande tests blijven groen.
