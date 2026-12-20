@@ -1,3 +1,5 @@
+- Studio-kit 1.0.0 toegevoegd (`studio-kit/`, issue #261): gedeelde standaard voor alle apps + The Council.
+
 ## Unreleased — prioriteiten aangescherpt
 - `LEES_DIT_EERST.md`: eerst `[PRIORITEIT 1]`-issues (#259), geen UI-werk zolang die open is; daarna de Studio-kit (#261), dan de spraak-cockpit.
 ## Unreleased — een hele map importeren
