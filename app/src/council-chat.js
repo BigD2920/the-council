@@ -1,6 +1,7 @@
 // Koppelt de Council-ronde aan het Chat-scherm. Houdt main.js zo klein mogelijk gewijzigd.
 import { refreshConnections } from "./connections.js";
 import { messagesForProject } from "./project-chat.js";
+import { userError, userErrorWithLabel } from "./error-utils.js";
 import { readContextFiles, buildFileContext, ensureLibraryData } from "./library.js";
 import { ensureCouncilPrefs, roundMembers, runCouncilRound, messagesToPrompt, memberLabel, clip, MAX_QUESTION_CHARS, applyRoundHealth } from "./council-round.js";
 import { devTeamFor, DEV_ROLES, ensureApps } from "./apps.js";
@@ -104,7 +105,7 @@ export function councilDetails(m, esc, showSteps = false) {
   const contribHint = contributors.length > 1
     ? ` · bijdragers: ${contributors.slice(0, 3).join(", ")}${contributors.length > 3 ? ` +${contributors.length - 3}` : ""}`
     : "";
-  const answers = c.answers.map(a => `<div class="council-answer ${a.ok ? "" : "err"}"><small>${esc(a.label)}${a.ms ? " · " + (a.ms / 1000).toFixed(1) + " s" : ""}</small><p>${esc(a.ok ? a.text : "Afgewezen / geen geldig antwoord: " + a.error)}</p></div>`).join("");
+  const answers = c.answers.map(a => `<div class="council-answer ${a.ok ? "" : "err"}"><small>${esc(a.label)}${a.ms ? " · " + (a.ms / 1000).toFixed(1) + " s" : ""}</small><p>${esc(a.ok ? a.text : userErrorWithLabel(a.label, a.error))}</p></div>`).join("");
   return `<details class="council-details"${showSteps ? " open" : ""}><summary>Bekijk het overleg · ${okAnswers.length}/${c.answers.length} geldige antwoorden${esc(contribHint)} · synthese door ${esc(c.chair || "?")}</summary>${answers}${c.critique ? `<div class="council-answer"><small>Kritiek & foutencontrole door ${esc(c.critic || "?")}</small><p>${esc(c.critique)}</p></div>` : ""}${(c.notes || []).map(n => `<small class="council-note">${esc(n)}</small>`).join("")}</details>`;
 }
 
@@ -232,7 +233,7 @@ export async function councilSubmit({ data, text, imageDataUrl = null, invoke, r
         recordMetric?.({ kind: "council", provider: a.member.provider || a.member.tool || "cli", model: a.member.model || a.member.label || "claude", ok: false, ms: a.ms || 0, error: a.error });
       }
     }
-    const msg = String(error?.message ?? error);
+    const msg = userError(error?.message ?? error);
     data.chat.push({ role: "system", text: "Council-fout: " + msg, projectId, at: at() });
     recordActivity(councilStatus, "The Council", "fout", clip(msg.split("\n")[0], 160));
     logMessage("error", msg);
