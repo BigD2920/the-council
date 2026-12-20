@@ -29,6 +29,8 @@ pub struct UpdateStatus {
     pub has_token: bool,
     /// "app" = keyless GitHub sign-in, "pat" = legacy pasted key, "none".
     pub auth_kind: String,
+    /// True when the running platform can install updates itself (Windows only).
+    pub can_self_update: bool,
 }
 
 #[derive(Serialize)]
@@ -248,6 +250,31 @@ fn now_secs() -> u64 {
         .unwrap_or(0)
 }
 
+/// Hoe lang een mislukte of niet-doorgekomen installatiepoging van dezelfde versie telt.
+const ATTEMPT_WINDOW_SECS: u64 = 6 * 60 * 60;
+
+fn attempt_marker_path() -> std::path::PathBuf {
+    std::env::temp_dir().join("the-council-update-attempt.txt")
+}
+
+/// Voorkomt een update-lus: herstart de app na een installatie nog steeds op de oude versie,
+/// dan wordt dezelfde versie niet meteen opnieuw gedownload en geïnstalleerd.
+pub fn same_update_recently_attempted(marker: &str, target_tag: &str, now: u64, window_secs: u64) -> bool {
+    let mut parts = marker.split_whitespace();
+    let Some(tag) = parts.next() else { return false };
+    let Some(at) = parts.next().and_then(|value| value.parse::<u64>().ok()) else { return false };
+    tag == target_tag && now.saturating_sub(at) < window_secs
+}
+
+fn recently_attempted(tag: &str) -> bool {
+    let marker = std::fs::read_to_string(attempt_marker_path()).unwrap_or_default();
+    same_update_recently_attempted(&marker, tag, now_secs(), ATTEMPT_WINDOW_SECS)
+}
+
+fn remember_attempt(tag: &str) {
+    let _ = std::fs::write(attempt_marker_path(), format!("{tag} {}", now_secs()));
+}
+
 async fn latest_release() -> Result<Release, String> {
     // Eerst met de bestaande GitHub-aanmelding (hogere limiet), daarna altijd anoniem:
     // een verlopen of geweigerde sleutel mag een update nooit blokkeren.
@@ -318,7 +345,12 @@ fn current_version(app: &tauri::AppHandle) -> String {
 pub fn update_status(app: tauri::AppHandle) -> UpdateStatus {
     let auth_kind = crate::sync::auth_kind();
     let has_token = matches!(auth_kind, "app" | "pat");
-    UpdateStatus { current: current_version(&app), has_token, auth_kind: auth_kind.to_string() }
+    UpdateStatus {
+        current: current_version(&app),
+        has_token,
+        auth_kind: auth_kind.to_string(),
+        can_self_update: cfg!(windows),
+    }
 }
 
 /// Credential command for data sync. Without `mode` it stores a legacy pasted key (unchanged
@@ -375,6 +407,12 @@ pub async fn update_install(app: tauri::AppHandle) -> Result<String, String> {
     if !is_newer(&release.tag_name, &current) {
         return Ok(format!("Je hebt al de nieuwste versie ({current})."));
     }
+    if recently_attempted(&release.tag_name) {
+        return Err(format!(
+            "Update naar {} is kort geleden al geprobeerd, maar de app draait nog op {current}. De app wacht even en probeert het daarna opnieuw; komt de update niet door, installeer de nieuwste versie dan één keer handmatig vanaf de GitHub-releasepagina.",
+            release.tag_name.trim_start_matches('v')
+        ));
+    }
     let exe = std::env::current_exe().map_err(|error| format!("Programmapad onbekend: {error}"))?;
     let kind = installer_kind(&exe.to_string_lossy());
     let names: Vec<&str> = release.assets.iter().map(|a| a.name.as_str()).collect();
@@ -417,6 +455,7 @@ pub async fn update_install(app: tauri::AppHandle) -> Result<String, String> {
         ps_quote(&log_path.to_string_lossy()), install_command
     );
     std::fs::write(&script_path, script).map_err(|error| format!("Updatescript mislukt: {error}"))?;
+    remember_attempt(&release.tag_name);
     #[cfg(windows)]
     {
         use std::os::windows::process::CommandExt;
@@ -506,5 +545,17 @@ mod tests {
         assert_eq!(rate_limit_text(Some("0"), None, now), None, "geen reset-header");
         assert_eq!(rate_limit_text(None, Some("x"), now), None);
         assert!(rate_limit_text(Some("0"), Some("geen-getal"), now).is_none());
+    }
+
+    #[test]
+    fn dezelfde_update_wordt_niet_in_een_lus_geprobeerd() {
+        let now = 1_700_000_000u64;
+        let window = 6 * 60 * 60;
+        let marker = format!("v0.2.71 {now}");
+        assert!(same_update_recently_attempted(&marker, "v0.2.71", now + 60, window), "net geprobeerd: niet opnieuw");
+        assert!(!same_update_recently_attempted(&marker, "v0.2.71", now + window, window), "na 6 uur mag het opnieuw");
+        assert!(!same_update_recently_attempted(&marker, "v0.2.72", now + 60, window), "een nieuwere versie is geen lus");
+        assert!(!same_update_recently_attempted("", "v0.2.71", now, window), "geen markering: gewoon proberen");
+        assert!(!same_update_recently_attempted("v0.2.71", "v0.2.71", now, window), "markering zonder tijd telt niet");
     }
 }
