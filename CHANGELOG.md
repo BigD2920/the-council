@@ -1,3 +1,5 @@
+## Unreleased — prioriteiten aangescherpt
+- `LEES_DIT_EERST.md`: eerst `[PRIORITEIT 1]`-issues (#259), geen UI-werk zolang die open is; daarna de Studio-kit (#261), dan de spraak-cockpit.
 ## Unreleased — een hele map importeren
 - De importkaart kan nu een map in één keer lezen ("Map kiezen"): alle ondersteunde bestanden (JSON-exports, bladwijzers-HTML, mbox/eml, txt/md) worden samengevoegd tot één import. Onbekende bestanden worden overgeslagen, grote bestanden gemeld.
 - Eén kapot bestand verbergt de rest niet meer: de samenvatting toont wat er wél gevonden is en daarna de fout.
