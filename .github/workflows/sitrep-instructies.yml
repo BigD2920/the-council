@@ -77,6 +77,10 @@ jobs:
         if: steps.apply.outputs.changed == 'true'
         run: node scripts/sitrep.mjs build
 
+      - name: Tests draaien
+        if: steps.apply.outputs.changed == 'true'
+        run: node --test scripts/sitrep-issue.test.mjs scripts/sitrep.test.mjs
+
       - name: Commit, push en PR
         id: publish
         if: steps.apply.outputs.changed == 'true'
