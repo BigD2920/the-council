@@ -1,5 +1,7 @@
 # Instructions for every AI coding agent
 
+> **Eerst verplicht lezen: [`LEES_DIT_EERST.md`](LEES_DIT_EERST.md)**: de korte versie van alle regels, de vaste routine per sessie en de bouwvolgorde. Dit document blijft de volledige regels en de claimtabel bevatten.
+
 This is the repository-wide entry point for Claude, ChatGPT, GitHub Copilot, Cursor, local agents and human contributors.
 
 ## Samenwerken zonder elkaar te breken (verplicht, eerst lezen)
