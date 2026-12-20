@@ -1,0 +1,50 @@
+[
+ {
+  "id": "wachtrij",
+  "title": "Eenvoudige wachtrij",
+  "prompt": "Maak createQueue() in index.mjs af: een wachtrij met enqueue(x), dequeue() (eerste erin, eerste eruit; leeg geeft undefined) en size().",
+  "files": {
+   "index.mjs": "export function createQueue() {\n  return { enqueue() {}, dequeue() {}, size() { return 0; } };\n}\n"
+  },
+  "test": "import test from \"node:test\";\nimport assert from \"node:assert/strict\";\nimport { createQueue } from \"./index.mjs\";\ntest(\"wachtrij\", () => {\n  const q = createQueue();\n  q.enqueue(\"a\"); q.enqueue(\"b\");\n  assert.equal(q.size(), 2);\n  assert.equal(q.dequeue(), \"a\");\n  assert.equal(q.dequeue(), \"b\");\n  assert.equal(q.dequeue(), undefined);\n  assert.equal(q.size(), 0);\n});\n",
+  "solution": {
+   "index.mjs": "export function createQueue() {\n  const items = [];\n  return { enqueue: x => items.push(x), dequeue: () => items.shift(), size: () => items.length };\n}\n"
+  }
+ },
+ {
+  "id": "controlesom",
+  "title": "Kleine controlesom (FNV-1a)",
+  "prompt": "Maak checksum(text) in index.mjs af: een 32-bits FNV-1a-controlesom van de tekst. checksum(\"abc\") geeft 440920331 en checksum(\"\") geeft 2166136261.",
+  "files": {
+   "index.mjs": "export function checksum(text) {\n  return 0;\n}\n"
+  },
+  "test": "import test from \"node:test\";\nimport assert from \"node:assert/strict\";\nimport { checksum } from \"./index.mjs\";\ntest(\"controlesom\", () => {\n  assert.equal(checksum(\"abc\"), 440920331);\n  assert.equal(checksum(\"\"), 2166136261);\n});\n",
+  "solution": {
+   "index.mjs": "export function checksum(text) {\n  let hash = 0x811c9dc5;\n  for (let i = 0; i < text.length; i++) {\n    hash ^= text.charCodeAt(i);\n    hash = Math.imul(hash, 0x01000193) >>> 0;\n  }\n  return hash >>> 0;\n}\n"
+  }
+ },
+ {
+  "id": "veilig-pad",
+  "title": "Veilig pad samenstellen",
+  "prompt": "Maak safeJoin(base, name) in index.mjs af: geef base + \"/\" + name terug, maar geef null als name leeg is, \"..\" bevat, met / of \\ begint of een dubbele punt bevat. Dubbele schuine streep aan het eind van base niet dubbel tonen.",
+  "files": {
+   "index.mjs": "export function safeJoin(base, name) {\n  return null;\n}\n"
+  },
+  "test": "import test from \"node:test\";\nimport assert from \"node:assert/strict\";\nimport { safeJoin } from \"./index.mjs\";\ntest(\"veilig pad\", () => {\n  assert.equal(safeJoin(\"werk\", \"nota.md\"), \"werk/nota.md\");\n  assert.equal(safeJoin(\"/x/\", \"a/b.txt\"), \"/x/a/b.txt\");\n  assert.equal(safeJoin(\"werk\", \"../geheim\"), null);\n  assert.equal(safeJoin(\"werk\", \"/etc/passwd\"), null);\n  assert.equal(safeJoin(\"werk\", \"C:\\\\x\"), null);\n});\n",
+  "solution": {
+   "index.mjs": "export function safeJoin(base, name) {\n  const n = String(name ?? \"\");\n  if (!n || n.includes(\"..\") || n.startsWith(\"/\") || n.startsWith(\"\\\\\") || n.includes(\":\")) return null;\n  return String(base ?? \"\").replace(/\\/+$/, \"\") + \"/\" + n;\n}\n"
+  }
+ },
+ {
+  "id": "donkere-kleur",
+  "title": "Donkere kleur herkennen",
+  "prompt": "Maak isDark(hex) in index.mjs af: geef true als de kleur (#rrggbb) donker is, dus als 0.299 x rood + 0.587 x groen + 0.114 x blauw kleiner is dan 128. Ongeldige invoer geeft false.",
+  "files": {
+   "index.mjs": "export function isDark(hex) {\n  return false;\n}\n"
+  },
+  "test": "import test from \"node:test\";\nimport assert from \"node:assert/strict\";\nimport { isDark } from \"./index.mjs\";\ntest(\"donkere kleur\", () => {\n  assert.equal(isDark(\"#000000\"), true);\n  assert.equal(isDark(\"#ffffff\"), false);\n  assert.equal(isDark(\"#777777\"), true);\n  assert.equal(isDark(\"#888888\"), false);\n});\n",
+  "solution": {
+   "index.mjs": "export function isDark(hex) {\n  const m = /^#([0-9a-f]{2})([0-9a-f]{2})([0-9a-f]{2})$/i.exec(String(hex ?? \"\"));\n  if (!m) return false;\n  const [r, g, b] = [m[1], m[2], m[3]].map(h => parseInt(h, 16));\n  return 0.299 * r + 0.587 * g + 0.114 * b < 128;\n}\n"
+  }
+ }
+]
