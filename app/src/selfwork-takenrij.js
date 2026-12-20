@@ -4,6 +4,10 @@ import { COOLDOWN_OPTIONS, addTask, buildHandoffPrompt, cleanCliError, ensureAut
 import { taskErrorCard } from "./error-card.js";
 import { attentionInfo, attentionStrip, formatWaiting, sortTasksForAttention } from "./task-attention.js";
 import { taskTimelineHtml } from "./task-timeline.js";
+import { maybeNotify, attentionTasks } from "./attention-notify.js";
+import { whoIsBusy, teamSummary } from "./team-view.js";
+import { boardSummary } from "./task-board.js";
+import { inputCardHtml, buildInputCard } from "./input-card.js";
 
 // De doorlopende takenrij: de takenlijst (tasksPanel), doorlopende verwerking (processTasks)
 // en het toevoegen van een zelfverbeteringsvoorstel.
@@ -20,6 +24,7 @@ export function tasksPanel(data, rt, esc, { open = false } = {}) {
   const handoffCount = tasks.filter(t => t.state === "overdracht").length;
   const doneCount = tasks.filter(t => t.state === "klaar").length;
   const waitingCount = tasks.filter(t => t.state === "wacht" && t.plan).length;
+  const attentionCount = attentionTasks(tasks).length;
   const prefAgent = data.selfWorkAgent || rt?.preferredAgent || "auto";
   const agentOpts = AGENT_OPTIONS.map(([val, lbl]) => `<option value="${val}" ${prefAgent === val ? "selected" : ""}>${esc(lbl)}</option>`).join("");
   const trackButton = tr =>
@@ -45,7 +50,6 @@ export function tasksPanel(data, rt, esc, { open = false } = {}) {
     const waitNote = att && att.since ? formatWaiting(att.since) : "";
     const pr = prLink(t.output) || t.draftPr || "";
     const cooldownNote = t.state === "overdracht" && autoRes.enabled ? formatCooldownRemaining(t.retryAfter) : "";
-    // Oude bewaarde fouten kunnen nog ANSI-resten of de oude Gemini-trustfout bevatten; toon ze altijd schoon.
     const errorText = t.error ? cleanCliError(t.error) : "";
     const handoffBlock = (t.state === "overdracht" || t.checkpointBranch)
       ? `<div class="conn-result ok"><small>🛟 Werk niet verloren — bewaard voor overdracht${t.checkpointBranch ? ` op branch <code>${esc(t.checkpointBranch)}</code>` : ""}${t.checkpointCommit ? ` (commit <code>${esc(t.checkpointCommit)}</code>)` : ""}${t.changedFiles?.length ? ` · ${t.changedFiles.length} bestand(en)` : ""}${cooldownNote ? ` · 🔄 ${esc(cooldownNote)}` : ""}</small>${errorText ? `<p>${esc(errorText)}</p>` : ""}<div class="backup-actions"><button class="primary" data-task-resume="${t.id}">▶ Verderwerken vanaf checkpoint</button><button data-task-copy-handoff="${t.id}">📋 Kopieer overdrachtsprompt voor andere AI</button>${t.draftPr ? `<a class="obs-get-link" href="${esc(t.draftPr)}" target="_blank" rel="noopener noreferrer">Draft PR bekijken ↗</a>` : ""}</div><details><summary>Overdrachtsprompt bekijken (voor Antigravity / ChatGPT / Copilot / Gemini / andere pc)</summary><pre class="sw-pre">${esc(buildHandoffPrompt(t))}</pre></details></div>`
@@ -61,10 +65,11 @@ ${t.state === "fout" ? `${taskErrorCard(t, errorText, esc)}${t.checkpointBranch 
 ${t.state === "gestopt" ? `<small class="obs-muted">Gestopt.</small> <button data-task-retry="${t.id}">Opnieuw</button>` : ""}
 ${["nieuw", "goedgekeurd"].includes(t.state) ? `<button class="reject" data-task-stop="${t.id}">Stoppen</button>` : ""}</li>`;
   }).join("");
-  return `<details class="panel tk-panel" ${open || active || handoffCount ? "open" : ""}><summary><b>🛠️ Doorlopende takenrij</b> <span class="pill ${active && !paused ? "st-busy" : ""}">${paused ? "gepauzeerd" : `${active} actief`}${handoffCount ? ` · 🛟 ${handoffCount} overdracht` : ""} · ${doneCount} klaar · ${tasks.length} totaal</span></summary>
+  return `<details class="panel tk-panel" ${open || active || handoffCount ? "open" : ""}><summary><b>🛠️ Doorlopende takenrij</b> <span class="pill ${active && !paused ? "st-busy" : ""}">${paused ? "gepauzeerd" : `${active} actief`}${handoffCount ? ` · 🛟 ${handoffCount} overdracht` : ""} · ${doneCount} klaar · ${tasks.length} totaal${attentionCount > 0 ? ` · 🔔 ${attentionCount} aandacht` : ""}</span></summary>
 <p class="obs-muted">The Council werkt stap voor stap aan de repo; bij een limiet neemt de tweede AI over en blijft het werk bewaard.</p>
 ${attentionStrip(tasks, esc)}
-<div class="tk-start-grid"><button id="tk-self-improve">🔎 Zoek zelf verbeterkansen</button>${primaryTracks}${waitingCount > 1 ? `<button class="primary" id="tk-approve-all">✓ Alle ${waitingCount} plannen goedkeuren</button>` : ""}<button id="tk-toggle-pause">${paused ? "▶ Hervat takenrij" : "⏸ Pauzeer takenrij"}</button></div>
+<p class="obs-muted" style="margin:4px 0;font-size:0.84rem">👥 ${esc(whoIsBusy(tasks))} · 📋 Bord: ${boardSummary(tasks).columns.map(c => `${c.label} ${c.count}`).join(", ")}</p>
+<div class="tk-start-grid"><button class="primary" id="tk-self-improve">🔎 Zoek zelf verbeterkansen</button>${primaryTracks}${waitingCount > 1 ? `<button class="primary" id="tk-approve-all">✓ Alle ${waitingCount} plannen goedkeuren</button>` : ""}<button id="tk-toggle-pause">${paused ? "▶ Hervat takenrij" : "⏸ Pauzeer takenrij"}</button></div>
 ${moreTracks ? `<details class="tk-more"><summary>Meer stappenplannen (${SELFWORK_TRACKS.length - 4})</summary><div class="tk-start-grid">${moreTracks}</div></details>` : ""}
 ${soundControls}
 ${rows ? `<ul class="tk-list">${rows}</ul>` : `<p class="obs-muted">Nog geen taken. Kies hierboven een doorlopend ontwikkelspoor (bijv. 🎙️ Voicechat) of stuur een bericht met <b>🛠️ Als taak</b> in de chat.</p>`}</details>`;
@@ -78,7 +83,6 @@ export async function processTasks({ getData, rt, invoke, save, addLog, rerender
     const d = getData();
     if (d?.selfWorkPaused === true) return null;
     const list = ensureTasks(d).slice().reverse();
-    // Werk eerst al goedgekeurde taken uit, en plan daarna de volgende nieuwe taak zodat uitvoering doorloopt.
     return list.find(t => t.state === "goedgekeurd") || list.find(t => t.state === "nieuw") || null;
   };
   let t = next();
@@ -132,6 +136,11 @@ export async function processTasks({ getData, rt, invoke, save, addLog, rerender
           t.updatedAt = new Date().toLocaleTimeString("nl-BE", { hour: "2-digit", minute: "2-digit" });
           notifyTaskTransition(dataRef, t, "wacht", playSound);
           addLog("Taak: plan klaar, wacht op goedkeuring");
+          const notif = maybeNotify(ensureTasks(dataRef), dataRef.lastNotify || 0, Date.now(), { appName: "The Council" });
+          if (notif) {
+            dataRef.lastNotify = Date.now();
+            dataRef.pendingNotification = notif;
+          }
         } else {
           const payload = { prompt: runPrompt(t.text, t.plan), mode: "uitvoeren", taskTitle, preferredAgent, cloudProvider: t.cloudProvider || null, cloudModel: t.cloudModel || null };
           if (t.checkpointBranch) payload.resumeBranch = t.checkpointBranch;
@@ -168,6 +177,8 @@ export async function processTasks({ getData, rt, invoke, save, addLog, rerender
             }
           }
           notifyTaskTransition(dataRef, t, "overdracht", playSound);
+          const notifOver = maybeNotify(ensureTasks(dataRef), dataRef.lastNotify || 0, Date.now(), { appName: "The Council" });
+          if (notifOver) { dataRef.lastNotify = Date.now(); dataRef.pendingNotification = notifOver; }
           addLog(
             parsed.hasCheckpoint
               ? `Taak gepauzeerd: checkpoint bewaard op ${parsed.branch}${parsed.draftPr ? " (" + parsed.draftPr + ")" : ""}`
@@ -176,6 +187,8 @@ export async function processTasks({ getData, rt, invoke, save, addLog, rerender
         } else {
           t.state = "fout";
           notifyTaskTransition(dataRef, t, "fout", playSound);
+          const notifErr = maybeNotify(ensureTasks(dataRef), dataRef.lastNotify || 0, Date.now(), { appName: "The Council" });
+          if (notifErr) { dataRef.lastNotify = Date.now(); dataRef.pendingNotification = notifErr; }
           addLog("Taak mislukt");
         }
       }

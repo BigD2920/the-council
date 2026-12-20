@@ -1,0 +1,66 @@
+/* Studio-kit stijlen. Kleuren komen uit CSS-variabelen die studio-kit.js zet. */
+:root {
+  --sk-bg: #0d1017; --sk-panel: #151a25; --sk-line: #292f40; --sk-accent: #9286ec; --sk-text: #eef0f7;
+  --sk-size: 100%; --sk-radius: 10px; --sk-gap: 8px;
+  --sk-font: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+}
+html { font-size: var(--sk-size); }
+body { background: var(--sk-bg); color: var(--sk-text); font-family: var(--sk-font); margin: 0; overflow-wrap: anywhere; }
+pre, code { white-space: pre-wrap; word-break: break-word; }
+.sk-bar { position: fixed; top: 8px; right: 8px; z-index: 9999; display: flex; gap: 6px; align-items: center; flex-wrap: wrap; justify-content: flex-end; max-width: calc(100vw - 16px); }
+.sk-pill { font: 600 12px/1 var(--sk-font); padding: 6px 10px; border-radius: 999px; background: var(--sk-panel); border: 1px solid var(--sk-line); color: var(--sk-text); }
+.sk-btn { width: 34px; height: 34px; border-radius: var(--sk-radius); border: 1px solid var(--sk-line); background: var(--sk-panel); color: var(--sk-text); font-size: 16px; cursor: pointer; }
+.sk-btn:hover, .sk-btn:focus-visible { border-color: var(--sk-accent); outline: none; }
+.sk-btn:disabled { opacity: .6; cursor: progress; }
+.sk-status:empty { display: none; }
+.sk-status { order: 10; flex-basis: 100%; text-align: right; font-size: 12px; opacity: .85; }
+.sk-panel { order: 11; position: absolute; top: 42px; right: 0; width: min(420px, calc(100vw - 16px)); max-height: min(75vh, 640px); overflow-y: auto; overflow-x: hidden; box-sizing: border-box;
+  background: var(--sk-panel); color: var(--sk-text); border: 1px solid var(--sk-line); border-radius: 14px; padding: 12px; box-shadow: 0 12px 40px rgba(0,0,0,.35); }
+.sk-panel h2 { font-size: 13px; margin: 6px 0 8px; opacity: .8; font-weight: 600; }
+.sk-picker { position: relative; margin-bottom: 10px; }
+.sk-current { display: flex; align-items: center; gap: 8px; width: 100%; padding: 8px 12px; border-radius: 999px; border: 1px solid var(--sk-line); background: var(--sk-bg); color: var(--sk-text); font: 13px var(--sk-font); cursor: pointer; text-align: left; }
+.sk-current span:not(.sk-swatch) { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.sk-list { display: flex; flex-direction: column; gap: 2px; margin-top: 6px; max-height: 50vh; overflow-y: auto; border: 1px solid var(--sk-line); border-radius: 10px; padding: 4px; }
+.sk-list[hidden] { display: none; }
+.sk-group { font-size: 10px; letter-spacing: .1em; text-transform: uppercase; opacity: .7; padding: 6px 6px 2px; }
+.sk-opt { border: 0 !important; display: flex; gap: 6px; align-items: center; min-width: 0; padding: 6px; border-radius: 8px; border: 1px solid var(--sk-line); background: transparent; color: inherit; font: 12px var(--sk-font); cursor: pointer; text-align: left; }
+.sk-opt span:last-child { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.sk-opt[aria-selected="true"] { border-color: var(--sk-accent); box-shadow: inset 0 0 0 1px var(--sk-accent); }
+.sk-swatch { display: inline-flex; flex: none; border-radius: 4px; overflow: hidden; border: 1px solid rgba(127,127,127,.4); }
+.sk-swatch i { width: 7px; height: 16px; }
+.sk-row { display: flex; justify-content: space-between; align-items: center; gap: 8px; font-size: 13px; margin: 8px 0; }
+.sk-extra { display: flex; gap: 8px; width: 100%; padding: 8px; margin-top: 4px; border-radius: 8px; border: 1px solid var(--sk-line); background: transparent; color: inherit; cursor: pointer; font: 13px var(--sk-font); }
+.sk-foot { font-size: 11px; opacity: .6; margin: 8px 0 0; }
+@media (prefers-reduced-motion: no-preference) { .sk-btn, .sk-opt { transition: border-color .15s; } }
+
+/* Skins: lettertype en hoeken per skin (kleuren zet studio-kit.js). */
+:root[data-sk-style="stripheld"] { --sk-radius: 18px; --sk-font: "Comic Sans MS", "Trebuchet MS", sans-serif; }
+:root[data-sk-style="ninja"] { --sk-radius: 3px; --sk-font: "Segoe UI",sans-serif; }
+:root[data-sk-style="saiyan"] { --sk-radius: 12px; --sk-font: "Arial Black",Impact,sans-serif; }
+:root[data-sk-style="vlaamse-leeuw"] { --sk-radius: 2px; --sk-font: Georgia,serif; }
+:root[data-sk-style="belgie"] { --sk-radius: 2px; }
+:root[data-sk-style="kalmthout"] { --sk-radius: 14px; --sk-font: "Palatino Linotype",Georgia,serif; }
+:root[data-sk-style="viking"] { --sk-radius: 2px; --sk-font: Georgia,serif; }
+:root[data-sk-style="gallisch"] { --sk-radius: 6px; --sk-font: "Palatino Linotype",Georgia,serif; }
+:root[data-sk-style="keltisch"] { --sk-radius: 9px; --sk-font: "Bookman Old Style",Georgia,serif; }
+:root[data-sk-style="coding"] { --sk-radius: 2px; --sk-font: Consolas,monospace; }
+:root[data-sk-style="gaming"] { --sk-radius: 10px; }
+:root[data-sk-style="kruisvaarder"] { --sk-radius: 3px; --sk-font: Georgia,serif; }
+:root[data-sk-style="lola"] { --sk-radius: 20px; }
+:root[data-sk-style="rust"] { --sk-radius: 4px; }
+:root[data-sk-style="samurai"] { --sk-radius: 2px; }
+:root[data-sk-style="spartaans"] { --sk-radius: 2px; --sk-font: "Trajan Pro",Georgia,serif; }
+:root[data-sk-style="romeins"] { --sk-radius: 4px; --sk-font: "Palatino Linotype",Georgia,serif; }
+:root[data-sk-style="piraat"] { --sk-radius: 6px; --sk-font: Georgia,serif; }
+:root[data-sk-style="cyberpunk"] { --sk-radius: 0px; }
+:root[data-sk-style="ruimte"] { --sk-radius: 12px; }
+:root[data-sk-style="retro-8bit"] { --sk-radius: 0px; --sk-font: "Courier New",monospace; }
+:root[data-sk-style="matrix"] { --sk-radius: 0px; --sk-font: Consolas,monospace; }
+:root[data-sk-style="steampunk"] { --sk-radius: 8px; --sk-font: Georgia,serif; }
+:root[data-sk-style="militair"] { --sk-radius: 2px; }
+:root[data-sk-style="arctisch"] { --sk-radius: 14px; }
+:root[data-sk-style="woestijn"] { --sk-radius: 10px; --sk-font: "Palatino Linotype",Georgia,serif; }
+:root[data-sk-style="oceaan"] { --sk-radius: 16px; }
+:root[data-sk-style="bos"] { --sk-radius: 10px; --sk-font: "Palatino Linotype",Georgia,serif; }
+:root[data-sk-style="vulkaan"] { --sk-radius: 4px; }
+:root[data-sk-style="goud-zwart"] { --sk-radius: 3px; --sk-font: Georgia,serif; }

@@ -152,11 +152,45 @@ export function parseImport(text, kind) {
 
 export function summarizeImport(result) {
   if (!result) return "";
-  if (result.error) return result.error;
   const c = result.counts || {};
-  if (result.kind === "bookmarks") return `${c.bookmarks || 0} bladwijzers gevonden.`;
-  if (result.kind === "mail") return `${c.mails || 0} e-mails gevonden.`;
-  return `${c.conversations || 0} gesprekken met ${c.messages || 0} berichten gevonden.`;
+  const parts = [];
+  if (c.conversations) parts.push(`${c.conversations} gesprekken met ${c.messages || 0} berichten`);
+  if (c.bookmarks) parts.push(`${c.bookmarks} bladwijzers`);
+  if (c.mails) parts.push(`${c.mails} e-mails`);
+  const files = c.files > 1 ? ` uit ${c.files} bestanden` : "";
+  const base = parts.length ? parts.join(" · ") + " gevonden" + files + "." : "";
+  // Eén kapot bestand in een map mag de bruikbare samenvatting niet verbergen.
+  if (result.error) return base ? `${base} ${result.error}` : result.error;
+  return base || "Niets bruikbaars gevonden.";
+}
+
+/** Bestandstype op basis van de extensie, voor het importeren van een hele map. "" = overslaan. */
+export function kindForFile(name = "") {
+  const lower = String(name).toLowerCase();
+  if (/\.json$/.test(lower)) return "chat";
+  if (/\.html?$/.test(lower)) return "bookmarks";
+  if (/\.(mbox|eml)$/.test(lower)) return "mail";
+  if (/\.(txt|md)$/.test(lower)) return "chat";
+  return "";
+}
+
+/** Voegt de resultaten van meerdere bestanden (bijv. een map) samen tot één import. */
+export function mergeImportResults(results = []) {
+  const merged = { kind: "", conversations: [], bookmarks: [], mails: [], error: "", files: 0 };
+  for (const result of Array.isArray(results) ? results : []) {
+    if (!result) continue;
+    merged.files++;
+    if (result.error) { merged.error ||= result.error; continue; }
+    if (result.conversations?.length) { merged.conversations.push(...result.conversations); merged.kind ||= "chat"; }
+    if (result.bookmarks?.length) { merged.bookmarks.push(...result.bookmarks); merged.kind ||= "bookmarks"; }
+    if (result.mails?.length) { merged.mails.push(...result.mails); merged.kind ||= "mail"; }
+  }
+  merged.conversations = merged.conversations.slice(0, MAX_CONVERSATIONS);
+  merged.bookmarks = merged.bookmarks.slice(0, MAX_BOOKMARKS);
+  merged.mails = merged.mails.slice(0, MAX_MAILS);
+  const messages = merged.conversations.reduce((n, c) => n + c.messages.length, 0);
+  merged.counts = { conversations: merged.conversations.length, messages, bookmarks: merged.bookmarks.length, mails: merged.mails.length, files: merged.files };
+  return merged;
 }
 
 export function importName(result, now = new Date()) {
@@ -164,29 +198,44 @@ export function importName(result, now = new Date()) {
   return result?.kind === "bookmarks" ? `bladwijzers-${stamp}.md` : result?.kind === "mail" ? `e-mail-${stamp}.md` : `AI-chats ${stamp}`;
 }
 
-/** Zet geïmporteerde gesprekken in de chat onder één eigen project. */
+export const MAX_IMPORT_PROJECTS = 40;
+
+/**
+ * Zet geïmporteerde gesprekken in de chat: elk gesprek wordt een eigen project.
+ * Bestaande berichten worden overgeslagen, zodat opnieuw importeren geen duplicaten geeft.
+ */
 export function applyChatImport(data, result, now = new Date()) {
-  if (!result || result.kind !== "chat" || !result.conversations.length) return null;
+  if (!result || !result.conversations?.length) return null;
   data.projects ??= [];
   data.chat ??= [];
-  const name = importName(result, now);
-  let project = data.projects.find(p => p.name === name);
-  if (!project) {
-    project = { id: "import-" + now.getTime(), name, description: "Geïmporteerde AI-gesprekken uit een exportbestand.", instructions: "", status: "Actief", progress: 0, phase: "Import", steps: [], createdAt: now.toISOString() };
-    data.projects.unshift(project);
-  }
+  const stamp = now.toISOString().slice(0, 10);
   const at = now.toLocaleString("nl-BE");
-  let added = 0;
-  for (const conversation of result.conversations) {
-    data.chat.push({ role: "system", projectId: project.id, at, text: `Geïmporteerd gesprek: ${conversation.title}` });
+  const seen = new Set(data.chat.map(m => `${m.projectId}|${m.role}|${String(m.text || "").slice(0, 120)}`));
+  let added = 0, skipped = 0, created = 0;
+  let firstProject = null;
+  for (const conversation of result.conversations.slice(0, MAX_IMPORT_PROJECTS)) {
+    const name = `${conversation.title || "AI-gesprek"} (${stamp})`.slice(0, 80);
+    let project = data.projects.find(p => p.name === name);
+    if (!project) {
+      project = { id: "import-" + now.getTime() + "-" + created, name, description: "Geïmporteerd AI-gesprek uit een exportbestand.", instructions: "", status: "Actief", progress: 0, phase: "Import", steps: [], createdAt: now.toISOString() };
+      data.projects.unshift(project);
+      created++;
+    }
+    firstProject ||= project;
+    const marker = { role: "system", projectId: project.id, at, text: `Geïmporteerd gesprek: ${conversation.title}` };
+    const markerKey = `${marker.projectId}|${marker.role}|${marker.text.slice(0, 120)}`;
+    if (!seen.has(markerKey)) { seen.add(markerKey); data.chat.push(marker); }
     for (const message of conversation.messages) {
       if (added >= MAX_MESSAGES) break;
+      const key = `${project.id}|${message.role}|${message.text.slice(0, 120)}`;
+      if (seen.has(key)) { skipped++; continue; }
+      seen.add(key);
       data.chat.push({ role: message.role, projectId: project.id, at: message.at ? new Date(message.at).toLocaleString("nl-BE") : at, text: message.text });
       added++;
     }
   }
-  data.activeProjectId = project.id;
-  return { projectId: project.id, projectName: project.name, messages: added };
+  if (firstProject) data.activeProjectId = firstProject.id;
+  return { projectId: firstProject?.id || "", projectName: firstProject?.name || "", messages: added, skipped, created };
 }
 
 /** Maakt één leesbaar Markdown-document van bladwijzers of e-mails voor de Bibliotheek. */

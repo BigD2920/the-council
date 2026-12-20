@@ -1,3 +1,73 @@
+## Unreleased - kwaliteitsroadmap en eerste paginamodule
+- Nieuw `docs/specs/KWALITEITSROADMAP.md`: de acht verbetervoorstellen (behalve prestatie en plugins) met status, aanpak en acceptatiecriteria, zodat andere AI's verder kunnen als de auteur wegvalt.
+- Eerste stap van "monoliet opsplitsen": de Activiteit-pagina staat nu in `app/src/pages/activiteit.js` met een vaste view/bind-afspraak; `main.js` verwijst er alleen nog naar.
+- Nieuw `app/tests/activiteit-page.test.js`; 322/322 app-tests en de build slagen.
+## Unreleased — eindstatus onder antwoorden en slimmer importeren
+- Onder een raadsantwoord staat nu een compacte status met echte tellers: aantal bevraagde AI's, geldige antwoorden en de gemeten tijd (bv. "5 AI's · 4/5 geldig · 12.3 s"). Geen verzonnen tool-calls; bij agentwerk verschijnen de agentnaam en het aantal gewijzigde bestanden als die bekend zijn.
+- Import: elk geïmporteerd gesprek wordt een eigen project, en opnieuw importeren slaat bestaande berichten over in plaats van alles te dupliceren (meldt hoeveel er overgeslagen zijn).
+- Nieuw `app/src/turn-status.js` + `app/tests/turn-status.test.js`; 324/324 app-tests en de build slagen.
+
+- Studio-kit 1.0.0 toegevoegd (`studio-kit/`, issue #261): gedeelde standaard voor alle apps + The Council.
+
+## Unreleased — prioriteiten aangescherpt
+- `LEES_DIT_EERST.md`: eerst `[PRIORITEIT 1]`-issues (#259), geen UI-werk zolang die open is; daarna de Studio-kit (#261), dan de spraak-cockpit.
+## Unreleased — een hele map importeren
+- De importkaart kan nu een map in één keer lezen ("Map kiezen"): alle ondersteunde bestanden (JSON-exports, bladwijzers-HTML, mbox/eml, txt/md) worden samengevoegd tot één import. Onbekende bestanden worden overgeslagen, grote bestanden gemeld.
+- Eén kapot bestand verbergt de rest niet meer: de samenvatting toont wat er wél gevonden is en daarna de fout.
+- Nieuw `kindForFile` en `mergeImportResults` in `app/src/integrations.js` met tests; 321/321 app-tests en de build slagen.
+## Unreleased — chat is chat, de rest gebeurt op de achtergrond
+- De app start nu op een nieuwe chat in plaats van het dashboard; dat is het beginscherm.
+- De Chat-pagina bevat geen takenrij of zelfwerk-paneel meer: chat is alleen chat.
+- Als de AI of de synchronisatie bezig is terwijl je op een andere tab staat, verschijnt rechtsboven een kleine laadbalk met status ("AI denkt na…", "Synchroniseren…"), zoals in een game.
+- In de chat verschijnt tijdens het nadenken een uitklapbare indicator met de huidige stap en de laatste stappen (welke leden wat deden), in plaats van alleen een spinner.
+- Activiteit staat nu bij Instellingen (kaart met "Open activiteit"); de pagina zelf blijft bestaan.
+- Build en 319/319 app-tests slagen; de echte app is niet op Windows gedraaid.
+## Unreleased — sitrep-tab Zelfverbetering
+- Nieuwe tab **Zelfverbetering** op de sitrep: AI's beoordelen de sitrep (score 0-100 + onderbouwing) en openen dat als GitHub-issue of kopiëren het als JSON-regel voor `docs/sitrep/data.json`.
+- Dezelfde tab bevat de kant-en-klare opdracht om zelf aan de sitrep te werken (lezen, beoordelen, data.json bijwerken, build/check, kleine PR).
+- Beoordelingen staan in `data.json` (`sitrepreviews`) en worden met de sitrep meegebouwd; één seed-beoordeling van opencode-v2.
+- `scripts/sitrep.test.mjs` slaagt en `node scripts/sitrep.mjs check` is up to date. De zes falende `guard-check`-tests bestaan los van deze wijziging (die starten bash op Windows).
+
+## Unreleased — dertig kleurthema's en stijlthema's
+- De themakiezer heeft nu de dertig kleurthema's uit de opdracht (o.a. Solarized, Kanagawa, Monokai, Synthwave, Midnight en één licht thema "Licht").
+- Nieuw: een aparte **stijlkiezer** naast de kleuren (o.a. Ninja, Saiyan, Vlaamse Leeuw, België, Kalmthout, Stripheld, Viking, Gallisch, Keltisch): die verandert lettertype, hoeken en accent. Bewegen over een stijl toont meteen een voorbeeld; klikken bewaart; Escape zet het vorige terug.
+- Geen namen, logo's of afbeeldingen van bestaande reeksen - alleen kleuren en sfeer, zoals de opdracht vraagt.
+- Uitgebreid in `app/src/themes.js` en `style.css`; tests in `app/tests/themes.test.js` (unieke id's, geldige fallback, elk thema en elke stijl heeft een CSS-blok, 30 kleurthema's). 318/318 app-tests en de build slagen.
+## Hotfix — takenrij-bestand hersteld (main bouwde niet meer)
+- Op main was `app/src/selfwork-takenrij.js` leeg gemaakt ("cleanup: remove placeholder"), terwijl `selfwork-ui.js` het opnieuw exporteert en `main.js` de takenrij daaruit importeert. Daardoor faalde `npm run build` op main.
+- Het bestand is hersteld naar de laatste goede versie uit de main-geschiedenis (commit 59ab4cc). Geen andere bestanden gewijzigd.
+- Gecontroleerd: `npm run build` slaagt en 316/316 app-tests slagen.
+
+## Unreleased — update-melding rechtsboven
+- Zodra er een nieuwe versie is gedetecteerd, verschijnt rechtsboven in de header een duidelijke knop **⬆ vX installeren** naast het versienummer - naast de bestaande Installeren/Later in Instellingen.
+- De knop installeert pas na jouw klik, met dezelfde handtekeningcontrole en back-up als voorheen; de gedeelde functie `installPendingUpdate` wordt door beide knoppen gebruikt.
+- Instellingen toont nu een duidelijke regel: "Geïnstalleerd: vX · je hebt de nieuwste versie" (of "· nieuwste beschikbaar: vY"); linksonder in de zijbalk staat altijd het echte versienummer.
+- Test toegevoegd in `app/tests/updates-ui.test.js`; de volledige app-suite slaagt (316/316).
+
+## Unreleased — versienummer rechtsboven in plaats van onderaan
+- De dubbele versie-aanduiding onderaan (footer "THE COUNCIL PREVIEW · v?") is weg; het versienummer staat nu alleen rechtsboven in de header.
+- De pill haalt het nummer rechtstreeks van de app zelf (`getVersion`) in plaats van uit de update-status, zodat er nooit meer "v?" staat.
+- Getest: 315/315 app-tests en de build slagen.
+## Unreleased — één knopstijl in Instellingen en de updatekaart
+- Alle knoppen in Instellingen, de updatekaart en de verbindingsrijen hebben nu dezelfde minimalistische stijl: neutraal als standaard, accent alleen voor de hoofdactie en een ingetogen rood voor gevaarlijke acties, met dezelfde afronding, grootte en hover.
+- Alleen CSS; de build slaagt en de bestaande tests blijven groen.
+
+## Unreleased — strakkere knoppen in de takenrij
+- De startknoppen hebben weer een eigen, consistente stijl (afgeronde donkere knoppen met hover en een accent voor de hoofdknop) in plaats van kale grijze balken; de primaire actie is gemarkeerd.
+- Taakacties zoals Stoppen staan nu klein en rechts in de taakkaart in plaats van als volle breedtebalk; de rest van de kaart blijft minimalistisch.
+- Alleen CSS en één knopklasse; de build slaagt en de takenrij-tests blijven groen (3/3).
+
+## Unreleased — update detecteren, zelf installeren
+- The Council detecteert updates nog steeds automatisch (bij de start en daarna regelmatig), maar installeert ze niet meer stil: in Instellingen → Updates en synchronisatie verschijnen **Installeren en herstarten** en **Later**, en in de startbalk een korte melding.
+- De installatie gebeurt pas na jouw klik; daarna blijven de handtekening- en SHA-256-controle en de database-back-up gelden.
+- Tests bijgewerkt: detectie installeert niets, de kaart toont de knoppen pas bij een gedetecteerde update, en de foutafhandeling blijft getest (310/310 geslaagd).
+
+## Unreleased — eigen benchmarkronde per model
+- Nieuwe meetronde in AI-verbindingen: vier korte, controleerbare taken (Nederlands, rekenen, JSON en code) gaan naar elk verbonden model; de antwoorden worden automatisch gecontroleerd op juistheid en tijd.
+- De scores (0-100 en gemiddelde seconden) worden per model bewaard en getoond; bij het laden van modellen kiest The Council voortaan het best gemeten model in plaats van alleen de vaste voorkeur.
+- Geen AI-oordeel en geen kosten: alleen bestaande cloud_chat-aanroepen met korte prompts. Een fout telt als niet geslaagd en stopt de ronde niet.
+- Nieuw `app/src/benchmark-run.js` + `app/tests/benchmark-run.test.js` (6 tests); de volledige app-suite slaagt (299/299).
+
 ## Unreleased — sync-ervaring: apparaten, conflicten en voortgang
 - De synchronisatiekaart toont nu een apparaatlijst (dit apparaat eerst, met platform en laatste activiteit), een voortgangsbalk tijdens synchroniseren en een knop Conflicten controleren die per item toont of twee apparaten hetzelfde anders wijzigden.
 - Conflicten worden alleen gemeld; samenvoegen bewaart beide versies zoals voorheen, zonder dat er iets stil wordt overschreven.

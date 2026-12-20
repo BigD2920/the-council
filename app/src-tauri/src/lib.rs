@@ -5,6 +5,7 @@ mod sync;
 mod selfwork;
 mod task_registry;
 mod secret_store;
+mod sitrep;
 
 #[cfg(desktop)]
 const COMPANION_LABEL: &str = "companion";
@@ -273,7 +274,7 @@ pub fn run() {
         })
         .invoke_handler(tauri::generate_handler![ollama_list_models, ollama_chat, ollama_pull, open_project_window,
             open_companion_window, toggle_companion_window, set_companion_always_on_top,
-            open_pet_window, toggle_pet_window, focus_main_window, open_external,
+            open_pet_window, toggle_pet_window, focus_main_window, open_external, sitrep::sitrep_fetch,
             load_app_state, save_app_state,
             providers::provider_list, providers::provider_save_key, providers::provider_delete_key,
             providers::cloud_list_models, providers::cloud_chat, providers::cli_status, providers::cli_chat,

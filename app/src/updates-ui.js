@@ -60,10 +60,11 @@ export function autoUpdateAllowed(env) {
 }
 
 /**
- * Stille automatische update: controleren en, als er een nieuwe versie is, meteen downloaden,
- * verifiëren, installeren en herstarten. Geen vraag, geen knop, geen optie. De Rust-kant
- * controleert de Ed25519-handtekening en SHA-256 en maakt eerst een back-up.
- * Geeft { state: "current" | "installed" | "busy" | "error", ... } terug.
+ * Automatische updatecontrole: kijkt of er een nieuwe versie is en zet die klaar.
+ * Installeert NOOIT zelf: de eigenaar bevestigt eerst met de knop in Instellingen.
+ * De Rust-kant controleert bij installatie de Ed25519-handtekening en SHA-256 en maakt
+ * eerst een back-up.
+ * Geeft { state: "current" | "available" | "busy" | "error", ... } terug.
  */
 export async function autoUpdateOnce({ invoke, rt, onChange = () => {}, addLog = () => {}, allowed = autoUpdateAllowed() }) {
   if (!allowed) return { state: "disabled" };
@@ -74,19 +75,20 @@ export async function autoUpdateOnce({ invoke, rt, onChange = () => {}, addLog =
   try {
     const info = await invoke("update_check");
     if (!info?.available) {
+      rt.pendingUpdate = null;
+      rt.latestChecked = info?.current ?? "";
       result = { state: "current", current: info?.current ?? "" };
     } else {
-      rt.checking = false; rt.installing = true; rt.startedAt = Date.now(); rt.download = null;
-      onChange();
-      const message = await invoke("update_install");
-      result = { state: "installed", latest: info.latest ?? "", message: String(message ?? "") };
-      addLog(`Nieuwe versie ${result.latest || "?"} wordt automatisch geïnstalleerd; The Council start opnieuw.`);
+      rt.latestChecked = "";
+      rt.pendingUpdate = { latest: info.latest ?? "", current: info.current ?? "", notes: String(info.notes ?? "").slice(0, 2000) };
+      result = { state: "available", latest: rt.pendingUpdate.latest };
+      addLog(`Nieuwe versie ${result.latest || "?"} gevonden; installeren wacht op jouw bevestiging.`);
     }
   } catch (e) {
     result = { state: "error", error: String(e?.message ?? e) };
     addLog("Automatische update mislukt: " + result.error);
   }
-  rt.checking = false; rt.installing = false;
+  rt.checking = false;
   onChange();
   return result;
 }
@@ -105,6 +107,16 @@ export async function confirmInstall(info, confirmFn = tauriConfirm) {
   } catch {
     return false;
   }
+}
+
+/** Installeert de gedetecteerde update nadat de eigenaar het bevestigt (knop rechtsboven of in Instellingen). */
+export async function installPendingUpdate({ rt, invoke, rerender }) {
+  if (!rt || rt.installing) return;
+  rt.installing = true; rt.startedAt = Date.now(); rt.download = null; rt.error = "";
+  rerender?.();
+  try { rt.message = await invoke("update_install"); rt.pendingUpdate = null; }
+  catch (e) { rt.error = String(e?.message ?? e); }
+  rt.installing = false; rerender?.();
 }
 
 /** "ABCD-1234" → nette weergave; alles wat geen aanmeldcode lijkt wordt geweigerd (nooit HTML injecteren). */
@@ -169,7 +181,9 @@ export function updatesCard(data, rt, esc) {
     : login?.phase === "done" ? `<div class="conn-result ok"><p>✅ Aangemeld. Synchronisatie staat aan; je chats, taken, projecten en Council zijn op al je apparaten gelijk.</p></div>` : "";
   return `<div class="panel upd-card">
   <div class="paneltitle"><h3>🔄 Updates en synchronisatie</h3><span class="pill ${auth.ok ? "conn-ok" : ""}">${st ? `Versie ${esc(st.current)} · ${esc(auth.label)}` : "…"}</span></div>
-  <p><b>Updates gaan vanzelf.</b> The Council controleert op de achtergrond (kort na het starten en daarna regelmatig) op een nieuwe, cryptografisch ondertekende Windows-release, downloadt die stil, controleert de Ed25519-handtekening én de SHA-256-controlegetallen, maakt eerst een databaseback-up en installeert daarna zelf. Je hoeft niets te doen en er is geen knop voor nodig.</p>
+  <small class="upd-version-line">${st?.current ? `Geïnstalleerd: v${esc(st.current)}` : "Versie wordt geladen…"}${rt.pendingUpdate ? ` · nieuwste beschikbaar: v${esc(rt.pendingUpdate.latest)}` : rt.latestChecked ? " · je hebt de nieuwste versie" : ""}</small>
+  <p><b>Updates worden vanzelf gedetecteerd.</b> The Council controleert op de achtergrond (kort na het starten en daarna regelmatig) op een nieuwe, cryptografisch ondertekende Windows-release. Installeren gebeurt pas nadat jij het bevestigt; daarna controleert de app de Ed25519-handtekening én de SHA-256-controlegetallen en maakt eerst een databaseback-up.</p>
+  ${rt.pendingUpdate ? `<div class="conn-result ok"><p><b>Nieuwe versie ${esc(rt.pendingUpdate.latest)} is beschikbaar.</b> Je hebt ${esc(rt.pendingUpdate.current || st?.current || "?")}. De app installeert alleen als jij het bevestigt.</p><div class="conn-row"><button class="primary" id="upd-install-pending" ${rt.installing ? "disabled" : ""}>${rt.installing ? "Installeren…" : "Installeren en herstarten"}</button><button id="upd-dismiss-pending">Later</button></div></div>` : ""}
   <p><b>Synchroniseren zonder sleutels:</b> klik één keer op <i>Aanmelden met GitHub</i> op elk apparaat (pc, laptop, gsm). Je krijgt een korte code, bevestigt die op github.com en klaar. Je pc hoeft niet aan te staan: elk apparaat praat rechtstreeks met je privé-repo <b>the-council-data</b>. Op de gsm kunnen minder lokale modellen beschikbaar zijn, maar je chats, taken, projecten en Council zijn hetzelfde.</p>
   <div class="conn-row"><button class="primary" id="upd-login" ${login?.phase === "waiting" ? "disabled" : ""}>${st?.auth_kind === "app" ? "Opnieuw aanmelden met GitHub" : "Aanmelden met GitHub"}</button><button id="upd-delete" ${st?.has_token ? "" : "disabled"}>Afmelden</button></div>
   ${loginBlock}
@@ -242,6 +256,10 @@ export function bindUpdates({ getData, rt, invoke, save, addLog, rerender }) {
       time.textContent = Math.max(0, Math.round((Date.now() - since) / 1000)) + " s";
     }, 1000);
   }
+  const installPending = $("#upd-install-pending");
+  if (installPending) installPending.onclick = () => installPendingUpdate({ rt, invoke, rerender });
+  const dismissPending = $("#upd-dismiss-pending");
+  if (dismissPending) dismissPending.onclick = () => { rt.pendingUpdate = null; rerender(); };
   const now = $("#sync-now");
   if (now) now.onclick = () => runSync({ getData, rt, invoke, save, addLog, rerender });
   const checkConflicts = $("#sync-check-conflicts");
@@ -278,7 +296,7 @@ export async function runSync({ getData, rt, invoke, save, addLog, rerender }) {
  * Fouten komen alleen in het activiteitenlog; de gebruiker ziet geen melding of knop.
  * De downloadvoortgang wordt vanaf de start gevolgd, ook als de instellingenpagina niet open is.
  */
-export async function startupUpdatesAndSync({ getData, rt, invoke, save, addLog, rerender, timers = { setTimeout: (fn, ms) => setTimeout(fn, ms), setInterval: (fn, ms) => setInterval(fn, ms) } }) {
+export async function startupUpdatesAndSync({ getData, rt, invoke, save, addLog, rerender, setBanner, timers = { setTimeout: (fn, ms) => setTimeout(fn, ms), setInterval: (fn, ms) => setInterval(fn, ms) } }) {
   await refreshUpdateStatus(rt, invoke);
   listenUpdateProgress(rt);
   rerender();
@@ -289,6 +307,7 @@ export async function startupUpdatesAndSync({ getData, rt, invoke, save, addLog,
     let result;
     try { result = await autoUpdateOnce({ invoke, rt, onChange: rerender, addLog }); }
     catch (e) { result = { state: "error", error: String(e?.message ?? e) }; addLog("Automatische update mislukt: " + result.error); }
+    if (result?.state === "available") setBanner?.(`Nieuwe versie ${result.latest} is beschikbaar. Ga naar Instellingen → Updates en synchronisatie om te installeren.`);
     // Tijdelijke fout: niet 6 uur wachten maar over 15 minuten opnieuw proberen.
     if (result?.state === "error" && canAutoUpdate) {
       if (retryTimer !== null && typeof timers.clearTimeout === "function") timers.clearTimeout(retryTimer);
