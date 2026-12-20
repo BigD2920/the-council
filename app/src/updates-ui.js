@@ -106,6 +106,16 @@ export async function confirmInstall(info, confirmFn = tauriConfirm) {
   }
 }
 
+/** Installeert de gedetecteerde update nadat de eigenaar het bevestigt (knop rechtsboven of in Instellingen). */
+export async function installPendingUpdate({ rt, invoke, rerender }) {
+  if (!rt || rt.installing) return;
+  rt.installing = true; rt.startedAt = Date.now(); rt.download = null; rt.error = "";
+  rerender?.();
+  try { rt.message = await invoke("update_install"); rt.pendingUpdate = null; }
+  catch (e) { rt.error = String(e?.message ?? e); }
+  rt.installing = false; rerender?.();
+}
+
 /** "ABCD-1234" → nette weergave; alles wat geen aanmeldcode lijkt wordt geweigerd (nooit HTML injecteren). */
 export function formatUserCode(code) {
   const c = String(code || "").trim().toUpperCase();
@@ -243,12 +253,7 @@ export function bindUpdates({ getData, rt, invoke, save, addLog, rerender }) {
     }, 1000);
   }
   const installPending = $("#upd-install-pending");
-  if (installPending) installPending.onclick = async () => {
-    rt.installing = true; rt.startedAt = Date.now(); rt.download = null; rt.error = ""; rerender();
-    try { rt.message = await invoke("update_install"); rt.pendingUpdate = null; }
-    catch (e) { rt.error = String(e?.message ?? e); }
-    rt.installing = false; rerender();
-  };
+  if (installPending) installPending.onclick = () => installPendingUpdate({ rt, invoke, rerender });
   const dismissPending = $("#upd-dismiss-pending");
   if (dismissPending) dismissPending.onclick = () => { rt.pendingUpdate = null; rerender(); };
   const now = $("#sync-now");

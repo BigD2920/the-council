@@ -277,3 +277,18 @@ test("de updatebalk toont het echte downloadpercentage als de updater voortgang 
   assert.match(unknown, /Update installeren/);
   assert.doesNotMatch(unknown, /width:/);
 });
+
+import { installPendingUpdate } from "../src/updates-ui.js";
+test("installPendingUpdate installeert na bevestiging en vangt fouten op", async () => {
+  const calls = [];
+  const rt = createUpdateRuntime();
+  rt.pendingUpdate = { latest: "0.2.99" };
+  await installPendingUpdate({ rt, invoke: async cmd => { calls.push(cmd); return "geinstalleerd"; }, rerender: () => {} });
+  assert.deepEqual(calls, ["update_install"]);
+  assert.equal(rt.pendingUpdate, null);
+  assert.equal(rt.installing, false);
+  const rt2 = createUpdateRuntime();
+  await installPendingUpdate({ rt: rt2, invoke: async () => { throw new Error("mislukt"); }, rerender: () => {} });
+  assert.match(rt2.error, /mislukt/);
+  assert.equal(rt2.installing, false);
+});
