@@ -754,6 +754,27 @@ body.pet-body{background:transparent;min-width:0;overflow:hidden}
 :root[data-style="viking"]{--style-font:Georgia,"Times New Roman",serif;--style-radius:2px;--style-accent:#c98b3a}
 :root[data-style="gallisch"]{--style-font:"Palatino Linotype",Georgia,serif;--style-radius:6px;--style-accent:#c9a227}
 :root[data-style="keltisch"]{--style-font:"Bookman Old Style",Georgia,serif;--style-radius:9px;--style-accent:#b87333}
+:root[data-style="coding"]{--style-font:Consolas,"Cascadia Mono",monospace;--style-radius:2px;--style-accent:#39d353}
+:root[data-style="gaming"]{--style-font:"Segoe UI",Arial,sans-serif;--style-radius:10px;--style-accent:#ff2bd6;--style-pattern:linear-gradient(90deg,#ff2bd611,#2bd9ff11,#7bff2b11);--style-pattern-size:100% 100%}
+:root[data-style="kruisvaarder"]{--style-font:Georgia,"Times New Roman",serif;--style-radius:3px;--style-accent:#ef4444}
+:root[data-style="lola"]{--style-font:"Segoe UI",Arial,sans-serif;--style-radius:18px;--style-accent:#f29cb7;--style-pattern:radial-gradient(#f29cb71a 2px,transparent 2px);--style-pattern-size:22px 22px}
+:root[data-style="rust"]{--style-font:"Segoe UI",Arial,sans-serif;--style-radius:4px;--style-accent:#e2583e}
+:root[data-style="samurai"]{--style-font:"Yu Gothic UI","Segoe UI",sans-serif;--style-radius:2px;--style-accent:#ff3b3b}
+:root[data-style="spartaans"]{--style-font:"Trajan Pro",Georgia,serif;--style-radius:2px;--style-accent:#d4683f}
+:root[data-style="romeins"]{--style-font:"Palatino Linotype",Georgia,serif;--style-radius:4px;--style-accent:#b77fd0}
+:root[data-style="piraat"]{--style-font:Georgia,"Times New Roman",serif;--style-radius:6px;--style-accent:#c9a35b}
+:root[data-style="cyberpunk"]{--style-font:"Segoe UI",Arial,sans-serif;--style-radius:0px;--style-accent:#00f0ff;--style-pattern:linear-gradient(#00f0ff0d 1px,transparent 1px);--style-pattern-size:100% 4px}
+:root[data-style="ruimte"]{--style-font:"Segoe UI",Arial,sans-serif;--style-radius:12px;--style-accent:#7aa2ff;--style-pattern:radial-gradient(#ffffff22 1px,transparent 1px);--style-pattern-size:37px 37px}
+:root[data-style="retro-8bit"]{--style-font:"Courier New",monospace;--style-radius:0px;--style-accent:#ffcc00;--style-pattern:linear-gradient(90deg,#ffffff08 50%,transparent 50%);--style-pattern-size:8px 8px}
+:root[data-style="matrix"]{--style-font:Consolas,"Courier New",monospace;--style-radius:0px;--style-accent:#00ff41;--style-pattern:linear-gradient(#00ff4110 1px,transparent 1px);--style-pattern-size:3px 14px}
+:root[data-style="steampunk"]{--style-font:Georgia,"Times New Roman",serif;--style-radius:8px;--style-accent:#b87333}
+:root[data-style="militair"]{--style-font:"Segoe UI",Arial,sans-serif;--style-radius:2px;--style-accent:#8a9a5b}
+:root[data-style="arctisch"]{--style-font:"Segoe UI",Arial,sans-serif;--style-radius:14px;--style-accent:#4fb3d9}
+:root[data-style="woestijn"]{--style-font:"Palatino Linotype",Georgia,serif;--style-radius:10px;--style-accent:#c8643b}
+:root[data-style="oceaan"]{--style-font:"Segoe UI",Arial,sans-serif;--style-radius:16px;--style-accent:#1fb6c9}
+:root[data-style="bos"]{--style-font:"Palatino Linotype",Georgia,serif;--style-radius:10px;--style-accent:#6b8f3a}
+:root[data-style="vulkaan"]{--style-font:"Segoe UI",Arial,sans-serif;--style-radius:4px;--style-accent:#ff4b1f}
+:root[data-style="goud-zwart"]{--style-font:Georgia,"Times New Roman",serif;--style-radius:3px;--style-accent:#d4af37}
 
 /* Gedeelde toepassing van de stijl. */
 body{font-family:var(--style-font,Inter,Segoe UI,Arial,sans-serif)}
