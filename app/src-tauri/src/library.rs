@@ -117,9 +117,17 @@ pub fn safe_relative(rel: &str) -> Result<PathBuf, String> {
 }
 
 pub fn is_text_file(path: &Path) -> bool {
-    path.extension()
+    let ext_ok = path.extension()
         .map(|e| TEXT_EXTENSIONS.contains(&e.to_string_lossy().to_ascii_lowercase().as_str()))
-        .unwrap_or(false)
+        .unwrap_or(false);
+    if !ext_ok {
+        return false;
+    }
+    // Content-controle: een tekstbestand mag geen NUL bytes bevatten en geldige UTF-8 zijn.
+    match fs::read(path) {
+        Ok(bytes) => !bytes.contains(&0) && std::str::from_utf8(&bytes).is_ok(),
+        Err(_) => false,
+    }
 }
 
 fn now_secs() -> u64 {
