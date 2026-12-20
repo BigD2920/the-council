@@ -1,12 +1,13 @@
 // Instellingen-kaart "Updates en synchronisatie" + automatische start-up flow.
 import { confirm as tauriConfirm } from "@tauri-apps/plugin-dialog";
-import { ensureSyncPrefs, syncNow, deviceId, SYNC_INTERVAL_MS } from "./sync.js";
+import { ensureSyncPrefs, syncNow, deviceId, SYNC_INTERVAL_MS, detectConflicts } from "./sync.js";
+import { normalizeDevices, deviceAge, conflictLabel, platformIcon } from "./sync-ui.js";
 
 export const TOKEN_HELP_URL = "https://github.com/settings/personal-access-tokens/new";
 export const DATA_REPO_NEW_URL = "https://github.com/new?name=the-council-data&visibility=private";
 
 export function createUpdateRuntime() {
-  return { status: null, checking: false, installing: false, startedAt: 0, message: "", error: "", syncing: false, syncMessage: "", login: null };
+  return { status: null, checking: false, installing: false, startedAt: 0, message: "", error: "", syncing: false, syncMessage: "", login: null, conflicts: null, conflictBusy: false };
 }
 
 /** Klein voortgangsbalkje rechtsboven zolang een update wordt gecontroleerd, gedownload of geïnstalleerd. */
@@ -162,6 +163,7 @@ export function updatesCard(data, rt, esc) {
   const auth = authSummary(st);
   const login = rt.login;
   const when = iso => iso ? new Date(iso).toLocaleString("nl-BE") : "nog nooit";
+  const devices = normalizeDevices(s.knownDevices, deviceId());
   const loginBlock = login?.phase === "waiting"
     ? `<div class="conn-result"><p><b>Stap 1:</b> open <a href="${DEVICE_LOGIN_URL}" target="_blank" rel="noopener noreferrer">github.com/login/device</a> · <b>Stap 2:</b> typ de code <b class="upd-code" style="font-size:1.6em;letter-spacing:.15em">${esc(login.userCode)}</b> · <b>Stap 3:</b> kies <i>Authorize</i>. Deze pagina merkt het vanzelf en rondt de koppeling af.</p><div class="conn-row"><button id="upd-copy-code">Code kopiëren</button><button id="upd-cancel-login">Annuleren</button></div></div>`
     : login?.phase === "done" ? `<div class="conn-result ok"><p>✅ Aangemeld. Synchronisatie staat aan; je chats, taken, projecten en Council zijn op al je apparaten gelijk.</p></div>` : "";
@@ -177,6 +179,10 @@ export function updatesCard(data, rt, esc) {
   </details>
   ${rt.error ? `<div class="conn-result err"><p>${esc(rt.error)}</p></div>` : ""}
   <div class="conn-row"><button id="sync-now" ${st?.has_token && !rt.syncing ? "" : "disabled"}>${rt.syncing ? "Synchroniseren…" : "Nu synchroniseren"}</button><small>Dit apparaat: ${esc(deviceId())} · laatste synchronisatie: ${esc(when(s.lastSync))}${rt.syncMessage ? " · " + esc(rt.syncMessage) : ""}</small></div>
+  <div class="sync-devices">${devices.map(d => `<div class="sync-device ${d.isThis ? "this" : ""}"><span class="sync-device-icon">${esc(platformIcon(d.platform))}</span><span><b>${esc(d.device)}${d.isThis ? " (dit apparaat)" : ""}</b><small>${esc(d.platform || "onbekend")}${d.savedAt ? " · " + esc(when(d.savedAt)) + " · " + esc(deviceAge(d.savedAt)) : " · nu"}</small></span></div>`).join("")}</div>
+  <div class="conn-row"><button id="sync-check-conflicts" ${st?.has_token && !rt.conflictBusy ? "" : "disabled"}>${rt.conflictBusy ? "Controleren…" : "Conflicten controleren"}</button><small>${Array.isArray(rt.conflicts) ? (rt.conflicts.length ? `${rt.conflicts.length} mogelijk conflict(en): samenvoegen bewaart beide versies.` : "Geen conflicten gevonden.") : "Controleert of twee apparaten hetzelfde item anders wijzigden."}</small></div>
+  ${Array.isArray(rt.conflicts) && rt.conflicts.length ? `<ul class="sync-conflicts">${rt.conflicts.map(c => `<li>${esc(conflictLabel(c, data))}<small>${esc((c.devices || []).join(" ↔ "))}</small></li>`).join("")}</ul>` : ""}
+  ${rt.syncing ? `<div class="sync-progress"><div class="upd-progress-bar"><i></i></div><small>Synchroniseren…</small></div>` : ""}
   ${s.lastError ? `<div class="conn-result err"><p>Synchronisatie: ${esc(s.lastError)}</p></div>` : ""}
 </div>`;
 }
@@ -238,6 +244,22 @@ export function bindUpdates({ getData, rt, invoke, save, addLog, rerender }) {
   }
   const now = $("#sync-now");
   if (now) now.onclick = () => runSync({ getData, rt, invoke, save, addLog, rerender });
+  const checkConflicts = $("#sync-check-conflicts");
+  if (checkConflicts) checkConflicts.onclick = async () => {
+    rt.conflictBusy = true; rt.error = ""; rerender();
+    try {
+      const files = await invoke("sync_pull");
+      const snapshots = [];
+      for (const file of files || []) {
+        try { snapshots.push(JSON.parse(file.content)); } catch { /* kapot bestand overslaan */ }
+      }
+      rt.conflicts = detectConflicts(snapshots);
+    } catch (e) {
+      rt.error = String(e?.message ?? e);
+      rt.conflicts = [];
+    }
+    rt.conflictBusy = false; rerender();
+  };
 }
 
 export async function runSync({ getData, rt, invoke, save, addLog, rerender }) {
