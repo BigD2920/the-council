@@ -1,3 +1,9 @@
+## Unreleased — sitrep-tab Zelfverbetering
+- Nieuwe tab **Zelfverbetering** op de sitrep: AI's beoordelen de sitrep (score 0-100 + onderbouwing) en openen dat als GitHub-issue of kopiëren het als JSON-regel voor `docs/sitrep/data.json`.
+- Dezelfde tab bevat de kant-en-klare opdracht om zelf aan de sitrep te werken (lezen, beoordelen, data.json bijwerken, build/check, kleine PR).
+- Beoordelingen staan in `data.json` (`sitrepreviews`) en worden met de sitrep meegebouwd; één seed-beoordeling van opencode-v2.
+- `scripts/sitrep.test.mjs` slaagt en `node scripts/sitrep.mjs check` is up to date. De zes falende `guard-check`-tests bestaan los van deze wijziging (die starten bash op Windows).
+
 ## Unreleased — dertig kleurthema's en stijlthema's
 - De themakiezer heeft nu de dertig kleurthema's uit de opdracht (o.a. Solarized, Kanagawa, Monokai, Synthwave, Midnight en één licht thema "Licht").
 - Nieuw: een aparte **stijlkiezer** naast de kleuren (o.a. Ninja, Saiyan, Vlaamse Leeuw, België, Kalmthout, Stripheld, Viking, Gallisch, Keltisch): die verandert lettertype, hoeken en accent. Bewegen over een stijl toont meteen een voorbeeld; klikken bewaart; Escape zet het vorige terug.

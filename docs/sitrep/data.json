@@ -114,6 +114,9 @@
       ]
     }
   },
+  "sitrepReviews": [
+    { "ai": "opencode-v2", "score": 82, "date": "2026-12-20", "text": "Duidelijk en actueel: live PR-status, scores en ideeën op één plek. Verbeterpunten: een bron per cijfer en meer automatisering van de PR-regels." }
+  ],
   "ideas": [
     {
       "id": "idee-sitrep-live",
