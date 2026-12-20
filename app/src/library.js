@@ -216,7 +216,7 @@ export function libraryView(data, rt, esc, projects) {
   const changes = t.result?.changes;
   const changeList = changes ? [["Nieuw", changes.added], ["Gewijzigd", changes.changed], ["Verwijderd", changes.removed]].filter(([, l]) => l.length).map(([k, l]) => `<li><b>${k}:</b> ${l.map(esc).join(", ")}</li>`).join("") : "";
   return `<div class="intro"><div><h2>Bibliotheek</h2><p>Je bestanden, info en assets, als gewone bestanden in je map Documenten. ${rt.rootPath ? `<code>${esc(rt.rootPath)}</code>` : ""}</p></div><button id="lib-open">Map openen in Verkenner</button></div>
-<div class="conn-row lib-toolbar"><select id="lib-scope">${scopes.map(([v, l]) => `<option value="${esc(v)}" ${rt.scope === v ? "selected" : ""}>${esc(l)}</option>`).join("")}</select><input id="lib-search" placeholder="Zoek op naam, tag of omschrijving…" value="${esc(rt.query)}"><button class="primary" id="lib-upload">＋ Bestanden toevoegen</button><input id="lib-file" type="file" multiple hidden></div>
+<div class="conn-row lib-toolbar"><select id="lib-scope">${scopes.map(([v, l]) => `<option value="${esc(v)}" ${rt.scope === v ? "selected" : ""}>${esc(l)}</option>`).join("")}</select><input id="lib-search" placeholder="Zoek op naam, tag of omschrijving…" value="${esc(rt.query)}"><button class="primary" id="lib-upload">＋ Bestanden toevoegen</button><input id="lib-file" type="file" multiple hidden><button id="lib-folder" type="button">＋ Map toevoegen</button><input id="lib-folder-input" type="file" webkitdirectory directory multiple hidden></div>
 <div id="lib-drop" class="lib-drop">${rt.busy ? esc(rt.busy) : "Sleep bestanden hierheen (max 25 MB per bestand)"}</div>
 ${rt.message ? `<div class="conn-result ok"><p>${esc(rt.message)}</p></div>` : ""}${rt.error ? `<div class="conn-result err"><p>${esc(rt.error)}</p></div>` : ""}
 <div class="conn-row" style="margin:6px 0"><p class="cov-note" style="margin:0">${data.preferences.contextFiles.length}/${MAX_CONTEXT_FILES} bestanden staan als context klaar voor de raad.</p><button id="lib-ctx-quick" ${textFilesCount ? "" : "disabled"}>📚 Max ${MAX_CONTEXT_FILES} tekstbestanden als context</button>${data.preferences.contextFiles.length ? `<button class="reject" id="lib-ctx-clear">✕ Wis context</button>` : ""}</div>
@@ -239,18 +239,44 @@ export async function loadLibrary(rt, invoke) {
   } catch (e) { rt.files = []; rt.error = errText(e); }
 }
 
+export function relativePath(file) {
+  return file.webkitRelativePath || file.path || file.name;
+}
+
 export async function uploadFiles(fileList, rt, invoke) {
   const files = [...fileList];
   const done = [], failed = [];
-  for (const [i, file] of files.entries()) {
-    rt.busy = `Bezig met toevoegen ${i + 1}/${files.length}: ${file.name}`;
-    if (file.size > MAX_UPLOAD_BYTES) { failed.push(`${file.name} (groter dan 25 MB)`); continue; }
-    try {
-      const bytes = Array.from(new Uint8Array(await file.arrayBuffer()));
-      done.push(await invoke("library_import", { scope: rt.scope, name: file.name, bytes }));
-    } catch (e) { failed.push(`${file.name} (${errText(e)})`); }
-  }
-  rt.busy = "";
+  const fromFolder = files.some(f => f.webkitRelativePath);
+  rt.busy = "Bezig met toevoegen…";
+  try {
+    if (fromFolder) {
+      // Map-import: behoud de mapstructuur via relatieve paden (library_import_many).
+      const entries = [];
+      for (const [i, file] of files.entries()) {
+        if (file.size > MAX_UPLOAD_BYTES) { failed.push(`${relativePath(file)} (groter dan 25 MB)`); continue; }
+        rt.busy = `Bezig met toevoegen ${i + 1}/${files.length}…`;
+        try {
+          const bytes = Array.from(new Uint8Array(await file.arrayBuffer()));
+          entries.push([relativePath(file), bytes]);
+        } catch (e) { failed.push(`${relativePath(file)} (${errText(e)})`); }
+      }
+      if (entries.length) {
+        try {
+          const saved = await invoke("library_import_many", { scope: rt.scope, entries });
+          done.push(...saved);
+        } catch (e) { failed.push(`Map niet volledig geïmporteerd: ${errText(e)}`); }
+      }
+    } else {
+      for (const [i, file] of files.entries()) {
+        rt.busy = `Bezig met toevoegen ${i + 1}/${files.length}: ${file.name}`;
+        if (file.size > MAX_UPLOAD_BYTES) { failed.push(`${file.name} (groter dan 25 MB)`); continue; }
+        try {
+          const bytes = Array.from(new Uint8Array(await file.arrayBuffer()));
+          done.push(await invoke("library_import", { scope: rt.scope, name: file.name, bytes }));
+        } catch (e) { failed.push(`${file.name} (${errText(e)})`); }
+      }
+    }
+  } finally { rt.busy = ""; }
   rt.message = done.length ? `Toegevoegd: ${done.join(", ")}` : "";
   rt.error = failed.length ? `Niet toegevoegd: ${failed.join(", ")}` : "";
   return { done, failed };
@@ -298,6 +324,8 @@ export function bindLibrary({ getData, rt, invoke, save, addLog, rerender }) {
     await reload();
   };
   if (upload && input) { upload.onclick = () => input.click(); input.onchange = () => doUpload(input.files); }
+  const folderBtn = $("#lib-folder"), folderInput = $("#lib-folder-input");
+  if (folderBtn && folderInput) { folderBtn.onclick = () => folderInput.click(); folderInput.onchange = () => doUpload(folderInput.files); }
   const drop = $("#lib-drop");
   if (drop) {
     drop.ondragover = e => { e.preventDefault(); drop.classList.add("over"); };

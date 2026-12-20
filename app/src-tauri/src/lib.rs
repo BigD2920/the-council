@@ -279,7 +279,7 @@ pub fn run() {
             providers::provider_list, providers::provider_save_key, providers::provider_delete_key,
             providers::cloud_list_models, providers::cloud_chat, providers::cli_status, providers::cli_chat,
             providers::ai_tools_status, providers::ai_tool_update,
-            library::library_root_path, library::library_list, library::library_import, library::library_read_text,
+            library::library_root_path, library::library_list, library::library_import, library::library_import_many, library::library_read_text,
             library::library_trash, library::library_open_folder, library::claude_task,
             updater::update_status, updater::update_save_token, updater::update_delete_token, updater::update_check, updater::update_install,
             sync::sync_pull, sync::sync_push, sync::sync_knowledge,

@@ -261,6 +261,33 @@ pub fn library_import(app: tauri::AppHandle, scope: String, name: String, bytes:
     import_into(&dir, &name, &bytes)
 }
 
+/// Kern van mapimport: schrijft elke (relatief pad, bytes) naar `dir`, behoudt de structuur.
+/// Veilig: paden lopen via `safe_relative` en kunnen dus niet buiten `dir` uitkomen.
+pub fn import_many_into(dir: &Path, entries: &[(String, Vec<u8>)]) -> Result<Vec<String>, String> {
+    fs::create_dir_all(dir).map_err(|e| format!("Map kon niet worden gemaakt: {e}"))?;
+    let mut saved = Vec::with_capacity(entries.len());
+    for (rel, bytes) in entries {
+        let rel = safe_relative(rel)?;
+        if bytes.len() > MAX_IMPORT_BYTES {
+            return Err(format!("Bestand {} is groter dan 25 MB.", rel.display()));
+        }
+        let target_dir = dir.join(rel.parent().unwrap_or_else(|| Path::new("")));
+        fs::create_dir_all(&target_dir).map_err(|e| format!("Map kon niet worden gemaakt: {e}"))?;
+        let name = rel.file_name().ok_or("Ongeldig bestandspad.")?;
+        let target = unique_path(&target_dir, &name.to_string_lossy());
+        fs::write(&target, &bytes).map_err(|e| format!("Bestand {} kon niet worden bewaard: {e}", rel.display()))?;
+        saved.push(rel.to_string_lossy().replace('\\', "/"));
+    }
+    Ok(saved)
+}
+
+/// Importeert meerdere bestanden tegelijk en behoudt de mapstructuur (relatief pad per bestand).
+#[tauri::command]
+pub fn library_import_many(app: tauri::AppHandle, scope: String, entries: Vec<(String, Vec<u8>)>) -> Result<Vec<String>, String> {
+    let (_, dir) = scope_path(&app, &scope)?;
+    import_many_into(&dir, &entries)
+}
+
 #[tauri::command]
 pub fn library_read_text(app: tauri::AppHandle, scope: String, path: String) -> Result<String, String> {
     let (_, dir) = scope_path(&app, &scope)?;
@@ -375,6 +402,25 @@ mod tests {
         assert_eq!(fs::read_dir(root.join(TRASH)).unwrap().count(), 1);
         assert_eq!(list_files(&dir).len(), 2, "trash is not listed");
         assert!(import_into(&dir, "groot.bin", &vec![0u8; MAX_IMPORT_BYTES + 1]).is_err());
+        let _ = fs::remove_dir_all(&root);
+    }
+
+    #[test]
+    fn import_many_preserves_structure_and_blocks_traversal() {
+        let root = temp_dir("many");
+        let saved = import_many_into(&root, &[
+            ("sub/notes.txt".into(), b"hallo".to_vec()),
+            ("sub/deep/data.md".into(), b"# data".to_vec()),
+            ("top.txt".into(), b"top".to_vec()),
+        ]).unwrap();
+        assert_eq!(saved.len(), 3);
+        assert!(root.join("sub/notes.txt").exists());
+        assert!(root.join("sub/deep/data.md").exists());
+        assert!(root.join("top.txt").exists());
+        assert!(import_many_into(&root, &[("../escape.txt".into(), b"x".to_vec())]).is_err());
+        assert!(import_many_into(&root, &[("/etc/passwd".into(), b"x".to_vec())]).is_err());
+        assert!(import_many_into(&root, &[("a/../../b.txt".into(), b"x".to_vec())]).is_err());
+        assert_eq!(list_files(&root).len(), 3, "geen bestand van geprobeerde onveilige paden");
         let _ = fs::remove_dir_all(&root);
     }
 

@@ -108,3 +108,47 @@ test("lokale BM25 snippet-ranking en bronvermelding met regelnummers (Hybride RA
   assert.match(html, /lib-ctx-quick/);
 });
 
+test("relativePath kiest webkitRelativePath, dan path, dan naam", async () => {
+  const { relativePath } = await import("../src/library.js");
+  assert.equal(relativePath({ name: "x.txt" }), "x.txt");
+  assert.equal(relativePath({ name: "x.txt", path: "C:/f/x.txt" }), "C:/f/x.txt");
+  assert.equal(relativePath({ name: "x.txt", webkitRelativePath: "map/x.txt" }), "map/x.txt");
+});
+
+test("mapimpotent stuurt relatieve paden naar library_import_many en behoudt structuur", async () => {
+  const { uploadFiles, createLibraryRuntime } = await import("../src/library.js");
+  const calls = [];
+  const invoke = async (cmd, payload) => {
+    calls.push([cmd, payload]);
+    if (cmd === "library_import_many") return payload.entries.map(([p]) => p);
+    if (cmd === "library_import") return payload.name;
+    throw new Error("onverwacht " + cmd);
+  };
+  const rt = createLibraryRuntime();
+  const enc = new TextEncoder();
+  const files = [
+    { name: "a.txt", webkitRelativePath: "map/a.txt", size: 3, arrayBuffer: async () => enc.encode("aaa").buffer },
+    { name: "b.txt", webkitRelativePath: "map/sub/b.txt", size: 3, arrayBuffer: async () => enc.encode("bbb").buffer },
+  ];
+  const r = await uploadFiles(files, rt, invoke);
+  assert.equal(r.done.length, 2);
+  assert.equal(r.failed.length, 0);
+  assert.equal(calls.length, 1, "één batch-call voor de map");
+  assert.equal(calls[0][0], "library_import_many");
+  assert.deepEqual(calls[0][1].entries.map(e => e[0]), ["map/a.txt", "map/sub/b.txt"]);
+  assert.deepEqual(r.done, ["map/a.txt", "map/sub/b.txt"]);
+});
+
+test("losse bestanden gebruiken nog steeds library_import met de basenaam", async () => {
+  const { uploadFiles, createLibraryRuntime } = await import("../src/library.js");
+  const calls = [];
+  const invoke = async (cmd, payload) => { calls.push([cmd, payload]); if (cmd === "library_import") return payload.name; throw new Error("onverwacht"); };
+  const rt = createLibraryRuntime();
+  const enc = new TextEncoder();
+  const files = [{ name: "los.md", size: 2, arrayBuffer: async () => enc.encode("hi").buffer }];
+  const r = await uploadFiles(files, rt, invoke);
+  assert.equal(calls[0][0], "library_import");
+  assert.equal(calls[0][1].name, "los.md");
+  assert.deepEqual(r.done, ["los.md"]);
+});
+
