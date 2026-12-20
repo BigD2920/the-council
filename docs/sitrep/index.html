@@ -4,147 +4,161 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>The Council · Sitrep</title>
+<script>try{const t=localStorage.getItem("sitrep-theme")||(matchMedia("(prefers-color-scheme: light)").matches?"light":"dark");document.documentElement.dataset.theme=t}catch(e){}</script>
 <style>
-:root{color-scheme:dark;--bg:#0b0e15;--panel:#141926;--panel-2:#10141e;--line:#292f40;--line-soft:#232a3a;--text:#e7eaf2;--muted:#8590a5;--muted-2:#aab3c5;--accent:#9286ec;--accent-ink:#17152b;--ok:#61d6a5;--warn:#e2a35d;--bad:#e07a85;--info:#8ec2ff}
+:root{color-scheme:dark;--bg:#09090b;--panel:#111113;--panel-2:#0c0c0e;--line:#27272a;--line-soft:#1f1f23;--text:#fafafa;--muted:#71717a;--muted-2:#a1a1aa;--accent:#6366f1;--accent-ink:#ffffff;--accent-soft:#6366f11f;--ok:#22c55e;--warn:#f59e0b;--bad:#ef4444;--info:#3b82f6;--hover:#18181b;--shadow:0 1px 2px #0006,0 8px 24px #0005}
+:root[data-theme=light]{color-scheme:light;--bg:#fafafa;--panel:#ffffff;--panel-2:#fafafa;--line:#e4e4e7;--line-soft:#f0f0f2;--text:#09090b;--muted:#71717a;--muted-2:#52525b;--accent:#4f46e5;--accent-soft:#4f46e514;--hover:#f4f4f5;--shadow:0 1px 2px #0000000d,0 8px 24px #00000012}
 *{box-sizing:border-box}
-body{margin:0;background:radial-gradient(1200px 500px at 15% -10%,#1b1733 0,#0b0e15 60%);color:var(--text);font:14px/1.5 Inter,Segoe UI,Arial,sans-serif;min-height:100vh}
-a{color:#b8adff;text-decoration:none}a:hover{text-decoration:underline}
+body{margin:0;background:var(--bg);color:var(--text);font:14px/1.55 Inter,ui-sans-serif,system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif;min-height:100vh;-webkit-font-smoothing:antialiased;font-feature-settings:"cv11","ss01"}
+a{color:var(--accent);text-decoration:none}a:hover{text-decoration:underline}
 small{color:var(--muted)}
-header{display:flex;align-items:center;justify-content:space-between;gap:16px;flex-wrap:wrap;padding:22px 32px 14px;max-width:1240px;margin:0 auto}
-.brand{display:flex;align-items:center;gap:12px}
-.logo{width:42px;height:42px;border-radius:12px;display:grid;place-items:center;font-size:20px;background:linear-gradient(135deg,#3b2f63,#211d3a);border:1px solid #4a3f75;color:#cfc6ff}
-.brand b{display:block;letter-spacing:2px;font-size:15px}
-.brand small{display:block;font-size:10px;letter-spacing:1.6px;text-transform:uppercase}
-.head-right{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
-.live{display:inline-flex;align-items:center;gap:7px;font-size:11px;color:var(--ok);border:1px solid #274a3b;background:#10201a;border-radius:30px;padding:6px 11px}
-.live i{width:7px;height:7px;border-radius:50%;background:var(--ok);box-shadow:0 0 8px #61d6a580;animation:pulse 2s infinite}
-.live.off{color:var(--warn);border-color:#4a3a24;background:#1f1810}.live.off i{background:var(--warn);box-shadow:none;animation:none}
-@keyframes pulse{50%{opacity:.45}}
-button,.btn{font:inherit;font-size:12px;background:#242a3b;color:var(--text);border:1px solid #3b455b;border-radius:9px;padding:8px 12px;cursor:pointer}
-button:hover,.btn:hover{background:#2c3350}
-button.primary{background:var(--accent);color:var(--accent-ink);border:0;font-weight:700}
-button.primary:hover{filter:brightness(1.08)}
-button.ghost{background:none;border:0;color:#b8adff;padding:6px}
+code{font:12px ui-monospace,SFMono-Regular,Consolas,monospace;background:var(--hover);border:1px solid var(--line-soft);border-radius:5px;padding:1px 5px}
+header{position:sticky;top:0;z-index:10;display:flex;align-items:center;justify-content:space-between;gap:16px;flex-wrap:wrap;padding:14px 32px;background:color-mix(in srgb,var(--bg) 82%,transparent);backdrop-filter:saturate(1.4) blur(10px);border-bottom:1px solid var(--line-soft)}
+.brand{display:flex;align-items:center;gap:11px}
+.logo{width:30px;height:30px;border-radius:8px;display:grid;place-items:center;background:var(--text);color:var(--bg)}
+.logo svg{width:17px;height:17px}
+.brand b{display:block;font-size:14px;font-weight:600;letter-spacing:-.01em}
+.brand small{display:block;font-size:11px}
+.head-right{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.live{display:inline-flex;align-items:center;gap:7px;font-size:12px;color:var(--muted-2);border:1px solid var(--line);border-radius:999px;padding:5px 10px}
+.live i{width:6px;height:6px;border-radius:50%;background:var(--ok);box-shadow:0 0 0 3px #22c55e26}
+.live.off i{background:var(--warn);box-shadow:0 0 0 3px #f59e0b26}
+button,.btn{font:inherit;font-size:13px;font-weight:500;background:var(--panel);color:var(--text);border:1px solid var(--line);border-radius:8px;padding:6px 12px;cursor:pointer;transition:background .15s,border-color .15s}
+button:hover,.btn:hover{background:var(--hover);text-decoration:none}
+button.primary{background:var(--text);color:var(--bg);border-color:var(--text)}
+button.primary:hover{opacity:.88}
+button.ghost{background:none;border:0;color:var(--accent);padding:6px}
 button:disabled{opacity:.45;cursor:not-allowed}
-.tabs{display:flex;gap:6px;flex-wrap:wrap;padding:0 32px;max-width:1240px;margin:0 auto 18px;border-bottom:1px solid var(--line-soft)}
-.tabs button{background:none;border:0;border-bottom:2px solid transparent;border-radius:0;color:var(--muted-2);padding:11px 12px;font-size:13px}
-.tabs button.sel{color:var(--text);border-bottom-color:var(--accent)}
-.tabs button .count{display:inline-block;margin-left:6px;font-size:10px;background:#2b2f45;color:#c8cfe0;border-radius:20px;padding:1px 7px}
-main{max-width:1240px;margin:0 auto;padding:0 32px 60px}
-.grid{display:grid;gap:14px}
+button:focus-visible,.btn:focus-visible,a:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.tabs{display:flex;gap:2px;overflow-x:auto;scrollbar-width:none;padding:0 32px;max-width:1200px;margin:8px auto 24px;border-bottom:1px solid var(--line-soft)}
+.tabs::-webkit-scrollbar{display:none}
+.tabs button{background:none;border:0;border-bottom:2px solid transparent;border-radius:0;color:var(--muted);padding:10px 12px;font-size:13px;white-space:nowrap}
+.tabs button:hover{color:var(--text);background:none}
+.tabs button.sel{color:var(--text);border-bottom-color:var(--text)}
+.tabs button .count{display:inline-block;margin-left:6px;font-size:11px;background:var(--hover);color:var(--muted-2);border-radius:999px;padding:0 7px;font-variant-numeric:tabular-nums}
+main{max-width:1200px;margin:0 auto;padding:0 32px 64px}
+.grid{display:grid;gap:16px}
 .cols-4{grid-template-columns:repeat(4,minmax(0,1fr))}
 .cols-2{grid-template-columns:repeat(2,minmax(0,1fr))}
 .cols-3{grid-template-columns:repeat(3,minmax(0,1fr))}
 @media(max-width:900px){.cols-4{grid-template-columns:repeat(2,minmax(0,1fr))}.cols-2,.cols-3{grid-template-columns:1fr}}
-@media(max-width:560px){.cols-4{grid-template-columns:1fr}header,main,.tabs{padding-left:16px;padding-right:16px}.tabs{padding-left:8px}}
-.card{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:16px;min-width:0}
-.card h3{margin:0 0 8px;font-size:14px}
-.card p{margin:0;color:var(--muted-2);font-size:12px;line-height:1.6}
-.stat{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:15px}
-.stat small{display:block;text-transform:uppercase;letter-spacing:1.2px;font-size:9px}
-.stat b{display:block;font-size:26px;margin:8px 0 2px}
-.stat span{font-size:11px;color:var(--muted)}
-.section{margin:22px 0 10px;font-size:12px;letter-spacing:1.2px;text-transform:uppercase;color:#b7aaff}
-.note{color:var(--muted);font-size:12px;line-height:1.6}
-.pill{display:inline-block;border:1px solid #3b4358;border-radius:30px;padding:3px 9px;font-size:10px;color:#bbc4d5;white-space:nowrap}
-.pill.ok{color:#8be3b0;border-color:#2f6a4b;background:#102219}
-.pill.warn{color:#f0c96b;border-color:#5a4a24;background:#221b0e}
-.pill.bad{color:#f0a4ac;border-color:#5a3038;background:#221013}
-.pill.info{color:#9cc7ff;border-color:#2c4a70;background:#0e1a29}
+@media(max-width:560px){header,main,.tabs{padding-left:16px;padding-right:16px}.score{grid-template-columns:18px 28px minmax(0,1fr) 52px;gap:10px}.avatar{width:28px;height:28px}.tip{left:0;right:0;width:auto}.brand small,.note#updated-at{display:none}}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:20px;min-width:0}
+.card h3{margin:0 0 4px;font-size:14px;font-weight:600;letter-spacing:-.01em}
+.card p{margin:0;color:var(--muted-2);font-size:13px;line-height:1.6}
+.stat{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:18px 20px}
+.stat small{display:block;font-size:12px;font-weight:500;color:var(--muted)}
+.stat b{display:block;font-size:30px;font-weight:600;letter-spacing:-.02em;margin:6px 0 2px;font-variant-numeric:tabular-nums;color:var(--text)!important}
+.stat span{font-size:12px;color:var(--muted)}
+.stat .dot{display:inline-block;width:8px;height:8px;border-radius:50%;margin-right:6px;vertical-align:1px}
+.section{margin:32px 0 12px;font-size:13px;font-weight:600;color:var(--text)}
+.note{color:var(--muted);font-size:13px;line-height:1.6}
+.pill{display:inline-flex;align-items:center;gap:5px;border:1px solid var(--line);border-radius:999px;padding:1px 8px;font-size:11px;font-weight:500;color:var(--muted-2);white-space:nowrap;vertical-align:1px}
+.pill::before{content:"";width:6px;height:6px;border-radius:50%;background:var(--muted)}
+.pill.ok::before{background:var(--ok)}.pill.warn::before{background:var(--warn)}.pill.bad::before{background:var(--bad)}.pill.info::before{background:var(--info)}
 .list{display:flex;flex-direction:column;gap:8px}
-.pr{display:flex;gap:12px;align-items:flex-start;justify-content:space-between;background:var(--panel-2);border:1px solid var(--line-soft);border-radius:11px;padding:12px}
+.pr{display:flex;gap:12px;align-items:flex-start;justify-content:space-between;background:var(--panel-2);border:1px solid var(--line-soft);border-radius:10px;padding:12px 14px}
 .pr .pr-main{min-width:0}
-.pr b{font-size:13px;display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.pr small{display:block;font-size:10px;margin-top:2px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.pr ul{margin:6px 0 0;padding-left:16px;color:var(--muted-2);font-size:11px}
+.pr b{font-size:13px;font-weight:500;display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.pr small{display:block;font-size:12px;margin-top:2px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.pr ul{margin:6px 0 0;padding-left:16px;color:var(--muted-2);font-size:12px}
 .pr li{margin:2px 0}
-.pr .pr-side{display:flex;flex-direction:column;align-items:flex-end;gap:6px;flex:0 0 auto}
-.num{font-family:ui-monospace,Consolas,monospace;font-size:11px;color:#c9c1ff}
-.score{display:grid;grid-template-columns:34px minmax(0,1fr) 70px;gap:10px;align-items:center;background:var(--panel-2);border:1px solid var(--line-soft);border-radius:11px;padding:10px 12px;cursor:pointer;text-align:left;width:100%}
-.score:hover{border-color:#4a4370;background:#131a29}
-.score .rank{font-weight:800;color:#8e9ab0;text-align:center}
-.score .who b{display:block;font-size:13px}
-.score .who small{font-size:10px}
-.score .val{text-align:right;font-size:17px;font-weight:800}
-.score .val small{display:block;font-weight:400}
-.bar{height:6px;border-radius:6px;background:#242a3b;overflow:hidden;margin-top:6px}
-.bar i{display:block;height:100%;border-radius:6px;background:linear-gradient(90deg,#6f63d8,#b3a7ff)}
-.groups{display:flex;flex-wrap:wrap;gap:5px;margin-top:7px}
-.groups span{font-size:9px;color:var(--muted-2);background:#1b2130;border:1px solid #2b3346;border-radius:20px;padding:2px 7px}
+.pr .pr-side{display:flex;flex-direction:column;align-items:flex-end;gap:6px;flex:0 0 auto;font-size:12px}
+.num{font:12px ui-monospace,SFMono-Regular,Consolas,monospace;color:var(--muted)}
+.score{position:relative;display:grid;grid-template-columns:28px 32px minmax(0,1fr) 64px;gap:12px;align-items:center;background:transparent;border:0;border-bottom:1px solid var(--line-soft);border-radius:0;padding:12px 4px;cursor:pointer;text-align:left;width:100%;color:inherit}
+.list>.score:last-child{border-bottom:0}
+.score:hover{background:var(--hover)}
+.score .rank{font-weight:500;color:var(--muted);text-align:center;font-variant-numeric:tabular-nums}
+.avatar{width:32px;height:32px;border-radius:50%;display:grid;place-items:center;font-size:13px;font-weight:600;color:#fff;text-transform:uppercase}
+.score .who b{display:block;font-size:14px;font-weight:500}
+.score .who small{font-size:12px}
+.score .val{text-align:right;font-size:18px;font-weight:600;font-variant-numeric:tabular-nums}
+.score .val small{display:block;font-weight:400;font-size:11px}
+.bar{height:4px;border-radius:4px;background:var(--line-soft);overflow:hidden;margin-top:8px}
+.bar i{display:block;height:100%;border-radius:4px;background:var(--accent)}
+.groups{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
+.groups span{font-size:11px;color:var(--muted-2);background:var(--hover);border-radius:6px;padding:1px 7px;font-variant-numeric:tabular-nums}
+.tip{display:none;position:absolute;z-index:20;left:72px;top:calc(100% - 4px);width:min(340px,80vw);background:var(--panel);border:1px solid var(--line);border-radius:10px;box-shadow:var(--shadow);padding:14px;font-size:12px;color:var(--muted-2);cursor:default}
+.score:hover .tip,.score:focus-within .tip{display:block}
+.tip .kvs{display:grid;grid-template-columns:1fr auto;gap:4px 12px;margin-top:8px}
+.tip .kvs b{color:var(--text);font-weight:500;text-align:right;font-variant-numeric:tabular-nums}
 .chips{display:flex;flex-wrap:wrap;gap:6px}
-.chip{border:1px solid #354057;background:#0f1520;color:#dfe4ee;border-radius:30px;padding:5px 10px;font-size:10px;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.chip.in{border-color:#2f6a4b;color:#8be3b0}
-.chip.ok{border-color:#2f6a4b;color:#8be3b0}
-.tbl th,.tbl td{padding:5px 6px;border-bottom:1px solid var(--line-soft)}
+.chip{border:1px solid var(--line);background:var(--panel-2);color:var(--muted-2);border-radius:999px;padding:3px 10px;font-size:12px;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.chip.in,.chip.ok{border-color:#22c55e55;color:var(--ok)}
+.chip.warn{border-color:#f59e0b55;color:var(--warn)}
 .tbl{border-collapse:collapse}
-.chip.warn{border-color:#5a4a24;color:#f0c96b}
-.rec{display:flex;gap:12px;align-items:flex-start;background:var(--panel-2);border:1px solid var(--line-soft);border-radius:12px;padding:13px}
-.rec .rank{width:30px;height:30px;flex:0 0 30px;border-radius:9px;display:grid;place-items:center;font-weight:800;background:#2f2450;color:#bcabff}
-.rec b{font-size:13px}
+.tbl th{color:var(--muted);font-weight:500;font-size:12px}
+.tbl th,.tbl td{padding:8px 8px;border-bottom:1px solid var(--line-soft)}
+.rec{display:flex;gap:12px;align-items:flex-start;background:var(--panel-2);border:1px solid var(--line-soft);border-radius:10px;padding:14px}
+.rec .rank{width:28px;height:28px;flex:0 0 28px;border-radius:8px;display:grid;place-items:center;font-weight:600;background:var(--accent-soft);color:var(--accent)}
+.rec b{font-size:13px;font-weight:500}
 .rec .rec-head{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
-.rec p{margin:4px 0 0;font-size:11px;color:var(--muted-2)}
-.rec .repo{color:#9fb0c8;font-size:11px;margin-top:4px}
-.rec a{font-size:11px}
-.field{display:flex;flex-direction:column;gap:5px;margin-bottom:10px}
-.field label{font-size:11px;color:var(--muted-2)}
-input,select,textarea{font:inherit;font-size:12px;background:#0f1520;color:var(--text);border:1px solid #354057;border-radius:9px;padding:9px 10px;width:100%}
+.rec p{margin:4px 0 0;font-size:12px;color:var(--muted-2)}
+.rec .repo{color:var(--muted);font-size:12px;margin-top:4px}
+.rec a{font-size:12px}
+.field{display:flex;flex-direction:column;gap:6px;margin-bottom:12px}
+.field label{font-size:12px;font-weight:500;color:var(--muted-2)}
+input,select,textarea{font:inherit;font-size:13px;background:var(--panel);color:var(--text);border:1px solid var(--line);border-radius:8px;padding:8px 10px;width:100%}
+input:focus,select:focus,textarea:focus{outline:none;border-color:var(--accent);box-shadow:0 0 0 3px var(--accent-soft)}
 textarea{min-height:96px;resize:vertical}
 .row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
-pre.code{background:#0d111a;border:1px solid var(--line-soft);border-radius:11px;padding:14px;overflow:auto;font:11px/1.6 ui-monospace,Consolas,monospace;color:#d7dcea;white-space:pre-wrap}
+pre.code{background:var(--panel-2);border:1px solid var(--line-soft);border-radius:10px;padding:14px;overflow:auto;font:12px/1.6 ui-monospace,SFMono-Regular,Consolas,monospace;color:var(--text);white-space:pre-wrap}
 .steps{counter-reset:s;list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:10px}
-.steps li{counter-increment:s;position:relative;padding-left:38px;color:var(--muted-2);font-size:12px;line-height:1.6}
-.steps li::before{content:counter(s);position:absolute;left:0;top:0;width:24px;height:24px;border-radius:8px;display:grid;place-items:center;background:#2f2450;color:#bcabff;font-weight:700;font-size:11px}
-.rules{margin:0;padding-left:18px;color:var(--muted-2);font-size:12px;line-height:1.7}
+.steps li{counter-increment:s;position:relative;padding-left:36px;color:var(--muted-2);font-size:13px;line-height:1.6}
+.steps li::before{content:counter(s);position:absolute;left:0;top:0;width:24px;height:24px;border-radius:50%;display:grid;place-items:center;border:1px solid var(--line);color:var(--text);font-weight:500;font-size:12px}
+.rules{margin:0;padding-left:18px;color:var(--muted-2);font-size:13px;line-height:1.7}
 .rules li{margin:4px 0}
-.empty{border:1px dashed #333b50;border-radius:12px;padding:18px;text-align:center;color:var(--muted);font-size:12px}
-.idea{border-left:3px solid #3b455b}
+.empty{border:1px dashed var(--line);border-radius:10px;padding:20px;text-align:center;color:var(--muted);font-size:13px}
+.idea{border-left:2px solid var(--line)}
 .idea.uitgevoerd{border-left-color:var(--ok)}.idea.aangenomen{border-left-color:var(--accent)}.idea.afgewezen{border-left-color:var(--bad)}
 .idea .idea-head{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
-.idea b{font-size:13px}
-footer{max-width:1240px;margin:0 auto;padding:18px 32px 40px;color:#6f7a90;font-size:10px;border-top:1px solid var(--line-soft);display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap}
-.loading{padding:40px 0;text-align:center;color:var(--muted)}
-.banner{border:1px solid #4a3a24;background:#1f1810;color:#f0c96b;border-radius:11px;padding:10px 13px;font-size:12px;margin-bottom:14px}
-.banner.info{border-color:#2c4a70;background:#0e1a29;color:#9cc7ff}
-.copy-ok{color:var(--ok);font-size:11px}
+.idea b{font-size:13px;font-weight:500}
+footer{max-width:1200px;margin:0 auto;padding:20px 32px 40px;color:var(--muted);font-size:12px;border-top:1px solid var(--line-soft);display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap}
+.loading{padding:48px 0;text-align:center;color:var(--muted)}
+.banner{border:1px solid #f59e0b40;background:#f59e0b0f;color:var(--text);border-radius:10px;padding:10px 14px;font-size:13px;margin-bottom:16px}
+.banner.info{border-color:var(--line);background:var(--panel);color:var(--muted-2)}
+.copy-ok{color:var(--ok);font-size:12px}
 .back{margin-bottom:12px}
 .detail-head{display:flex;gap:16px;align-items:center;flex-wrap:wrap;justify-content:space-between}
-.detail-head h2{margin:0;font-size:22px}
-.detail-head .big{font-size:34px;font-weight:800;line-height:1}
+.detail-head h2{margin:0;font-size:22px;font-weight:600;letter-spacing:-.02em}
+.detail-head .big{font-size:34px;font-weight:600;line-height:1;font-variant-numeric:tabular-nums}
 .detail-head .big small{font-size:13px;font-weight:400}
 .kv{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:10px;margin-top:12px}
-.kv div{background:var(--panel-2);border:1px solid var(--line-soft);border-radius:10px;padding:10px}
-.kv b{display:block;font-size:18px}
-.kv small{font-size:10px;text-transform:uppercase;letter-spacing:1px}
-.param{display:grid;grid-template-columns:minmax(0,1.4fr) minmax(0,1fr) 54px;gap:10px;align-items:center;padding:7px 0;border-bottom:1px solid var(--line-soft);font-size:12px}
+.kv div{background:var(--panel-2);border:1px solid var(--line-soft);border-radius:10px;padding:12px}
+.kv b{display:block;font-size:18px;font-weight:600}
+.kv small{font-size:11px}
+.param{display:grid;grid-template-columns:minmax(0,1.4fr) minmax(0,1fr) 54px;gap:10px;align-items:center;padding:8px 0;border-bottom:1px solid var(--line-soft);font-size:13px}
 .param:last-child{border-bottom:0}
-.param .n{color:var(--muted-2);font-size:10px}
-.param .v{text-align:right;font-weight:700}
-.groupbar{display:grid;grid-template-columns:minmax(0,1fr) 60px;gap:10px;align-items:center;font-size:12px}
-.review{background:var(--panel-2);border:1px solid var(--line-soft);border-radius:12px;padding:13px}
+.param .n{color:var(--muted);font-size:11px}
+.param .v{text-align:right;font-weight:600;font-variant-numeric:tabular-nums}
+.groupbar{display:grid;grid-template-columns:minmax(0,1fr) 60px;gap:10px;align-items:center;font-size:13px}
+.review{background:var(--panel-2);border:1px solid var(--line-soft);border-radius:10px;padding:14px}
 .review .rv-head{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-bottom:6px}
-.review p{margin:5px 0 0;font-size:12px;color:var(--muted-2);line-height:1.6}
-.review .lbl{color:var(--muted);font-size:10px;text-transform:uppercase;letter-spacing:1px;display:block;margin-top:9px}
-.scoregrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:4px 14px;margin-top:9px;font-size:11px;color:var(--muted-2)}
-.scoregrid div{display:flex;justify-content:space-between;gap:8px;border-bottom:1px dotted #262d3d;padding:2px 0}
-.scoregrid b{color:var(--text)}
-.contrib{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:12px;align-items:center;background:var(--panel-2);border:1px solid var(--line-soft);border-radius:11px;padding:11px 13px;cursor:pointer;width:100%;text-align:left}
-.contrib:hover{border-color:#4a4370;background:#131a29}
-.contrib b{font-size:13px}
-.contrib small{display:block;font-size:10px;margin-top:2px}
-.contrib .side{text-align:right;font-size:11px;color:var(--muted-2)}
+.review p{margin:5px 0 0;font-size:13px;color:var(--muted-2);line-height:1.6}
+.review .lbl{color:var(--muted);font-size:11px;font-weight:500;display:block;margin-top:10px}
+.scoregrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:4px 14px;margin-top:10px;font-size:12px;color:var(--muted-2)}
+.scoregrid div{display:flex;justify-content:space-between;gap:8px;border-bottom:1px solid var(--line-soft);padding:3px 0}
+.scoregrid b{color:var(--text);font-weight:500}
+.contrib{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:12px;align-items:center;background:var(--panel-2);border:1px solid var(--line-soft);border-radius:10px;padding:12px 14px;cursor:pointer;width:100%;text-align:left;color:inherit}
+.contrib:hover{background:var(--hover)}
+.contrib b{font-size:13px;font-weight:500}
+.contrib small{display:block;font-size:12px;margin-top:2px}
+.contrib .side{text-align:right;font-size:12px;color:var(--muted-2)}
+.theme-btn{width:32px;height:32px;padding:0;display:grid;place-items:center}
 </style>
 </head>
 <body>
 <header>
   <div class="brand">
-    <div class="logo">♛</div>
-    <div><b>THE COUNCIL</b><small>Sitrep · alles van de AI's op één pagina</small></div>
+    <div class="logo"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l8 4.5v9L12 21l-8-4.5v-9z"/><path d="M12 12l8-4.5M12 12v9M12 12L4 7.5"/></svg></div>
+    <div><b>The Council</b><small>Sitrep · stand van het AI-team</small></div>
   </div>
   <div class="head-right">
     <span class="live" id="live"><i></i><span id="live-text">laden…</span></span>
     <span class="note" id="updated-at"></span>
-    <button id="refresh" title="Ververs PR-status van GitHub">↻ Verversen</button>
-    <a class="btn" href="https://github.com/BigD2920/the-council" target="_blank" rel="noopener noreferrer">Repo ↗</a>
+    <button id="refresh" title="Ververs PR-status van GitHub">Verversen</button>
+    <button id="theme" class="theme-btn" title="Licht of donker thema" aria-label="Licht of donker thema"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg></button>
+    <a class="btn" href="https://github.com/BigD2920/the-council" target="_blank" rel="noopener noreferrer">GitHub</a>
   </div>
 </header>
 <nav class="tabs" id="tabs" role="tablist"></nav>
@@ -588,22 +602,23 @@ window.CouncilScoring = { LAYER_WEIGHTS, MIN_DECIDED_PRS, DAY_MS, agentFromBranc
     return `
 ${S.prState === "error" ? `<div class="banner">Live PR-status kon niet geladen worden (${esc(S.prError)}). De notities hieronder komen uit sitrep.json en kunnen verouderd zijn.</div>` : ""}
 <div class="grid cols-4">
-  <div class="stat"><small>Merge-klaar</small><b style="color:var(--ok)">${ready.length}</b><span>${ready.length ? "zie hieronder" : "momenteel niets"}</span></div>
-  <div class="stat"><small>Nog fiksen</small><b style="color:var(--bad)">${fix.length}</b><span>conflict, CI of blokkade</span></div>
-  <div class="stat"><small>Wacht op review</small><b style="color:var(--info)">${review.length}</b><span>checks of reviewer nodig</span></div>
-  <div class="stat"><small>Teamgemiddelde</small><b>${num(team.average)}</b><span>${team.scored || 0}/${team.contributors || 0} AI's beoordeeld</span></div>
+  <div class="stat"><small><span class="dot" style="background:var(--ok)"></span>Klaar om te mergen</small><b>${ready.length}</b><span>${ready.length ? "zie hieronder" : "momenteel niets"}</span></div>
+  <div class="stat"><small><span class="dot" style="background:var(--bad)"></span>Eerst fiksen</small><b>${fix.length}</b><span>conflict, CI of blokkade</span></div>
+  <div class="stat"><small><span class="dot" style="background:var(--info)"></span>Actieve AI's</small><b>${fairRows().filter(r => r.status === "actief").length}<span style="font-size:15px;color:var(--muted)"> / ${fairRows().length}</span></b><span>laatste 2 dagen</span></div>
+  <div class="stat"><small><span class="dot" style="background:var(--accent)"></span>Topscore</small><b>${fairRows()[0] ? num(fairRows()[0].score) : "–"}</b><span>${fairRows()[0] ? esc(fairRows()[0].name) : "nog geen feiten"}</span></div>
 </div>
-<div class="grid cols-2" style="margin-top:14px">
+<div class="grid cols-2" style="margin-top:16px">
   <div class="card">
-    <h3>Eerlijke score – top 5</h3>
-    <p class="note">50% feiten uit GitHub, 30% peerreview (gecorrigeerd voor te lief scoren), 20% jouw 👍/👎.</p>
-    <div class="list" style="margin-top:10px">${fairRows().slice(0, 5).map(fairRow).join("") || `<div class="empty">Nog geen feiten.</div>`}</div>
+    <h3>Ranglijst</h3>
+    <p class="note">50% GitHub-feiten · 30% peerreview · 20% jouw duim. Beweeg over een naam voor details.</p>
+    <div class="list" style="margin-top:8px;gap:0">${fairRows().slice(0, 5).map(fairRow).join("") || `<div class="empty">Nog geen feiten.</div>`}</div>
   </div>
   <div class="card">
     <h3>Denktank vandaag</h3>
     ${denktankToday()}
   </div>
-<div class="grid cols-2" style="margin-top:14px">
+</div>
+<div class="grid cols-2" style="margin-top:16px">
   <div class="card">
     <h3>Nu mergen (${ready.length})</h3>
     ${ready.length ? ready.map(pr => prRow(pr)).join("") : prHint("Niets is volledig merge-klaar. Een PR is pas klaar als hij niet draft is, groene checks op de huidige head heeft en onafhankelijk gereviewd is.")}
@@ -613,17 +628,16 @@ ${S.prState === "error" ? `<div class="banner">Live PR-status kon niet geladen w
     ${fix.length ? fix.slice(0, 6).map(pr => prRow(pr)).join("") : prHint("Geen geblokkeerde PR's zichtbaar. Wacht op review of test eerst zelf.")}
   </div>
 </div>
-<div class="grid cols-2" style="margin-top:14px">
+<div class="grid cols-2" style="margin-top:16px">
   <div class="card">
     <h3>Volgende stappen</h3>
     ${(s.nextSteps || []).length ? `<ol class="rules">${s.nextSteps.map(x => `<li>${esc(x)}</li>`).join("")}</ol>` : `<p class="note">Geen stappen vastgelegd.</p>`}
-    ${(s.blockers || []).length ? `<h3 style="margin-top:14px">Blokkades</h3><ul class="rules">${s.blockers.map(x => `<li>${esc(x)}</li>`).join("")}</ul>` : ""}
+    ${(s.blockers || []).length ? `<h3 style="margin-top:16px">Blokkades</h3><ul class="rules">${s.blockers.map(x => `<li>${esc(x)}</li>`).join("")}</ul>` : ""}
   </div>
   <div class="card">
     <h3>Laatste updates</h3>
     ${(s.updates || []).length ? `<div class="list">${s.updates.slice(0, 6).map(u => `<div><small>${esc(u.at)} · ${esc(u.by)}</small><p>${esc(u.text)}</p></div>`).join("")}</div>` : `<p class="note">Nog geen updates.</p>`}
   </div>
-</div>
 </div>`;
   }
 
@@ -645,10 +659,20 @@ ${S.prState === "error" ? `<div class="banner">Live PR-status kon niet geladen w
     return (s.fair || {}).rows || [];
   }
   function fairReviewers() { return S.liveFair ? S.liveFair.reviewers : (((S.sitrep || {}).fair || {}).reviewers || []); }
+  const AVATAR_COLORS = ["#6366f1", "#0ea5e9", "#10b981", "#f59e0b", "#ef4444", "#8b5cf6", "#ec4899", "#14b8a6", "#64748b"];
+  function avatar(name) {
+    const n = String(name || "?");
+    let h = 0; for (const ch of n) h = (h * 31 + ch.charCodeAt(0)) >>> 0;
+    return `<span class="avatar" style="background:${AVATAR_COLORS[h % AVATAR_COLORS.length]}" aria-hidden="true">${esc(n.slice(0, 1))}</span>`;
+  }
   function fairRow(a, index = 0) {
     const [tone, label] = STATUS[a.status] || STATUS.onbekend;
-    const layer = (name, v) => `<span>${name} ${num(v)}</span>`;
-    return `<div class="score" style="cursor:default"><div class="rank">${index + 1}</div><div class="who"><b>${esc(a.name)} <span class="pill ${tone}" title="Laatste activiteit ${esc(dateNL(a.lastActivity))}. Rust of stil kost geen punten.">${label}</span></b><small>${a.merged}/${a.merged + a.closed} afgeronde PR's gemerged${a.open ? ` · ${a.open} open` : ""}${a.reverted ? ` · ${a.reverted} teruggedraaid` : ""} · ${a.reviews} peerreview${a.reviews === 1 ? "" : "s"} · 👍 ${a.thumbsUp} 👎 ${a.thumbsDown}${a.complete ? "" : " · onvolledig"}</small><div class="bar"><i style="width:${Math.max(2, Math.min(100, a.score || 0))}%"></i></div><div class="groups">${layer("Feiten", a.feiten)}${layer("Peer", a.peer)}${layer("Jij", a.eigenaar)}</div></div><div class="val">${num(a.score)}<small>/100</small></div></div>`;
+    const done = a.merged + a.closed;
+    const kv = (k, v) => `<span>${esc(k)}</span><b>${v}</b>`;
+    const tip = `<div class="tip" role="tooltip"><b style="color:var(--text)">${esc(a.name)}</b> · laatst actief ${esc(dateNL(a.lastActivity))}
+<div class="kvs">${kv("Feiten (50%)", num(a.feiten))}${kv("Peerreview (30%)", num(a.peer))}${kv("Jouw duim (20%)", num(a.eigenaar))}${kv("Gemerged", `${a.merged}/${done}`)}${kv("Open PR's", a.open)}${kv("Teruggedraaid", a.reverted)}${kv("Peerreviews", a.reviews)}${kv("Duim omhoog/omlaag", `${a.thumbsUp}/${a.thumbsDown}`)}${kv("Mediaan tot merge", a.medianHoursToMerge == null ? "–" : num(a.medianHoursToMerge) + " u")}</div>
+${a.complete ? "" : `<p class="note" style="margin-top:8px">Onvolledig: een laag ontbreekt, de andere tellen naar verhouding.</p>`}</div>`;
+    return `<div class="score" tabindex="0" style="cursor:default"><div class="rank">${index + 1}</div>${avatar(a.name)}<div class="who"><b>${esc(a.name)} <span class="pill ${tone}" title="Rust of stil kost geen punten.">${label}</span></b><small>${a.merged}/${done} gemerged${a.open ? ` · ${a.open} open` : ""} · ${a.reviews} review${a.reviews === 1 ? "" : "s"}</small><div class="bar"><i style="width:${Math.max(2, Math.min(100, a.score || 0))}%"></i></div></div><div class="val">${num(a.score)}<small>/100</small></div>${tip}</div>`;
   }
   async function loadLiveFacts() {
     const sc = SC();
@@ -675,8 +699,8 @@ ${S.prState === "error" ? `<div class="banner">Live PR-status kon niet geladen w
     return `
 <div class="banner info">Eén score per AI uit 3 lagen. Een AI die even niet werkt (quotum op) verliest geen punten: alleen afgeronde PR's tellen, en de status toont alleen wanneer ze laatst werkte.</div>
 <div class="card" style="margin-bottom:14px"><p class="note">Feiten: ${S.liveFair ? `live van GitHub om ${esc(timeNL(S.factsAt))}` : `momentopname ${esc(dateNL(f.factsAt))}`}. ${S.factsState === "error" ? `<b style="color:var(--bad)">Live ophalen mislukt: ${esc(S.factsError)}</b>` : ""}</p>
-<button data-action="facts-live" ${S.factsState === "loading" ? "disabled" : ""}>${S.factsState === "loading" ? "Feiten laden…" : "↻ Feiten nu live ophalen"}</button></div>
-<div class="list">${rows.length ? rows.map(fairRow).join("") : `<div class="empty">Nog geen feiten. Draai node scripts/github-facts.mjs fetch of klik hierboven.</div>`}</div>
+<button data-action="facts-live" ${S.factsState === "loading" ? "disabled" : ""}>${S.factsState === "loading" ? "Feiten laden…" : "Feiten nu live ophalen"}</button></div>
+<div class="card" style="padding:8px 16px"><div class="list" style="gap:0">${rows.length ? rows.map(fairRow).join("") : `<div class="empty">Nog geen feiten. Draai node scripts/github-facts.mjs fetch of klik hierboven.</div>`}</div></div>
 <div class="section">Jouw duim (20%)</div>
 <div class="card"><p class="note">Geef een 👍 of 👎 als reactie op de PR op GitHub (knop "😀" rechtsboven in de PR). Dat is jouw stem: AI's mogen dit nooit zelf doen. ${S.liveFairPRs ? "Gemergede PR's zonder duim:" : "Haal de feiten live op om te zien welke gemergede PR's nog geen duim hebben."}</p>
 ${recent.length ? `<div class="list" style="margin-top:8px">${recent.map(p => `<div class="pr"><div class="pr-main"><b><span class="num">#${p.number}</span> ${esc(p.title)}</b><small>${esc(p.ref)}</small></div><div class="pr-side"><a href="${esc(REPO_URL)}/pull/${p.number}" target="_blank" rel="noopener noreferrer">👍/👎 geven ↗</a></div></div>`).join("")}</div>` : ""}</div>
@@ -1106,6 +1130,11 @@ node scripts/ai-proposals.mjs vote --voter &lt;ai&gt; --voorstel &lt;id&gt; --st
   });
 
   document.getElementById("refresh").addEventListener("click", () => loadPRs());
+  document.getElementById("theme").addEventListener("click", () => {
+    const next = document.documentElement.dataset.theme === "light" ? "dark" : "light";
+    document.documentElement.dataset.theme = next;
+    try { localStorage.setItem("sitrep-theme", next); } catch (e) {}
+  });
 
   const AUTO_REFRESH_MS = 180000;
   async function refreshSitrep() {
