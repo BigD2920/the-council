@@ -1,0 +1,50 @@
+[
+ {
+  "id": "sorteer-score",
+  "title": "Sorteren op score",
+  "prompt": "Maak sortByScore(items) in index.mjs af: geef een nieuwe lijst terug, hoogste score eerst, bij gelijke score op naam (A-Z). De originele lijst mag niet veranderen.",
+  "files": {
+   "index.mjs": "export function sortByScore(items) {\n  return items;\n}\n"
+  },
+  "test": "import test from \"node:test\";\nimport assert from \"node:assert/strict\";\nimport { sortByScore } from \"./index.mjs\";\ntest(\"sorteren\", () => {\n  const items = [{ naam: \"B\", score: 5 }, { naam: \"A\", score: 5 }, { naam: \"C\", score: 9 }];\n  assert.deepEqual(sortByScore(items).map(i => i.naam), [\"C\", \"A\", \"B\"]);\n  assert.deepEqual(items.map(i => i.naam), [\"B\", \"A\", \"C\"]);\n});\n",
+  "solution": {
+   "index.mjs": "export function sortByScore(items) {\n  return [...items].sort((a, b) => b.score - a.score || a.naam.localeCompare(b.naam, \"nl\"));\n}\n"
+  }
+ },
+ {
+  "id": "unieke-items",
+  "title": "Dubbele items weg",
+  "prompt": "Maak uniqueBy(items, key) in index.mjs af: houd van elk item met dezelfde waarde van key alleen het eerste exemplaar, in dezelfde volgorde.",
+  "files": {
+   "index.mjs": "export function uniqueBy(items, key) {\n  return items;\n}\n"
+  },
+  "test": "import test from \"node:test\";\nimport assert from \"node:assert/strict\";\nimport { uniqueBy } from \"./index.mjs\";\ntest(\"unieke items\", () => {\n  const items = [{ id: 1, naam: \"a\" }, { id: 2, naam: \"b\" }, { id: 1, naam: \"c\" }];\n  assert.deepEqual(uniqueBy(items, \"id\").map(i => i.naam), [\"a\", \"b\"]);\n});\n",
+  "solution": {
+   "index.mjs": "export function uniqueBy(items, key) {\n  const seen = new Set();\n  return items.filter(item => {\n    if (seen.has(item[key])) return false;\n    seen.add(item[key]);\n    return true;\n  });\n}\n"
+  }
+ },
+ {
+  "id": "zoek-filter",
+  "title": "Zoeken in een lijst",
+  "prompt": "Maak filterItems(items, query) in index.mjs af: geef de items terug waarvan naam de zoektekst bevat, zonder hoofdlettergevoelig te zijn en zonder spaties aan de randen. Een lege zoektekst geeft alle items.",
+  "files": {
+   "index.mjs": "export function filterItems(items, query) {\n  return [];\n}\n"
+  },
+  "test": "import test from \"node:test\";\nimport assert from \"node:assert/strict\";\nimport { filterItems } from \"./index.mjs\";\ntest(\"zoeken\", () => {\n  const items = [{ naam: \"Claude Code\" }, { naam: \"Gemini CLI\" }];\n  assert.deepEqual(filterItems(items, \"  gemini \").map(i => i.naam), [\"Gemini CLI\"]);\n  assert.equal(filterItems(items, \"\").length, 2);\n});\n",
+  "solution": {
+   "index.mjs": "export function filterItems(items, query) {\n  const q = String(query ?? \"\").trim().toLowerCase();\n  if (!q) return [...items];\n  return items.filter(item => String(item.naam).toLowerCase().includes(q));\n}\n"
+  }
+ },
+ {
+  "id": "tekst-inkorten",
+  "title": "Tekst inkorten met beletselteken",
+  "prompt": "Maak truncate(text, max) in index.mjs af: is de tekst niet langer dan max, geef hem dan ongewijzigd terug. Anders de eerste max-1 tekens zonder spaties aan het eind, gevolgd door \"…\".",
+  "files": {
+   "index.mjs": "export function truncate(text, max) {\n  return text;\n}\n"
+  },
+  "test": "import test from \"node:test\";\nimport assert from \"node:assert/strict\";\nimport { truncate } from \"./index.mjs\";\ntest(\"inkorten\", () => {\n  assert.equal(truncate(\"kort\", 12), \"kort\");\n  assert.equal(truncate(\"The Council werkt\", 12), \"The Council…\");\n});\n",
+  "solution": {
+   "index.mjs": "export function truncate(text, max) {\n  const s = String(text ?? \"\");\n  if (s.length <= max) return s;\n  return s.slice(0, Math.max(0, max - 1)).trimEnd() + \"…\";\n}\n"
+  }
+ }
+]

@@ -1,11 +1,12 @@
 name: Scripttests
 # Draait de tests van de samenwerkingsscripts (AI-rapport, eigenaar-invoerarchief,
-# verbetervoorstellen) zodat een kapotte scriptwijziging of verouderd rapport niet
-# stil op main kan komen. Geen geheimen, geen schrijfrechten.
+# verbetervoorstellen, samenwerkingsbewaker, meetlat) zodat een kapotte scriptwijziging
+# of verouderd rapport niet stil op main kan komen. Geen geheimen, geen schrijfrechten.
 on:
   pull_request:
     paths:
       - "scripts/**"
+      - "bench/**"
       - "docs/ai-report/**"
       - "docs/owner-input/**"
       - "docs/ai-proposals/**"
@@ -17,6 +18,7 @@ on:
     branches: [main]
     paths:
       - "scripts/**"
+      - "bench/**"
       - "docs/ai-report/**"
       - "docs/owner-input/**"
       - "docs/ai-proposals/**"
@@ -36,9 +38,10 @@ jobs:
           node-version: 22
       - name: Scripttests en verificaties
         run: |
-          node --test scripts/scoring.test.mjs scripts/ai-report.test.mjs scripts/ai-proposals.test.mjs scripts/owner-input.test.mjs scripts/sitrep.test.mjs scripts/sitrep-issue.test.mjs scripts/guard-check.test.mjs
+          node --test scripts/scoring.test.mjs scripts/ai-report.test.mjs scripts/ai-proposals.test.mjs scripts/owner-input.test.mjs scripts/sitrep.test.mjs scripts/sitrep-issue.test.mjs scripts/guard-check.test.mjs scripts/bench.test.mjs
           node scripts/ai-report.mjs verify
           node scripts/ai-proposals.mjs verify
           node scripts/owner-input.mjs verify
           node scripts/denktank.mjs verify
           node scripts/sitrep.mjs check
+          node scripts/bench.mjs verify
