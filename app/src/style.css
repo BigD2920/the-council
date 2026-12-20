@@ -721,3 +721,9 @@ body.pet-body{background:transparent;min-width:0;overflow:hidden}
 .settings button:disabled,.upd-card button:disabled,.conn-row button:disabled{opacity:.45;cursor:not-allowed;border-color:var(--line);background:var(--panel-2)}
 .settings .backup-actions,.upd-card .conn-row{gap:6px}
 .settings article>small,.upd-card small{line-height:1.5}
+
+/* Update-melding rechtsboven: alleen zichtbaar als er echt een nieuwe versie klaarstaat. */
+.upd-ready{background:var(--accent);color:var(--accent-ink);border:1px solid var(--accent);font-weight:700;animation:upd-ready-pop .3s ease}
+.upd-ready:hover{filter:brightness(1.08);background:var(--accent)}
+@keyframes upd-ready-pop{from{transform:scale(.9);opacity:0}}
+@media (prefers-reduced-motion:reduce){.upd-ready{animation:none}}
