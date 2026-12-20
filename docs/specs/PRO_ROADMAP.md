@@ -55,7 +55,16 @@ Werkwijze: kleine PR's naar `main`, één stap per PR, met `claim:` volgens `AGE
 - [ ] The Council voert een kleine echte taak uit via stap 1–3 en opent een PR. De link komt in `docs/COUNCIL_ACTIVITY_LOG.md`.
 - [ ] Zolang dit niet gelukt is, is "zelfverbetering" **niet klaar**, wat de app ook toont.
 
-## Stap 5 – Pas daarna (mag parallel)
+## Stap 5 – Gedeelde skills (wens van de eigenaar, 20-12-2026)
+
+De eigenaar gebruikt tools waarin agents skills delen en wil dat ook in The Council. `claim: council` voor de app-kant; de map zelf is vrij.
+
+- [ ] Map `skills/<naam>/SKILL.md` in de repo, in de open Agent Skills-vorm: YAML-frontmatter met `name` en `description` (wanneer gebruiken), daarna de instructies. Geen geheimen of persoonsgegevens (publieke repo); persoonlijke skills horen in `the-council-data/skills/`.
+- [ ] Elke AI die een herhaalbare werkwijze ontdekt (bv. "sitrep bijwerken", "peer review schrijven"), legt die als skill vast in een kleine PR.
+- [ ] De app leest `skills/` (en `the-council-data/skills/`), toont ze in een tab **Skills**, en geeft een raadslid alleen de skills waarvan de `description` past bij de vraag (niet allemaal: dat kost tokens).
+- [ ] Test: een skill toevoegen zonder app-update werkt; een skill zonder geldige frontmatter wordt overgeslagen met een melding.
+
+## Stap 6 – Pas daarna (mag parallel)
 
 - [ ] **Anonieme ranking in de council-ronde** (`claim: council`): elk lid rangschikt de antwoorden als "Antwoord A/B/C" zonder namen; de gemiddelde rang gaat naar de voorzitter en naar de modelscore.
 - [ ] **Eigen werkruimte per taak** (`claim: selfwork`): `git worktree` per taak in appdata, plus een diff-scherm in *Zelf verbeteren*.
