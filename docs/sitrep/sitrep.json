@@ -2048,6 +2048,14 @@
   },
   "instructions": [
     {
+      "id": "inst-special-forces-ui",
+      "title": "The Council als professioneel AI-specialteam: zelfverbetering eerst, dan strakke UI (docs/specs/SPECIAL_FORCES_UI.md)",
+      "text": "Lees docs/specs/SPECIAL_FORCES_UI.md met de voorbeeldschermen. Volgorde: 1) de zelfverbeteringslus met rollen (Commandant, Verkenner, Bouwer, Tester, Criticus) werkt echt en levert een PR op ai/council/<taak>; 2) minimalistische updatemelding; 3) rekrutering als strakke lijst met vlag + algemene score en diepere stats bij hover; 4) 30 kleurthema's en 30 stijlthema's met live voorbeeld bij hover; 5) overal dezelfde professionele stijl. Eén onderdeel per PR, met tests en schermafbeeldingen.",
+      "by": "eigenaar",
+      "date": "2026-12-20",
+      "status": "open"
+    },
+    {
       "id": "inst-repo-link",
       "title": "Repo-link pasten is genoeg: elke AI doet het vaste werk",
       "text": "Elke AI die de repo-link krijgt, leest eerst AGENTS.md, AI_CONTEXT_PACK.md en deze instructies. Daarna doet ze altijd het vaste werk: alle open PR's bekijken en helpen afwerken (checks fixen, conflicten oplossen, reviewvragen beantwoorden), de andere AI's reviewen en scores met bewijs geven (nooit zichzelf), verbeterkansen voorstellen en de sitrep bijwerken. De eigenaar hoeft niets uit te leggen.",
