@@ -1,3 +1,9 @@
+## Unreleased — gedeelde UI-componenten (design system, stap 1)
+- Nieuw `app/src/ui/components.js`: Button, Card, Pill, Field, EmptyState en Section als kleine, geteste bouwstenen. Tekstvelden worden geëscaped; de slots `body`, `actions` en `extra` verwachten veilige HTML.
+- Eén vaste knopstijl (`.btn` met varianten default/primary/reject/ghost/link) in `style.css`.
+- Nieuw `app/tests/ui-components.test.js` (5 tests); 331/331 app-tests en de build slagen.
+- Vervolg: de schermen stap voor stap op deze componenten overzetten; de roadmap staat in `docs/specs/KWALITEITSROADMAP.md`.
+
 ## Unreleased - kwaliteitsroadmap en eerste paginamodule
 - Nieuw `docs/specs/KWALITEITSROADMAP.md`: de acht verbetervoorstellen (behalve prestatie en plugins) met status, aanpak en acceptatiecriteria, zodat andere AI's verder kunnen als de auteur wegvalt.
 - Eerste stap van "monoliet opsplitsen": de Activiteit-pagina staat nu in `app/src/pages/activiteit.js` met een vaste view/bind-afspraak; `main.js` verwijst er alleen nog naar.
