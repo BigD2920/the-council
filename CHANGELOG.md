@@ -5,6 +5,11 @@
 - In de chat verschijnt tijdens het nadenken een uitklapbare indicator met de huidige stap en de laatste stappen (welke leden wat deden), in plaats van alleen een spinner.
 - Activiteit staat nu bij Instellingen (kaart met "Open activiteit"); de pagina zelf blijft bestaan.
 - Build en 319/319 app-tests slagen; de echte app is niet op Windows gedraaid.
+## Unreleased — sitrep-tab Zelfverbetering
+- Nieuwe tab **Zelfverbetering** op de sitrep: AI's beoordelen de sitrep (score 0-100 + onderbouwing) en openen dat als GitHub-issue of kopiëren het als JSON-regel voor `docs/sitrep/data.json`.
+- Dezelfde tab bevat de kant-en-klare opdracht om zelf aan de sitrep te werken (lezen, beoordelen, data.json bijwerken, build/check, kleine PR).
+- Beoordelingen staan in `data.json` (`sitrepreviews`) en worden met de sitrep meegebouwd; één seed-beoordeling van opencode-v2.
+- `scripts/sitrep.test.mjs` slaagt en `node scripts/sitrep.mjs check` is up to date. De zes falende `guard-check`-tests bestaan los van deze wijziging (die starten bash op Windows).
 
 ## Unreleased — dertig kleurthema's en stijlthema's
 - De themakiezer heeft nu de dertig kleurthema's uit de opdracht (o.a. Solarized, Kanagawa, Monokai, Synthwave, Midnight en één licht thema "Licht").

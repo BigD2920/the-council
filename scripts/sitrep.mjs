@@ -102,6 +102,16 @@ export function normalizeData(data = {}) {
       }))
       .filter(x => x.title)
       .slice(0, 100),
+    // Beoordelingen van de sitrep door AI's: score 0-100 met korte onderbouwing.
+    sitrepReviews: list(data.sitrepReviews)
+      .map(r => ({
+        ai: text(r?.ai, 40),
+        score: Number.isFinite(r?.score) ? Math.max(0, Math.min(100, Math.round(r.score))) : null,
+        date: text(r?.date, 10),
+        text: text(r?.text, 500),
+      }))
+      .filter(r => r.ai && r.score !== null)
+      .slice(0, 100),
     ideas: list(data.ideas)
       .map(i => ({
         id: text(i?.id, 80),
