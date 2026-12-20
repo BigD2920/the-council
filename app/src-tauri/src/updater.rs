@@ -12,6 +12,7 @@
 
 use base64::Engine;
 use ed25519_dalek::{Signature, VerifyingKey};
+use rusqlite::Connection;
 use serde::{Deserialize, Serialize};
 use std::time::Duration;
 use tauri::Emitter;
@@ -436,6 +437,13 @@ pub async fn update_install(app: tauri::AppHandle) -> Result<String, String> {
         return Err("Controlegetal klopt niet; het bestand is niet geïnstalleerd.".into());
     }
     let backup = crate::backup_state_database(&app, &format!("voor-update-{}", release.tag_name.trim_start_matches('v')))?;
+    // Controleer of de back-up daadwerkelijk herstelbaar is vóór de installer wordt gestart.
+    let conn = Connection::open(&backup).map_err(|e| format!("Back-up kan niet worden geopend voor integriteitscontrole: {e}"))?;
+    let ok: String = conn.query_row("PRAGMA integrity_check", [], |row| row.get(0))
+        .map_err(|e| format!("Integriteitscontrole van back-up mislukt: {e}"))?;
+    if ok.trim() != "ok" {
+        return Err(format!("Back-up is niet herstelbaar (integrity_check={ok}); installatie afgebroken."));
+    }
     let version = release.tag_name.trim_start_matches('v');
     let dir = std::env::temp_dir().join(format!("the-council-update-{version}"));
     std::fs::create_dir_all(&dir).map_err(|error| format!("Tijdelijke map mislukt: {error}"))?;
