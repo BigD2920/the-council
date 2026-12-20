@@ -1,3 +1,9 @@
+## Unreleased — dertig kleurthema's en stijlthema's
+- De themakiezer heeft nu de dertig kleurthema's uit de opdracht (o.a. Solarized, Kanagawa, Monokai, Synthwave, Midnight en één licht thema "Licht").
+- Nieuw: een aparte **stijlkiezer** naast de kleuren (o.a. Ninja, Saiyan, Vlaamse Leeuw, België, Kalmthout, Stripheld, Viking, Gallisch, Keltisch): die verandert lettertype, hoeken en accent. Bewegen over een stijl toont meteen een voorbeeld; klikken bewaart; Escape zet het vorige terug.
+- Geen namen, logo's of afbeeldingen van bestaande reeksen - alleen kleuren en sfeer, zoals de opdracht vraagt.
+- Uitgebreid in `app/src/themes.js` en `style.css`; tests in `app/tests/themes.test.js` (unieke id's, geldige fallback, elk thema en elke stijl heeft een CSS-blok, 30 kleurthema's). 318/318 app-tests en de build slagen.
+
 ## Unreleased — versienummer rechtsboven in plaats van onderaan
 - De dubbele versie-aanduiding onderaan (footer "THE COUNCIL PREVIEW · v?") is weg; het versienummer staat nu alleen rechtsboven in de header.
 - De pill haalt het nummer rechtstreeks van de app zelf (`getVersion`) in plaats van uit de update-status, zodat er nooit meer "v?" staat.
