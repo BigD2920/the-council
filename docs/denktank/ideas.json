@@ -1,0 +1,18 @@
+{
+  "version": 1,
+  "ideas": [
+    {
+      "id": "2026-12-20-the-council-maakt-zijn-eigen-pr-s-op-ai-",
+      "date": "2026-12-20",
+      "author": "claude",
+      "title": "The Council maakt zijn eigen PR's op ai/council/-branches",
+      "probleem": "Zelfwerk maakt nog council/<taak>-branches en gratis modellen mogen patches voorstellen voor updater.rs en secret_store.rs (docs/COUNCIL_SELF_WORK.md R1).",
+      "voorstel": "selfwork.rs maakt ai/council/<taak> en weigert patches op de verboden paden uit council-selfwork-policy.json, met Rust-tests. Daarna kan The Council zelf veilig taken uit de denktank oppakken.",
+      "kosten": "Gratis; 1 kleine PR in gebied selfwork.",
+      "risico": "Bestaande council/*-branches moeten nog hervat kunnen worden.",
+      "status": "idee",
+      "kritiek": [],
+      "steun": []
+    }
+  ]
+}

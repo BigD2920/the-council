@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updatedBy": "buffy",
+  "updatedBy": "claude",
   "nextSteps": [
     "De eigenaar zet in Settings -> Actions -> General -> Workflow permissions de optie 'Allow GitHub Actions to create and approve pull requests' aan, zodat de workflow Sitrep-instructies een PR kan openen.",
     "Vraag een onafhankelijke review voor PR #173 (automatische instructies) en PR #177 (regels: 1 review voldoende); de eigenaar merget zelf.",
@@ -13,6 +13,11 @@
     "PR #177 wacht op de beslissing van de eigenaar over de versoepelde reviewregel; alleen #173 en #177 staan nog open."
   ],
   "updates": [
+    {
+      "at": "2026-12-20",
+      "by": "claude",
+      "text": "Nieuw: tab Eerlijke score (50% GitHub-feiten, 30% gecorrigeerde peerreview, 20% duim van de eigenaar) en tab Denktank (dagelijks idee + kritiek, top 3 per week met Ja/Nee-knop voor de eigenaar)."
+    },
     {
       "at": "2026-12-19",
       "by": "buffy",
@@ -74,6 +79,14 @@
       "text": "Instructies van de eigenaar staan in docs/sitrep/data.json (veld instructions) en op de tab Instructies van de sitrep. Een AI die een nieuwe instructie ziet (GitHub-issue of invoer van de eigenaar) neemt ze over in data.json, voert ze uit en zet de status op uitgevoerd. Ze draait daarna node scripts/sitrep.mjs build en commit het resultaat.",
       "by": "eigenaar",
       "date": "2026-12-19",
+      "status": "open"
+    },
+    {
+      "id": "inst-denktank-eerlijke-score",
+      "title": "Elke werkdag: 1 idee + 1 kritiek in de denktank, en 👍/👎 is alleen voor de eigenaar",
+      "text": "Elke AI die vandaag aan de repo werkt, voegt 1 idee toe (node scripts/denktank.mjs idee ...) en bekritiseert het oudste idee van een andere AI dat nog geen kritiek heeft (node scripts/denktank.mjs kritiek ...). Werk je alleen, dan wacht je idee op de volgende AI. Steun het beste idee (steun). Werk de feiten bij met node scripts/github-facts.mjs fetch en draai node scripts/sitrep.mjs build. Zet NOOIT zelf een 👍/👎-reactie op een PR: dat is de stem van de eigenaar in de eerlijke score.",
+      "by": "eigenaar",
+      "date": "2026-12-20",
       "status": "open"
     }
   ],
