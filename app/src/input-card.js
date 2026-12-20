@@ -1,106 +1,143 @@
-// "\"Ik heb je nodig\"-kaart" (verbeterplan 4): bouwt één kaart met de vraag in
-// één zin, maximaal drie antwoordknoppen, \"Zo is het goed\", en bij een actie
-// een korte preview. Puur (geen DOM).
+// "Ik heb je nodig"-kaart (roadmap stap 2 + ui-verbeterplan voorstel 4).
+// Puur (geen IO). Bouwt één kaart met vraag in één zin, max 3 antwoordknoppen,
+// een bevestigingsknop "Zo is het goed", en optioneel een preview van de actie.
+// Zonder antwoord gebeurt er niets (fail-closed).
 
-const PLAIN_ESC = s => String(s ?? "").replace(/[&<>\"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+export const DEFAULT_OK_LABEL = "Zo is het goed";
+export const MAX_BUTTONS = 3;
+export const MAX_QUESTION_LENGTH = 200;
+export const FALLBACK_QUESTION = "Mag ik verder gaan?";
 
-export const INPUT_CARD_MAX_QUESTION = 240;
-export const INPUT_CARD_MAX_OPTIONS = 3;
-export const INPUT_CARD_DEFAULT_ACCEPT = "Zo is het goed";
-
-function truncate(value, max) {
-  const s = String(value ?? "").trim();
-  if (!s) return "";
-  return s.length <= max ? s : s.slice(0, max) + "…";
+function cleanText(value, max = 400) {
+  return String(value || "").trim().slice(0, max);
 }
 
-function cleanOption(opt, index) {
-  if (!opt || typeof opt !== "object") return null;
-  const label = String(opt.label ?? opt.text ?? "").trim();
-  if (!label) return null;
-  const id = String(opt.id ?? `opt-${index + 1}`).trim() || `opt-${index + 1}`;
-  const preview = String(opt.preview ?? opt.description ?? "").trim();
-  return { id, label: truncate(label, 120), preview: truncate(preview, 200) };
-}
-
-/**
- * Bouwt een input-kaart.
- * @param {object} params
- * @param {string} params.question - de vraag in één zin
- * @param {Array} params.options - max 3 antwoordopties {id, label, preview}
- * @param {string} params.icceptLabel - label voor "Zo is het goed"
- * @param {string} params.preview - korte preview van wat er gebeurt
- * @returns {object} card
- */
-export function buildInputCard(params = {}) {
-  const { question = "", options = [], acceptLabel = INPUT_CARD_DEFAULT_ACCEPT, preview = "" } = params || {};
-  // Vraag: leeg of te lang → veilig terugvallen
-  let q = String(question ?? "").trim();
-  if (!q) q = "De AI heeft een vraag, maar die is niet goed doorgekomen.";
-  if (q.length > INPUT_CARD_MAX_QUESTION) q = q.slice(0, INPUT_CARD_MAX_QUESTION) + "…";
-
-  // Opties: maximaal 3, ongeldige wegfilteren
-  const cleaned = [];
-  const seen = new Set();
-  for (let i = 0; i < (Array.isArray(options) ? options.length : 0) && cleaned.length < INPUT_CARD_MAX_OPTIONS; i++) {
-    const c = cleanOption(options[i], i);
-    if (!c) continue;
-    if (seen.has(c.id)) continue;
-    seen.add(c.id);
-    cleaned.push(c);
+function normalizeButtons(buttons) {
+  if (!Array.isArray(buttons)) return [];
+  const out = [];
+  for (const b of buttons) {
+    if (out.length >= MAX_BUTTONS) break;
+    let label = "";
+    let value = "";
+    if (typeof b === "string") {
+      label = b.trim();
+      value = b.trim();
+    } else if (b && typeof b === "object") {
+      label = String(b.label || b.text || b.value || "").trim();
+      value = String(b.value ?? b.label ?? b.text ?? "").trim();
+    }
+    if (!label) continue;
+    out.push({ label: label.slice(0, 60), value: value.slice(0, 120) });
   }
+  return out;
+}
 
-  const accept = String(acceptLabel ?? "").trim() || INPUT_CARD_DEFAULT_ACCEPT;
+function normalizeQuestion(question) {
+  const q = cleanText(question, MAX_QUESTION_LENGTH * 2);
+  if (!q) return FALLBACK_QUESTION;
+  if (q.length > MAX_QUESTION_LENGTH) return FALLBACK_QUESTION;
+  const firstSentence = q.split(/(?<=[.!?])\s+/)[0];
+  return firstSentence.trim() || FALLBACK_QUESTION;
+}
 
+export function buildInputCard({ question = "", buttons = [], okLabel = DEFAULT_OK_LABEL, preview = "", action = null, id = null } = {}) {
+  const cardId = id || ("ic-" + Math.random().toString(36).slice(2, 10));
+  const normalizedButtons = normalizeButtons(buttons);
+  const normalizedQuestion = normalizeQuestion(question);
+  const card = {
+    id: cardId,
+    question: normalizedQuestion,
+    buttons: normalizedButtons,
+    okLabel: cleanText(okLabel || DEFAULT_OK_LABEL, 40) || DEFAULT_OK_LABEL,
+    preview: cleanText(preview, 240),
+    action: action && typeof action === "object" ? { ...action } : null,
+    answered: false,
+    answer: null,
+    answeredAt: null,
+    canProceed: false,
+  };
+  return card;
+}
+
+export function answerInputCard(card, choice, { now = Date.now() } = {}) {
+  if (!card || typeof card !== "object") {
+    return { ok: false, error: "Geen kaart." };
+  }
+  if (card.answered) {
+    return { ok: false, error: "Kaart is al beantwoord." };
+  }
+  const allowed = card.buttons.map(b => b.value);
+  if (!allowed.includes(String(choice))) {
+    return { ok: false, error: "Antwoord is geen van de getoonde keuzes." };
+  }
+  card.answered = true;
+  card.answer = String(choice);
+  card.answeredAt = now;
+  card.canProceed = true;
+  return { ok: true, answer: card.answer, card };
+}
+
+export function confirmInputCard(card, { now = Date.now() } = {}) {
+  if (!card || typeof card !== "object") return { ok: false, error: "Geen kaart." };
+  if (card.answered) return { ok: false, error: "Kaart is al beantwoord." };
+  if (card.buttons.length > 1) {
+    return { ok: false, error: "Kies eerst een van de knoppen." };
+  }
+  if (card.buttons.length === 0) {
+    card.answered = true;
+    card.answer = "ok";
+    card.answeredAt = now;
+    card.canProceed = true;
+    return { ok: true, answer: card.answer, card };
+  }
+  return answerInputCard(card, card.buttons[0].value, { now });
+}
+
+export function canProceed(card) {
+  return !!card && card.answered === true && card.canProceed === true;
+}
+
+export function resetInputCard(card) {
+  if (!card || typeof card !== "object") return null;
+  card.answered = false;
+  card.answer = null;
+  card.answeredAt = null;
+  card.canProceed = false;
+  return card;
+}
+
+export function inputCardSummary(card) {
+  if (!card) return null;
   return {
-    question: q,
-    options: cleaned,
-    acceptLabel: accept,
-    preview: truncate(preview, 200),
-    // De getoonde keuzes (ids) — een antwoord moet altijd één hiervan zijn.
-    choices: [...cleaned.map(o => o.id), "accept"],
+    id: card.id,
+    question: card.question,
+    buttonCount: card.buttons.length,
+    hasPreview: !!card.preview,
+    answered: card.answered,
+    answer: card.answer,
+    canProceed: card.canProceed,
   };
 }
 
-/**
- * Valideert een antwoord: het moet één van de getoonde keuzes zijn.
- * Retourneert het antwoord-object of null als ongeldig.
- */
-export function parseInputAnswer(card, answerId) {
-  if (!card || typeof card !== "object") return null;
-  const id = String(answerId ?? "").trim();
-  if (!id) return null;
-  const choices = Array.isArray(card.choices) ? card.choices : [];
-  if (!choices.includes(id)) return null;
+const PLAIN_ESC = s => String(s ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 
-  if (id === "accept") {
-    return { choice: "accept", label: card.acceptLabel || INPUT_CARD_DEFAULT_ACCEPT };
-  }
-  const opt = (card.options || []).find(o => o.id === id);
-  if (!opt) return null;
-  return { choice: opt.id, label: opt.label, preview: opt.preview || "" };
-}
-
-/**
- * Rendert de kaart als HTML. Leeg als er geen vraag is.
- */
 export function inputCardHtml(card, esc = PLAIN_ESC) {
-  if (!card || typeof card !== "object" || !card.question) return "";
-  const opts = Array.isArray(card.options) ? card.options : [];
-  const btns = opts.map(o => {
-    const preview = o.preview ? `<small class="obs-muted" style="display:block;margin-top:2px">${esc(o.preview)}</small>` : "";
-    return `<button data-input-choice="${esc(o.id)}" style="margin:4px 4px 4px 0">${esc(o.label)}${preview}</button>`;
-  }).join("");
-  const acceptBtn = `<button class="primary" data-input-choice="accept" style="margin:4px 4px 4px 0">${esc(card.acceptLabel)}</button>`;
-  const previewBlock = card.preview ? `<p class="obs-muted" style="margin:6px 0 0;font-size:0.84rem">📋 ${esc(card.preview)}</p>` : "";
-  return `<div class="tk-input-card" style="margin:8px 0 0;padding:12px;border-radius:10px;background:var(--panel-2);border:1px solid var(--line)">
-  <p style="margin:0 0 8px"><b>✋ ${esc(card.question)}</b></p>
-  ${previewBlock}
-  <div style="margin-top:8px">${btns}${acceptBtn}</div>
+  if (!card || typeof card !== "object") return "";
+  const buttons = (card.buttons || []).map(b =>
+    `<button data-input-choice="${esc(b.value)}" style="margin:4px 4px 4px 0">${esc(b.label)}</button>`
+  ).join("");
+  const preview = card.preview ? `<div class="obs-muted" style="margin:4px 0;white-space:pre-wrap">${esc(card.preview)}</div>` : "";
+  return `<div class="input-card" data-input-card="${esc(card.id)}" style="margin:8px 0;padding:10px;border:1px solid var(--border,#ccc);border-radius:8px">
+  <p style="margin:0 0 6px;font-weight:600">${esc(card.question)}</p>
+  ${preview}
+  <div style="margin:6px 0">${buttons}</div>
+  <button class="primary" data-input-confirm="${esc(card.id)}" style="margin-top:6px">${esc(card.okLabel || DEFAULT_OK_LABEL)}</button>
 </div>`;
 }
 
-export function inputCardChoices(card) {
-  if (!card || typeof card !== "object") return [];
-  return Array.isArray(card.choices) ? [...card.choices] : [];
+export function safeFallback(card) {
+  if (!card || typeof card !== "object") {
+    return buildInputCard({ question: FALLBACK_QUESTION, buttons: [], okLabel: DEFAULT_OK_LABEL });
+  }
+  return card;
 }
