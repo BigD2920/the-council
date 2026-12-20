@@ -83,6 +83,14 @@ export function ensureTasks(data) {
     for (const t of data.selfTasks) {
       if (t.state === "plannen") t.state = "nieuw";
       else if (t.state === "bezig") t.state = "goedgekeurd";
+      // Oude Gemini-trustfouten zijn inmiddels opgelost (--skip-trust). Zet zo'n taak één keer
+      // automatisch terug in de wachtrij, zodat hij niet voor altijd als "Mislukt" blijft staan.
+      else if (t.state === "fout" && !t.autoRetried && GEMINI_UNTRUSTED_RE.test(String(t.error || ""))) {
+        t.autoRetried = true;
+        t.state = t.plan ? "goedgekeurd" : "nieuw";
+        t.error = "";
+        t.finishedAt = 0;
+      }
     }
     recoveredTaskStores.add(data);
   }
