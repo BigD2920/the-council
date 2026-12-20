@@ -1,0 +1,5 @@
+{
+  "_doc": "AI-werkregister: bron van waarheid voor wie waaraan werkt. Beheer met node scripts/ai-work.mjs (start|ping|klaar). Zie docs/AI_WERKAFSPRAKEN.md. Alleen publieke repo-informatie; nooit persoonlijke gegevens of geheimen.",
+  "bijgewerkt": "2026-12-21T00:00:00.000Z",
+  "werk": []
+}

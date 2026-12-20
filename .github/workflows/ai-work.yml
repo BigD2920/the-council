@@ -1,0 +1,62 @@
+name: AI-werkwatch
+# Maakt zichtbaar wie waaraan werkt, wie stilvalt en welke claims verlopen zijn.
+# Draait alleen op schedule/dispatch met main-code (nooit code uit een PR).
+# Wijzigen = claim: rules? Nee: dit bestand valt buiten de AREAS-tabel van guard-check.sh;
+# houd het niettemin klein en veilig. Zie docs/AI_WERKAFSPRAKEN.md.
+on:
+  schedule:
+    - cron: "*/20 * * * *"
+  workflow_dispatch:
+permissions:
+  contents: read
+  issues: write
+jobs:
+  werkwatch:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Beoordeel werkregister
+        id: beoordeel
+        run: |
+          set -euo pipefail
+          ok=1
+          node scripts/ai-work.mjs check --stale 45 --ttl 24 || ok=0
+          node scripts/ai-work.mjs status --stale 45 --ttl 24 > "$RUNNER_TEMP/status.txt" || true
+          {
+            echo "### AI-werkregister (peiling $(date -u +%FT%TZ))"
+            echo '```'
+            cat "$RUNNER_TEMP/status.txt"
+            echo '```'
+            echo "Resultaat: $([ "$ok" = 1 ] && echo 'alles actief of klaar' || echo 'LET OP: stilgevallen of verlopen werk')"
+          } >> "$GITHUB_STEP_SUMMARY"
+          echo "ok=$ok" >> "$GITHUB_OUTPUT"
+      - name: Werk het werkwatch-issue bij
+        if: always()
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          OK: ${{ steps.beoordeel.outputs.ok }}
+        run: |
+          set -euo pipefail
+          titel="AI-werkwatch: stilgevallen of verlopen werk"
+          num=$(gh issue list --state all --limit 100 --json number,title --jq '.[] | select(.title == "'"$titel"'") | .number' | head -n 1 || true)
+          inhoud=$(cat "$RUNNER_TEMP/status.txt")
+          body=$(printf 'Automatisch bijgewerkt door **AI-werkwatch** op %s (alleen main-code).\n\n```\n%s\n```\n\nMelden en hartslag: `node scripts/ai-work.mjs start|ping|klaar ...` — zie `docs/AI_WERKAFSPRAKEN.md`.\n' "$(date -u +%FT%TZ)" "$inhoud")
+          if [ "$OK" != "1" ]; then
+            if [ -n "$num" ]; then
+              gh issue edit "$num" --body "$body" >/dev/null
+              gh issue reopen "$num" >/dev/null 2>&1 || true
+            else
+              gh issue create --title "$titel" --body "$body" >/dev/null
+            fi
+          elif [ -n "$num" ]; then
+            gh issue edit "$num" --body "$body" >/dev/null
+            gh issue close "$num" --comment "Alle gemelde open werk heeft weer een vers signaal; automatisch gesloten." >/dev/null || true
+          fi
+      - name: Faal bij stilgevallen of verlopen werk
+        if: steps.beoordeel.outputs.ok != '1'
+        run: |
+          echo "::error::Stilgevallen of verlopen werk in docs/AI_WERKREGISTER.json — zie het AI-werkwatch-issue en docs/AI_WERKAFSPRAKEN.md."
+          exit 1
