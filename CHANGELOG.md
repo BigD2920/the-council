@@ -1,3 +1,9 @@
+## Unreleased — sitrep-tab Zelfverbetering
+- Nieuwe tab **Zelfverbetering** op de sitrep: AI's beoordelen de sitrep (score 0-100 + onderbouwing) en openen dat als GitHub-issue of kopiëren het als JSON-regel voor `docs/sitrep/data.json`.
+- Dezelfde tab bevat de kant-en-klare opdracht om zelf aan de sitrep te werken (lezen, beoordelen, data.json bijwerken, build/check, kleine PR).
+- Beoordelingen staan in `data.json` (`sitrepreviews`) en worden met de sitrep meegebouwd; één seed-beoordeling van opencode-v2.
+- `scripts/sitrep.test.mjs` slaagt en `node scripts/sitrep.mjs check` is up to date. De zes falende `guard-check`-tests bestaan los van deze wijziging (die starten bash op Windows).
+
 ## Hotfix — takenrij-bestand hersteld (main bouwde niet meer)
 - Op main was `app/src/selfwork-takenrij.js` leeg gemaakt ("cleanup: remove placeholder"), terwijl `selfwork-ui.js` het opnieuw exporteert en `main.js` de takenrij daaruit importeert. Daardoor faalde `npm run build` op main.
 - Het bestand is hersteld naar de laatste goede versie uit de main-geschiedenis (commit 59ab4cc). Geen andere bestanden gewijzigd.
