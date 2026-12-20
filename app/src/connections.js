@@ -1,4 +1,5 @@
 import { recommend, recommendedSet, UPDATED } from "./recommendations.js";
+import { BENCHMARK_TASKS, benchmarkTargets, modelKey, scoreAnswer, summarizeModel, rankModels, bestModelFor } from "./benchmark-run.js";
 import { ensureCouncilPrefs, addMember, removeMember, MAX_MEMBERS } from "./council-round.js";
 // AI-verbindingen (stap 1): gratis cloud-AI's met eigen sleutel en programma's op de pc.
 // Sleutels gaan rechtstreeks naar Windows Referentiebeheer via Rust en komen nooit in `data`.
@@ -117,6 +118,7 @@ export function looksLikeKey(key) {
 export function createRuntime() {
   return {
     loaded: false, providers: [], cli: [], models: {}, loadedProviders: {}, results: {}, busy: {}, batchSummary: null,
+    bench: { running: false, done: 0, total: 0, message: "" },
     aiUpdates: { loaded: false, checking: false, busy: false, running: "", items: [], error: "", summary: "", progress: { done: 0, total: 0 } },
   };
 }
@@ -187,6 +189,7 @@ export function connectionsView(data, runtime, esc) {
 ${runtime.batchSummary ? resultBlock(esc, runtime.batchSummary) : ""}
 <div class="panel conn-privacy"><b>Status & Privacy</b><p>${health.connectedProviders} verbonden aanbieder(s) · ${health.totalModels} geladen bruikbare modellen · ${esc(cliNote)}.</p><small>Wat je naar een cloud-AI stuurt, gaat naar die aanbieder. Sleutels worden alleen op dit apparaat bewaard (Windows Referentiebeheer / keystore), niet in de database, sync of logboeken.</small></div>
 ${consoleView(data, runtime, esc)}
+${ownBenchmarkView(data, runtime, esc)}
 ${aiUpdatesView(runtime.aiUpdates, esc)}
 ${membersView(data, runtime, esc, health)}
 ${recommendView(data, runtime, esc)}
@@ -251,6 +254,7 @@ function cloudDetail(p, data, runtime, esc) {
   const hasKey = !!status?.has_key;
   const models = runtime.models[p.id] || [];
   const stars = recommendedSet(runtime.models);
+  const measured = data.ownBenchmarks || {};
   const connPrefs = ensureConnectionPrefs(data);
   const councilPrefs = ensureCouncilPrefs(data);
   const busy = !!runtime.busy[p.id];
@@ -266,7 +270,7 @@ function cloudDetail(p, data, runtime, esc) {
 <div class="ai-key-input"><span class="ai-key-icon" aria-hidden="true">⚿</span><input type="password" autocomplete="off" spellcheck="false" id="key-${p.id}" placeholder="${hasKey ? "Nieuwe sleutel plakken om te vervangen" : "Plak hier je API-sleutel"}"><button type="button" class="ai-key-eye" data-key-toggle="${p.id}" aria-label="Toon of verberg de sleutel" aria-pressed="false">Toon</button></div>
 <div class="ai-key-foot"><input id="model-manual-${p.id}" value="${esc(connPrefs[p.id].model)}" placeholder="Model-ID (optioneel: ${esc(p.preferred[0] || "automatisch")})" autocomplete="off" spellcheck="false">${hasKey ? `<button class="reject" data-key-delete="${p.id}" ${busy ? "disabled" : ""}>Verwijderen</button>` : ""}</div>
 <small>${p.id === "github" ? "Fine-grained token met alleen het recht Models: Read." : "De sleutel wordt alleen op dit apparaat bewaard, nooit in de database of sync."}</small></div>
-${hasKey ? `<div class="ai-step"><b>2 · Model kiezen en testen</b><div class="conn-row"><select data-model-select="${p.id}" ${models.length ? "" : "disabled"}>${models.length ? models.map(m => `<option value="${esc(m)}" ${connPrefs[p.id].model === m ? "selected" : ""}>${stars.has(p.id + "|" + m) ? "★ " : ""}${esc(m)}</option>`).join("") : `<option>${connPrefs[p.id].model ? esc(connPrefs[p.id].model) : "Nog geen modellen geladen"}</option>`}</select><button data-models="${p.id}" ${busy ? "disabled" : ""}>${models.length ? "Vernieuwen" : "Modellen laden"}</button><button class="primary" data-cloud-test="${p.id}" ${busy || !connPrefs[p.id].model ? "disabled" : ""}>${busy ? "Bezig…" : "Test"}</button><button data-add-member="${p.id}" ${busy || !connPrefs[p.id].model ? "disabled" : ""}>＋ Aan raad</button></div>${modelList}</div>` : ""}
+${hasKey ? `<div class="ai-step"><b>2 · Model kiezen en testen</b><div class="conn-row"><select data-model-select="${p.id}" ${models.length ? "" : "disabled"}>${models.length ? models.map(m => `<option value="${esc(m)}" ${connPrefs[p.id].model === m ? "selected" : ""}>${stars.has(p.id + "|" + m) ? "★ " : ""}${esc(m)}${measured[modelKey(p.id, m)] ? ` · ${measured[modelKey(p.id, m)].score}/100 gemeten` : ""}</option>`).join("") : `<option>${connPrefs[p.id].model ? esc(connPrefs[p.id].model) : "Nog geen modellen geladen"}</option>`}</select><button data-models="${p.id}" ${busy ? "disabled" : ""}>${models.length ? "Vernieuwen" : "Modellen laden"}</button><button class="primary" data-cloud-test="${p.id}" ${busy || !connPrefs[p.id].model ? "disabled" : ""}>${busy ? "Bezig…" : "Test"}</button><button data-add-member="${p.id}" ${busy || !connPrefs[p.id].model ? "disabled" : ""}>＋ Aan raad</button></div>${modelList}</div>` : ""}
 ${resultBlock(esc, runtime.results[p.id])}`;
 }
 
@@ -291,6 +295,17 @@ ${found ? "" : `<div class="ai-step"><b>Installeren</b><p>${esc(t.install)}</p><
 <div class="ai-step"><b>Native sign-in</b><div class="conn-row"><code class="ai-cmd">${esc(t.id)}</code><button data-copy-cmd="${esc(t.id)}">Kopieer</button></div><small>Open een terminal en meld je daar aan met je eigen account. The Council gebruikt die bestaande aanmelding en bewaart zelf geen wachtwoord.</small></div>
 <div class="ai-step"><b>Verbinding</b><div class="conn-row"><button class="primary" data-cli-test="${t.id}" ${busy || !found ? "disabled" : ""}>${busy ? "Bezig… (kan tot 4 min duren)" : "Test verbinding"}</button></div></div>
 ${resultBlock(esc, runtime.results["cli-" + t.id])}`;
+}
+
+function ownBenchmarkView(data, runtime, esc) {
+  const ranked = rankModels(data.ownBenchmarks);
+  const bench = runtime.bench || {};
+  const pct = bench.total ? Math.round((bench.done / bench.total) * 100) : 0;
+  return `<h3 class="conn-section">Eigen benchmark</h3><div class="panel">
+<div class="conn-row"><button class="primary" id="own-bench-run" ${bench.running ? "disabled" : ""}>${bench.running ? `Meten… ${bench.done}/${bench.total}` : "▶ Meet de verbonden AI's"}</button><small>${esc(bench.message || "Stuurt vier korte taken naar elk verbonden model en controleert de antwoorden automatisch: Nederlands, rekenen, JSON en code.")}</small></div>
+${bench.running ? `<div class="upd-progress-bar" style="margin-top:8px"><i style="width:${pct}%;animation:none"></i></div>` : ""}
+${ranked.length ? `<div class="ai-model-list" style="margin-top:8px">${ranked.slice(0, 10).map((r, i) => `<span class="ai-model-chip in" title="${esc(r.key)}">${i + 1}. ${esc(r.key.split("|")[0])} · ${esc(r.key.split("|").slice(1).join("|"))} · ${r.score}/100 · ${(r.avgMs / 1000).toFixed(1)} s</span>`).join("")}</div>` : `<small>Nog geen eigen metingen. De score telt alleen als de controles echt kloppen.</small>`}
+</div>`;
 }
 
 function recommendView(data, runtime, esc) {
@@ -626,6 +641,48 @@ export async function testAllConnectedProviders({ getData, runtime, invoke, save
 }
 
 /**
+ * Eigen meetronde: elke korte taak naar elk verbonden model, automatisch gecontroleerd.
+ * De resultaten (score 0-100 en gemiddelde tijd) komen per model in `data.ownBenchmarks`
+ * en worden daarna gebruikt om het beste model per aanbieder te kiezen.
+ */
+export async function runOwnBenchmark({ getData, runtime, invoke, save, addLog, rerender }) {
+  if (runtime.bench?.running) return runtime.bench;
+  const targets = benchmarkTargets(runtime.providers, runtime.models);
+  if (!targets.length) {
+    runtime.bench = { running: false, done: 0, total: 0, message: "Verbind eerst een AI en laad de modellen." };
+    rerender?.();
+    return runtime.bench;
+  }
+  const total = targets.length * BENCHMARK_TASKS.length;
+  runtime.bench = { running: true, done: 0, total, message: "" };
+  rerender?.();
+  const data = getData();
+  data.ownBenchmarks ??= {};
+  for (const { provider, model } of targets) {
+    const results = [];
+    for (const task of BENCHMARK_TASKS) {
+      const started = performance.now();
+      try {
+        const answer = await invoke("cloud_chat", { provider, model, messages: [{ role: "user", content: task.prompt }] });
+        results.push(scoreAnswer(task, answer, performance.now() - started));
+      } catch {
+        // Een fout telt als niet geslaagd; de ronde gaat door met de volgende taak.
+        results.push(scoreAnswer(task, "", performance.now() - started));
+      }
+      runtime.bench.done++;
+      rerender?.();
+    }
+    data.ownBenchmarks[modelKey(provider, model)] = { ...summarizeModel(results), at: new Date().toISOString(), source: "eigen meting" };
+  }
+  runtime.bench.running = false;
+  runtime.bench.message = `Klaar: ${targets.length} model(len) gemeten met ${BENCHMARK_TASKS.length} taken.`;
+  addLog?.("Eigen benchmark afgerond: " + targets.length + " modellen");
+  save?.();
+  rerender?.();
+  return runtime.bench;
+}
+
+/**
  * Eén klik na het plakken van een sleutel: bewaar de sleutel, laad de modellen, kies het beste
  * standaardmodel, test de verbinding en zet het model in de raad. Elke stap is dezelfde die de
  * losse knoppen gebruiken, dus er verandert niets aan de bestaande veiligheidsregels.
@@ -700,6 +757,9 @@ export function bindConnections({ getData, runtime, invoke, save, addLog, rerend
   if (refresh) refresh.onclick = () => { runtime.loaded = false; rerender(); };
 
   all("[data-ai-select]").forEach(b => b.onclick = () => { runtime.aiSelected = b.dataset.aiSelect; rerender(); });
+
+  const benchRun = $("#own-bench-run");
+  if (benchRun) benchRun.onclick = () => runOwnBenchmark({ getData, runtime, invoke, save, addLog, rerender });
 
   const addAi = $("#conn-add-ai");
   if (addAi) addAi.onclick = () => {
@@ -796,7 +856,8 @@ export function bindConnections({ getData, runtime, invoke, save, addLog, rerend
         runtime.loadedProviders ??= {};
         runtime.loadedProviders[id] = true;
         const entry = prefsNow()[id];
-        entry.model = pickDefaultModel(id, models, entry.model);
+        // Eerst het model dat echt het best scoorde in onze eigen meetronde, anders de vaste voorkeur.
+        entry.model = bestModelFor(id, models, getData().ownBenchmarks) || pickDefaultModel(id, models, entry.model);
         save();
         runtime.results[id] = models.length
           ? { ok: true, text: `${models.length} bruikbare modellen gevonden${all.length > models.length ? ` (${all.length - models.length} test-, lichte of speciale versies verborgen)` : ""}. ★ = aanbevolen.` }

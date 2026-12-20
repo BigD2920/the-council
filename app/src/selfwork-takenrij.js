@@ -69,7 +69,7 @@ ${["nieuw", "goedgekeurd"].includes(t.state) ? `<button class="reject" data-task
 <p class="obs-muted">The Council werkt stap voor stap aan de repo; bij een limiet neemt de tweede AI over en blijft het werk bewaard.</p>
 ${attentionStrip(tasks, esc)}
 <p class="obs-muted" style="margin:4px 0;font-size:0.84rem">👥 ${esc(whoIsBusy(tasks))} · 📋 Bord: ${boardSummary(tasks).columns.map(c => `${c.label} ${c.count}`).join(", ")}</p>
-<div class="tk-start-grid"><button id="tk-self-improve">🔎 Zoek zelf verbeterkansen</button>${primaryTracks}${waitingCount > 1 ? `<button class="primary" id="tk-approve-all">✓ Alle ${waitingCount} plannen goedkeuren</button>` : ""}<button id="tk-toggle-pause">${paused ? "▶ Hervat takenrij" : "⏸ Pauzeer takenrij"}</button></div>
+<div class="tk-start-grid"><button class="primary" id="tk-self-improve">🔎 Zoek zelf verbeterkansen</button>${primaryTracks}${waitingCount > 1 ? `<button class="primary" id="tk-approve-all">✓ Alle ${waitingCount} plannen goedkeuren</button>` : ""}<button id="tk-toggle-pause">${paused ? "▶ Hervat takenrij" : "⏸ Pauzeer takenrij"}</button></div>
 ${moreTracks ? `<details class="tk-more"><summary>Meer stappenplannen (${SELFWORK_TRACKS.length - 4})</summary><div class="tk-start-grid">${moreTracks}</div></details>` : ""}
 ${soundControls}
 ${rows ? `<ul class="tk-list">${rows}</ul>` : `<p class="obs-muted">Nog geen taken. Kies hierboven een doorlopend ontwikkelspoor (bijv. 🎙️ Voicechat) of stuur een bericht met <b>🛠️ Als taak</b> in de chat.</p>`}</details>`;
