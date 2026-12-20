@@ -1,3 +1,8 @@
+## Unreleased - kwaliteitsroadmap en eerste paginamodule
+- Nieuw `docs/specs/KWALITEITSROADMAP.md`: de acht verbetervoorstellen (behalve prestatie en plugins) met status, aanpak en acceptatiecriteria, zodat andere AI's verder kunnen als de auteur wegvalt.
+- Eerste stap van "monoliet opsplitsen": de Activiteit-pagina staat nu in `app/src/pages/activiteit.js` met een vaste view/bind-afspraak; `main.js` verwijst er alleen nog naar.
+- Nieuw `app/tests/activiteit-page.test.js`; 322/322 app-tests en de build slagen.
+
 - Studio-kit 1.0.0 toegevoegd (`studio-kit/`, issue #261): gedeelde standaard voor alle apps + The Council.
 
 ## Unreleased — prioriteiten aangescherpt
