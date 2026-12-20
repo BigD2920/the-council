@@ -15,6 +15,11 @@ const SECRET_PATTERNS = [
   /-----BEGIN [A-Z ]*PRIVATE KEY-----/,
   /\beyJ[A-Za-z0-9_-]{12,}\.[A-Za-z0-9_-]{12,}\.[A-Za-z0-9_-]{8,}\b/, // JWT
   /\b(wachtwoord|password|pincode|pin|secret|api[_-]?key|token)\b\s*[:=]\s*\S+/i,
+  /\bAKIA[A-Z0-9]{16}\b/,                                    // AWS-toegangssleutel-ID
+  /\b(pk|sk|rk)_(live|test)_[0-9a-zA-Z]{16,}\b/i,            // Stripe-sleutel
+  /DefaultEndpointsProtocol=/,                                // Azure-connectionstring
+  /Endpoint=sb:\/\//,                                         // Azure Service Bus
+  /hooks\.slack\.com\/services\//,                            // Slack webhook
 ];
 
 export function looksSecret(text) {

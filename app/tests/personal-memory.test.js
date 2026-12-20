@@ -15,6 +15,10 @@ test("looksSecret herkent sleutels, IBANs, JWTs en private keys", () => {
   assert.ok(looksSecret("-----BEGIN OPENSSH PRIVATE KEY-----"));
   assert.ok(looksSecret("eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJzdWIiOiIxMjM0NTY3ODkwIn0.abcdef123456"));
   assert.ok(!looksSecret("Ik wil 2200 euro budget plannen"));
+  assert.ok(looksSecret("AKIA" + "IOSFODNN7EXAMPLE"));
+  assert.ok(looksSecret("sk_live_" + "51Example0123456789abcdef"));
+  assert.ok(looksSecret("DefaultEndpointsProtocol=https;AccountName=xxx"));
+  assert.ok(looksSecret("https://hooks.slack.com/services/" + "T00000000/B00000000/XXXXXXXX"));
 });
 
 test("kennisbestanden komen mee in de persoonlijke context", () => {
