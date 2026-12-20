@@ -687,3 +687,4 @@ body.pet-body{background:transparent;min-width:0;overflow:hidden}
 .sitrep-score{text-align:right;font-size:17px;font-weight:600;font-variant-numeric:tabular-nums}
 .sitrep-ul{margin:0;padding-left:18px;line-height:1.7}
 .sitrep-meta{opacity:.6;font-size:12px;margin-top:10px}
+.version-pill{font-variant-numeric:tabular-nums;font-weight:600;letter-spacing:.02em}
