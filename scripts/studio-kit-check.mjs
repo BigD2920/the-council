@@ -30,13 +30,15 @@ export async function checkPage(target, { shots } = {}) {
         ok("licht/donker-knop aanwezig", await page.locator("[data-sk=mode]").isVisible().catch(() => false));
         ok("⚙-knop aanwezig", await page.locator("[data-sk=gear]").isVisible().catch(() => false));
         await page.locator("[data-sk=gear]").click().catch(() => {});
+        await page.locator("[data-sk=picker]").click().catch(() => {});
         const themes = await page.locator("[data-sk=themes] [role=option]").count();
-        ok("themakiezer met ≥30 thema's", themes >= 30, String(themes));
+        ok("uitklapbare kiezer met ≥30 thema's", themes >= 30, String(themes));
         if (shots) await page.screenshot({ path: path.join(shots, `studio-kit-${width}-menu.png`) });
       } else {
         const sw = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
         ok(`geen horizontaal scrollen ${tag}`, sw <= 0, `${sw}px te breed`);
         await page.locator("[data-sk=gear]").click().catch(() => {});
+        await page.locator("[data-sk=picker]").click().catch(() => {});
         const sw2 = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
         ok(`geen horizontaal scrollen met open menu ${tag}`, sw2 <= 0, `${sw2}px te breed`);
         if (shots) await page.screenshot({ path: path.join(shots, `studio-kit-${width}-menu.png`) });
