@@ -709,3 +709,15 @@ body.pet-body{background:transparent;min-width:0;overflow:hidden}
 .sync-conflicts li{margin:4px 0}
 .sync-conflicts small{display:block;color:var(--muted);font-size:10px}
 .sync-progress{display:flex;flex-direction:column;gap:4px;margin:8px 0;max-width:260px}
+
+/* Consistente, minimalistische knoppen in Instellingen en de updatekaart (2026-12-20).
+   Neutraal is de standaard; accent alleen voor de hoofdactie; rood alleen voor gevaarlijke acties. */
+.settings button,.upd-card button,.conn-row button{background:var(--panel-2);color:var(--text);border:1px solid var(--line);border-radius:8px;padding:7px 11px;font-size:10.5px;font-weight:500;cursor:pointer;transition:background .15s,border-color .15s,color .15s}
+.settings button:hover,.upd-card button:hover,.conn-row button:hover{background:var(--panel);border-color:var(--accent)}
+.settings button.primary,.upd-card button.primary,.conn-row button.primary{background:var(--accent);color:var(--accent-ink);border-color:var(--accent);font-weight:700}
+.settings button.primary:hover,.upd-card button.primary:hover,.conn-row button.primary:hover{filter:brightness(1.08);background:var(--accent)}
+.settings button.reject,.upd-card button.reject,.conn-row button.reject{background:transparent;color:#e5a5aa;border-color:#5a3a40}
+.settings button.reject:hover,.upd-card button.reject:hover,.conn-row button.reject:hover{background:#382a30;border-color:#70444d}
+.settings button:disabled,.upd-card button:disabled,.conn-row button:disabled{opacity:.45;cursor:not-allowed;border-color:var(--line);background:var(--panel-2)}
+.settings .backup-actions,.upd-card .conn-row{gap:6px}
+.settings article>small,.upd-card small{line-height:1.5}
