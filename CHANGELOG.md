@@ -1,3 +1,8 @@
+## Unreleased — update detecteren, zelf installeren
+- The Council detecteert updates nog steeds automatisch (bij de start en daarna regelmatig), maar installeert ze niet meer stil: in Instellingen → Updates en synchronisatie verschijnen **Installeren en herstarten** en **Later**, en in de startbalk een korte melding.
+- De installatie gebeurt pas na jouw klik; daarna blijven de handtekening- en SHA-256-controle en de database-back-up gelden.
+- Tests bijgewerkt: detectie installeert niets, de kaart toont de knoppen pas bij een gedetecteerde update, en de foutafhandeling blijft getest (310/310 geslaagd).
+
 ## Unreleased — eigen benchmarkronde per model
 - Nieuwe meetronde in AI-verbindingen: vier korte, controleerbare taken (Nederlands, rekenen, JSON en code) gaan naar elk verbonden model; de antwoorden worden automatisch gecontroleerd op juistheid en tijd.
 - De scores (0-100 en gemiddelde seconden) worden per model bewaard en getoond; bij het laden van modellen kiest The Council voortaan het best gemeten model in plaats van alleen de vaste voorkeur.
