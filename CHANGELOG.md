@@ -2,6 +2,11 @@
 - De synchronisatiekaart toont nu een apparaatlijst (dit apparaat eerst, met platform en laatste activiteit), een voortgangsbalk tijdens synchroniseren en een knop Conflicten controleren die per item toont of twee apparaten hetzelfde anders wijzigden.
 - Conflicten worden alleen gemeld; samenvoegen bewaart beide versies zoals voorheen, zonder dat er iets stil wordt overschreven.
 - Nieuw `app/src/sync-ui.js` + `app/tests/sync-ui.test.js` (4 tests); sync-, updates- en UI-tests samen 39/39 geslaagd en de build slaagt.
+## Unreleased — integratiehub: gegevens importeren uit andere apps
+- Instellingen heeft een importkaart: kies een exportbestand en The Council herkent zelf of het AI-chats (Claude of ChatGPT), browserbladwijzers of e-mails (.mbox/.eml) zijn.
+- AI-chats komen als berichten in een eigen project in Chat; bladwijzers en e-mails worden één Markdown-document in de Bibliotheek. Alles wordt lokaal gelezen, zonder netwerk of sleutels.
+- De parsers zijn begrensd (aantal gesprekken, berichten, bladwijzers, e-mails en tekstlengte) en vangen een kapot bestand netjes op.
+- Nieuw `app/src/integrations.js` + `app/tests/integrations.test.js` (8 tests); de volledige app-suite slaagt (289/289).
 
 ## Unreleased — verbeterrondes
 - `LEES_DIT_EERST.md`: bij een open issue met label `verbetering` geeft elke AI elke sessie 1 voorstel en 1 kritiek; na 3 AI's volgt een samenvatting met top 3 voor de eigenaar.
