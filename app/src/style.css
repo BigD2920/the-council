@@ -722,6 +722,46 @@ body.pet-body{background:transparent;min-width:0;overflow:hidden}
 .settings .backup-actions,.upd-card .conn-row{gap:6px}
 .settings article>small,.upd-card small{line-height:1.5}
 
+/* Extra kleurthema's (30 totaal) en stijlthema's (2026-12-20). */
+:root[data-theme="solarized"]{--bg:#002b36;--sidebar:#00252e;--panel:#073642;--panel-2:#0d4653;--bg-2:#00252e;--line:#1c5666;--text:#93a1a1;--muted:#657b83;--accent:#b58900;--accent-soft:#268bd2;--accent-ink:#002b36;--hero-1:#073642;--hero-2:#0d4653;--hero-3:#1c5666}
+:root[data-theme="kanagawa"]{--bg:#1f1f28;--sidebar:#16161d;--panel:#2a2a37;--panel-2:#363646;--bg-2:#16161d;--line:#3c3c4e;--text:#dcd7ba;--muted:#727169;--accent:#7e9cd8;--accent-soft:#c8c093;--accent-ink:#1f1f28;--hero-1:#2a2a37;--hero-2:#363646;--hero-3:#3c3c4e}
+:root[data-theme="vscode"]{--bg:#1e1e1e;--sidebar:#181818;--panel:#252526;--panel-2:#2d2d30;--bg-2:#181818;--line:#3c3c3c;--text:#d4d4d4;--muted:#858585;--accent:#007acc;--accent-soft:#3794ff;--accent-ink:#ffffff;--hero-1:#252526;--hero-2:#2d2d30;--hero-3:#3c3c3c}
+:root[data-theme="monokai"]{--bg:#272822;--sidebar:#1f201b;--panel:#2f3029;--panel-2:#3b3c33;--bg-2:#1f201b;--line:#49483e;--text:#f8f8f2;--muted:#90908a;--accent:#a6e22e;--accent-soft:#f92672;--accent-ink:#272822;--hero-1:#2f3029;--hero-2:#3b3c33;--hero-3:#49483e}
+:root[data-theme="material"]{--bg:#263238;--sidebar:#1e272c;--panel:#2e3d44;--panel-2:#37474f;--bg-2:#1e272c;--line:#455a64;--text:#eeffff;--muted:#8fa4ad;--accent:#82aaff;--accent-soft:#c792ea;--accent-ink:#263238;--hero-1:#2e3d44;--hero-2:#37474f;--hero-3:#455a64}
+:root[data-theme="ayu"]{--bg:#0b0e14;--sidebar:#070a0f;--panel:#11151c;--panel-2:#1a1f28;--bg-2:#070a0f;--line:#242a35;--text:#bfbdb6;--muted:#6c7380;--accent:#e6b450;--accent-soft:#59c2ff;--accent-ink:#0b0e14;--hero-1:#11151c;--hero-2:#1a1f28;--hero-3:#242a35}
+:root[data-theme="night-owl"]{--bg:#011627;--sidebar:#01111c;--panel:#0b2942;--panel-2:#123a56;--bg-2:#01111c;--line:#1d3b53;--text:#d6deeb;--muted:#637777;--accent:#82aaff;--accent-soft:#c792ea;--accent-ink:#011627;--hero-1:#0b2942;--hero-2:#123a56;--hero-3:#1d3b53}
+:root[data-theme="everforest"]{--bg:#2d353b;--sidebar:#272e33;--panel:#343f44;--panel-2:#3d484d;--bg-2:#272e33;--line:#475258;--text:#d3c6aa;--muted:#859289;--accent:#a7c080;--accent-soft:#dbbc7f;--accent-ink:#2d353b;--hero-1:#343f44;--hero-2:#3d484d;--hero-3:#475258}
+:root[data-theme="vitesse"]{--bg:#121212;--sidebar:#0e0e0e;--panel:#1a1a1a;--panel-2:#222222;--bg-2:#0e0e0e;--line:#2c2c2c;--text:#dbd7ca;--muted:#7c7a75;--accent:#4d9375;--accent-soft:#cb7676;--accent-ink:#121212;--hero-1:#1a1a1a;--hero-2:#222222;--hero-3:#2c2c2c}
+:root[data-theme="flexoki"]{--bg:#100f0f;--sidebar:#0c0b0b;--panel:#1c1b1a;--panel-2:#282726;--bg-2:#0c0b0b;--line:#343331;--text:#cecdc3;--muted:#878580;--accent:#d0a215;--accent-soft:#4385be;--accent-ink:#100f0f;--hero-1:#1c1b1a;--hero-2:#282726;--hero-3:#343331}
+:root[data-theme="palenight"]{--bg:#292d3e;--sidebar:#212431;--panel:#303449;--panel-2:#3a3f58;--bg-2:#212431;--line:#444267;--text:#a6accd;--muted:#676e95;--accent:#c792ea;--accent-soft:#82aaff;--accent-ink:#292d3e;--hero-1:#303449;--hero-2:#3a3f58;--hero-3:#444267}
+:root[data-theme="cobalt"]{--bg:#193549;--sidebar:#15232f;--panel:#1f4662;--panel-2:#255166;--bg-2:#15232f;--line:#2b5b78;--text:#e1efff;--muted:#7ea5b8;--accent:#ffc600;--accent-soft:#ff9d00;--accent-ink:#193549;--hero-1:#1f4662;--hero-2:#255166;--hero-3:#2b5b78}
+:root[data-theme="oceanic"]{--bg:#1b2b34;--sidebar:#16232b;--panel:#243b45;--panel-2:#2e4a55;--bg-2:#16232b;--line:#3a5966;--text:#c0c5ce;--muted:#65737e;--accent:#6699cc;--accent-soft:#99c794;--accent-ink:#1b2b34;--hero-1:#243b45;--hero-2:#2e4a55;--hero-3:#3a5966}
+:root[data-theme="horizon"]{--bg:#1c1e26;--sidebar:#16181f;--panel:#232530;--panel-2:#2e303e;--bg-2:#16181f;--line:#3b3e4e;--text:#cbcecf;--muted:#6c6f93;--accent:#e95678;--accent-soft:#fab795;--accent-ink:#1c1e26;--hero-1:#232530;--hero-2:#2e303e;--hero-3:#3b3e4e}
+:root[data-theme="synthwave"]{--bg:#241b2f;--sidebar:#1c1525;--panel:#2a2139;--panel-2:#34294a;--bg-2:#1c1525;--line:#46345f;--text:#f0e6ff;--muted:#a08bb8;--accent:#f92aad;--accent-soft:#36f9f6;--accent-ink:#241b2f;--hero-1:#2a2139;--hero-2:#34294a;--hero-3:#46345f}
+:root[data-theme="moonlight"]{--bg:#1e2030;--sidebar:#181a26;--panel:#222436;--panel-2:#2f334d;--bg-2:#181a26;--line:#3b4261;--text:#c8d3f5;--muted:#828bb8;--accent:#82aaff;--accent-soft:#c099ff;--accent-ink:#1e2030;--hero-1:#222436;--hero-2:#2f334d;--hero-3:#3b4261}
+:root[data-theme="poimandres"]{--bg:#1b1e28;--sidebar:#161920;--panel:#252b37;--panel-2:#303643;--bg-2:#161920;--line:#3a4356;--text:#a6accd;--muted:#767c90;--accent:#5de4c7;--accent-soft:#add7ff;--accent-ink:#1b1e28;--hero-1:#252b37;--hero-2:#303643;--hero-3:#3a4356}
+:root[data-theme="andromeda"]{--bg:#23262e;--sidebar:#1c1f26;--panel:#2b2f38;--panel-2:#363b47;--bg-2:#1c1f26;--line:#434a58;--text:#d5ced9;--muted:#868a9a;--accent:#c74ded;--accent-soft:#00e8c6;--accent-ink:#23262e;--hero-1:#2b2f38;--hero-2:#363b47;--hero-3:#434a58}
+:root[data-theme="midnight"]{--bg:#0f1117;--sidebar:#0a0c11;--panel:#161a23;--panel-2:#20242f;--bg-2:#0a0c11;--line:#2b3040;--text:#d7dcea;--muted:#7d8496;--accent:#6f8cff;--accent-soft:#9aa8ff;--accent-ink:#0f1117;--hero-1:#161a23;--hero-2:#20242f;--hero-3:#2b3040}
+:root[data-theme="licht"]{--bg:#f7f7f4;--sidebar:#ecece7;--panel:#ffffff;--panel-2:#eeeeea;--bg-2:#ffffff;--line:#d6d6ce;--text:#24262b;--muted:#6f7278;--accent:#4f5bd5;--accent-soft:#2b7fd8;--accent-ink:#ffffff;--hero-1:#e8e8ff;--hero-2:#dedefc;--hero-3:#cfcff7}
+
+/* Stijlthema's: sfeer via variabelen (lettertype, hoeken, accent). */
+:root[data-style="ninja"]{--style-font:"Segoe UI",Arial,sans-serif;--style-radius:3px;--style-accent:#ff7a1a}
+:root[data-style="saiyan"]{--style-font:"Arial Black",Impact,sans-serif;--style-radius:12px;--style-accent:#ffb000}
+:root[data-style="vlaamse-leeuw"]{--style-font:Georgia,"Times New Roman",serif;--style-radius:2px;--style-accent:#f2c500}
+:root[data-style="belgie"]{--style-font:"Segoe UI",Arial,sans-serif;--style-radius:2px;--style-accent:#e8453c}
+:root[data-style="kalmthout"]{--style-font:"Palatino Linotype",Georgia,serif;--style-radius:14px;--style-accent:#8b6fb8;--style-pattern:radial-gradient(circle at 20% 20%,#8b6fb822 0 40%,transparent 41%),radial-gradient(circle at 80% 60%,#2f3d2a33 0 40%,transparent 41%);--style-pattern-size:120px 120px}
+:root[data-style="stripheld"]{--style-font:"Comic Sans MS","Segoe Print",cursive;--style-radius:16px;--style-accent:#e8453c;--style-pattern:radial-gradient(#ffffff14 1px,transparent 1px);--style-pattern-size:8px 8px}
+:root[data-style="viking"]{--style-font:Georgia,"Times New Roman",serif;--style-radius:2px;--style-accent:#c98b3a}
+:root[data-style="gallisch"]{--style-font:"Palatino Linotype",Georgia,serif;--style-radius:6px;--style-accent:#c9a227}
+:root[data-style="keltisch"]{--style-font:"Bookman Old Style",Georgia,serif;--style-radius:9px;--style-accent:#b87333}
+
+/* Gedeelde toepassing van de stijl. */
+body{font-family:var(--style-font,Inter,Segoe UI,Arial,sans-serif)}
+header{background-image:var(--style-pattern,none);background-size:var(--style-pattern-size,auto)}
+button,.panel,.conn-card,.cov-card,.ai-console-list,.ai-console-detail,.recruit-list,.recruit-detail,.tab,.stat,.theme-option,.recruit-row,.project-card,.settings article,.seat-balance,.sync-device,.score,.tk{border-radius:var(--style-radius,7px)}
+:root[data-style]:not([data-style="standaard"]) .brand .logo{background:var(--style-accent,#9286ec);color:#111;border-color:transparent}
+:root[data-style]:not([data-style="standaard"]) button.primary{background:var(--style-accent,#9286ec);border-color:var(--style-accent,#9286ec);color:#111}
+:root[data-style]:not([data-style="standaard"]) .tab.sel{box-shadow:inset 0 2px 0 var(--style-accent,#9286ec)}
 /* Update-melding rechtsboven: alleen zichtbaar als er echt een nieuwe versie klaarstaat. */
 .upd-ready{background:var(--accent);color:var(--accent-ink);border:1px solid var(--accent);font-weight:700;animation:upd-ready-pop .3s ease}
 .upd-ready:hover{filter:brightness(1.08);background:var(--accent)}

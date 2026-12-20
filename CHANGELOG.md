@@ -4,6 +4,11 @@
 - Beoordelingen staan in `data.json` (`sitrepreviews`) en worden met de sitrep meegebouwd; één seed-beoordeling van opencode-v2.
 - `scripts/sitrep.test.mjs` slaagt en `node scripts/sitrep.mjs check` is up to date. De zes falende `guard-check`-tests bestaan los van deze wijziging (die starten bash op Windows).
 
+## Unreleased — dertig kleurthema's en stijlthema's
+- De themakiezer heeft nu de dertig kleurthema's uit de opdracht (o.a. Solarized, Kanagawa, Monokai, Synthwave, Midnight en één licht thema "Licht").
+- Nieuw: een aparte **stijlkiezer** naast de kleuren (o.a. Ninja, Saiyan, Vlaamse Leeuw, België, Kalmthout, Stripheld, Viking, Gallisch, Keltisch): die verandert lettertype, hoeken en accent. Bewegen over een stijl toont meteen een voorbeeld; klikken bewaart; Escape zet het vorige terug.
+- Geen namen, logo's of afbeeldingen van bestaande reeksen - alleen kleuren en sfeer, zoals de opdracht vraagt.
+- Uitgebreid in `app/src/themes.js` en `style.css`; tests in `app/tests/themes.test.js` (unieke id's, geldige fallback, elk thema en elke stijl heeft een CSS-blok, 30 kleurthema's). 318/318 app-tests en de build slagen.
 ## Hotfix — takenrij-bestand hersteld (main bouwde niet meer)
 - Op main was `app/src/selfwork-takenrij.js` leeg gemaakt ("cleanup: remove placeholder"), terwijl `selfwork-ui.js` het opnieuw exporteert en `main.js` de takenrij daaruit importeert. Daardoor faalde `npm run build` op main.
 - Het bestand is hersteld naar de laatste goede versie uit de main-geschiedenis (commit 59ab4cc). Geen andere bestanden gewijzigd.
