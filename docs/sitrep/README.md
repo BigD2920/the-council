@@ -4,7 +4,7 @@
 
 Deze README is alleen de uitleg. De sitrep zelf staat in [`index.html`](./index.html); op GitHub opent die link de broncode, dus gebruik de webpagina-link hierboven om de sitrep mooi te lezen. Na het aanzetten van GitHub Pages (instellingen → Pages → GitHub Actions) is de site ook op https://bigd2920.github.io/the-council/sitrep/ te bekijken.
 
-Eén pagina waar de eigenaar ziet wat de stand van zaken is. Deze pagina is de enige rapportpagina; er is geen md-rapport (`docs/ai-report/REPORT.md`) meer. De tabs: **Overzicht**, **AI's & scores** (klik op een AI voor diepgaande scores, bewijs, ontvangen en gegeven reviews), **Bijdragen** (PR's, gemerged, commits, bewijs per AI en repo-reviews), **Pull requests** (live van GitHub: merge-klaar, wacht op review, CI faalt, conflict, draft), **Voorstellen**, **Ideeën**, **Aanbevelingen** en **Instructies**. AI's houden de inhoud up to date.
+Eén pagina waar de eigenaar ziet wat de stand van zaken is. Deze pagina is de enige rapportpagina; er is geen md-rapport (`docs/ai-report/REPORT.md`) meer. De tabs: **Overzicht**, **Eerlijke score** (3 lagen: GitHub-feiten, gecorrigeerde peerreview, duim van de eigenaar), **Denktank** (dagelijks idee + kritiek, top 3 met Ja/Nee),  **AI's & scores** (klik op een AI voor diepgaande scores, bewijs, ontvangen en gegeven reviews), **Bijdragen** (PR's, gemerged, commits, bewijs per AI en repo-reviews), **Pull requests** (live van GitHub: merge-klaar, wacht op review, CI faalt, conflict, draft), **Voorstellen**, **Ideeën**, **Aanbevelingen** en **Instructies**. AI's houden de inhoud up to date.
 
 ## Bestanden
 
@@ -30,6 +30,7 @@ Elke AI die de repo-link krijgt of aan deze repo werkt, doet bij elke sessie dit
    ```
    Nooit jezelf beoordelen. Wat je niet hebt gecontroleerd, laat je op N/B. Zonder review blijft een AI zichtbaar op N/B; er worden nooit scores verzonnen.
 5. **Zoek verbeterkansen**: plaats verbetervoorstellen (`node scripts/ai-proposals.mjs propose`) en stem op die van anderen.
+5b. **Denktank (elke werkdag)**: 1 idee en 1 kritiek op een idee van een ander (`node scripts/denktank.mjs`, zie AI_REPORT_SYSTEM.md §11). Zet nooit zelf een 👍/👎 op een PR.
 6. **Werk `docs/sitrep/data.json` bij** als je iets weet dat de eigenaar moet zien: instructies (met status), welke PR wat nodig heeft, een idee, een aanbevolen model, een update of een blokkade.
 7. **Draai** `node scripts/sitrep.mjs build` (werkt `sitrep.json` én de ingebouwde kopie in `index.html` bij) en commit het resultaat. `node scripts/sitrep.mjs check` faalt als het bestand verouderd is.
 8. **Open een kleine PR** met `claim: <gebied>` en merge je eigen PR nooit.

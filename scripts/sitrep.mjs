@@ -17,6 +17,7 @@ import { readFileSync, writeFileSync, existsSync, mkdirSync } from "node:fs";
 import { join, dirname, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { aggregate, loadLedger, loadContributors, GROUPS, PARAMETERS, today, weightedTotal } from "./ai-report.mjs";
+import { fairScores, denktankSummary, LAYER_WEIGHTS, DENKTANK_POINTS } from "./scoring.mjs";
 
 const HERE = dirname(fileURLToPath(import.meta.url));
 export const ROOT = join(HERE, "..");
@@ -25,6 +26,28 @@ export const DATA_PATH = join(SITREP_DIR, "data.json");
 export const OUTPUT_PATH = join(SITREP_DIR, "sitrep.json");
 export const HTML_PATH = join(SITREP_DIR, "index.html");
 const EMBED_RE = /(<script id="embedded-sitrep" type="application\/json">)([\s\S]*?)(<\/script>)/;
+const SCORING_RE = /(<script id="embedded-scoring">)([\s\S]*?)(<\/script>)/;
+export const SCORING_PATH = join(HERE, "scoring.mjs");
+export const FACTS_PATH = join(ROOT, "docs", "ai-report", "facts.json");
+export const DENKTANK_PATH = join(ROOT, "docs", "denktank", "ideas.json");
+
+/** Zet scripts/scoring.mjs om naar een gewoon script (window.CouncilScoring) voor in de pagina. */
+export function scoringScript(source = readFileSync(SCORING_PATH, "utf8")) {
+  const names = [...source.matchAll(/^export (?:function|const) ([A-Za-z0-9_]+)/gm)].map(m => m[1]);
+  if (/^\s*import\s/m.test(source)) throw new Error("scripts/scoring.mjs mag geen imports hebben.");
+  const body = source.replace(/^export (function|const) /gm, "$1 ");
+  return `\n(function(){\n${body}\nwindow.CouncilScoring = { ${names.join(", ")} };\n})();\n`.replace(/<\/script/gi, "<\\/script");
+}
+
+export function embedScoring(html, script = scoringScript()) {
+  if (!SCORING_RE.test(html)) throw new Error("docs/sitrep/index.html mist het embedded-scoring-blok.");
+  return html.replace(SCORING_RE, (_, open, _body, close) => open + script + close);
+}
+
+export function embeddedScoring(html) {
+  const match = String(html).match(SCORING_RE);
+  return match ? match[2] : null;
+}
 
 /** Zet de sitrep ook ín de pagina, zodat index.html ook zonder server (file://) werkt. */
 export function embedSitrep(html, sitrep) {
@@ -112,7 +135,7 @@ export function normalizeData(data = {}) {
  * Bouwt het sitrep-object. Puur en deterministisch (op `date` na), zodat tests
  * hetzelfde resultaat kunnen narekenen als het gegenereerde bestand.
  */
-export function buildSitrep({ ledger, contributors, proposals, data, date = today() }) {
+export function buildSitrep({ ledger, contributors, proposals, data, facts = null, denktank = null, date = today() }) {
   const agg = aggregate(ledger?.entries || []);
   const manual = normalizeData(data);
   const people = Array.isArray(contributors?.deelnemers) ? contributors.deelnemers : [];
@@ -191,9 +214,33 @@ export function buildSitrep({ ledger, contributors, proposals, data, date = toda
     date: text(p?.date, 10),
     status: PROPOSAL_STATUSES.includes(p?.status) ? p.status : "open",
   })).filter(p => p.id && p.title);
+  const factPRs = Array.isArray(facts?.prs) ? facts.prs : [];
+  const now = facts?.fetchedAt ? Date.parse(facts.fetchedAt) : Date.parse(date + "T12:00:00Z");
+  const known = knownAgents({ people, entries });
+  const fair = fairScores({ prs: factPRs, reviews: reviews.map(r => ({ reviewer: r.reviewer, reviewed: r.reviewed, total: r.total })), now, known });
+  const ideasList = Array.isArray(denktank?.ideas) ? denktank.ideas : [];
+  const day = facts?.fetchedAt ? String(facts.fetchedAt).slice(0, 10) : date;
+  // "Vandaag actief" = opende vandaag een PR of bracht vandaag iets in de denktank.
+  const active = [...new Set([
+    ...fair.rows.filter(r => String(r.lastActivity || "").slice(0, 10) === day).map(r => r.name),
+    ...ideasList.filter(i => i?.date === day).map(i => i.author),
+    ...ideasList.flatMap(i => (i?.kritiek || []).filter(k => k?.date === day).map(k => k.door)),
+  ])];
   return {
     version: 1,
     generatedAt: date,
+    fair: {
+      factsAt: facts?.fetchedAt || null,
+      weights: LAYER_WEIGHTS,
+      known,
+      rows: fair.rows,
+      reviewers: fair.reviewers,
+    },
+    denktank: {
+      points: DENKTANK_POINTS,
+      ideas: ideasList.slice(-200),
+      summary: denktankSummary(ideasList, day, active),
+    },
     updatedBy: manual.updatedBy,
     repo: REPO,
     repoUrl: REPO_URL,
@@ -219,12 +266,24 @@ export function buildSitrep({ ledger, contributors, proposals, data, date = toda
   };
 }
 
+/** Bekende AI-namen: bijdragers, reviewers, beoordeelden, plus vaste namen. */
+export const KNOWN_AGENTS = ["claude", "chatgpt", "antigravity", "copilot", "buffy", "opencode-v2", "kilo", "cline", "jules", "gemini", "council-runtime"];
+export function knownAgents({ people = [], entries = [] } = {}) {
+  return [...new Set([
+    ...KNOWN_AGENTS,
+    ...people.map(p => p?.name).filter(Boolean),
+    ...entries.flatMap(e => [e?.reviewer, e?.reviewed]).filter(Boolean),
+  ].map(n => String(n).toLowerCase()))].sort();
+}
+
 export function readSources() {
   return {
     ledger: loadLedger(),
     contributors: loadContributors(),
     proposals: loadJson(PROPOSALS_PATH, { entries: [] }),
     data: loadJson(DATA_PATH, {}),
+    facts: loadJson(FACTS_PATH, null),
+    denktank: loadJson(DENKTANK_PATH, { ideas: [] }),
   };
 }
 
@@ -236,7 +295,7 @@ export function renderSitrep(date = today()) {
 export function writeSitrepFiles(sitrep = renderSitrep()) {
   if (!existsSync(SITREP_DIR)) mkdirSync(SITREP_DIR, { recursive: true });
   writeFileSync(OUTPUT_PATH, JSON.stringify(sitrep, null, 2) + "\n");
-  if (existsSync(HTML_PATH)) writeFileSync(HTML_PATH, embedSitrep(readFileSync(HTML_PATH, "utf8"), sitrep));
+  if (existsSync(HTML_PATH)) writeFileSync(HTML_PATH, embedScoring(embedSitrep(readFileSync(HTML_PATH, "utf8"), sitrep)));
   return sitrep;
 }
 
@@ -259,6 +318,9 @@ function main(argv = process.argv.slice(2)) {
     const embedded = embeddedSitrep(html);
     if (!embedded || !sameContent(embedded, fresh)) {
       throw new Error("docs/sitrep/index.html bevat een verouderde ingebouwde sitrep. Draai: node scripts/sitrep.mjs build");
+    }
+    if (embeddedScoring(html) !== scoringScript()) {
+      throw new Error("docs/sitrep/index.html bevat een verouderde kopie van scripts/scoring.mjs. Draai: node scripts/sitrep.mjs build");
     }
     console.log(`Sitrep is up to date (${fresh.scores.length} scores, ${fresh.proposals.length} voorstellen, ${fresh.ideas.length} ideeën).`);
     return;

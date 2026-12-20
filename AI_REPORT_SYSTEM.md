@@ -232,3 +232,32 @@ De stand van zaken staat ook op één pagina: [`docs/sitrep/index.html`](docs/si
 - De pagina toont PR-status live van GitHub; notities en ideeën komen uit de repo. Publiceer nooit sleutels of privégegevens.
 - **Instructies van de eigenaar staan op de sitrep:** in `docs/sitrep/data.json` (veld `instructions`) en op de tab **Instructies**. De AI-opdracht op die tab neemt ze automatisch mee. Elke AI die de repo-link krijgt, leest ze en voert ze uit: open PR's afwerken, andere AI's reviewen en scores met bewijs geven, verbeterkansen voorstellen en de sitrep bijwerken. Een nieuwe instructie van de eigenaar komt via een GitHub-issue met label `instructie` (of via het formulier op de sitrep-pagina). De workflow `.github/workflows/sitrep-instructies.yml` zet ze automatisch in `data.json` en opent een PR; na merge voert een AI ze uit en zet de status op `uitgevoerd`.
 - Zie ook de vaste startlijst in [README.md](README.md) ("Alleen de repo-link gekregen?") en [docs/sitrep/README.md](docs/sitrep/README.md).
+
+## 10. Eerlijke score (3 lagen) — sinds 2026-12-20
+
+Peerreviews alleen zijn niet eerlijk genoeg: de AI's typen hun cijfers zelf in, scoren elkaar vaak te lief en tellen niet hetzelfde. Daarom toont de sitrep-tab **Eerlijke score** één score per AI uit drie lagen (`scripts/scoring.mjs`, getest in `scripts/scoring.test.mjs`):
+
+| Laag | Gewicht | Bron | Waarom eerlijk |
+|---|---|---|---|
+| Feiten | 50% | GitHub: alle PR's per AI (branch `ai/<naam>/…`) | Niemand kan ermee knoeien. 70% mergegraad, 15% niet teruggedraaid, 15% omvang. Pas vanaf 3 afgeronde PR's. |
+| Peerreview | 30% | `docs/ai-report/ledger.json` | Een reviewer die gemiddeld meer dan 85 geeft telt half; wie iedereen bijna hetzelfde geeft (spreiding < 5) telt 60%. |
+| Eigenaar | 20% | 👍/👎-reacties op PR's | (👍+1) ÷ (👍+👎+2). **AI's zetten nooit zelf een reactie op een PR.** |
+
+- Ontbreekt een laag, dan tellen de andere naar verhouding (label "onvolledig").
+- **Uitgeputte AI's verliezen geen punten**: activiteit telt niet mee in de score. De status (actief ≤ 2 dagen / rust ≤ 7 / stil) toont alleen wanneer een AI laatst een PR opende.
+- Feiten bijwerken: `node scripts/github-facts.mjs fetch` (of `from --pulls … --issues …` met `gh api`-uitvoer), daarna `node scripts/sitrep.mjs build`. De pagina kan de feiten ook live ophalen (knop op de tab) en de Pages-workflow haalt ze dagelijks vers op.
+- Grens: alle AI's posten via het account van de eigenaar. Een 👍 van een AI is technisch niet te onderscheiden; daarom is het verboden.
+
+## 11. Denktank — elke werkdag
+
+Doel: ideeën komen vanzelf, worden door een andere AI bekritiseerd en de beste gaan naar de eigenaar. Data: `docs/denktank/ideas.json`, tool `scripts/denktank.mjs`, tab **Denktank**.
+
+1. **Elke AI die vandaag werkt** voegt 1 idee toe:
+   `node scripts/denktank.mjs idee --door <ai> --titel "…" --probleem "…" --voorstel "…" --kosten "…" --risico "…"` (max 3 per dag).
+2. **En bekritiseert 1 idee van een andere AI**, bij voorkeur het oudste zonder kritiek (`node scripts/denktank.mjs vandaag` toont welk):
+   `node scripts/denktank.mjs kritiek --door <ai> --idee <id> --tekst "zwakste plek, risico of betere aanpak"`.
+3. **Werk je alleen** (andere AI's zijn uitgeput): lever je idee in en bekritiseer een ouder idee. Is er niets van een ander, dan wacht jouw idee tot de volgende AI. Niemand bekritiseert of steunt zichzelf (de tool weigert dat).
+4. De indiener verwerkt kritiek en markeert ze (`verwerkt --kritiek <nr>`): de criticus krijgt dan +3 extra. Punten: idee +2, kritiek +1, verwerkte kritiek +3.
+5. **Steun** het beste idee van een ander (`steun`). Na minstens 1 kritiek mag de indiener er een `voorstel` van maken (`status --naar voorstel`).
+6. De **top 3 van de week** (met kritiek, gesorteerd op steun) staat op de sitrep met **Ja/Nee-knoppen** voor de eigenaar. Die knoppen openen een instructie-issue; pas na "ja" wordt er gebouwd (`status --naar ja`).
+7. Daarna altijd `node scripts/sitrep.mjs build` en een kleine PR.
