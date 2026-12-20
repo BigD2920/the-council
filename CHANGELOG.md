@@ -1,3 +1,9 @@
+## Unreleased — eigen benchmarkronde per model
+- Nieuwe meetronde in AI-verbindingen: vier korte, controleerbare taken (Nederlands, rekenen, JSON en code) gaan naar elk verbonden model; de antwoorden worden automatisch gecontroleerd op juistheid en tijd.
+- De scores (0-100 en gemiddelde seconden) worden per model bewaard en getoond; bij het laden van modellen kiest The Council voortaan het best gemeten model in plaats van alleen de vaste voorkeur.
+- Geen AI-oordeel en geen kosten: alleen bestaande cloud_chat-aanroepen met korte prompts. Een fout telt als niet geslaagd en stopt de ronde niet.
+- Nieuw `app/src/benchmark-run.js` + `app/tests/benchmark-run.test.js` (6 tests); de volledige app-suite slaagt (299/299).
+
 ## Unreleased — sync-ervaring: apparaten, conflicten en voortgang
 - De synchronisatiekaart toont nu een apparaatlijst (dit apparaat eerst, met platform en laatste activiteit), een voortgangsbalk tijdens synchroniseren en een knop Conflicten controleren die per item toont of twee apparaten hetzelfde anders wijzigden.
 - Conflicten worden alleen gemeld; samenvoegen bewaart beide versies zoals voorheen, zonder dat er iets stil wordt overschreven.
