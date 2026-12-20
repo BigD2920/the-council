@@ -1,5 +1,7 @@
-// Thema's voor The Council. De kleuren zelf staan in style.css bij :root[data-theme="..."].
-// Deze lijst is de enige bron voor de kiezer in Instellingen en voor het valideren van de voorkeur.
+// Thema's en stijlen voor The Council.
+// - Kleurthema's: alleen kleuren, via de CSS-variabelen in style.css (:root[data-theme="..."]).
+// - Stijlthema's: sfeer (lettertype, hoeken, accent, patroon) via :root[data-style="..."].
+// Deze lijst is de enige bron voor de kiezers in Instellingen en voor het valideren van de voorkeur.
 
 export const THEMES = [
   { id: "orchestrate", label: "Orchestrate", swatch: ["#0d1017", "#151a25", "#292f40", "#9286ec", "#eef0f7"] },
@@ -12,9 +14,44 @@ export const THEMES = [
   { id: "github-dark", label: "GitHub Dark", swatch: ["#0d1117", "#161b22", "#30363d", "#58a6ff", "#e6edf3"] },
   { id: "catppuccin", label: "Catppuccin", swatch: ["#1e1e2e", "#181825", "#313244", "#cba6f7", "#cdd6f4"] },
   { id: "vercel", label: "Vercel", swatch: ["#000000", "#0a0a0a", "#333333", "#0070f3", "#ededed"] },
+  { id: "solarized", label: "Solarized", swatch: ["#002b36", "#073642", "#1c5666", "#b58900", "#93a1a1"] },
+  { id: "kanagawa", label: "Kanagawa", swatch: ["#1f1f28", "#2a2a37", "#3c3c4e", "#7e9cd8", "#dcd7ba"] },
+  { id: "vscode", label: "VS Code", swatch: ["#1e1e1e", "#252526", "#3c3c3c", "#007acc", "#d4d4d4"] },
+  { id: "monokai", label: "Monokai", swatch: ["#272822", "#2f3029", "#49483e", "#a6e22e", "#f8f8f2"] },
+  { id: "material", label: "Material", swatch: ["#263238", "#2e3d44", "#455a64", "#82aaff", "#eeffff"] },
+  { id: "ayu", label: "Ayu", swatch: ["#0b0e14", "#11151c", "#242a35", "#e6b450", "#bfbdb6"] },
+  { id: "night-owl", label: "Night Owl", swatch: ["#011627", "#0b2942", "#1d3b53", "#82aaff", "#d6deeb"] },
+  { id: "everforest", label: "Everforest", swatch: ["#2d353b", "#343f44", "#475258", "#a7c080", "#d3c6aa"] },
+  { id: "vitesse", label: "Vitesse", swatch: ["#121212", "#1a1a1a", "#2c2c2c", "#4d9375", "#dbd7ca"] },
+  { id: "flexoki", label: "Flexoki", swatch: ["#100f0f", "#1c1b1a", "#343331", "#d0a215", "#cecdc3"] },
+  { id: "palenight", label: "Palenight", swatch: ["#292d3e", "#303449", "#444267", "#c792ea", "#a6accd"] },
+  { id: "cobalt", label: "Cobalt", swatch: ["#193549", "#1f4662", "#2b5b78", "#ffc600", "#e1efff"] },
+  { id: "oceanic", label: "Oceanic", swatch: ["#1b2b34", "#243b45", "#3a5966", "#6699cc", "#c0c5ce"] },
+  { id: "horizon", label: "Horizon", swatch: ["#1c1e26", "#232530", "#3b3e4e", "#e95678", "#cbcecf"] },
+  { id: "synthwave", label: "Synthwave", swatch: ["#241b2f", "#2a2139", "#46345f", "#f92aad", "#f0e6ff"] },
+  { id: "moonlight", label: "Moonlight", swatch: ["#1e2030", "#222436", "#3b4261", "#82aaff", "#c8d3f5"] },
+  { id: "poimandres", label: "Poimandres", swatch: ["#1b1e28", "#252b37", "#3a4356", "#5de4c7", "#a6accd"] },
+  { id: "andromeda", label: "Andromeda", swatch: ["#23262e", "#2b2f38", "#434a58", "#c74ded", "#d5ced9"] },
+  { id: "midnight", label: "Midnight", swatch: ["#0f1117", "#161a23", "#2b3040", "#6f8cff", "#d7dcea"] },
+  { id: "licht", label: "Licht", swatch: ["#f7f7f4", "#ffffff", "#d6d6ce", "#4f5bd5", "#24262b"] },
+];
+
+// Stijlthema's: sfeer, geen officiële namen of afbeeldingen van bestaande reeksen.
+export const STYLES = [
+  { id: "standaard", label: "Standaard", swatch: ["#9286ec", "#151a25", "#eef0f7"] },
+  { id: "ninja", label: "Ninja", swatch: ["#ff7a1a", "#1a1a1a", "#f5f5f5"] },
+  { id: "saiyan", label: "Saiyan", swatch: ["#ffb000", "#2a1a0a", "#ffe9a8"] },
+  { id: "vlaamse-leeuw", label: "Vlaamse Leeuw", swatch: ["#f2c500", "#11100c", "#f5f1e6"] },
+  { id: "belgie", label: "België", swatch: ["#f2c500", "#111111", "#e8453c"] },
+  { id: "kalmthout", label: "Kalmthout", swatch: ["#8b6fb8", "#2f3d2a", "#d8c7a8"] },
+  { id: "stripheld", label: "Stripheld", swatch: ["#e8453c", "#fff3b0", "#2f6fb3"] },
+  { id: "viking", label: "Viking", swatch: ["#c98b3a", "#22303d", "#e8eef2"] },
+  { id: "gallisch", label: "Gallisch", swatch: ["#c9a227", "#2a3624", "#eef3e6"] },
+  { id: "keltisch", label: "Keltisch", swatch: ["#b87333", "#223029", "#e9f2ec"] },
 ];
 
 export const DEFAULT_THEME = "orchestrate";
+export const DEFAULT_STYLE = "standaard";
 
 /** Onbekende of ontbrekende waarden vallen veilig terug op het standaardthema. */
 export function normalizeTheme(value) {
@@ -22,9 +59,21 @@ export function normalizeTheme(value) {
   return THEMES.some(t => t.id === id) ? id : DEFAULT_THEME;
 }
 
+export function normalizeStyle(value) {
+  const id = typeof value === "string" ? value.trim() : "";
+  return STYLES.some(s => s.id === id) ? id : DEFAULT_STYLE;
+}
+
 /** Zet het thema op het root-element; zonder DOM (tests) alleen de genormaliseerde id teruggeven. */
 export function applyTheme(theme, root = typeof document !== "undefined" ? document.documentElement : null) {
   const id = normalizeTheme(theme);
   if (root && root.dataset) root.dataset.theme = id;
+  return id;
+}
+
+/** Zet de stijl op het root-element; zonder DOM alleen de genormaliseerde id teruggeven. */
+export function applyStyle(style, root = typeof document !== "undefined" ? document.documentElement : null) {
+  const id = normalizeStyle(style);
+  if (root && root.dataset) root.dataset.style = id;
   return id;
 }
