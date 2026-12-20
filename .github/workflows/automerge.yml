@@ -5,6 +5,12 @@ name: Automatisch mergen (alleen documentatie)
 on:
   schedule:
     - cron: "*/30 * * * *"
+  # Geplande runs van GitHub komen vaak uren te laat (20-12: 1 run in 3,5 uur).
+  # Daarom ook meteen na elke afgeronde check. workflow_run draait altijd de versie van main,
+  # nooit code uit de PR, dus dit blijft veilig.
+  workflow_run:
+    workflows: ["Samenwerkingsbewaker", "Scripttests", "Windows desktop build"]
+    types: [completed]
   workflow_dispatch:
 permissions:
   contents: write
