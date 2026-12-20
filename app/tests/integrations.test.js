@@ -84,9 +84,25 @@ test("geïmporteerde gesprekken komen in een eigen project in de chat", () => {
   assert.equal(data.activeProjectId, applied.projectId);
   assert.equal(data.chat.filter(m => m.role !== "system").length, 2);
   assert.ok(data.chat.every(m => m.projectId === applied.projectId));
-  // Tweede keer importeren hergebruikt hetzelfde project.
-  applyChatImport(data, result, new Date("2026-12-20T12:00:00Z"));
+  // Tweede keer importeren hergebruikt hetzelfde project en geeft geen duplicaten.
+  const again = applyChatImport(data, result, new Date("2026-12-20T12:00:00Z"));
   assert.equal(data.projects.length, 1);
+  assert.equal(again.messages, 0);
+  assert.equal(again.skipped, 2);
+  assert.equal(data.chat.filter(m => m.role !== "system").length, 2);
+});
+
+test("elk geïmporteerd gesprek wordt een eigen project", () => {
+  const data = { projects: [], chat: [], activeProjectId: "" };
+  const result = { conversations: [
+    { title: "Eerste", messages: [{ role: "user", text: "a" }] },
+    { title: "Tweede", messages: [{ role: "user", text: "b" }] },
+  ] };
+  const applied = applyChatImport(data, result, new Date("2026-12-20T12:00:00Z"));
+  assert.equal(applied.created, 2);
+  assert.equal(data.projects.length, 2);
+  assert.equal(applied.messages, 2);
+  assert.ok(data.projects[0].name.startsWith("Tweede") || data.projects[0].name.startsWith("Eerste"));
 });
 
 test("bladwijzers en e-mails worden één Markdown-document voor de Bibliotheek", () => {
@@ -98,4 +114,31 @@ test("bladwijzers en e-mails worden één Markdown-document voor de Bibliotheek"
   assert.match(mailDoc.name, /^e-mail-2026-12-20\.md$/);
   assert.match(mailDoc.text, /## Eerste mail/);
   assert.equal(importName({ kind: "chat" }, new Date("2026-12-20T12:00:00Z")), "AI-chats 2026-12-20");
+});
+
+import { kindForFile, mergeImportResults } from "../src/integrations.js";
+test("kindForFile herkent exportbestanden en slaat de rest over", () => {
+  assert.equal(kindForFile("conversations.json"), "chat");
+  assert.equal(kindForFile("bookmarks.HTML"), "bookmarks");
+  assert.equal(kindForFile("inbox.mbox"), "mail");
+  assert.equal(kindForFile("mail.eml"), "mail");
+  assert.equal(kindForFile("notities.md"), "chat");
+  assert.equal(kindForFile("foto.png"), "");
+});
+
+test("mergeImportResults voegt een hele map samen en telt de bestanden", () => {
+  const merged = mergeImportResults([
+    parseImport(claudeJson, "chat"),
+    parseImport(bookmarksHtml, "bookmarks"),
+    { kind: "chat", counts: {}, error: "kapot bestand" },
+    null,
+  ]);
+  assert.equal(merged.files, 3);
+  assert.equal(merged.conversations.length, 1);
+  assert.equal(merged.bookmarks.length, 2);
+  assert.equal(merged.counts.files, 3);
+  assert.equal(merged.error, "kapot bestand");
+  assert.match(summarizeImport(merged), /1 gesprekken/);
+  assert.match(summarizeImport(merged), /2 bladwijzers/);
+  assert.match(summarizeImport(merged), /uit 3 bestanden/);
 });

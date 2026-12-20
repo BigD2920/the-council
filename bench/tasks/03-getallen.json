@@ -1,0 +1,50 @@
+[
+ {
+  "id": "klem-getal",
+  "title": "Getal tussen grenzen houden",
+  "prompt": "Maak clamp(n, min, max) in index.mjs af: geef n terug, maar nooit kleiner dan min en nooit groter dan max.",
+  "files": {
+   "index.mjs": "export function clamp(n, min, max) {\n  return n;\n}\n"
+  },
+  "test": "import test from \"node:test\";\nimport assert from \"node:assert/strict\";\nimport { clamp } from \"./index.mjs\";\ntest(\"klemmen\", () => {\n  assert.equal(clamp(5, 1, 10), 5);\n  assert.equal(clamp(-3, 0, 10), 0);\n  assert.equal(clamp(42, 0, 10), 10);\n});\n",
+  "solution": {
+   "index.mjs": "export function clamp(n, min, max) {\n  return Math.min(max, Math.max(min, n));\n}\n"
+  }
+ },
+ {
+  "id": "gemiddelde",
+  "title": "Gemiddelde van een lijst",
+  "prompt": "Maak average(list) in index.mjs af: het gemiddelde van de getallen, en 0 als de lijst leeg is.",
+  "files": {
+   "index.mjs": "export function average(list) {\n  return 0;\n}\n"
+  },
+  "test": "import test from \"node:test\";\nimport assert from \"node:assert/strict\";\nimport { average } from \"./index.mjs\";\ntest(\"gemiddelde\", () => {\n  assert.equal(average([2, 4, 6]), 4);\n  assert.equal(average([]), 0);\n});\n",
+  "solution": {
+   "index.mjs": "export function average(list) {\n  if (!list.length) return 0;\n  return list.reduce((a, b) => a + b, 0) / list.length;\n}\n"
+  }
+ },
+ {
+  "id": "percentage",
+  "title": "Percentage afgerond en begrensd",
+  "prompt": "Maak percent(done, total) in index.mjs af: het percentage afgerond op een heel getal, altijd tussen 0 en 100. Is total 0 of kleiner, geef dan 0.",
+  "files": {
+   "index.mjs": "export function percent(done, total) {\n  return 0;\n}\n"
+  },
+  "test": "import test from \"node:test\";\nimport assert from \"node:assert/strict\";\nimport { percent } from \"./index.mjs\";\ntest(\"percentage\", () => {\n  assert.equal(percent(1, 4), 25);\n  assert.equal(percent(0, 0), 0);\n  assert.equal(percent(5, 4), 100);\n  assert.equal(percent(-1, 4), 0);\n});\n",
+  "solution": {
+   "index.mjs": "export function percent(done, total) {\n  if (!(total > 0)) return 0;\n  return Math.min(100, Math.max(0, Math.round((done / total) * 100)));\n}\n"
+  }
+ },
+ {
+  "id": "getal-ontleden",
+  "title": "Nederlands getal lezen",
+  "prompt": "Maak parseNumber(text) in index.mjs af: lees een getal met punt als duizendtal en komma als decimaalteken (\"1.234,50\" wordt 1234.5). Leeg of ongeldig geeft NaN.",
+  "files": {
+   "index.mjs": "export function parseNumber(text) {\n  return NaN;\n}\n"
+  },
+  "test": "import test from \"node:test\";\nimport assert from \"node:assert/strict\";\nimport { parseNumber } from \"./index.mjs\";\ntest(\"getal lezen\", () => {\n  assert.equal(parseNumber(\"1.234,50\"), 1234.5);\n  assert.equal(parseNumber(\"12,5\"), 12.5);\n  assert.equal(parseNumber(\"7\"), 7);\n  assert.ok(Number.isNaN(parseNumber(\"\")));\n  assert.ok(Number.isNaN(parseNumber(\"abc\")));\n});\n",
+  "solution": {
+   "index.mjs": "export function parseNumber(text) {\n  const s = String(text ?? \"\").replace(/\\s+/g, \"\");\n  if (!s) return NaN;\n  return Number(s.replace(/\\./g, \"\").replace(\",\", \".\"));\n}\n"
+  }
+ }
+]
