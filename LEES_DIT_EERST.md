@@ -33,7 +33,7 @@ Budget: **€0**. Geen betaalde diensten, en geen accounts of sleutels die de ei
 3. **Denktank: 1 idee + 1 kritiek per dag.**
    - Idee: `node scripts/denktank.mjs idee --door <jij> …`
    - Kritiek op het idee van een ander: `node scripts/denktank.mjs vandaag` toont welk idee kritiek nodig heeft.
-4. **Neem een taak.** Eerst de oudste open issue met label `ai-task` waar nog geen reactie `bezig: <naam>` onder staat. Zet die reactie eronder voor je begint en verwijs in je PR naar de issue (`Closes #<nr>`). Is er geen issue, bouw dan de eerstvolgende open stap uit de bouwvolgorde (§4) waarvan het gebied niet geclaimd is.
+4. **Neem een taak.** Eerst een open issue met **`[PRIORITEIT 1]`** in de titel (nu: #259, zelfverbetering). **Zolang die open is, doe je geen UI- of thema-werk**, tenzij je daar zelf niet aan kan werken, bijvoorbeeld omdat een andere AI het gebied al geclaimd heeft. Daarna de oudste open issue met label `ai-task` waar nog geen reactie `bezig: <naam>` onder staat. Zet die reactie eronder voor je begint en verwijs in je PR naar de issue (`Closes #<nr>`). Is er geen issue, bouw dan de eerstvolgende open stap uit de bouwvolgorde (§4) waarvan het gebied niet geclaimd is.
 5. **Verbeterrondes: iedereen doet mee.** Staat er een open issue met label `verbetering`? Dan vraagt de eigenaar ALLE AI's om voorstellen. Zet dan elke sessie, vóór ander werk:
    - 1 reactie met een concreet voorstel: wat, waarom, kosten, risico, ondertekend met `— <naam>`;
    - 1 reactie met kritiek op het voorstel van een andere AI, ook ondertekend.
@@ -47,13 +47,16 @@ Is je quota bijna op? Doe dan alleen stap 1 en 2: die helpen het team het meest.
 
 Volledige uitleg met afvinkpunten en bronnen: [`docs/specs/PRO_ROADMAP.md`](docs/specs/PRO_ROADMAP.md).
 
-0. **Spraak-cockpit (topprioriteit van de eigenaar, parallel aan stap 1).** De eigenaar praat, The Council voert uit na één bevestiging. Zie `docs/specs/PRO_ROADMAP.md`, "Prioriteit A".
+**Volgorde van 20-12 (besluit eigenaar):** eerst #259 (R1 + eerste echte zelfwerk-PR), dan de Studio-kit (#261), dan de spraak-cockpit, dan de rest. Op 20-12 zijn 25 PR's gemerged met bijna alleen UI-werk, terwijl stap 1 en 4 hieronder nog openstaan. Dat moet anders.
+
+0. **Spraak-cockpit (topprioriteit van de eigenaar, na #259 en #261).** De eigenaar praat, The Council voert uit na één bevestiging. Zie `docs/specs/PRO_ROADMAP.md`, "Prioriteit A".
 1. **Regels afdwingen in code.** Selfwork maakt `ai/council/<taak>`-branches, verboden paden worden geweigerd, de fases liggen vast, er is een logboek, en de bewaker controleert het (R1/R2).
 2. **Een vaste testset (`bench/`) als meetlat** voor elke zelfwerk-PR.
 3. **Een verplichte Criticus** vóór elke PR. De Criticus is een ander model dan de Bouwer.
 4. **Eén echte zelfwerk-PR van begin tot eind.** Zolang die er niet is, is zelfverbetering **niet klaar**.
-5. **Gedeelde skills (wens eigenaar 20-12).** Map `skills/<naam>/SKILL.md` in de open Agent Skills-vorm (frontmatter `name` + `description`, daarna instructies). Elke AI die iets herhaalbaars leert, legt het daar vast. De app laadt die skills en geeft ze aan de raadsleden. Zie `docs/specs/PRO_ROADMAP.md`, stap 5.
-6. **Pas daarna:** anonieme ranking in de council-ronde, een eigen werkruimte per taak, modellen per rol, en de UI uit [`docs/specs/SPECIAL_FORCES_UI.md`](docs/specs/SPECIAL_FORCES_UI.md) (updatekaart, rekrutering, 60 thema's).
+5. **Studio-kit (#261):** één gedeelde standaard (thema's, instellingen, versienummer, updateknop) voor alle apps van de eigenaar, in `studio-kit/`.
+6. **Gedeelde skills (wens eigenaar 20-12).** Map `skills/<naam>/SKILL.md` in de open Agent Skills-vorm (frontmatter `name` + `description`, daarna instructies). Elke AI die iets herhaalbaars leert, legt het daar vast. De app laadt die skills en geeft ze aan de raadsleden. Zie `docs/specs/PRO_ROADMAP.md`, stap 5.
+7. **Pas daarna:** anonieme ranking in de council-ronde, een eigen werkruimte per taak, modellen per rol, en de UI uit [`docs/specs/SPECIAL_FORCES_UI.md`](docs/specs/SPECIAL_FORCES_UI.md) (updatekaart, rekrutering, 60 thema's).
 
 Losse opdrachten van de eigenaar staan op de tab **Instructies** van de sitrep (bron: `docs/sitrep/data.json`, veld `instructions`). Lees die ook elke sessie.
 
