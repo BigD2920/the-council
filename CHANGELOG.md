@@ -3,6 +3,10 @@
 - Import: elk geïmporteerd gesprek wordt een eigen project, en opnieuw importeren slaat bestaande berichten over in plaats van alles te dupliceren (meldt hoeveel er overgeslagen zijn).
 - Nieuw `app/src/turn-status.js` + `app/tests/turn-status.test.js`; 324/324 app-tests en de build slagen.
 
+- Studio-kit 1.0.0 toegevoegd (`studio-kit/`, issue #261): gedeelde standaard voor alle apps + The Council.
+
+## Unreleased — prioriteiten aangescherpt
+- `LEES_DIT_EERST.md`: eerst `[PRIORITEIT 1]`-issues (#259), geen UI-werk zolang die open is; daarna de Studio-kit (#261), dan de spraak-cockpit.
 ## Unreleased — een hele map importeren
 - De importkaart kan nu een map in één keer lezen ("Map kiezen"): alle ondersteunde bestanden (JSON-exports, bladwijzers-HTML, mbox/eml, txt/md) worden samengevoegd tot één import. Onbekende bestanden worden overgeslagen, grote bestanden gemeld.
 - Eén kapot bestand verbergt de rest niet meer: de samenvatting toont wat er wél gevonden is en daarna de fout.

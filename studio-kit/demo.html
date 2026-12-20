@@ -1,0 +1,21 @@
+<!doctype html>
+<html lang="nl">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Studio-kit demo</title>
+<link rel="stylesheet" href="studio-kit.css">
+</head>
+<body>
+<main style="padding:64px 16px 16px;max-width:760px;margin:auto">
+  <h1>Studio-kit demo</h1>
+  <p>Rechtsboven: versienummer, updateknop, licht/donker en het ⚙-menu met 30 kleurthema's en 10 stijlen. Beweeg over een thema om het te proberen.</p>
+  <pre>const lange_regel = "code loopt door op een smal scherm zonder horizontaal te scrollen, ook als die heel erg lang is";</pre>
+</main>
+<script src="studio-kit.js"></script>
+<script>
+StudioKit.mount({ app: "Demo", version: "1.0.0",
+  onUpdate: function () { return new Promise(function (r) { setTimeout(function () { r("Je hebt de nieuwste versie."); }, 300); }); },
+  extra: [{ icon: "📦", label: "Extra knop van de app", onClick: function () {} }] });
+</script>
+</body>
+</html>
