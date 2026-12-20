@@ -1,3 +1,11 @@
+## Unreleased — chat is chat, de rest gebeurt op de achtergrond
+- De app start nu op een nieuwe chat in plaats van het dashboard; dat is het beginscherm.
+- De Chat-pagina bevat geen takenrij of zelfwerk-paneel meer: chat is alleen chat.
+- Als de AI of de synchronisatie bezig is terwijl je op een andere tab staat, verschijnt rechtsboven een kleine laadbalk met status ("AI denkt na…", "Synchroniseren…"), zoals in een game.
+- In de chat verschijnt tijdens het nadenken een uitklapbare indicator met de huidige stap en de laatste stappen (welke leden wat deden), in plaats van alleen een spinner.
+- Activiteit staat nu bij Instellingen (kaart met "Open activiteit"); de pagina zelf blijft bestaan.
+- Build en 319/319 app-tests slagen; de echte app is niet op Windows gedraaid.
+
 ## Unreleased — dertig kleurthema's en stijlthema's
 - De themakiezer heeft nu de dertig kleurthema's uit de opdracht (o.a. Solarized, Kanagawa, Monokai, Synthwave, Midnight en één licht thema "Licht").
 - Nieuw: een aparte **stijlkiezer** naast de kleuren (o.a. Ninja, Saiyan, Vlaamse Leeuw, België, Kalmthout, Stripheld, Viking, Gallisch, Keltisch): die verandert lettertype, hoeken en accent. Bewegen over een stijl toont meteen een voorbeeld; klikken bewaart; Escape zet het vorige terug.
