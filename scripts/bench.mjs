@@ -11,7 +11,11 @@
 //       Toont alle taken.
 //   node scripts/bench.mjs score --passed 15 --calls 30 --seconds 300 [--total 20]
 //       Berekent de score: 0,5 x kwaliteit + 0,25 x kosten + 0,25 x tijd.
-import { readdirSync, readFileSync, mkdtempSync, mkdirSync, writeFileSync, rmSync } from "node:fs";
+//   node scripts/bench.mjs record --version v0.2.84 --passed 15 --calls 30 --seconds 300
+//       Bewaart de run in bench/results/ en waarschuwt als de score lager is dan de vorige run.
+//   node scripts/bench.mjs history
+//       Toont alle bewaarde runs.
+import { readdirSync, readFileSync, mkdtempSync, mkdirSync, writeFileSync, rmSync, existsSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join, dirname, resolve } from "node:path";
 import { spawnSync } from "node:child_process";
@@ -19,6 +23,7 @@ import { fileURLToPath } from "node:url";
 
 const here = dirname(fileURLToPath(import.meta.url));
 export const TASKS_DIR = resolve(here, "..", "bench", "tasks");
+export const RESULTS_DIR = resolve(here, "..", "bench", "results");
 export const EXPECTED_TASKS = 20;
 /** Budget voor de kosten- en tijdfactor: 2 modelaanroepen en 60 seconden per taak. */
 export const CALLS_BUDGET_PER_TASK = 2;
@@ -102,6 +107,48 @@ export function score({ passed, total = EXPECTED_TASKS, modelCalls = 0, seconds 
   return { quality, cost, time, total: 0.5 * quality + 0.25 * cost + 0.25 * time };
 }
 
+/** Bestandsnaam voor een bewaarde run, bv. 2026-12-20T18-00-00Z-v0.2.84.json. */
+export function runFileName(entry) {
+  const stamp = String(entry.date).replace(/[:.]/g, "-");
+  const version = String(entry.version || "onbekend").replace(/[^a-zA-Z0-9._-]/g, "_");
+  return `${stamp}-${version}.json`;
+}
+
+/** Bewaart een run (geslaagd, totaal, aanroepen, seconden, score) als JSON in bench/results/. */
+export function recordRun(input, dir = RESULTS_DIR) {
+  const total = input.total ?? EXPECTED_TASKS;
+  const s = score({ passed: input.passed, total, modelCalls: input.modelCalls ?? 0, seconds: input.seconds ?? 0 });
+  const entry = {
+    date: input.date || new Date().toISOString(),
+    version: input.version || "onbekend",
+    passed: input.passed,
+    total,
+    quality: Number(s.quality.toFixed(4)),
+    modelCalls: input.modelCalls ?? 0,
+    seconds: input.seconds ?? 0,
+    score: Number(s.total.toFixed(4)),
+  };
+  mkdirSync(dir, { recursive: true });
+  writeFileSync(join(dir, runFileName(entry)), JSON.stringify(entry, null, 2) + "\n");
+  return entry;
+}
+
+/** Leest alle bewaarde runs, oudste eerst. */
+export function listRuns(dir = RESULTS_DIR) {
+  if (!existsSync(dir)) return [];
+  return readdirSync(dir)
+    .filter(name => name.endsWith(".json"))
+    .sort()
+    .map(name => JSON.parse(readFileSync(join(dir, name), "utf8")))
+    .sort((a, b) => String(a.date).localeCompare(String(b.date)));
+}
+
+/** Vergelijkt twee runs: is de score gedaald? */
+export function compareRuns(previous, current) {
+  const delta = Number((current.score - previous.score).toFixed(4));
+  return { delta, dropped: delta < 0 };
+}
+
 function arg(name, fallback) {
   const index = process.argv.indexOf(`--${name}`);
   return index > 0 && process.argv[index + 1] !== undefined ? process.argv[index + 1] : fallback;
@@ -129,6 +176,28 @@ function main() {
     }, null, 2));
     return 0;
   }
+  if (command === "record") {
+    const runs = listRuns();
+    const previous = runs.length ? runs[runs.length - 1] : null;
+    const entry = recordRun({
+      version: arg("version", "onbekend"),
+      passed: Number(arg("passed", 0)),
+      total: Number(arg("total", EXPECTED_TASKS)),
+      modelCalls: Number(arg("calls", 0)),
+      seconds: Number(arg("seconds", 0)),
+    });
+    console.log(JSON.stringify(entry, null, 2));
+    if (previous) {
+      const cmp = compareRuns(previous, entry);
+      if (cmp.dropped) console.error(`::warning::Bench-score gedaald: ${previous.score} (${previous.version}) → ${entry.score} (${entry.version}), verschil ${cmp.delta}`);
+      else console.log(`Bench-score niet gedaald (vorige ${previous.score}, nu ${entry.score}).`);
+    }
+    return 0;
+  }
+  if (command === "history") {
+    for (const run of listRuns()) console.log(`${run.date}\t${run.version}\t${run.passed}/${run.total}\t${run.score}`);
+    return 0;
+  }
   if (command === "verify") {
     const tasks = loadTasks();
     const issues = verifyBench(tasks);
@@ -139,7 +208,7 @@ function main() {
     console.log(`Meetlat in orde: ${tasks.length} taken, elke startcode faalt en elke oplossing slaagt.`);
     return 0;
   }
-  console.error(`Onbekende opdracht '${command}'. Gebruik: verify, list of score.`);
+  console.error(`Onbekende opdracht '${command}'. Gebruik: verify, list, score, record of history.`);
   return 2;
 }
 
