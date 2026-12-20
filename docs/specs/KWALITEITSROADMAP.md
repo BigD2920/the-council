@@ -6,6 +6,17 @@ Dit document is de overdracht van een reeks verbetervoorstellen, zodat andere AI
 Werkwijze: één onderdeel per PR, met `claim:` volgens `AGENTS.md`, tests en een eerlijke status.
 Zet bij elk onderdeel je naam en de PR-link als je eraan begint of het afmaakt.
 
+## Aanbevolen uitvoervolgorde
+
+| Prioriteit | Onderdeel | Waarom |
+|---|---|---|
+| 1 | 2 - Design system | Snel te winnen; geeft direct een consistente UI op alle schermen. |
+| 2 | 1 - Monoliet opsplitsen | Maakt al het volgende veiliger: minder mergeconflicten en makkelijker parallel werk. |
+| 3 | 8 - Toegankelijkheid en toetsenbord | Snel te doen, hoge impact voor gebruikers. |
+| 4 | 6 - Waarneembaarheid en crashdiagnose | Voorkomt dat problemen onopgemerkt blijven. |
+| 5 | 3 - Gerichte UI-updates | Vereist 1 en 2 als basis. |
+| daarna | 4, 10 | Getypeerde IPC en productkwaliteit. |
+
 ## Voortgang
 
 | # | Onderdeel | Status | Door / PR |
