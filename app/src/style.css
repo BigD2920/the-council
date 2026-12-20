@@ -859,3 +859,8 @@ body.pet-body{background:transparent;min-width:0;overflow:hidden}
 .skin-option:hover,.skin-option:focus-visible{background:color-mix(in srgb,var(--accent) 16%,transparent)!important;outline:none}
 .skin-option.sel{box-shadow:inset 3px 0 0 var(--accent)}
 .skin-option b{font-size:11px;font-weight:500;color:var(--text)}
+
+/* Compacte eindstatus onder een antwoord (2026-12-20). */
+.turn-status{display:inline-flex;align-items:center;gap:6px;margin-top:8px;font-size:9px;color:var(--muted);border:1px solid var(--line);background:var(--bg-2);border-radius:20px;padding:3px 9px}
+.turn-status.ok span{color:#61d6a5}
+.turn-status.warn span{color:#f0c96b}

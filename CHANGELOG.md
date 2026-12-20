@@ -1,3 +1,8 @@
+## Unreleased — eindstatus onder antwoorden en slimmer importeren
+- Onder een raadsantwoord staat nu een compacte status met echte tellers: aantal bevraagde AI's, geldige antwoorden en de gemeten tijd (bv. "5 AI's · 4/5 geldig · 12.3 s"). Geen verzonnen tool-calls; bij agentwerk verschijnen de agentnaam en het aantal gewijzigde bestanden als die bekend zijn.
+- Import: elk geïmporteerd gesprek wordt een eigen project, en opnieuw importeren slaat bestaande berichten over in plaats van alles te dupliceren (meldt hoeveel er overgeslagen zijn).
+- Nieuw `app/src/turn-status.js` + `app/tests/turn-status.test.js`; 324/324 app-tests en de build slagen.
+
 - Studio-kit 1.0.0 toegevoegd (`studio-kit/`, issue #261): gedeelde standaard voor alle apps + The Council.
 
 ## Unreleased — prioriteiten aangescherpt
