@@ -673,3 +673,17 @@ body.pet-body{background:transparent;min-width:0;overflow:hidden}
 .onboarding-foot{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;border-top:1px solid var(--line);padding-top:12px}
 .onboarding-foot small{color:var(--muted);font-size:10px}
 @media (max-width:760px){.onboarding-grid{grid-template-columns:1fr}}
+/* Sitrep-tab (issue #220) */
+.sitrep-grid{display:grid;grid-template-columns:minmax(0,1.4fr) minmax(0,1fr);gap:16px}
+@media(max-width:900px){.sitrep-grid{grid-template-columns:1fr}}
+.sitrep-list{display:flex;flex-direction:column}
+.sitrep-row{display:grid;grid-template-columns:22px 30px minmax(0,1fr) 54px;gap:12px;align-items:center;padding:10px 4px;border-bottom:1px solid color-mix(in srgb,currentColor 10%,transparent)}
+.sitrep-row:last-child{border-bottom:0}
+.sitrep-rank{opacity:.6;text-align:center;font-variant-numeric:tabular-nums}
+.sitrep-avatar{width:30px;height:30px;border-radius:50%;display:grid;place-items:center;color:#fff;font-weight:600;font-size:13px}
+.sitrep-who{min-width:0}.sitrep-who b{display:block;font-weight:500}.sitrep-who small{display:block;opacity:.7;font-size:12px}
+.sitrep-bar{display:block;height:4px;border-radius:4px;background:color-mix(in srgb,currentColor 12%,transparent);margin-top:6px;overflow:hidden}
+.sitrep-bar i{display:block;height:100%;background:var(--accent,#6366f1)}
+.sitrep-score{text-align:right;font-size:17px;font-weight:600;font-variant-numeric:tabular-nums}
+.sitrep-ul{margin:0;padding-left:18px;line-height:1.7}
+.sitrep-meta{opacity:.6;font-size:12px;margin-top:10px}
