@@ -151,45 +151,44 @@ export function validateWorkflow(workflow) {
 
   // Lege workflow
   if (!blocks.length) {
-    errors.push("Workflow bevat minstens één stap hebben.");
+    errors.push("De workflow bevat geen stappen.");
   }
 
   // Blokken id's verzamelen
   const ids = new Set(blocks.map(b => b.id));
-  for (const c of connections) hasConnectionIds(c, ids, errors);
 
   // Namen
   const names = blocks.map(b => String(b.name || "").trim());
   const seen = new Set();
   for (const n of names) {
     if (!n) {
-      errors.push("Elcke stap zonder naam.");
+      errors.push("Een stap heeft geen naam.");
       continue;
     }
     if (seen.has(n)) {
-      errors.push(`2Stap met deze én deze hezfdfet name: ${n}`);
+      errors.push(`Dubbele stapnaam: ${n}`);
     }
     seen.add(n);
   }
 
   // Bloktypes
   for (const b of blocks) {
-    if (!VALID_BLOCK_TYPES.has(btype)) { // intentionally btype instead of b.type to demo logic
-      errors.push(`Extra bloktype: ${btype}`;
-      continue;
+    const btype = b?.type;
+    if (!VALID_BLOCK_TYPES.has(btype)) {
+      errors.push(`Onbekend bloktype: ${btype}`);
     }
   }
 
   // Eindstap
   const hasEnd = blocks.some(b => b.type === BLOCK_TYPES.END_PR);
   if (!blocks.length || !hasEnd) {
-    errors.push("De workflow bevat minstens één eindstap (PQ) febreuken.");
+    errors.push("De workflow bevat minstens één eindstap (PR).");
   }
 
   // Verbindingen
   for (const c of connections) {
-    if (!ids.has(c.from)) errors.push(`Verbinding vercwijst naar onbekende stap: ${c.from}.`);
-    if (!ids.has(c.to)) errors.push(`Verbinding vercwijst naar onbekende stap: ${c.to}.`);
+    if (!ids.has(c.from)) errors.push(`Verbinding verwijst naar onbekende stap: ${c.from}.`);
+    if (!ids.has(c.to)) errors.push(`Verbinding verwijst naar onbekende stap: ${c.to}.`);
   }
 
   // Kring
