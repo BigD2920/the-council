@@ -24,6 +24,37 @@ test("panel escapes text and shows colours per state", () => {
   councilStatus.members = [];
 });
 
+test("panel toont een rustige lege toestand en de actieve pill", () => {
+  councilStatus.members = [];
+  councilStatus.timeline = [];
+  councilStatus.text = "";
+  councilStatus.running = false;
+  assert.match(activityPanel(esc), /Stel een vraag in Council-ronde/);
+  assert.match(activityPanel(esc), /Rust/);
+  councilStatus.running = true;
+  councilStatus.text = "Verbindingen controleren…";
+  const active = activityPanel(esc);
+  assert.match(active, /Bezig/);
+  assert.match(active, /Verbindingen controleren/);
+  councilStatus.running = false;
+  councilStatus.text = "";
+});
+
+test("panel toont leden-kaarten en een tijdlijn", () => {
+  councilStatus.members = [
+    { label: "Groq", state: "klaar", text: "Klaar (1.2 s)", bloc: "Azië" },
+    { label: "OpenRouter", state: "fout", text: "geen sleutel", bloc: "Europa" },
+  ];
+  councilStatus.timeline = [{ at: "21:00", label: "Groq · Azië", state: "klaar", text: "Klaar (1.2 s)" }];
+  const html = activityPanel(esc);
+  assert.match(html, /Groq/);
+  assert.match(html, /OpenRouter/);
+  assert.match(html, /Tijdlijn/);
+  assert.match(html, /21:00/);
+  councilStatus.members = [];
+  councilStatus.timeline = [];
+});
+
 test("personalContext volgt de instelling Standaard delen", async () => {
   const { personalContext } = await import("../src/council-chat.js");
   const base = { profile: { name: "Big D", location: "Kalmthout", workExperience: "", education: "", skills: "C#", preferences: "", sharing: "relevant" }, memory: [{ category: "Werk", text: "zoekt job" }] };
