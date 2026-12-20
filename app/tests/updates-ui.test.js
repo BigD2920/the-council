@@ -132,6 +132,7 @@ test("automatische update doet niets als de app al de nieuwste versie heeft", as
   const rt = createUpdateRuntime();
   const r = await autoUpdateOnce({ invoke, rt, addLog: () => {} });
   assert.deepEqual(r, { state: "current", current: "0.2.99" });
+  assert.equal(rt.latestChecked, "0.2.99");
   assert.deepEqual(calls, ["update_check"]);
   assert.equal(rt.checking, false);
   assert.equal(rt.installing, false);
@@ -206,6 +207,12 @@ test("de instellingenkaart detecteert vanzelf maar installeert alleen na bevesti
   assert.match(withPending, /Nieuwe versie 0\.2\.99/);
   assert.match(withPending, /id="upd-install-pending"/);
   assert.match(withPending, /id="upd-dismiss-pending"/);
+  assert.match(withPending, /nieuwste beschikbaar: v0\.2\.99/);
+  // Na een controle zonder nieuwe versie: duidelijk dat je de nieuwste hebt.
+  rt.pendingUpdate = null; rt.latestChecked = "0.2.30";
+  const current = updatesCard({ preferences: {} }, rt, esc);
+  assert.match(current, /Geïnstalleerd: v0\.2\.30/);
+  assert.match(current, /je hebt de nieuwste versie/);
 });
 
 test("installeren en herstarten vraagt eerst bevestiging", async () => {
@@ -276,4 +283,19 @@ test("de updatebalk toont het echte downloadpercentage als de updater voortgang 
   const unknown = updateProgressView({ checking: false, installing: true, startedAt: 1000, download: { downloaded: 50, total: 0 } }, esc);
   assert.match(unknown, /Update installeren/);
   assert.doesNotMatch(unknown, /width:/);
+});
+
+import { installPendingUpdate } from "../src/updates-ui.js";
+test("installPendingUpdate installeert na bevestiging en vangt fouten op", async () => {
+  const calls = [];
+  const rt = createUpdateRuntime();
+  rt.pendingUpdate = { latest: "0.2.99" };
+  await installPendingUpdate({ rt, invoke: async cmd => { calls.push(cmd); return "geinstalleerd"; }, rerender: () => {} });
+  assert.deepEqual(calls, ["update_install"]);
+  assert.equal(rt.pendingUpdate, null);
+  assert.equal(rt.installing, false);
+  const rt2 = createUpdateRuntime();
+  await installPendingUpdate({ rt: rt2, invoke: async () => { throw new Error("mislukt"); }, rerender: () => {} });
+  assert.match(rt2.error, /mislukt/);
+  assert.equal(rt2.installing, false);
 });
