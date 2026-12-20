@@ -198,29 +198,44 @@ export function importName(result, now = new Date()) {
   return result?.kind === "bookmarks" ? `bladwijzers-${stamp}.md` : result?.kind === "mail" ? `e-mail-${stamp}.md` : `AI-chats ${stamp}`;
 }
 
-/** Zet geïmporteerde gesprekken in de chat onder één eigen project. */
+export const MAX_IMPORT_PROJECTS = 40;
+
+/**
+ * Zet geïmporteerde gesprekken in de chat: elk gesprek wordt een eigen project.
+ * Bestaande berichten worden overgeslagen, zodat opnieuw importeren geen duplicaten geeft.
+ */
 export function applyChatImport(data, result, now = new Date()) {
-  if (!result || result.kind !== "chat" || !result.conversations.length) return null;
+  if (!result || !result.conversations?.length) return null;
   data.projects ??= [];
   data.chat ??= [];
-  const name = importName(result, now);
-  let project = data.projects.find(p => p.name === name);
-  if (!project) {
-    project = { id: "import-" + now.getTime(), name, description: "Geïmporteerde AI-gesprekken uit een exportbestand.", instructions: "", status: "Actief", progress: 0, phase: "Import", steps: [], createdAt: now.toISOString() };
-    data.projects.unshift(project);
-  }
+  const stamp = now.toISOString().slice(0, 10);
   const at = now.toLocaleString("nl-BE");
-  let added = 0;
-  for (const conversation of result.conversations) {
-    data.chat.push({ role: "system", projectId: project.id, at, text: `Geïmporteerd gesprek: ${conversation.title}` });
+  const seen = new Set(data.chat.map(m => `${m.projectId}|${m.role}|${String(m.text || "").slice(0, 120)}`));
+  let added = 0, skipped = 0, created = 0;
+  let firstProject = null;
+  for (const conversation of result.conversations.slice(0, MAX_IMPORT_PROJECTS)) {
+    const name = `${conversation.title || "AI-gesprek"} (${stamp})`.slice(0, 80);
+    let project = data.projects.find(p => p.name === name);
+    if (!project) {
+      project = { id: "import-" + now.getTime() + "-" + created, name, description: "Geïmporteerd AI-gesprek uit een exportbestand.", instructions: "", status: "Actief", progress: 0, phase: "Import", steps: [], createdAt: now.toISOString() };
+      data.projects.unshift(project);
+      created++;
+    }
+    firstProject ||= project;
+    const marker = { role: "system", projectId: project.id, at, text: `Geïmporteerd gesprek: ${conversation.title}` };
+    const markerKey = `${marker.projectId}|${marker.role}|${marker.text.slice(0, 120)}`;
+    if (!seen.has(markerKey)) { seen.add(markerKey); data.chat.push(marker); }
     for (const message of conversation.messages) {
       if (added >= MAX_MESSAGES) break;
+      const key = `${project.id}|${message.role}|${message.text.slice(0, 120)}`;
+      if (seen.has(key)) { skipped++; continue; }
+      seen.add(key);
       data.chat.push({ role: message.role, projectId: project.id, at: message.at ? new Date(message.at).toLocaleString("nl-BE") : at, text: message.text });
       added++;
     }
   }
-  data.activeProjectId = project.id;
-  return { projectId: project.id, projectName: project.name, messages: added };
+  if (firstProject) data.activeProjectId = firstProject.id;
+  return { projectId: firstProject?.id || "", projectName: firstProject?.name || "", messages: added, skipped, created };
 }
 
 /** Maakt één leesbaar Markdown-document van bladwijzers of e-mails voor de Bibliotheek. */
