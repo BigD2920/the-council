@@ -244,6 +244,9 @@ export function bindUpdates({ getData, rt, invoke, save, addLog, rerender }) {
   }
   const installPending = $("#upd-install-pending");
   if (installPending) installPending.onclick = async () => {
+    const latest = rt.pendingUpdate?.latest ?? "onbekende versie";
+    const confirmed = await confirmInstall({ latest }, tauriConfirm);
+    if (!confirmed) { return; }
     rt.installing = true; rt.startedAt = Date.now(); rt.download = null; rt.error = ""; rerender();
     try { rt.message = await invoke("update_install"); rt.pendingUpdate = null; }
     catch (e) { rt.error = String(e?.message ?? e); }
