@@ -1,0 +1,50 @@
+[
+ {
+  "id": "html-ontsnappen",
+  "title": "HTML-tekens ontsnappen",
+  "prompt": "Maak escapeHtml(s) in index.mjs af: vervang & < > \" en ' door &amp; &lt; &gt; &quot; en &#39;.",
+  "files": {
+   "index.mjs": "export function escapeHtml(s) {\n  return s;\n}\n"
+  },
+  "test": "import test from \"node:test\";\nimport assert from \"node:assert/strict\";\nimport { escapeHtml } from \"./index.mjs\";\ntest(\"ontsnappen\", () => {\n  assert.equal(escapeHtml(\"<b a=\\\"1\\\">&\\'</b>\"), \"&lt;b a=&quot;1&quot;&gt;&amp;&#39;&lt;/b&gt;\");\n});\n",
+  "solution": {
+   "index.mjs": "export function escapeHtml(s) {\n  const map = { \"&\": \"&amp;\", \"<\": \"&lt;\", \">\": \"&gt;\", '\"': \"&quot;\", \"'\": \"&#39;\" };\n  return String(s ?? \"\").replace(/[&<>\"']/g, c => map[c]);\n}\n"
+  }
+ },
+ {
+  "id": "titel-hoofdletters",
+  "title": "Titels met hoofdletters",
+  "prompt": "Maak titleCase(text) in index.mjs af: elk woord begint met een hoofdletter en de rest is klein (\"the COUNCIL werkt\" wordt \"The Council Werkt\").",
+  "files": {
+   "index.mjs": "export function titleCase(text) {\n  return text;\n}\n"
+  },
+  "test": "import test from \"node:test\";\nimport assert from \"node:assert/strict\";\nimport { titleCase } from \"./index.mjs\";\ntest(\"titels\", () => {\n  assert.equal(titleCase(\"the COUNCIL werkt\"), \"The Council Werkt\");\n});\n",
+  "solution": {
+   "index.mjs": "export function titleCase(text) {\n  return String(text ?? \"\").split(\" \").map(w => w.charAt(0).toUpperCase() + w.slice(1).toLowerCase()).join(\" \");\n}\n"
+  }
+ },
+ {
+  "id": "vertaling-invullen",
+  "title": "Vertaling met variabelen",
+  "prompt": "Maak t(dict, key, vars) in index.mjs af: geef dict[key] terug en vervang {naam}-stukken door vars.naam. Bestaat de sleutel niet, geef dan de sleutel zelf terug.",
+  "files": {
+   "index.mjs": "export function t(dict, key, vars) {\n  return \"\";\n}\n"
+  },
+  "test": "import test from \"node:test\";\nimport assert from \"node:assert/strict\";\nimport { t } from \"./index.mjs\";\ntest(\"vertaling\", () => {\n  assert.equal(t({ hallo: \"Hallo {naam}!\" }, \"hallo\", { naam: \"Jan\" }), \"Hallo Jan!\");\n  assert.equal(t({}, \"weg\", {}), \"weg\");\n});\n",
+  "solution": {
+   "index.mjs": "export function t(dict, key, vars = {}) {\n  const pattern = dict[key];\n  if (pattern === undefined) return String(key);\n  return String(pattern).replace(/\\{(\\w+)\\}/g, (_, name) => vars[name] ?? \"\");\n}\n"
+  }
+ },
+ {
+  "id": "versies-vergelijken",
+  "title": "Versies vergelijken",
+  "prompt": "Maak compareVersions(a, b) in index.mjs af: 1 als a nieuwer is dan b, -1 als a ouder is, 0 bij gelijke versie. Een voorafgaande \"v\" telt niet mee; ontbrekende delen zijn 0.",
+  "files": {
+   "index.mjs": "export function compareVersions(a, b) {\n  return 0;\n}\n"
+  },
+  "test": "import test from \"node:test\";\nimport assert from \"node:assert/strict\";\nimport { compareVersions } from \"./index.mjs\";\ntest(\"versies\", () => {\n  assert.equal(compareVersions(\"0.2.82\", \"0.2.79\"), 1);\n  assert.equal(compareVersions(\"v0.2.8\", \"0.2.8\"), 0);\n  assert.equal(compareVersions(\"0.2.7\", \"0.2.10\"), -1);\n});\n",
+  "solution": {
+   "index.mjs": "export function compareVersions(a, b) {\n  const parse = v => String(v ?? \"\").replace(/^v/i, \"\").split(\".\").map(n => Number(n) || 0);\n  const x = parse(a), y = parse(b);\n  for (let i = 0; i < Math.max(x.length, y.length); i++) {\n    const d = (x[i] || 0) - (y[i] || 0);\n    if (d !== 0) return d > 0 ? 1 : -1;\n  }\n  return 0;\n}\n"
+  }
+ }
+]
