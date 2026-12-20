@@ -1,3 +1,8 @@
+## Unreleased — een hele map importeren
+- De importkaart kan nu een map in één keer lezen ("Map kiezen"): alle ondersteunde bestanden (JSON-exports, bladwijzers-HTML, mbox/eml, txt/md) worden samengevoegd tot één import. Onbekende bestanden worden overgeslagen, grote bestanden gemeld.
+- Eén kapot bestand verbergt de rest niet meer: de samenvatting toont wat er wél gevonden is en daarna de fout.
+- Nieuw `kindForFile` en `mergeImportResults` in `app/src/integrations.js` met tests; 321/321 app-tests en de build slagen.
+
 ## Unreleased — dertig kleurthema's en stijlthema's
 - De themakiezer heeft nu de dertig kleurthema's uit de opdracht (o.a. Solarized, Kanagawa, Monokai, Synthwave, Midnight en één licht thema "Licht").
 - Nieuw: een aparte **stijlkiezer** naast de kleuren (o.a. Ninja, Saiyan, Vlaamse Leeuw, België, Kalmthout, Stripheld, Viking, Gallisch, Keltisch): die verandert lettertype, hoeken en accent. Bewegen over een stijl toont meteen een voorbeeld; klikken bewaart; Escape zet het vorige terug.
