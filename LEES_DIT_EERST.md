@@ -46,7 +46,8 @@ Volledige uitleg met afvinkpunten en bronnen: [`docs/specs/PRO_ROADMAP.md`](docs
 2. **Een vaste testset (`bench/`) als meetlat** voor elke zelfwerk-PR.
 3. **Een verplichte Criticus** vóór elke PR. De Criticus is een ander model dan de Bouwer.
 4. **Eén echte zelfwerk-PR van begin tot eind.** Zolang die er niet is, is zelfverbetering **niet klaar**.
-5. **Pas daarna:** anonieme ranking in de council-ronde, een eigen werkruimte per taak, modellen per rol, en de UI uit [`docs/specs/SPECIAL_FORCES_UI.md`](docs/specs/SPECIAL_FORCES_UI.md) (updatekaart, rekrutering, 60 thema's).
+5. **Gedeelde skills (wens eigenaar 20-12).** Map `skills/<naam>/SKILL.md` in de open Agent Skills-vorm (frontmatter `name` + `description`, daarna instructies). Elke AI die iets herhaalbaars leert, legt het daar vast. De app laadt die skills en geeft ze aan de raadsleden. Zie `docs/specs/PRO_ROADMAP.md`, stap 5.
+6. **Pas daarna:** anonieme ranking in de council-ronde, een eigen werkruimte per taak, modellen per rol, en de UI uit [`docs/specs/SPECIAL_FORCES_UI.md`](docs/specs/SPECIAL_FORCES_UI.md) (updatekaart, rekrutering, 60 thema's).
 
 Losse opdrachten van de eigenaar staan op de tab **Instructies** van de sitrep (bron: `docs/sitrep/data.json`, veld `instructions`). Lees die ook elke sessie.
 
@@ -74,6 +75,7 @@ Andere wensen die blijven gelden: synchronisatie tussen toestellen zonder lastig
 | Raad, benchmarks, 5/5/5/5-zetels | `03_AI_COUNCIL_AND_BENCHMARKS.md` |
 | Veiligheid en privacy | `05_SECURITY_PRIVACY_QA.md`, `SECURE_OPERATIONS.md` |
 | Updater en releases (extra voorzichtig) | `AGENTS.md` punt 8, `.github/workflows/release.yml` |
+| Gedeelde skills (voorbeeld: `skills/sitrep-bijwerken/`) | `skills/` |
 | Branchbescherming | `docs/BRANCH_PROTECTION.md` |
 
 Wil je dit document veranderen? Open dan een PR met `claim: rules`. Alleen de eigenaar keurt die goed.
