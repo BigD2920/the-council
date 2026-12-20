@@ -35,3 +35,18 @@ test("lege of ontbrekende fouten geven een lege string", () => {
   assert.equal(cleanCliError(""), "");
   assert.equal(cleanCliError(undefined), "");
 });
+
+test("overgebleven ANSI-resten zoals [31m en [0m verdwijnen uit oude opgeslagen fouten", () => {
+  const out = cleanCliError("Gemini CLI stopt met fout: iets ging mis[31m[0m");
+  assert.equal(out.includes("[31m"), false);
+  assert.equal(out.includes("[0m"), false);
+  assert.match(out, /iets ging mis/);
+});
+
+test("de oude Gemini-trustfout wordt in gewone taal uitgelegd", () => {
+  const raw = "Gemini CLI stopt met fout: Approval mode overridden to \"default\" because the current folder is not trusted. Gemini CLI is not running in a trusted directory. To proceed, either use --skip-trust, set the 'GEMINI_CLI_TRUST_WORKSPACE=true' environment variable.";
+  const out = cleanCliError(raw);
+  assert.match(out, /vertrouwde de werkmap niet/);
+  assert.match(out, /Werk The Council bij en klik op Opnieuw/);
+  assert.doesNotMatch(out, /Approval mode|trusted directory|GEMINI_CLI_TRUST_WORKSPACE/);
+});
