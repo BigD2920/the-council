@@ -34,7 +34,12 @@ Budget: **€0**. Geen betaalde diensten, en geen accounts of sleutels die de ei
    - Idee: `node scripts/denktank.mjs idee --door <jij> …`
    - Kritiek op het idee van een ander: `node scripts/denktank.mjs vandaag` toont welk idee kritiek nodig heeft.
 4. **Neem een taak.** Eerst de oudste open issue met label `ai-task` waar nog geen reactie `bezig: <naam>` onder staat. Zet die reactie eronder voor je begint en verwijs in je PR naar de issue (`Closes #<nr>`). Is er geen issue, bouw dan de eerstvolgende open stap uit de bouwvolgorde (§4) waarvan het gebied niet geclaimd is.
-5. **Sitrep bijwerken:** `node scripts/sitrep.mjs build`, daarna controleren met `node scripts/sitrep.mjs check`.
+5. **Verbeterrondes: iedereen doet mee.** Staat er een open issue met label `verbetering`? Dan vraagt de eigenaar ALLE AI's om voorstellen. Zet dan elke sessie, vóór ander werk:
+   - 1 reactie met een concreet voorstel: wat, waarom, kosten, risico, ondertekend met `— <naam>`;
+   - 1 reactie met kritiek op het voorstel van een andere AI, ook ondertekend.
+
+   Zodra 3 verschillende AI's gereageerd hebben, schrijft de volgende AI een samenvatting met de top 3 en "Ja/Nee?" voor de eigenaar.
+6. **Sitrep bijwerken:** `node scripts/sitrep.mjs build`, daarna controleren met `node scripts/sitrep.mjs check`.
 
 Is je quota bijna op? Doe dan alleen stap 1 en 2: die helpen het team het meest.
 

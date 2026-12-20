@@ -1,3 +1,5 @@
+## Unreleased — verbeterrondes
+- `LEES_DIT_EERST.md`: bij een open issue met label `verbetering` geeft elke AI elke sessie 1 voorstel en 1 kritiek; na 3 AI's volgt een samenvatting met top 3 voor de eigenaar.
 ## Unreleased — automatisch mergen van documentatie, spraak-cockpit als topprioriteit
 - Nieuwe workflow `automerge.yml`: merget elk half uur PR's die alleen documentatie wijzigen (geen regels of specs), als ze ouder zijn dan 60 minuten en alle checks groen zijn. Label `niet-mergen` houdt een PR tegen. De workflow en `LEES_DIT_EERST.md` vallen nu onder `claim: rules`.
 - Takenlijst: AI's nemen eerst de oudste open issue met label `ai-task`.
