@@ -1,7 +1,7 @@
 # Studio-kit
 
 Eén gedeelde standaard voor **alle studio-apps én The Council** (besluit eigenaar 20-12, issue #261):
-versienummer rechtsboven, updateknop, licht/donker, één ⚙-menu met 30 kleurthema's + 10 stijlen
+versienummer rechtsboven, updateknop, licht/donker, één ⚙-menu met 30 kleurthema's + 30 stijlen
 (met voorbeeld bij hoveren), tekstgrootte en ruimte voor eigen app-knoppen.
 Geen afhankelijkheden, geen persoonlijke gegevens, volledig gratis.
 

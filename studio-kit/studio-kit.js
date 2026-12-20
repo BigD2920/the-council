@@ -4,7 +4,7 @@
  */
 (function (global) {
   "use strict";
-  var KIT_VERSION = "1.0.0";
+  var KIT_VERSION = "1.2.0";
   // Bron: app/src/themes.js van The Council (thema-pakket = basis, besluit eigenaar 20-12).
   var THEMES = [
     {"id": "orchestrate", "label": "Orchestrate", "swatch": ["#0d1017", "#151a25", "#292f40", "#9286ec", "#eef0f7"]},
@@ -40,15 +40,36 @@
   ];
   var STYLES = [
     {"id": "standaard", "label": "Standaard", "swatch": ["#9286ec", "#151a25", "#eef0f7"]},
-    {"id": "ninja", "label": "Ninja", "swatch": ["#ff7a1a", "#1a1a1a", "#f5f5f5"]},
-    {"id": "saiyan", "label": "Saiyan", "swatch": ["#ffb000", "#2a1a0a", "#ffe9a8"]},
+    {"id": "ninja", "label": "Ninja", "swatch": ["#ff7a1a", "#16120f", "#f5efe6"]},
+    {"id": "saiyan", "label": "Saiyan", "swatch": ["#ffb000", "#1d1306", "#ffe9a8"]},
     {"id": "vlaamse-leeuw", "label": "Vlaamse Leeuw", "swatch": ["#f2c500", "#11100c", "#f5f1e6"]},
-    {"id": "belgie", "label": "België", "swatch": ["#f2c500", "#111111", "#e8453c"]},
-    {"id": "kalmthout", "label": "Kalmthout", "swatch": ["#8b6fb8", "#2f3d2a", "#d8c7a8"]},
-    {"id": "stripheld", "label": "Stripheld", "swatch": ["#e8453c", "#fff3b0", "#2f6fb3"]},
-    {"id": "viking", "label": "Viking", "swatch": ["#c98b3a", "#22303d", "#e8eef2"]},
-    {"id": "gallisch", "label": "Gallisch", "swatch": ["#c9a227", "#2a3624", "#eef3e6"]},
-    {"id": "keltisch", "label": "Keltisch", "swatch": ["#b87333", "#223029", "#e9f2ec"]}
+    {"id": "belgie", "label": "België", "swatch": ["#f2c500", "#111111", "#f2f2f2"]},
+    {"id": "kalmthout", "label": "Kalmthout", "swatch": ["#b59ae0", "#1f2a1c", "#eadfc8"]},
+    {"id": "stripheld", "label": "Stripheld", "swatch": ["#e8453c", "#fff6c9", "#1f2a44"]},
+    {"id": "viking", "label": "Viking", "swatch": ["#c98b3a", "#18212a", "#e8eef2"]},
+    {"id": "gallisch", "label": "Gallisch", "swatch": ["#c9a227", "#1d2619", "#eef3e6"]},
+    {"id": "keltisch", "label": "Keltisch", "swatch": ["#3fbf7f", "#122019", "#e9f2ec"]},
+    {"id": "coding", "label": "Coding", "swatch": ["#39d353", "#0a0f0a", "#c9f7c9"]},
+    {"id": "gaming", "label": "Gaming", "swatch": ["#ff2bd6", "#0d0b1a", "#e9e4ff"]},
+    {"id": "kruisvaarder", "label": "Kruisvaarder", "swatch": ["#b3121f", "#f3ead7", "#2a2018"]},
+    {"id": "lola", "label": "Lola", "swatch": ["#f29cb7", "#2b1f24", "#fde8ef"]},
+    {"id": "rust", "label": "Rust", "swatch": ["#e2583e", "#1f2326", "#e6e1dc"]},
+    {"id": "samurai", "label": "Samurai", "swatch": ["#ff3b3b", "#0d0d0d", "#f2e9e1"]},
+    {"id": "spartaans", "label": "Spartaans", "swatch": ["#d4683f", "#231a14", "#ecd9b8"]},
+    {"id": "romeins", "label": "Romeins", "swatch": ["#6a2a7a", "#eeeae2", "#2a2230"]},
+    {"id": "piraat", "label": "Piraat", "swatch": ["#c9a35b", "#2a1f14", "#f1e4c7"]},
+    {"id": "cyberpunk", "label": "Cyberpunk", "swatch": ["#00f0ff", "#12001f", "#f6e8ff"]},
+    {"id": "ruimte", "label": "Ruimte", "swatch": ["#7aa2ff", "#060b1f", "#dfe6ff"]},
+    {"id": "retro-8bit", "label": "Retro 8-bit", "swatch": ["#ffcc00", "#1a1c2c", "#f4f4f4"]},
+    {"id": "matrix", "label": "Matrix", "swatch": ["#00ff41", "#000000", "#a6ffb8"]},
+    {"id": "steampunk", "label": "Steampunk", "swatch": ["#c98a3a", "#241a12", "#ecd8b5"]},
+    {"id": "militair", "label": "Militair", "swatch": ["#9fb06a", "#1e2117", "#e3e6d6"]},
+    {"id": "arctisch", "label": "Arctisch", "swatch": ["#1677a8", "#eef6fa", "#1c2b33"]},
+    {"id": "woestijn", "label": "Woestijn", "swatch": ["#a4471f", "#efe0c4", "#3a2a1c"]},
+    {"id": "oceaan", "label": "Oceaan", "swatch": ["#1fb6c9", "#04202e", "#d6f2f7"]},
+    {"id": "bos", "label": "Bos", "swatch": ["#8bb34a", "#1b2416", "#e4e8d8"]},
+    {"id": "vulkaan", "label": "Vulkaan", "swatch": ["#ff4b1f", "#1a1414", "#f3d9cf"]},
+    {"id": "goud-zwart", "label": "Goud & Zwart", "swatch": ["#d4af37", "#0b0b0b", "#f5eccf"]}
   ];
   var DEFAULTS = { theme: "orchestrate", style: "standaard", size: 100, lastDark: "orchestrate" };
   var KEY = "studiokit.prefs.v1";
@@ -69,6 +90,14 @@
       lastDark: find(THEMES, p.lastDark) && p.lastDark !== "licht" ? p.lastDark : DEFAULTS.lastDark
     };
   }
+  function mix(a, b, t) {
+    var A = parseInt(a.slice(1), 16), B = parseInt(b.slice(1), 16), out = "#";
+    for (var sh = 16; sh >= 0; sh -= 8) {
+      var x = Math.round(((A >> sh) & 255) * (1 - t) + ((B >> sh) & 255) * t);
+      out += (x < 16 ? "0" : "") + x.toString(16);
+    }
+    return out;
+  }
   function isLight(hex) {
     var n = parseInt(hex.slice(1), 16), r = n >> 16, g = (n >> 8) & 255, b = n & 255;
     return (0.299 * r + 0.587 * g + 0.114 * b) > 150;
@@ -77,13 +106,18 @@
   function apply(p, root) {
     root = root || global.document.documentElement;
     var t = find(THEMES, p.theme), s = find(STYLES, p.style), sw = t.swatch;
+    var bgForMode = s && s.id !== "standaard" ? s.swatch[1] : sw[0];
     var v = { "--sk-bg": sw[0], "--sk-panel": sw[1], "--sk-line": sw[2], "--sk-accent": sw[3], "--sk-text": sw[4] };
-    if (s && s.id !== "standaard") v["--sk-accent"] = s.swatch[0];
+    if (s && s.id !== "standaard") {
+      // Skin: verandert de hele app (kleuren + lettertype/hoeken/patroon via studio-kit.css).
+      v = { "--sk-accent": s.swatch[0], "--sk-bg": s.swatch[1], "--sk-text": s.swatch[2],
+        "--sk-panel": mix(s.swatch[1], s.swatch[2], 0.07), "--sk-line": mix(s.swatch[1], s.swatch[2], 0.2) };
+    }
     for (var k in v) root.style.setProperty(k, v[k]);
     root.style.setProperty("--sk-size", p.size + "%");
     root.setAttribute("data-sk-theme", t.id);
     root.setAttribute("data-sk-style", s ? s.id : "standaard");
-    root.setAttribute("data-sk-mode", isLight(sw[0]) ? "licht" : "donker");
+    root.setAttribute("data-sk-mode", isLight(bgForMode) ? "licht" : "donker");
   }
 
   function el(tag, attrs, kids) {
@@ -136,14 +170,30 @@
     doc.addEventListener("keydown", function (e) { if (e.key === "Escape" && !panel.hidden) { toggle(false); gear.focus(); } });
     doc.addEventListener("click", function (e) { if (!panel.hidden && !bar.contains(e.target)) toggle(false); });
 
-    function grid(list, current, pick, kind) {
-      return el("div", { class: "sk-grid", "data-sk": kind, role: "listbox", "aria-label": kind === "themes" ? "Kleurthema's" : "Stijlen" }, list.map(function (it) {
-        return el("button", { type: "button", role: "option", class: "sk-opt", "data-id": it.id, "aria-selected": String(it.id === current),
-          onmouseenter: function () { var p = normalize(prefs); p[kind === "themes" ? "theme" : "style"] = it.id; apply(p); },
-          onfocus: function () { var p = normalize(prefs); p[kind === "themes" ? "theme" : "style"] = it.id; apply(p); },
-          onmouseleave: function () { apply(prefs); },
-          onclick: function () { pick(it.id); } }, [swatch(it.swatch), el("span", { text: it.label })]);
-      }));
+    // Eén uitklapbare kiezer: skins (hele app) + losse kleurthema's. Hover = meteen voorbeeld.
+    function picker() {
+      var skin = prefs.style !== "standaard" ? find(STYLES, prefs.style) : null;
+      var cur = skin || find(THEMES, prefs.theme);
+      var list = el("div", { class: "sk-list", role: "listbox", "data-sk": "themes", "aria-label": "Uiterlijk" });
+      list.hidden = true;
+      var head = el("button", { type: "button", class: "sk-current", "data-sk": "picker", "aria-haspopup": "listbox", "aria-expanded": "false",
+        onclick: function () { list.hidden = !list.hidden; head.setAttribute("aria-expanded", String(!list.hidden)); if (list.hidden) apply(prefs); } },
+        [swatch(cur.swatch), el("span", { text: (skin ? "Skin: " : "Kleuren: ") + cur.label }), el("i", { "aria-hidden": "true", text: "▾" })]);
+      function opt(it, isSkin) {
+        var selected = isSkin ? prefs.style === it.id : (prefs.style === "standaard" && prefs.theme === it.id);
+        var preview = function () { var p = normalize(prefs); if (isSkin) p.style = it.id; else { p.style = "standaard"; p.theme = it.id; } apply(p); };
+        return el("button", { type: "button", role: "option", class: "sk-opt", "data-id": it.id, "data-kind": isSkin ? "skin" : "kleur", "aria-selected": String(selected),
+          onmouseenter: preview, onfocus: preview, onclick: function () {
+            if (isSkin) save({ theme: prefs.theme, style: it.id, size: prefs.size, lastDark: prefs.lastDark });
+            else save({ theme: it.id, style: "standaard", size: prefs.size, lastDark: it.id === "licht" ? prefs.lastDark : it.id });
+          } }, [swatch(it.swatch), el("span", { text: it.label })]);
+      }
+      list.appendChild(el("small", { class: "sk-group", text: "Skins (" + (STYLES.length - 1) + ")" }));
+      STYLES.forEach(function (s) { if (s.id !== "standaard") list.appendChild(opt(s, true)); });
+      list.appendChild(el("small", { class: "sk-group", text: "Alleen kleuren (" + THEMES.length + ")" }));
+      THEMES.forEach(function (t) { list.appendChild(opt(t, false)); });
+      list.addEventListener("mouseleave", function () { apply(prefs); });
+      return el("div", { class: "sk-picker" }, [head, list]);
     }
     function render() {
       var light = prefs.theme === "licht";
@@ -151,10 +201,8 @@
       mode.title = mode.ariaLabel = light ? "Donker thema" : "Licht thema";
       mode.setAttribute("aria-label", mode.title);
       panel.innerHTML = "";
-      panel.appendChild(el("h2", { text: "Kleurthema (" + THEMES.length + ")" }));
-      panel.appendChild(grid(THEMES, prefs.theme, function (id) { save({ theme: id, style: prefs.style, size: prefs.size, lastDark: id === "licht" ? prefs.lastDark : id }); }, "themes"));
-      panel.appendChild(el("h2", { text: "Stijl (" + STYLES.length + ")" }));
-      panel.appendChild(grid(STYLES, prefs.style, function (id) { save({ theme: prefs.theme, style: id, size: prefs.size, lastDark: prefs.lastDark }); }, "styles"));
+      panel.appendChild(el("h2", { text: "Uiterlijk" }));
+      panel.appendChild(picker());
       var size = el("input", { type: "range", min: "80", max: "140", step: "10", value: String(prefs.size), "data-sk": "size", "aria-label": "Tekstgrootte",
         onchange: function () { save({ theme: prefs.theme, style: prefs.style, size: size.value, lastDark: prefs.lastDark }); } });
       panel.appendChild(el("label", { class: "sk-row" }, [el("span", { text: "Tekstgrootte" }), size]));
