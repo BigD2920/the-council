@@ -1,95 +1,63 @@
-// "\"Team\" als collega's" (verbeterplan 2): groepeert taken per eigenaar (AI-rol
-// of mens), toont status en berekent een \"wie is bezig\"-samenvatting. Puur
-// (geen DOM).
+// Fleet board UI — teamweergave (roadmap stap 8, Buffy-deel).
+// Puur (geen IO): per lopende taak het team (Voorzitter, Criticus, Verkenner,
+// Bouwer, Tester) met icoon, status in gewone woorden, laatste stap.
 
-const OWNER_ROLES = new Set(["Voorzitter", "Bouwer", "Tester", "Criticus", "Eigenaar"]);
+export const TEAM_ROLES = Object.freeze([
+  { id: "voorzitter", label: "Voorzitter", icon: "👑" },
+  { id: "criticus", label: "Criticus", icon: "🔍" },
+  { id: "verkenner", label: "Verkenner", icon: "🧭" },
+  { id: "bouwer", label: "Bouwer", icon: "🛠️" },
+  { id: "tester", label: "Tester", icon: "🧪" },
+]);
 
-function ownerOf(task) {
-  if (!task || typeof task !== "object") return "Onbekend";
-  // Expliciete owner/role veld
-  if (task.owner) return String(task.owner).trim() || "Onbekend";
-  if (task.role) return String(task.role).trim() || "Onbekend";
-  // Haal rol uit tekst "Naam (Rol)"
-  const text = String(task.text || task.title || task.name || "").trim();
-  const m = text.match(/\(([^)]+)\)\s*$/);
-  if (m) return m[1].trim();
-  return "Eigenaar";
+const PLAIN_STATUS = {
+  idle: "Wacht",
+  running: "Bezig",
+  done: "Klaar",
+  failed: "Mislukt",
+  blocked: "Geblokkeerd",
+  waiting: "Wacht op jou",
+};
+
+export function statusInPlainWords(status) {
+  const s = String(status || "").toLowerCase().trim();
+  if (PLAIN_STATUS[s]) return PLAIN_STATUS[s];
+  if (s.includes("run") || s.includes("bezig")) return "Bezig";
+  if (s.includes("done") || s.includes("klaar")) return "Klaar";
+  if (s.includes("fail") || s.includes("mislukt")) return "Mislukt";
+  if (s.includes("block") || s.includes("geblok")) return "Geblokkeerd";
+  if (s.includes("wait")) return "Wacht";
+  return "Onbekend";
 }
 
-function stateOf(task) {
-  return String(task?.state || task?.status || "nieuw").trim();
-}
-
-function isActive(state) {
-  return state === "bezig" || state === "plannen" || state === "overdracht";
-}
-
-/**
- * Groepeert taken per eigenaar.
- * Retourneert een object { eigenaar: [taken] }.
- */
-export function groupTasksByOwner(tasks) {
-  const list = Array.isArray(tasks) ? tasks : [];
-  const groups = {};
-  for (const t of list) {
-    const o = ownerOf(t);
-    if (!groups[o]) groups[o] = [];
-    groups[o].push(t);
-  }
-  return groups;
-}
-
-/**
- * Berekent een samenvatting per eigenaar: aantal taken per status + actief?
- */
-export function teamSummary(tasks) {
-  const groups = groupTasksByOwner(tasks);
-  const summary = [];
-  for (const [owner, list] of Object.entries(groups)) {
-    const counts = { nieuw: 0, bezig: 0, plannen: 0, wacht: 0, goedgekeurd: 0, klaar: 0, fout: 0, gestopt: 0, overdracht: 0 };
-    for (const t of list) {
-      const s = stateOf(t);
-      if (Object.prototype.hasOwnProperty.call(counts, s)) counts[s] += 1;
-      else counts[s] = (counts[s] || 0) + 1;
-    }
-    const active = list.some(t => isActive(stateOf(t)));
-    const done = counts.klaar || 0;
-    const waiting = counts.wacht || 0;
-    summary.push({
-      owner,
-      total: list.length,
-      active,
-      done,
-      waiting,
-      counts,
-      // Sorteersleutel: actief eerst, dan aantal taken
-      _sortKey: (active ? 0 : 1) * 10000 - list.length,
-    });
-  }
-  // Sorteer op activiteit: actieve eigenaren eerst, dan op aantal taken desc.
-  summary.sort((a, b) => {
-    if (a.active !== b.active) return a.active ? -1 : 1;
-    return b.total - a.total;
+export function teamView(task) {
+  const t = task || {};
+  const team = (t.team && typeof t.team === "object") ? t.team : {};
+  return TEAM_ROLES.map(r => {
+    const member = team[r.id] || {};
+    return {
+      role: r.label,
+      icon: r.icon,
+      id: r.id,
+      status: statusInPlainWords(member.status),
+      lastStep: member.lastStep != null ? String(member.lastStep) : null,
+      member: member.name || member.id || null,
+    };
   });
-  // Verwijder interne sleutel
-  for (const s of summary) delete s._sortKey;
-  return summary;
 }
 
-/**
- * Geeft een "wie is bezig"-tekst terug.
- */
+export function teamSummary(task) {
+  const view = teamView(task);
+  const active = view.filter(v => v.status === "Bezig").length;
+  const done = view.filter(v => v.status === "Klaar").length;
+  return { total: view.length, active, done, members: view };
+}
+
 export function whoIsBusy(tasks) {
-  const summary = teamSummary(tasks);
-  const busy = summary.filter(s => s.active);
-  if (busy.length === 0) return "Niemand is nu bezig.";
-  if (busy.length === 1) return `${busy[0].owner} is bezig.`;
-  return busy.map(s => s.owner).join(", ") + " zijn bezig.";
-}
-
-/**
- * Elke taak valt in één groep: controleer dat ownerOf altijd een string teruggeeft.
- */
-export function ownerFor(task) {
-  return ownerOf(task);
+  const list = Array.isArray(tasks) ? tasks : [];
+  const active = list.filter(t => !["klaar", "fout", "gestopt", "overdracht"].includes(String(t?.state || "").toLowerCase()));
+  if (!active.length) return "Niemand bezig";
+  const agents = [...new Set(active.map(t => t?.agent).filter(Boolean))];
+  if (agents.length) return agents.join(", ");
+  return `${active.length} taak bezig`;
 }

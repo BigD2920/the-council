@@ -1,95 +1,68 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import {
-  NOTIFY_BODY_MAX,
-  NOTIFY_MIN_INTERVAL_MS,
-  attentionTasks,
-  buildNotificationPayload,
-  maybeNotify,
-  shouldNotify,
+  waitingCount, notifyTitle, notifyText, normalizeSettings, shouldNotify, notifyPayload,
+  DEFAULT_SETTINGS, attentionTasks, maybeNotify,
 } from "../src/attention-notify.js";
 
-test("shouldNotify: nooit eerder gemeld → true", () => {
-  assert.equal(shouldNotify(1000, 0), true);
-  assert.equal(shouldNotify(1000, null), true);
+test("DEFAULT_SETTINGS geluid uit", () => {
+  assert.equal(DEFAULT_SETTINGS.sound, false);
+  assert.equal(DEFAULT_SETTINGS.enabled, true);
 });
 
-test("shouldNotify: binnen interval → false", () => {
-  assert.equal(shouldNotify(1000, 900, 30000), false);
+test("waitingCount", () => {
+  const tasks = [{ status: "awaiting_owner" }, { status: "done" }, { status: "blocked" }];
+  assert.equal(waitingCount(tasks), 2);
 });
 
-test("shouldNotify: na interval → true", () => {
-  assert.equal(shouldNotify(40000, 1000, 30000), true);
+test("notifyTitle", () => {
+  assert.equal(notifyTitle(0), "Geen taken wachten op jou");
+  assert.equal(notifyTitle(1), "1 taak wacht op jou");
+  assert.equal(notifyTitle(3), "3 taken wachten op jou");
 });
 
-test("shouldNotify: ongeldige now → false", () => {
-  assert.equal(shouldNotify(-1, 0), false);
-  assert.equal(shouldNotify(NaN, 0), false);
+test("notifyText", () => {
+  const tasks = [{ status: "awaiting_owner", title: "Fix bug" }];
+  assert.match(notifyText(tasks), /Fix bug/);
+  assert.equal(notifyText([]), "Alles is up-to-date.");
 });
 
-test("buildNotificationPayload: 0 taken → count 0", () => {
-  const p = buildNotificationPayload([]);
-  assert.equal(p.count, 0);
-  assert.equal(p.taskIds.length, 0);
+test("normalizeSettings geluid standaard uit", () => {
+  const s = normalizeSettings({});
+  assert.equal(s.sound, false);
+  assert.equal(s.enabled, true);
 });
 
-test("buildNotificationPayload: 1 taak → titel met 1", () => {
-  const p = buildNotificationPayload([{ id: "t1", text: "Review nodig" }]);
+test("normalizeSettings sound true", () => {
+  const s = normalizeSettings({ sound: true });
+  assert.equal(s.sound, true);
+});
+
+test("shouldNotify", () => {
+  const tasks = [{ status: "awaiting_owner" }];
+  assert.equal(shouldNotify(tasks, { enabled: true }), true);
+  assert.equal(shouldNotify(tasks, { enabled: false }), false);
+  assert.equal(shouldNotify([], { enabled: true }), false);
+});
+
+test("notifyPayload", () => {
+  const tasks = [{ status: "awaiting_owner", title: "X" }];
+  const p = notifyPayload(tasks, { enabled: true, sound: false });
+  assert.equal(p.shouldNotify, true);
+  assert.equal(p.sound, false);
   assert.equal(p.count, 1);
-  assert.ok(p.title.includes("1 taak"));
-  assert.deepEqual(p.taskIds, ["t1"]);
-  assert.equal(p.body, "Review nodig");
 });
 
-test("buildNotificationPayload: meerdere taken → titel met count", () => {
-  const p = buildNotificationPayload([
-    { id: "t1", text: "Taak 1" },
-    { id: "t2", text: "Taak 2" },
-  ]);
-  assert.equal(p.count, 2);
-  assert.ok(p.title.includes("2 taken"));
-});
-
-test("buildNotificationPayload: body ≤ 140 tekens", () => {
-  const p = buildNotificationPayload([{ id: "t1", text: "x".repeat(300) }]);
-  assert.ok(p.body.length <= NOTIFY_BODY_MAX);
-});
-
-test("buildNotificationPayload: body bevat geen persoonsgegevens", () => {
-  // Geen email/adres in payload; gewoon tekst van taak.
-  const p = buildNotificationPayload([{ id: "t1", text: "Taak zonder PII" }]);
-  assert.ok(!/@/.test(p.body));
-});
-
-test("attentionTasks filtert op state", () => {
-  const tasks = [
-    { id: "a", state: "wacht" },
-    { id: "b", state: "bezig" },
-    { id: "c", state: "fout" },
-    { id: "d", state: "klaar" },
-  ];
+test("attentionTasks", () => {
+  const tasks = [{ state: "wacht", waitingSince: 1 }, { state: "klaar" }];
   const att = attentionTasks(tasks);
-  assert.equal(att.length, 2);
-  assert.ok(att.some(t => t.id === "a"));
-  assert.ok(att.some(t => t.id === "c"));
+  assert.equal(att.length, 1);
 });
 
-test("maybeNotify: geen aandacht-taken → null", () => {
-  const r = maybeNotify([{ id: "a", state: "bezig" }], 0, 1000);
-  assert.equal(r, null);
-});
-
-test("maybeNotify: debounce blokkeert → null", () => {
-  const r = maybeNotify([{ id: "a", state: "wacht" }], 900, 1000, { minIntervalMs: 30000 });
-  assert.equal(r, null);
-});
-
-test("maybeNotify: alles ok → payload", () => {
-  const r = maybeNotify([{ id: "a", state: "wacht", text: "Help" }], 0, 1000);
-  assert.ok(r);
-  assert.equal(r.count, 1);
-});
-
-test("NOTIFY_MIN_INTERVAL_MS is 30000", () => {
-  assert.equal(NOTIFY_MIN_INTERVAL_MS, 30000);
+test("maybeNotify debounce", () => {
+  const tasks = [{ state: "wacht", waitingSince: 1, title: "X" }];
+  const n1 = maybeNotify(tasks, 0, 1000, { debounceMs: 0 });
+  assert.ok(n1);
+  const n2 = maybeNotify(tasks, 990, 1000);
+  assert.equal(n2, null);
 });
