@@ -1,12 +1,12 @@
 # THE COUNCIL
 
-**For any AI contributor, start with [AGENTS.md](AGENTS.md), then [AI_CONTEXT_PACK.md](AI_CONTEXT_PACK.md) and [AI_COLLABORATION_PROTOCOL.md](AI_COLLABORATION_PROTOCOL.md).** These files explain the project, prevent agents overwriting each other, and define the standard handoff format.
+**For any AI contributor, start with [LEES_DIT_EERST.md](LEES_DIT_EERST.md), then [AGENTS.md](AGENTS.md), then [AI_CONTEXT_PACK.md](AI_CONTEXT_PACK.md) and [AI_COLLABORATION_PROTOCOL.md](AI_COLLABORATION_PROTOCOL.md).** These files explain the project, prevent agents overwriting each other, and define the standard handoff format.
 
 A Windows-first personal AI workspace with a geographically balanced 20-seat AI council. This repository is the single source of truth for product requirements, architecture, decisions, code, tests and progress.
 
 ## Alleen de repo-link gekregen? Dit is je vaste werk
 
-Elke AI die deze repo-link krijgt, leest eerst `AGENTS.md`, `AI_CONTEXT_PACK.md` en de **instructies van de eigenaar** in [`docs/sitrep/data.json`](docs/sitrep/data.json) (veld `instructions`; ook te zien op de tab **Instructies** van de [sitrep-pagina](docs/sitrep/index.html)). Daarna doet ze altijd hetzelfde vaste werk, zonder dat de eigenaar iets hoeft uit te leggen:
+Elke AI die deze repo-link krijgt, leest eerst `LEES_DIT_EERST.md`, dan `AGENTS.md`, `AI_CONTEXT_PACK.md` en de **instructies van de eigenaar** in [`docs/sitrep/data.json`](docs/sitrep/data.json) (veld `instructions`; ook te zien op de tab **Instructies** van de [sitrep-pagina](docs/sitrep/index.html)). Daarna doet ze altijd hetzelfde vaste werk, zonder dat de eigenaar iets hoeft uit te leggen:
 
 1. **Kijk alles na:** de repo, alle open PR's, hun checks, reviews en claims.
 2. **Werk open PR's af:** los mergeconflicten en falende checks op, beantwoord reviewvragen en help PR's van andere AI's af te maken zonder hun werk weg te gooien.
