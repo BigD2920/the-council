@@ -790,3 +790,13 @@ button,.panel,.conn-card,.cov-card,.ai-console-list,.ai-console-detail,.recruit-
 .turn-status{display:inline-flex;align-items:center;gap:6px;margin-top:8px;font-size:9px;color:var(--muted);border:1px solid var(--line);background:var(--bg-2);border-radius:20px;padding:3px 9px}
 .turn-status.ok span{color:#61d6a5}
 .turn-status.warn span{color:#f0c96b}
+
+/* UI-kit knoppen (app/src/ui/components.js). */
+.btn{background:var(--panel-2);color:var(--text);border:1px solid var(--line);border-radius:8px;padding:7px 11px;font:inherit;font-size:10.5px;cursor:pointer;transition:background .15s,border-color .15s}
+.btn:hover{background:var(--panel);border-color:var(--accent)}
+.btn.primary{background:var(--accent);color:var(--accent-ink);border-color:var(--accent);font-weight:700}
+.btn.primary:hover{filter:brightness(1.08)}
+.btn.reject{background:transparent;color:#e5a5aa;border-color:#5a3a40}
+.btn.reject:hover{background:#382a30}
+.btn.ghost{background:none;border-color:transparent;color:var(--muted)}
+.btn.link{border:0;background:none;color:var(--accent-soft);padding:4px 6px}

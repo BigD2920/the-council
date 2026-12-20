@@ -1,3 +1,9 @@
+## Unreleased — gedeelde UI-componenten (design system, stap 1)
+- Nieuw `app/src/ui/components.js`: Button, Card, Pill, Field, EmptyState en Section als kleine, geteste bouwstenen. Tekstvelden worden geëscaped; de slots `body`, `actions` en `extra` verwachten veilige HTML.
+- Eén vaste knopstijl (`.btn` met varianten default/primary/reject/ghost/link) in `style.css`.
+- Nieuw `app/tests/ui-components.test.js` (5 tests); 331/331 app-tests en de build slagen.
+- Vervolg: de schermen stap voor stap op deze componenten overzetten; de roadmap staat in `docs/specs/KWALITEITSROADMAP.md`.
+
 ## Unreleased — eindstatus onder antwoorden en slimmer importeren
 - Onder een raadsantwoord staat nu een compacte status met echte tellers: aantal bevraagde AI's, geldige antwoorden en de gemeten tijd (bv. "5 AI's · 4/5 geldig · 12.3 s"). Geen verzonnen tool-calls; bij agentwerk verschijnen de agentnaam en het aantal gewijzigde bestanden als die bekend zijn.
 - Import: elk geïmporteerd gesprek wordt een eigen project, en opnieuw importeren slaat bestaande berichten over in plaats van alles te dupliceren (meldt hoeveel er overgeslagen zijn).
