@@ -53,6 +53,37 @@ if [ -n "$claimed" ]; then
   done
 fi
 
+# Roadmap R2 (docs/specs/PRO_ROADMAP.md, docs/COUNCIL_SELF_WORK.md §3):
+# The Council werkt via een branch ai/council/<taak> (en tijdelijk de oude naam
+# council/<taak>). Zo'n PR mag NOOIT een verboden pad raken: de lijst staat in
+# docs/council-selfwork-policy.json en wordt hier uit dat bestand gelezen.
+head_ref="${PR_HEAD_REF:-}"
+if printf '%s\n' "$head_ref" | grep -qE '^(ai/)?council/'; then
+  policy="docs/council-selfwork-policy.json"
+  if [ ! -f "$policy" ]; then
+    echo "::error::The Council-PR (branch '$head_ref') maar $policy ontbreekt; verboden paden niet te controleren."
+    fail=1
+  else
+    forbidden=$(jq -r '.forbidden_paths[]' "$policy")
+    while IFS= read -r path; do
+      [ -z "$path" ] && continue
+      blocked=""
+      while IFS= read -r fp; do
+        [ -z "$fp" ] && continue
+        case "$fp" in
+          */) case "$path" in "$fp"*) blocked="1" ;; esac ;;
+          *) if [ "$path" = "$fp" ]; then blocked="1"; fi ;;
+        esac
+        if [ -n "$blocked" ]; then break; fi
+      done <<< "$forbidden"
+      if [ -n "$blocked" ]; then
+        echo "::error::The Council (branch '$head_ref') wijzigt het verboden pad '$path'. Zie docs/COUNCIL_SELF_WORK.md §3; een mens of andere AI doet dit werk via de gewone route."
+        fail=1
+      fi
+    done <<< "$changed"
+  fi
+fi
+
 # One version line: versions are only set by release.yml.
 if git diff "$BASE_SHA...$HEAD_SHA" -- app/src-tauri/tauri.conf.json app/package.json app/src-tauri/Cargo.toml | grep -qE '^[-+][[:space:]]*"?version"?[[:space:]]*[:=]'; then
   echo "::error::Versienummers worden alleen door release.yml gezet. Verander 'version' niet in tauri.conf.json, package.json of Cargo.toml."
