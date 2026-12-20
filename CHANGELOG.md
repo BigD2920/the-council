@@ -1,3 +1,7 @@
+## Unreleased — onboarding bij de eerste start
+- Bij de eerste start (of na een reset) verschijnt een korte onboarding met drie stappen: je eerste AI verbinden, je eerste vraag stellen en starten. Daarna nooit meer ongevraagd.
+- Over te slaan, en de vlag wordt lokaal bewaard zodat het niet bij elke start terugkomt.
+- Nieuw `app/src/onboarding.js` + `app/tests/onboarding.test.js` (3 tests); de volledige app-suite slaagt (273/273).
 ## Unreleased — desktop pet laat de app niet meer hangen
 - Het pet-venster startte als een tweede volledige app: takenrij, synchronisatie, updater en achtergrondmonitors. Dat kon de app laten hangen (Windows-log: Application Hang) of zelfs afsluiten. In pet-modus worden die diensten nu niet gestart en schrijft het venster de gedeelde app-stand niet terug.
 - Het pet-venster heeft nu ook dezelfde Tauri-capability als de andere vensters.
