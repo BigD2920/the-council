@@ -505,12 +505,14 @@ async function bootstrapWorkspace(){
     return;
   }
   const migrated=migrateWorkspaceState(data);
-  if(migrated.changed){save();await persistQueue;}
+  // Het pet-venster is alleen een klein schermpje: het mag nooit taken starten, syncen of updaten
+  // (meerdere volledige app-instanties samen lieten de app hangen) en schrijft de gedeelde stand niet terug.
+  if(migrated.changed&&!isPetMode){save();await persistQueue;}
   shell();
-  if(!isCompanionMode)startCollaborationMonitor({data,runtime:collaborationRuntime,invoke,rerender:shell});
-  if(!isCompanionMode)maybeAutoManage({data,runtime:connectionRuntime,invoke,save,addLog}).then(t=>{if(t)shell();});
-  if(!isCompanionMode&&!urlParams.get("project")&&!globalThis.__COUNCIL_PROJECT)processTasks({getData:()=>data,rt:selfRuntime,invoke,save,addLog,rerender:shell}).catch(()=>{});
+  if(!isCompanionMode&&!isPetMode)startCollaborationMonitor({data,runtime:collaborationRuntime,invoke,rerender:shell});
+  if(!isCompanionMode&&!isPetMode)maybeAutoManage({data,runtime:connectionRuntime,invoke,save,addLog}).then(t=>{if(t)shell();});
+  if(!isCompanionMode&&!isPetMode&&!urlParams.get("project")&&!globalThis.__COUNCIL_PROJECT)processTasks({getData:()=>data,rt:selfRuntime,invoke,save,addLog,rerender:shell}).catch(()=>{});
   if(!isCompanionMode&&!isPetMode&&data.preferences?.desktopPet)invoke("open_pet_window").catch(()=>{});
-  if(!isCompanionMode)startupUpdatesAndSync({getData:()=>data,rt:updateRuntime,invoke,save,addLog,rerender:shell,setBanner:t=>{let b=document.querySelector("#upd-banner");if(!b){b=document.createElement("div");b.id="upd-banner";document.body.appendChild(b);}b.textContent=t;}}).catch(e=>console.error("Update/sync bij opstarten mislukt:",e));
+  if(!isCompanionMode&&!isPetMode)startupUpdatesAndSync({getData:()=>data,rt:updateRuntime,invoke,save,addLog,rerender:shell,setBanner:t=>{let b=document.querySelector("#upd-banner");if(!b){b=document.createElement("div");b.id="upd-banner";document.body.appendChild(b);}b.textContent=t;}}).catch(e=>console.error("Update/sync bij opstarten mislukt:",e));
 }
 bootstrapWorkspace();

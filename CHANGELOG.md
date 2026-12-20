@@ -2,6 +2,17 @@
 - Bij de eerste start (of na een reset) verschijnt een korte onboarding met drie stappen: je eerste AI verbinden, je eerste vraag stellen en starten. Daarna nooit meer ongevraagd.
 - Over te slaan, en de vlag wordt lokaal bewaard zodat het niet bij elke start terugkomt.
 - Nieuw `app/src/onboarding.js` + `app/tests/onboarding.test.js` (3 tests); de volledige app-suite slaagt (273/273).
+## Unreleased — desktop pet laat de app niet meer hangen
+- Het pet-venster startte als een tweede volledige app: takenrij, synchronisatie, updater en achtergrondmonitors. Dat kon de app laten hangen (Windows-log: Application Hang) of zelfs afsluiten. In pet-modus worden die diensten nu niet gestart en schrijft het venster de gedeelde app-stand niet terug.
+- Het pet-venster heeft nu ook dezelfde Tauri-capability als de andere vensters.
+- De pet zelf blijft werken: status tonen en voorstellen goedkeuren of afwijzen kan nog (dat schrijft alleen bij jouw klik).
+- Getest: 270/270 app-tests en de build; **niet** op een echte Windows-desktop, omdat de fix eerst in een nieuwe release moet zitten.
+## Unreleased — zelf upgraden zonder fouten
+- De app probeert dezelfde versie niet in een lus: na het starten van de installatie onthoudt de updater 6 uur welke versie is geprobeerd. Draait de app daarna nog op de oude versie, dan stopt hij met herstarten en staat de uitleg in het activiteitenlog. Een nieuwere versie of een nieuwe poging na 6 uur gaat gewoon door.
+- Een mislukte automatische update (bijv. geen verbinding 3 seconden na het starten) probeert het na 15 minuten opnieuw in plaats van pas na 6 uur.
+- De downloadvoortgang (percentage en MB's) wordt nu vanaf het starten gevolgd, ook als de instellingenpagina niet open is.
+- Op niet-Windows-platformen (zoals de Android-build) plant de app geen automatische installatie meer; `update_status` geeft daarvoor `can_self_update` terug.
+- Gecontroleerd: release v0.2.71 — het installatiebestand komt overeen met het ondertekende manifest (SHA-256). Nieuwe tests in `app/tests/updates-ui.test.js` voor de platformcontrole en de herhaalpoging. De Rust-kant is lokaal niet gecompileerd (cargo ontbreekt) - de Windows-build controleert dat. Een echte automatische update op een Windows-pc is niet uitgevoerd.
 
 ## Unreleased — robuuster bewaren van GitHub-aanmelding
 - "Bewaren mislukt: Platform secure storage failure: Windows error code 8" wordt opgevangen: The Council probeert het geheim één keer opnieuw nadat het oude is verwijderd, en de melding legt nu uit wat je kan doen (Credential Manager controleren, oude inloggegevens opruimen).

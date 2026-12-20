@@ -1,4 +1,3 @@
-// 2026-12-19: testrelease om de automatische update end-to-end te controleren.
 // Instellingen-kaart "Updates en synchronisatie" + automatische start-up flow.
 import { confirm as tauriConfirm } from "@tauri-apps/plugin-dialog";
 import { ensureSyncPrefs, syncNow, deviceId, SYNC_INTERVAL_MS } from "./sync.js";
@@ -50,6 +49,8 @@ export const DEVICE_LOGIN_URL = "https://github.com/login/device";
 /** Automatische updates: kort na het starten controleren en daarna elke 6 uur opnieuw, zolang de app open staat. */
 export const UPDATE_START_DELAY_MS = 3000;
 export const UPDATE_CHECK_INTERVAL_MS = 6 * 60 * 60 * 1000;
+/** Na een mislukte poging (bijv. geen verbinding bij het starten) sneller opnieuw proberen. */
+export const UPDATE_RETRY_DELAY_MS = 15 * 60 * 1000;
 
 /** In een ontwikkelbuild (vite dev) installeert de app nooit automatisch; de echte app wel. */
 export function autoUpdateAllowed(env) {
@@ -253,12 +254,26 @@ export async function runSync({ getData, rt, invoke, save, addLog, rerender }) {
  * Bij opstarten: updates gaan volledig vanzelf op de achtergrond (controleren en stil installeren,
  * kort na de start en daarna elke 6 uur). Daarnaast synchroniseren en elke 5 minuten herhalen.
  * Fouten komen alleen in het activiteitenlog; de gebruiker ziet geen melding of knop.
+ * De downloadvoortgang wordt vanaf de start gevolgd, ook als de instellingenpagina niet open is.
  */
 export async function startupUpdatesAndSync({ getData, rt, invoke, save, addLog, rerender, timers = { setTimeout: (fn, ms) => setTimeout(fn, ms), setInterval: (fn, ms) => setInterval(fn, ms) } }) {
   await refreshUpdateStatus(rt, invoke);
+  listenUpdateProgress(rt);
   rerender();
-  const autoTick = () => { autoUpdateOnce({ invoke, rt, onChange: rerender, addLog }).catch(() => {}); };
-  if (autoUpdateAllowed()) {
+  // Alleen op een platform waar de app zichzelf echt kan installeren (Windows).
+  const canAutoUpdate = autoUpdateAllowed() && rt.status?.can_self_update !== false;
+  let retryTimer = null;
+  const autoTick = async () => {
+    let result;
+    try { result = await autoUpdateOnce({ invoke, rt, onChange: rerender, addLog }); }
+    catch (e) { result = { state: "error", error: String(e?.message ?? e) }; addLog("Automatische update mislukt: " + result.error); }
+    // Tijdelijke fout: niet 6 uur wachten maar over 15 minuten opnieuw proberen.
+    if (result?.state === "error" && canAutoUpdate) {
+      if (retryTimer !== null && typeof timers.clearTimeout === "function") timers.clearTimeout(retryTimer);
+      retryTimer = timers.setTimeout(autoTick, UPDATE_RETRY_DELAY_MS);
+    }
+  };
+  if (canAutoUpdate) {
     timers.setTimeout(autoTick, UPDATE_START_DELAY_MS);
     timers.setInterval(autoTick, UPDATE_CHECK_INTERVAL_MS);
   }
