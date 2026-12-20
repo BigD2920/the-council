@@ -1,7 +1,8 @@
 ## Unreleased — update-melding rechtsboven
 - Zodra er een nieuwe versie is gedetecteerd, verschijnt rechtsboven in de header een duidelijke knop **⬆ vX installeren** naast het versienummer - naast de bestaande Installeren/Later in Instellingen.
 - De knop installeert pas na jouw klik, met dezelfde handtekeningcontrole en back-up als voorheen; de gedeelde functie `installPendingUpdate` wordt door beide knoppen gebruikt.
-- Test toegevoegd in `app/tests/updates-ui.test.js`; de volledige app-suite slaagt (315/315).
+- Instellingen toont nu een duidelijke regel: "Geïnstalleerd: vX · je hebt de nieuwste versie" (of "· nieuwste beschikbaar: vY"); linksonder in de zijbalk staat altijd het echte versienummer.
+- Test toegevoegd in `app/tests/updates-ui.test.js`; de volledige app-suite slaagt (316/316).
 
 ## Unreleased — versienummer rechtsboven in plaats van onderaan
 - De dubbele versie-aanduiding onderaan (footer "THE COUNCIL PREVIEW · v?") is weg; het versienummer staat nu alleen rechtsboven in de header.

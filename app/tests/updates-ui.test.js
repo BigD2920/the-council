@@ -132,6 +132,7 @@ test("automatische update doet niets als de app al de nieuwste versie heeft", as
   const rt = createUpdateRuntime();
   const r = await autoUpdateOnce({ invoke, rt, addLog: () => {} });
   assert.deepEqual(r, { state: "current", current: "0.2.99" });
+  assert.equal(rt.latestChecked, "0.2.99");
   assert.deepEqual(calls, ["update_check"]);
   assert.equal(rt.checking, false);
   assert.equal(rt.installing, false);
@@ -206,6 +207,12 @@ test("de instellingenkaart detecteert vanzelf maar installeert alleen na bevesti
   assert.match(withPending, /Nieuwe versie 0\.2\.99/);
   assert.match(withPending, /id="upd-install-pending"/);
   assert.match(withPending, /id="upd-dismiss-pending"/);
+  assert.match(withPending, /nieuwste beschikbaar: v0\.2\.99/);
+  // Na een controle zonder nieuwe versie: duidelijk dat je de nieuwste hebt.
+  rt.pendingUpdate = null; rt.latestChecked = "0.2.30";
+  const current = updatesCard({ preferences: {} }, rt, esc);
+  assert.match(current, /Geïnstalleerd: v0\.2\.30/);
+  assert.match(current, /je hebt de nieuwste versie/);
 });
 
 test("installeren en herstarten vraagt eerst bevestiging", async () => {

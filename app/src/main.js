@@ -531,5 +531,5 @@ async function bootstrapWorkspace(){
   if(!isCompanionMode&&!isPetMode&&data.preferences?.desktopPet)invoke("open_pet_window").catch(()=>{});
   if(!isCompanionMode&&!isPetMode)startupUpdatesAndSync({getData:()=>data,rt:updateRuntime,invoke,save,addLog,rerender:shell,setBanner:t=>{let b=document.querySelector("#upd-banner");if(!b){b=document.createElement("div");b.id="upd-banner";document.body.appendChild(b);}b.textContent=t;}}).catch(e=>console.error("Update/sync bij opstarten mislukt:",e));
 }
-getVersion().then(v=>{appVersion=v;const pill=document.querySelector(".version-pill");if(pill)pill.textContent="v"+v;}).catch(()=>{});
+getVersion().then(v=>{appVersion=v;const pill=document.querySelector(".version-pill");if(pill)pill.textContent="v"+v;const foot=document.querySelector(".sidefoot small");if(foot)foot.textContent="VERSIE "+v+" · PREVIEW";}).catch(()=>{});
 bootstrapWorkspace();
