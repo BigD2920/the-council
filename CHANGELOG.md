@@ -1,3 +1,8 @@
+## Unreleased — desktop pet laat de app niet meer hangen
+- Het pet-venster startte als een tweede volledige app: takenrij, synchronisatie, updater en achtergrondmonitors. Dat kon de app laten hangen (Windows-log: Application Hang) of zelfs afsluiten. In pet-modus worden die diensten nu niet gestart en schrijft het venster de gedeelde app-stand niet terug.
+- Het pet-venster heeft nu ook dezelfde Tauri-capability als de andere vensters.
+- De pet zelf blijft werken: status tonen en voorstellen goedkeuren of afwijzen kan nog (dat schrijft alleen bij jouw klik).
+- Getest: 270/270 app-tests en de build; **niet** op een echte Windows-desktop, omdat de fix eerst in een nieuwe release moet zitten.
 ## Unreleased — zelf upgraden zonder fouten
 - De app probeert dezelfde versie niet in een lus: na het starten van de installatie onthoudt de updater 6 uur welke versie is geprobeerd. Draait de app daarna nog op de oude versie, dan stopt hij met herstarten en staat de uitleg in het activiteitenlog. Een nieuwere versie of een nieuwe poging na 6 uur gaat gewoon door.
 - Een mislukte automatische update (bijv. geen verbinding 3 seconden na het starten) probeert het na 15 minuten opnieuw in plaats van pas na 6 uur.
