@@ -785,3 +785,8 @@ button,.panel,.conn-card,.cov-card,.ai-console-list,.ai-console-detail,.recruit-
 @keyframes think-slide{0%{transform:translateX(-110%)}100%{transform:translateX(300%)}}
 @keyframes think-pulse{50%{opacity:.35}}
 @media (prefers-reduced-motion:reduce){.work-busy-bar i,.thinking-dot,.thinking-bar i{animation:none}}
+
+/* Compacte eindstatus onder een antwoord (2026-12-20). */
+.turn-status{display:inline-flex;align-items:center;gap:6px;margin-top:8px;font-size:9px;color:var(--muted);border:1px solid var(--line);background:var(--bg-2);border-radius:20px;padding:3px 9px}
+.turn-status.ok span{color:#61d6a5}
+.turn-status.warn span{color:#f0c96b}
