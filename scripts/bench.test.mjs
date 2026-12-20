@@ -1,7 +1,10 @@
 // Tests voor de meetlat (scripts/bench.mjs + bench/tasks/*.json, roadmap stap 2).
 import test from "node:test";
 import assert from "node:assert/strict";
-import { loadTasks, validateTask, verifyBench, runTask, score, EXPECTED_TASKS } from "./bench.mjs";
+import { mkdtempSync, rmSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import { loadTasks, validateTask, verifyBench, runTask, score, recordRun, listRuns, compareRuns, EXPECTED_TASKS } from "./bench.mjs";
 
 const tasks = loadTasks();
 
@@ -42,4 +45,37 @@ test("een kapotte taak wordt gemeld door verifyBench", () => {
   assert.ok(issues.some(i => i.includes("startcode slaagt al")));
   assert.ok(issues.some(i => i.includes("oplossing slaagt niet")));
   assert.ok(issues.some(i => i.includes("verwacht 20 taken")));
+});
+
+test("een run wordt bewaard met geslaagd, totaal, aanroepen, seconden en score", () => {
+  const dir = mkdtempSync(join(tmpdir(), "council-bench-results-"));
+  try {
+    const entry = recordRun({ version: "v0.2.84", date: "2026-12-20T18:00:00.000Z", passed: 10, modelCalls: 20, seconds: 600 }, dir);
+    assert.equal(entry.passed, 10);
+    assert.equal(entry.total, 20);
+    assert.equal(entry.modelCalls, 20);
+    assert.equal(entry.seconds, 600);
+    assert.equal(entry.score, 0.5);
+    const runs = listRuns(dir);
+    assert.equal(runs.length, 1);
+    assert.deepEqual(runs[0], entry);
+  } finally {
+    rmSync(dir, { recursive: true, force: true });
+  }
+});
+
+test("listRuns geeft de runs oudste eerst en compareRuns meldt een daling", () => {
+  const dir = mkdtempSync(join(tmpdir(), "council-bench-results-"));
+  try {
+    recordRun({ version: "nieuw", date: "2026-12-20T19:00:00.000Z", passed: 15, modelCalls: 0, seconds: 0 }, dir);
+    recordRun({ version: "oud", date: "2026-12-20T18:00:00.000Z", passed: 20, modelCalls: 0, seconds: 0 }, dir);
+    const runs = listRuns(dir);
+    assert.deepEqual(runs.map(r => r.version), ["oud", "nieuw"]);
+    const cmp = compareRuns(runs[0], runs[1]);
+    assert.equal(cmp.dropped, true);
+    assert.ok(cmp.delta < 0);
+    assert.equal(compareRuns(runs[1], runs[1]).dropped, false);
+  } finally {
+    rmSync(dir, { recursive: true, force: true });
+  }
 });
