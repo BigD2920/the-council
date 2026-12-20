@@ -1,7 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
-import { THEMES, DEFAULT_THEME, normalizeTheme, applyTheme } from "../src/themes.js";
+import { THEMES, DEFAULT_THEME, normalizeTheme, applyTheme, readStoredTheme } from "../src/themes.js";
 
 test("thema-ids zijn uniek en het standaardthema bestaat", () => {
   const ids = THEMES.map(t => t.id);
@@ -31,6 +31,16 @@ test("applyTheme zet data-theme op het root-element", () => {
   assert.equal(applyTheme("onzin", bad), DEFAULT_THEME);
   assert.equal(bad.dataset.theme, DEFAULT_THEME);
   assert.equal(applyTheme("nord", null), "nord", "zonder DOM wordt alleen de id teruggegeven");
+});
+
+test("readStoredTheme leest het opgeslagen thema uit council-v1", () => {
+  const store = (obj) => ({ getItem: (k) => (k === "council-v1" ? (obj ? JSON.stringify(obj) : null) : null) });
+  assert.equal(readStoredTheme(store(null)), DEFAULT_THEME, "niets opgeslagen -> standaard");
+  assert.equal(readStoredTheme(store({ preferences: { theme: "dracula" } })), "dracula");
+  assert.equal(readStoredTheme(store({ preferences: { theme: "bestaat-niet" } })), DEFAULT_THEME, "onbekend -> standaard");
+  assert.equal(readStoredTheme(store({ preferences: {} })), DEFAULT_THEME, "geen thema -> standaard");
+  assert.equal(readStoredTheme({ getItem: () => "{ kapot json" }), DEFAULT_THEME, "gedebyte json -> standaard");
+  assert.equal(readStoredTheme(null), DEFAULT_THEME, "zonder storage -> standaard");
 });
 
 test("elk thema in de lijst heeft een kleurenblok in style.css", () => {

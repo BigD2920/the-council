@@ -28,3 +28,19 @@ export function applyTheme(theme, root = typeof document !== "undefined" ? docum
   if (root && root.dataset) root.dataset.theme = id;
   return id;
 }
+
+/**
+ * Lees het opgeslagen thema uit het lokale voorraadje ("council-v1").
+ * Gebruikt zodat de startfenster het thema vóór de eerste paint kan tonen
+ * (geen flits naar het standaardthema). Onbekend/ontbrekend/gedebyte -> standaard.
+ */
+export function readStoredTheme(storage = globalThis.localStorage) {
+  try {
+    const raw = storage?.getItem?.("council-v1");
+    if (!raw) return DEFAULT_THEME;
+    const parsed = JSON.parse(raw);
+    return normalizeTheme(parsed?.preferences?.theme);
+  } catch {
+    return DEFAULT_THEME;
+  }
+}
