@@ -11,3 +11,16 @@ Thumbs.db
 
 # Local updater signing key material (never commit)
 app/.secrets/
+
+# Geheimen, sleutels en lokale databases — nooit committen
+.env.local
+.env.production
+*.pem
+*.key
+*.crt
+*.id_rsa
+*.id_ed25519
+*.sqlite
+*.db
+config.local.json
+secrets.json
