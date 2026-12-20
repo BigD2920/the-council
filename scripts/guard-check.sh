@@ -11,7 +11,7 @@ council|^app/src/(council-round|council-chat|specialist-teams|observatory|recomm
 library|^(app/src-tauri/src/library\.rs|app/src/library\.js)$
 collaboration|^(app/src/(collaboration\.js|main\.js|style\.css)|app/src-tauri/src/(task_registry|lib)\.rs|app/tests/task-registry-ui\.test\.js|docs/COORDINATION_PROTOCOL\.md)$
 council-self|^docs/(COUNCIL_SELF_WORK\.md|council-selfwork-policy\.json)$
-rules|^(AGENTS\.md|AI_COLLABORATION_PROTOCOL\.md|AGENT_HANDOFF\.md|CHANGELOG\.md|\.github/workflows/(guard|windows-build)\.yml|scripts/guard-check\.sh)$'
+rules|^(AGENTS\.md|LEES_DIT_EERST\.md|AI_COLLABORATION_PROTOCOL\.md|AGENT_HANDOFF\.md|CHANGELOG\.md|\.github/workflows/(guard|windows-build|automerge)\.yml|scripts/guard-check\.sh)$'
 
 changed=$(git diff --name-only "$BASE_SHA...$HEAD_SHA")
 claimed=$(printf '%s\n' "${PR_BODY:-}" | grep -ioE '^[[:space:]]*claim:[[:space:]]*[a-z-]+' | sed -E 's/.*:[[:space:]]*//' | tr 'A-Z' 'a-z' | sort -u || true)

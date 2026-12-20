@@ -1,3 +1,7 @@
+## Unreleased — automatisch mergen van documentatie, spraak-cockpit als topprioriteit
+- Nieuwe workflow `automerge.yml`: merget elk half uur PR's die alleen documentatie wijzigen (geen regels of specs), als ze ouder zijn dan 60 minuten en alle checks groen zijn. Label `niet-mergen` houdt een PR tegen. De workflow en `LEES_DIT_EERST.md` vallen nu onder `claim: rules`.
+- Takenlijst: AI's nemen eerst de oudste open issue met label `ai-task`.
+- Roadmap "Prioriteit A": spraak-cockpit (spreken, bevestigen, uitvoeren).
 ## Unreleased — één startdocument voor alle AI's
 - Nieuw `LEES_DIT_EERST.md`: het enige verplichte document per sessie (8 harde regels, vaste routine, bouwvolgorde, scoring, naslagtabel). `CLAUDE.md`, `GEMINI.md` en `.github/copilot-instructions.md` verwijzen ernaar, zodat Claude, Gemini en Copilot het vanzelf lezen.
 - Gedeelde skills: map `skills/` (Agent Skills-vorm) met een eerste voorbeeld, stap 5 in de roadmap. `knowledge.md` verwijst ook naar het startdocument.
