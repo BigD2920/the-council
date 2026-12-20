@@ -3,6 +3,7 @@ import { TASK_STATES, ensureSoundPrefs, notifyTaskTransition, playTaskTone, rend
 import { COOLDOWN_OPTIONS, addTask, buildHandoffPrompt, cleanCliError, ensureAutoResumePrefs, ensureTasks, formatCooldownRemaining, isUsageLimitError, parseCheckpointError, prLink } from "./selfwork-taken.js";
 import { taskErrorCard } from "./error-card.js";
 import { attentionInfo, attentionStrip, formatWaiting, sortTasksForAttention } from "./task-attention.js";
+import { taskTimelineHtml } from "./task-timeline.js";
 
 // De doorlopende takenrij: de takenlijst (tasksPanel), doorlopende verwerking (processTasks)
 // en het toevoegen van een zelfverbeteringsvoorstel.
@@ -55,6 +56,7 @@ ${renderProgressBar(t, esc)}
 ${t.state === "wacht" ? `<details open><summary>Plan</summary><pre class="sw-pre">${esc(t.plan)}</pre></details><div class="backup-actions"><button class="primary" data-task-ok="${t.id}">✓ Goedkeuren en uitvoeren</button><button class="reject" data-task-stop="${t.id}">Niet doen</button></div>` : ""}
 ${t.state === "overdracht" ? handoffBlock : ""}
 ${t.state === "klaar" && t.output ? `<details><summary>Resultaat</summary><pre class="sw-pre">${esc(t.output)}</pre></details>` : ""}
+${taskTimelineHtml(t, esc)}
 ${t.state === "fout" ? `${taskErrorCard(t, errorText, esc)}${t.checkpointBranch ? handoffBlock : ""}` : ""}
 ${t.state === "gestopt" ? `<small class="obs-muted">Gestopt.</small> <button data-task-retry="${t.id}">Opnieuw</button>` : ""}
 ${["nieuw", "goedgekeurd"].includes(t.state) ? `<button class="reject" data-task-stop="${t.id}">Stoppen</button>` : ""}</li>`;
