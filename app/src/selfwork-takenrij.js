@@ -4,7 +4,10 @@ import { COOLDOWN_OPTIONS, addTask, buildHandoffPrompt, cleanCliError, ensureAut
 import { taskErrorCard } from "./error-card.js";
 import { attentionInfo, attentionStrip, formatWaiting, sortTasksForAttention } from "./task-attention.js";
 import { taskTimelineHtml } from "./task-timeline.js";
-import { attentionTasks, maybeNotify, shouldNotify } from "./attention-notify.js";
+import { maybeNotify, attentionTasks } from "./attention-notify.js";
+import { whoIsBusy, teamSummary } from "./team-view.js";
+import { boardSummary } from "./task-board.js";
+import { inputCardHtml, buildInputCard } from "./input-card.js";
 
 // De doorlopende takenrij: de takenlijst (tasksPanel), doorlopende verwerking (processTasks)
 // en het toevoegen van een zelfverbeteringsvoorstel.
@@ -65,6 +68,7 @@ ${["nieuw", "goedgekeurd"].includes(t.state) ? `<button class="reject" data-task
   return `<details class="panel tk-panel" ${open || active || handoffCount ? "open" : ""}><summary><b>🛠️ Doorlopende takenrij</b> <span class="pill ${active && !paused ? "st-busy" : ""}">${paused ? "gepauzeerd" : `${active} actief`}${handoffCount ? ` · 🛟 ${handoffCount} overdracht` : ""} · ${doneCount} klaar · ${tasks.length} totaal${attentionCount > 0 ? ` · 🔔 ${attentionCount} aandacht` : ""}</span></summary>
 <p class="obs-muted">The Council werkt stap voor stap aan de repo; bij een limiet neemt de tweede AI over en blijft het werk bewaard.</p>
 ${attentionStrip(tasks, esc)}
+<p class="obs-muted" style="margin:4px 0;font-size:0.84rem">👥 ${esc(whoIsBusy(tasks))} · 📋 Bord: ${boardSummary(tasks).columns.map(c => `${c.label} ${c.count}`).join(", ")}</p>
 <div class="tk-start-grid"><button id="tk-self-improve">🔎 Zoek zelf verbeterkansen</button>${primaryTracks}${waitingCount > 1 ? `<button class="primary" id="tk-approve-all">✓ Alle ${waitingCount} plannen goedkeuren</button>` : ""}<button id="tk-toggle-pause">${paused ? "▶ Hervat takenrij" : "⏸ Pauzeer takenrij"}</button></div>
 ${moreTracks ? `<details class="tk-more"><summary>Meer stappenplannen (${SELFWORK_TRACKS.length - 4})</summary><div class="tk-start-grid">${moreTracks}</div></details>` : ""}
 ${soundControls}
@@ -132,8 +136,11 @@ export async function processTasks({ getData, rt, invoke, save, addLog, rerender
           t.updatedAt = new Date().toLocaleTimeString("nl-BE", { hour: "2-digit", minute: "2-digit" });
           notifyTaskTransition(dataRef, t, "wacht", playSound);
           addLog("Taak: plan klaar, wacht op goedkeuring");
-          const notif = maybeNotify(ensureTasks(dataRef), dataRef.lastNotify || 0, Date.now());
-          if (notif) { dataRef.lastNotify = Date.now(); addLog(`Melding: ${notif.title}`); }
+          const notif = maybeNotify(ensureTasks(dataRef), dataRef.lastNotify || 0, Date.now(), { appName: "The Council" });
+          if (notif) {
+            dataRef.lastNotify = Date.now();
+            dataRef.pendingNotification = notif;
+          }
         } else {
           const payload = { prompt: runPrompt(t.text, t.plan), mode: "uitvoeren", taskTitle, preferredAgent, cloudProvider: t.cloudProvider || null, cloudModel: t.cloudModel || null };
           if (t.checkpointBranch) payload.resumeBranch = t.checkpointBranch;
@@ -170,6 +177,8 @@ export async function processTasks({ getData, rt, invoke, save, addLog, rerender
             }
           }
           notifyTaskTransition(dataRef, t, "overdracht", playSound);
+          const notifOver = maybeNotify(ensureTasks(dataRef), dataRef.lastNotify || 0, Date.now(), { appName: "The Council" });
+          if (notifOver) { dataRef.lastNotify = Date.now(); dataRef.pendingNotification = notifOver; }
           addLog(
             parsed.hasCheckpoint
               ? `Taak gepauzeerd: checkpoint bewaard op ${parsed.branch}${parsed.draftPr ? " (" + parsed.draftPr + ")" : ""}`
@@ -178,6 +187,8 @@ export async function processTasks({ getData, rt, invoke, save, addLog, rerender
         } else {
           t.state = "fout";
           notifyTaskTransition(dataRef, t, "fout", playSound);
+          const notifErr = maybeNotify(ensureTasks(dataRef), dataRef.lastNotify || 0, Date.now(), { appName: "The Council" });
+          if (notifErr) { dataRef.lastNotify = Date.now(); dataRef.pendingNotification = notifErr; }
           addLog("Taak mislukt");
         }
       }
