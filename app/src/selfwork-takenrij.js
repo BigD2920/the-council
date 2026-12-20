@@ -2,6 +2,7 @@ import { AGENT_OPTIONS, SELFWORK_TRACKS, SELF_IMPROVEMENT_TASK, extractAgentLabe
 import { TASK_STATES, ensureSoundPrefs, notifyTaskTransition, playTaskTone, renderProgressBar } from "./selfwork-uitvoering.js";
 import { COOLDOWN_OPTIONS, addTask, buildHandoffPrompt, cleanCliError, ensureAutoResumePrefs, ensureTasks, formatCooldownRemaining, isUsageLimitError, parseCheckpointError, prLink } from "./selfwork-taken.js";
 import { taskErrorCard } from "./error-card.js";
+import { attentionInfo, attentionStrip, formatWaiting, sortTasksForAttention } from "./task-attention.js";
 
 // De doorlopende takenrij: de takenlijst (tasksPanel), doorlopende verwerking (processTasks)
 // en het toevoegen van een zelfverbeteringsvoorstel.
@@ -37,8 +38,10 @@ export function tasksPanel(data, rt, esc, { open = false } = {}) {
   <label style="display:inline-flex;align-items:center;gap:4px"><input type="checkbox" id="tk-autoresume-enabled" ${autoRes.enabled ? "checked" : ""}> 🔄 Automatisch hervatten na limiet</label>
   <label style="display:inline-flex;align-items:center;gap:4px">Wachttijd: <select id="tk-autoresume-min">${COOLDOWN_OPTIONS.map(m => `<option value="${m}" ${autoRes.cooldownMin === m ? "selected" : ""}>${m} min</option>`).join("")}</select></label>
 </div></details>`;
-  const rows = tasks.slice(0, 15).map(t => {
+  const rows = sortTasksForAttention(tasks).slice(0, 15).map(t => {
     const [label, cls] = TASK_STATES[t.state] || TASK_STATES.nieuw;
+    const att = attentionInfo(t);
+    const waitNote = att && att.since ? formatWaiting(att.since) : "";
     const pr = prLink(t.output) || t.draftPr || "";
     const cooldownNote = t.state === "overdracht" && autoRes.enabled ? formatCooldownRemaining(t.retryAfter) : "";
     // Oude bewaarde fouten kunnen nog ANSI-resten of de oude Gemini-trustfout bevatten; toon ze altijd schoon.
@@ -48,7 +51,7 @@ export function tasksPanel(data, rt, esc, { open = false } = {}) {
       : "";
     return `<li class="tk ${cls}"><div class="tk-head"><i></i><b>${esc(t.text.split("\n")[0].slice(0, 120))}</b><span>${label}</span></div>
 ${renderProgressBar(t, esc)}
-<small class="obs-muted">${esc(t.at)}${t.track ? ` · spoor: ${esc(t.track)}` : ""}${pr ? ` · <a href="${esc(pr)}" target="_blank" rel="noopener noreferrer">${t.state === "overdracht" ? "draft PR ↗" : "pull request ↗"}</a>` : ""}</small>
+<small class="obs-muted">${esc(t.at)}${waitNote ? ` · wacht al ${esc(waitNote)}` : ""}${t.track ? ` · spoor: ${esc(t.track)}` : ""}${pr ? ` · <a href="${esc(pr)}" target="_blank" rel="noopener noreferrer">${t.state === "overdracht" ? "draft PR ↗" : "pull request ↗"}</a>` : ""}</small>
 ${t.state === "wacht" ? `<details open><summary>Plan</summary><pre class="sw-pre">${esc(t.plan)}</pre></details><div class="backup-actions"><button class="primary" data-task-ok="${t.id}">✓ Goedkeuren en uitvoeren</button><button class="reject" data-task-stop="${t.id}">Niet doen</button></div>` : ""}
 ${t.state === "overdracht" ? handoffBlock : ""}
 ${t.state === "klaar" && t.output ? `<details><summary>Resultaat</summary><pre class="sw-pre">${esc(t.output)}</pre></details>` : ""}
@@ -58,6 +61,7 @@ ${["nieuw", "goedgekeurd"].includes(t.state) ? `<button class="reject" data-task
   }).join("");
   return `<details class="panel tk-panel" ${open || active || handoffCount ? "open" : ""}><summary><b>🛠️ Doorlopende takenrij</b> <span class="pill ${active && !paused ? "st-busy" : ""}">${paused ? "gepauzeerd" : `${active} actief`}${handoffCount ? ` · 🛟 ${handoffCount} overdracht` : ""} · ${doneCount} klaar · ${tasks.length} totaal</span></summary>
 <p class="obs-muted">The Council werkt stap voor stap aan de repo; bij een limiet neemt de tweede AI over en blijft het werk bewaard.</p>
+${attentionStrip(tasks, esc)}
 <div class="tk-start-grid"><button id="tk-self-improve">🔎 Zoek zelf verbeterkansen</button>${primaryTracks}${waitingCount > 1 ? `<button class="primary" id="tk-approve-all">✓ Alle ${waitingCount} plannen goedkeuren</button>` : ""}<button id="tk-toggle-pause">${paused ? "▶ Hervat takenrij" : "⏸ Pauzeer takenrij"}</button></div>
 ${moreTracks ? `<details class="tk-more"><summary>Meer stappenplannen (${SELFWORK_TRACKS.length - 4})</summary><div class="tk-start-grid">${moreTracks}</div></details>` : ""}
 ${soundControls}
@@ -121,6 +125,7 @@ export async function processTasks({ getData, rt, invoke, save, addLog, rerender
           const detected = extractAgentLabel(t.plan);
           if (detected) t.agent = detected;
           t.state = "wacht";
+          t.waitingSince = Date.now();
           t.transitionSeq = (t.transitionSeq || 0) + 1;
           t.updatedAt = new Date().toLocaleTimeString("nl-BE", { hour: "2-digit", minute: "2-digit" });
           notifyTaskTransition(dataRef, t, "wacht", playSound);
