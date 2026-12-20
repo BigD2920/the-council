@@ -40,3 +40,29 @@ export function conflictLabel(conflict, data) {
 export function platformIcon(platform = "") {
   return /gsm|android|ios|mobiel|phone/i.test(String(platform)) ? "📱" : "💻";
 }
+
+export function syncDeviceRows(data, myDevice = "") {
+  const s = data?.preferences?.sync || {};
+  return normalizeDevices(s.knownDevices, myDevice);
+}
+
+export function syncDevicesPanel(esc, data, myDevice = "") {
+  const s = data?.preferences?.sync || {};
+  const rows = syncDeviceRows(data, myDevice);
+  const online = typeof navigator === "undefined" ? true : navigator.onLine !== false;
+  const pending = s.pendingPush === true;
+  const lastSync = s.lastSync || "";
+  const lastError = s.lastError || "";
+  let summary;
+  if (pending) summary = "Er staan wijzigingen klaar om te uploaden — probeert opnieuw zodra er verbinding is.";
+  else if (!online) summary = "Geen internetverbinding — wijzigingen worden lokaal bewaard en gesynchroniseerd bij herstel.";
+  else if (rows.length >= 2) summary = `${rows.length} apparaten gesynchroniseerd.`;
+  else if (rows.length === 1) summary = "1 apparaat actief — koppel een tweede pc, laptop of gsm om automatisch te syncen.";
+  else summary = "Nog geen gesynchroniseerde apparaten bekend.";
+  const devs = rows.length
+    ? rows.map(d => `<li>${platformIcon(d.platform)} <b>${esc(d.device)}</b> <span class="pill">${d.isThis ? "Jij" : esc(d.platform || "pc/laptop")}</span>${d.savedAt ? ` <small>· ${esc(deviceAge(d.savedAt))}</small>` : ""}</li>`).join("")
+    : `<li>Nog geen apparaten gekoppeld.</li>`;
+  const last = lastSync ? `Laatste sync: ${esc(new Date(lastSync).toLocaleString("nl-BE"))}` : "Nog niet gesynchroniseerd";
+  const err = lastError ? ` · Fout: ${esc(lastError)}` : "";
+  return `<section class="sync-panel panel"><div class="paneltitle"><h3>Synchronisatie &amp; apparaten</h3><span class="pill">${rows.length} apparaat(en)</span></div><p>${esc(summary)}</p><ul class="sync-devices">${devs}</ul><div class="conn-row"><button class="primary" id="sync-now" type="button">Nu synchroniseren</button><small>${last}${err}</small></div></section>`;
+}
