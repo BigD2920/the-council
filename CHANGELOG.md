@@ -1,3 +1,7 @@
+## Unreleased — één knopstijl in Instellingen en de updatekaart
+- Alle knoppen in Instellingen, de updatekaart en de verbindingsrijen hebben nu dezelfde minimalistische stijl: neutraal als standaard, accent alleen voor de hoofdactie en een ingetogen rood voor gevaarlijke acties, met dezelfde afronding, grootte en hover.
+- Alleen CSS; de build slaagt en de bestaande tests blijven groen.
+
 ## Unreleased — strakkere knoppen in de takenrij
 - De startknoppen hebben weer een eigen, consistente stijl (afgeronde donkere knoppen met hover en een accent voor de hoofdknop) in plaats van kale grijze balken; de primaire actie is gemarkeerd.
 - Taakacties zoals Stoppen staan nu klein en rechts in de taakkaart in plaats van als volle breedtebalk; de rest van de kaart blijft minimalistisch.
