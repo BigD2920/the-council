@@ -1,3 +1,5 @@
+## Unreleased — één startdocument voor alle AI's
+- Nieuw `LEES_DIT_EERST.md`: het enige verplichte document per sessie (8 harde regels, vaste routine, bouwvolgorde, scoring, naslagtabel). `CLAUDE.md`, `GEMINI.md` en `.github/copilot-instructions.md` verwijzen ernaar, zodat Claude, Gemini en Copilot het vanzelf lezen.
 ## Unreleased — onboarding bij de eerste start
 - Bij de eerste start (of na een reset) verschijnt een korte onboarding met drie stappen: je eerste AI verbinden, je eerste vraag stellen en starten. Daarna nooit meer ongevraagd.
 - Over te slaan, en de vlag wordt lokaal bewaard zodat het niet bij elke start terugkomt.
