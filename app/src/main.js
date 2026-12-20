@@ -7,7 +7,8 @@ import { validateSeatLayout, ensureGovernance, isCandidateVetoed, checkCandidate
 import { THEMES, STYLES, normalizeTheme, normalizeStyle, applyTheme, applyStyle } from "./themes.js";
 import { connectionsView, bindConnections, createRuntime } from "./connections.js";
 import { chatModeBar, councilDetails, councilSubmit, activityPanel } from "./council-chat.js";
-import { syncDevicesPanel, bindSyncPanel } from "./sync.js";
+import { syncDevicesPanel } from "./sync-ui.js";
+import { syncNow } from "./sync.js";
 import { ensureCouncilPrefs } from "./council-round.js";
 import { recruitmentConsole, recruitRows, recruitDetail, planAutoFill } from "./recruitment.js";
 import { normalizeTabs, activePage, tabsAfterNavigate, tabsAfterNew, tabsAfterClose } from "./tabs.js";
@@ -296,7 +297,8 @@ function shell(opts={}){
     if(view){
       view.querySelectorAll(".sync-panel").forEach(e=>e.remove());
       view.insertAdjacentHTML("beforeend", syncDevicesPanel(esc, data));
-      bindSyncPanel({ getData:()=>data, invoke, save, addLog, storage:globalThis.localStorage, rerender:shell });
+      const now=document.querySelector("#sync-now");
+      if(now) now.onclick=async()=>{ now.disabled=true; try{ await syncNow({ data, invoke, save, addLog, storage:globalThis.localStorage }); } finally { now.disabled=false; shell(); } };
     }
   }
   if(wasFocused||opts.focusChat){
