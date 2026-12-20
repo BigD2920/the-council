@@ -1,3 +1,8 @@
+## Unreleased — strakkere knoppen in de takenrij
+- De startknoppen hebben weer een eigen, consistente stijl (afgeronde donkere knoppen met hover en een accent voor de hoofdknop) in plaats van kale grijze balken; de primaire actie is gemarkeerd.
+- Taakacties zoals Stoppen staan nu klein en rechts in de taakkaart in plaats van als volle breedtebalk; de rest van de kaart blijft minimalistisch.
+- Alleen CSS en één knopklasse; de build slaagt en de takenrij-tests blijven groen (3/3).
+
 ## Unreleased — update detecteren, zelf installeren
 - The Council detecteert updates nog steeds automatisch (bij de start en daarna regelmatig), maar installeert ze niet meer stil: in Instellingen → Updates en synchronisatie verschijnen **Installeren en herstarten** en **Later**, en in de startbalk een korte melding.
 - De installatie gebeurt pas na jouw klik; daarna blijven de handtekening- en SHA-256-controle en de database-back-up gelden.
