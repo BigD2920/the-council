@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { runDeviceLogin, formatUserCode, authSummary, updatesCard, createUpdateRuntime, DEVICE_LOGIN_URL, autoUpdateOnce, autoUpdateAllowed, startupUpdatesAndSync, UPDATE_START_DELAY_MS, UPDATE_CHECK_INTERVAL_MS, confirmInstall } from "../src/updates-ui.js";
+import { runDeviceLogin, formatUserCode, authSummary, updatesCard, createUpdateRuntime, DEVICE_LOGIN_URL, autoUpdateOnce, autoUpdateAllowed, startupUpdatesAndSync, UPDATE_START_DELAY_MS, UPDATE_CHECK_INTERVAL_MS, UPDATE_RETRY_DELAY_MS, confirmInstall } from "../src/updates-ui.js";
 
 const START = { device_code: "3584d83530557fdd1f46af8289938c8ef79f9dc5", user_code: "WDJB-MJHT", verification_uri: "https://github.com/login/device", expires_in: 900, interval: 5 };
 
@@ -229,6 +229,42 @@ test("update-voortgangsbalkje verschijnt alleen tijdens controleren of installer
   assert.match(installing, /Update installeren/);
 });
 
+test("op een platform zonder eigen installatie (Android) plant de app geen automatische update", async () => {
+  const timeouts = [], intervals = [];
+  const timers = { setTimeout: (fn, ms) => timeouts.push([fn, ms]), setInterval: (fn, ms) => intervals.push([fn, ms]) };
+  const calls = [];
+  const invoke = async (cmd) => {
+    calls.push(cmd);
+    if (cmd === "update_status") return { current: "0.2.1", has_token: false, auth_kind: "none", can_self_update: false };
+    throw new Error("onverwacht commando: " + cmd);
+  };
+  const rt = createUpdateRuntime();
+  await startupUpdatesAndSync({ getData: () => ({ preferences: {} }), rt, invoke, save: () => {}, addLog: () => {}, rerender: () => {}, timers });
+  assert.deepEqual(calls, ["update_status"]);
+  assert.equal(timeouts.length, 0);
+  assert.ok(!intervals.some(([, ms]) => ms === UPDATE_CHECK_INTERVAL_MS), "geen updatecontrole op dit platform");
+});
+
+test("een mislukte automatische update probeert het na 15 minuten opnieuw", async () => {
+  const timeouts = [];
+  const timers = { setTimeout: (fn, ms) => { timeouts.push([fn, ms]); return timeouts.length; }, setInterval: () => 0, clearTimeout: () => {} };
+  let checks = 0;
+  const invoke = async (cmd) => {
+    if (cmd === "update_status") return { current: "0.2.1", has_token: false, auth_kind: "none", can_self_update: true };
+    if (cmd === "update_check") { checks++; throw new Error("Geen verbinding met GitHub"); }
+    throw new Error("onverwacht commando: " + cmd);
+  };
+  const rt = createUpdateRuntime();
+  const logs = [];
+  await startupUpdatesAndSync({ getData: () => ({ preferences: {} }), rt, invoke, save: () => {}, addLog: m => logs.push(m), rerender: () => {}, timers });
+  assert.equal(timeouts.length, 1);
+  await timeouts[0][0]();
+  assert.equal(checks, 1);
+  assert.equal(timeouts.length, 2);
+  assert.equal(timeouts[1][1], UPDATE_RETRY_DELAY_MS);
+  assert.match(logs.join("\n"), /Automatische update mislukt/);
+});
+
 test("de updatebalk toont het echte downloadpercentage als de updater voortgang meldt", () => {
   const esc = s => String(s ?? "");
   const html = updateProgressView({ checking: false, installing: true, startedAt: 1000, download: { downloaded: 50, total: 100 } }, esc);
@@ -236,7 +272,7 @@ test("de updatebalk toont het echte downloadpercentage als de updater voortgang 
   assert.match(html, /width:50%/);
   assert.match(html, /animation:none/);
   // Zonder totale grootte blijft de balk onbepaald.
-  const unknown = updateProgressView({ checking: false, installing: true, download: { downloaded: 50, total: 0 } }, esc);
+  const unknown = updateProgressView({ checking: false, installing: true, startedAt: 1000, download: { downloaded: 50, total: 0 } }, esc);
   assert.match(unknown, /Update installeren/);
   assert.doesNotMatch(unknown, /width:/);
 });
