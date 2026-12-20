@@ -32,6 +32,12 @@ export function boardSummary(tasks) {
       columns.push({ key, label: key.charAt(0).toUpperCase() + key.slice(1), count: 0, tasks: [] });
     }
   }
+  // Onbekende statussen mogen niet stil verdwijnen: toon ze als eigen kolom.
+  for (const key of Object.keys(byState)) {
+    if (!columns.find(c => c.key === key)) {
+      columns.push({ key, label: key, count: byState[key].length, tasks: byState[key] });
+    }
+  }
   return { columns };
 }
 
