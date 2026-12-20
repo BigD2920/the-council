@@ -11,7 +11,7 @@ council|^app/src/(council-round|council-chat|specialist-teams|observatory|recomm
 library|^(app/src-tauri/src/library\.rs|app/src/library\.js)$
 collaboration|^(app/src/(collaboration\.js|main\.js|style\.css)|app/src-tauri/src/(task_registry|lib)\.rs|app/tests/task-registry-ui\.test\.js|docs/COORDINATION_PROTOCOL\.md)$
 council-self|^docs/(COUNCIL_SELF_WORK\.md|council-selfwork-policy\.json)$
-rules|^(AGENTS\.md|AI_COLLABORATION_PROTOCOL\.md|AGENT_HANDOFF\.md|CHANGELOG\.md|\.github/workflows/(guard|windows-build)\.yml|scripts/guard-check\.sh)$'
+rules|^(AGENTS\.md|LEES_DIT_EERST\.md|AI_COLLABORATION_PROTOCOL\.md|AGENT_HANDOFF\.md|CHANGELOG\.md|\.github/workflows/(guard|windows-build|automerge)\.yml|scripts/guard-check\.sh)$'
 
 changed=$(git diff --name-only "$BASE_SHA...$HEAD_SHA")
 claimed=$(printf '%s\n' "${PR_BODY:-}" | grep -ioE '^[[:space:]]*claim:[[:space:]]*[a-z-]+' | sed -E 's/.*:[[:space:]]*//' | tr 'A-Z' 'a-z' | sort -u || true)
@@ -51,6 +51,37 @@ if [ -n "$claimed" ]; then
       fail=1
     fi
   done
+fi
+
+# Roadmap R2 (docs/specs/PRO_ROADMAP.md, docs/COUNCIL_SELF_WORK.md §3):
+# The Council werkt via een branch ai/council/<taak> (en tijdelijk de oude naam
+# council/<taak>). Zo'n PR mag NOOIT een verboden pad raken: de lijst staat in
+# docs/council-selfwork-policy.json en wordt hier uit dat bestand gelezen.
+head_ref="${PR_HEAD_REF:-}"
+if printf '%s\n' "$head_ref" | grep -qE '^(ai/)?council/'; then
+  policy="docs/council-selfwork-policy.json"
+  if [ ! -f "$policy" ]; then
+    echo "::error::The Council-PR (branch '$head_ref') maar $policy ontbreekt; verboden paden niet te controleren."
+    fail=1
+  else
+    forbidden=$(jq -r '.forbidden_paths[]' "$policy")
+    while IFS= read -r path; do
+      [ -z "$path" ] && continue
+      blocked=""
+      while IFS= read -r fp; do
+        [ -z "$fp" ] && continue
+        case "$fp" in
+          */) case "$path" in "$fp"*) blocked="1" ;; esac ;;
+          *) if [ "$path" = "$fp" ]; then blocked="1"; fi ;;
+        esac
+        if [ -n "$blocked" ]; then break; fi
+      done <<< "$forbidden"
+      if [ -n "$blocked" ]; then
+        echo "::error::The Council (branch '$head_ref') wijzigt het verboden pad '$path'. Zie docs/COUNCIL_SELF_WORK.md §3; een mens of andere AI doet dit werk via de gewone route."
+        fail=1
+      fi
+    done <<< "$changed"
+  fi
 fi
 
 # One version line: versions are only set by release.yml.

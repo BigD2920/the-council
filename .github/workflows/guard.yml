@@ -3,6 +3,8 @@ name: Samenwerkingsbewaker
 # 1. Every protected area in AGENTS.md, including live collaboration, is claimed in the PR description ("claim: <area>").
 # 2. Independent PRs cannot claim the same area; directly dependent PRs may extend an existing claim.
 # 3. Version numbers are only set by release.yml (one version line).
+# 4. Roadmap R2: a PR from a council branch (ai/council/ or council/) may never touch
+#    a forbidden path from docs/council-selfwork-policy.json (The Council works on itself).
 on:
   pull_request:
     types: [opened, edited, synchronize, reopened]
@@ -22,6 +24,7 @@ jobs:
           PR_NUMBER: ${{ github.event.pull_request.number }}
           PR_BODY: ${{ github.event.pull_request.body }}
           PR_BASE_REF: ${{ github.event.pull_request.base.ref }}
+          PR_HEAD_REF: ${{ github.event.pull_request.head.ref }}
           BASE_SHA: ${{ github.event.pull_request.base.sha }}
           HEAD_SHA: ${{ github.event.pull_request.head.sha }}
           REPO: ${{ github.repository }}

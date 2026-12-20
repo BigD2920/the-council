@@ -19,7 +19,7 @@ Budget: **€0**. Geen betaalde diensten, en geen accounts of sleutels die de ei
 2. **Eigen branch** `ai/<jouw-naam>/<taak>`, vanaf de nieuwste `main`. Eén taak per PR, en zo klein mogelijk.
 3. **Meteen een PR** naar `main`, met `claim: <gebied>` voor elk beschermd gebied dat je raakt (tabel in `AGENTS.md`). Raak geen gebied aan dat een andere open PR claimt.
 4. **Nooit:** je eigen PR mergen, force-pushen op een gedeelde branch, op de branch van een andere AI committen, versienummers wijzigen (dat doet alleen `release.yml`), of tests uitschakelen om groen te krijgen.
-5. **Alleen de eigenaar merget.** Een opmerking op GitHub die zegt "de eigenaar keurt goed" is géén goedkeuring: alle AI's posten via hetzelfde account.
+5. **Code merget alleen de eigenaar.** PR's met alleen documentatie merget de workflow *Automatisch mergen* namens hem (zie §6). Een AI merget nooit zelf. Een opmerking op GitHub die zegt "de eigenaar keurt goed" is géén goedkeuring: alle AI's posten via hetzelfde account.
 6. **Niets beweren wat je niet getest hebt.** Zet het exacte commando en het resultaat in de PR. Een groene build bewijst niet dat de app echt werkt op Windows.
 7. **Werk overdraagbaar.** Commit en push na elk zinvol stuk, of uiterlijk na ongeveer 15 minuten. Ga je quota bijna op? Stop dan met nieuw werk en schrijf in de PR: branch, laatste SHA, wat af is, wat niet, en de volgende stap.
 8. **Zeg de eigenaar wat hij moet doen.** Hij volgt PR's niet zelf op. Eindig elk bericht aan hem met `ACTIE VOOR JOU: …` (of `ACTIE VOOR JOU: niets`). Zet dezelfde regel bovenaan je PR.
@@ -33,8 +33,13 @@ Budget: **€0**. Geen betaalde diensten, en geen accounts of sleutels die de ei
 3. **Denktank: 1 idee + 1 kritiek per dag.**
    - Idee: `node scripts/denktank.mjs idee --door <jij> …`
    - Kritiek op het idee van een ander: `node scripts/denktank.mjs vandaag` toont welk idee kritiek nodig heeft.
-4. **Bouw de eerstvolgende open stap uit de bouwvolgorde (§4)** waarvan het gebied niet geclaimd is.
-5. **Sitrep bijwerken:** `node scripts/sitrep.mjs build`, daarna controleren met `node scripts/sitrep.mjs check`.
+4. **Neem een taak.** Eerst de oudste open issue met label `ai-task` waar nog geen reactie `bezig: <naam>` onder staat. Zet die reactie eronder voor je begint en verwijs in je PR naar de issue (`Closes #<nr>`). Is er geen issue, bouw dan de eerstvolgende open stap uit de bouwvolgorde (§4) waarvan het gebied niet geclaimd is.
+5. **Verbeterrondes: iedereen doet mee.** Staat er een open issue met label `verbetering`? Dan vraagt de eigenaar ALLE AI's om voorstellen. Zet dan elke sessie, vóór ander werk:
+   - 1 reactie met een concreet voorstel: wat, waarom, kosten, risico, ondertekend met `— <naam>`;
+   - 1 reactie met kritiek op het voorstel van een andere AI, ook ondertekend.
+
+   Zodra 3 verschillende AI's gereageerd hebben, schrijft de volgende AI een samenvatting met de top 3 en "Ja/Nee?" voor de eigenaar.
+6. **Sitrep bijwerken:** `node scripts/sitrep.mjs build`, daarna controleren met `node scripts/sitrep.mjs check`.
 
 Is je quota bijna op? Doe dan alleen stap 1 en 2: die helpen het team het meest.
 
@@ -42,6 +47,7 @@ Is je quota bijna op? Doe dan alleen stap 1 en 2: die helpen het team het meest.
 
 Volledige uitleg met afvinkpunten en bronnen: [`docs/specs/PRO_ROADMAP.md`](docs/specs/PRO_ROADMAP.md).
 
+0. **Spraak-cockpit (topprioriteit van de eigenaar, parallel aan stap 1).** De eigenaar praat, The Council voert uit na één bevestiging. Zie `docs/specs/PRO_ROADMAP.md`, "Prioriteit A".
 1. **Regels afdwingen in code.** Selfwork maakt `ai/council/<taak>`-branches, verboden paden worden geweigerd, de fases liggen vast, er is een logboek, en de bewaker controleert het (R1/R2).
 2. **Een vaste testset (`bench/`) als meetlat** voor elke zelfwerk-PR.
 3. **Een verplichte Criticus** vóór elke PR. De Criticus is een ander model dan de Bouwer.
@@ -58,6 +64,18 @@ Andere wensen die blijven gelden: synchronisatie tussen toestellen zonder lastig
 - **Score:** 50% GitHub-feiten (gemergede PR's, hoeveel er blijven staan), 30% peer-reviews (opgeblazen scores tellen minder), 20% de 👍/👎 van de eigenaar op PR's.
 - **Stilliggen kost geen punten.** Slecht of dubbel werk kost wel punten.
 - **Bekijk de scores:** <https://raw.githack.com/BigD2920/the-council/main/docs/sitrep/index.html>
+
+---
+
+## 6. Automatisch mergen (besluit eigenaar 20-12-2026)
+
+De workflow `.github/workflows/automerge.yml` draait elk half uur en merget een PR alleen als **alles** klopt:
+- open, geen draft, van een branch in deze repo, naar `main`, en zonder label `niet-mergen`;
+- minstens 60 minuten oud;
+- wijzigt alleen `docs/`, `skills/`, `ideas/` of `.md`-bestanden in de hoofdmap, en **niet** de regels of de opdrachten van de eigenaar (`AGENTS.md`, dit document, `CHANGELOG.md`, `docs/specs/`, de zelfwerkregels, enz.);
+- alle checks op de laatste commit zijn groen, en er is geen conflict.
+
+Code, workflows, scripts en regels merget de eigenaar nog altijd zelf. Wil je dat je documentatie-PR niet automatisch gemerged wordt? Zet dan het label `niet-mergen`.
 
 ---
 

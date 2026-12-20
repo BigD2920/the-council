@@ -1,0 +1,52 @@
+name: Automatisch mergen (alleen documentatie)
+# Merget namens de eigenaar PR's die ALLEEN documentatie wijzigen (besluit eigenaar 20-12-2026).
+# Draait alleen code van main (schedule/dispatch), nooit code uit een PR.
+# Regels: zie LEES_DIT_EERST.md §6. Wijzigen = claim: rules.
+on:
+  schedule:
+    - cron: "*/30 * * * *"
+  workflow_dispatch:
+permissions:
+  contents: write
+  pull-requests: write
+  checks: read
+concurrency:
+  group: automerge
+  cancel-in-progress: false
+jobs:
+  merge:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Mergeklare documentatie-PR's mergen
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          REPO: ${{ github.repository }}
+          MIN_AGE_MINUTES: "60"
+        run: |
+          set -euo pipefail
+          ALLOWED='^(docs/|skills/|ideas/)|^[^/]+\.md$'
+          PROTECTED='^(AGENTS\.md|AI_COLLABORATION_PROTOCOL\.md|AGENT_HANDOFF\.md|CHANGELOG\.md|LEES_DIT_EERST\.md|CLAUDE\.md|GEMINI\.md|knowledge\.md|USER_REQUIREMENTS_AND_DECISIONS\.md|docs/COUNCIL_SELF_WORK\.md|docs/council-selfwork-policy\.json|docs/BRANCH_PROTECTION\.md|docs/specs/.*)$'
+          now=$(date -u +%s)
+          gh api "repos/$REPO/pulls?state=open&base=main&per_page=100" \
+            --jq '.[] | select(.draft == false) | select(.head.repo.full_name == .base.repo.full_name) | select([.labels[].name] | index("niet-mergen") | not) | "\(.number) \(.head.sha) \(.created_at)"' |
+          while read -r num sha created; do
+            age=$(( (now - $(date -u -d "$created" +%s)) / 60 ))
+            if [ "$age" -lt "$MIN_AGE_MINUTES" ]; then echo "#$num: te nieuw (${age} min)"; continue; fi
+            files=$(gh api "repos/$REPO/pulls/$num/files?per_page=100" --jq '.[].filename')
+            count=$(printf '%s\n' "$files" | grep -c . || true)
+            if [ "$count" -eq 0 ] || [ "$count" -ge 100 ]; then echo "#$num: $count bestanden, overslaan"; continue; fi
+            if printf '%s\n' "$files" | grep -vqE "$ALLOWED"; then echo "#$num: wijzigt meer dan documentatie"; continue; fi
+            if printf '%s\n' "$files" | grep -qE "$PROTECTED"; then echo "#$num: raakt regels of opdrachten van de eigenaar"; continue; fi
+            checks=$(gh api "repos/$REPO/commits/$sha/check-runs?per_page=100" --jq '.check_runs')
+            guard_ok=$(printf '%s' "$checks" | jq '[.[] | select(.name == "guard")] | sort_by(.completed_at // "") | last | (.conclusion == "success")')
+            pending=$(printf '%s' "$checks" | jq '[.[] | select(.status != "completed")] | length')
+            failed=$(printf '%s' "$checks" | jq '[.[] | select(.name != "guard" and .status == "completed" and (.conclusion | IN("success","skipped","neutral") | not))] | length')
+            if [ "$guard_ok" != "true" ] || [ "$pending" -ne 0 ] || [ "$failed" -ne 0 ]; then echo "#$num: checks niet allemaal groen"; continue; fi
+            mergeable=$(gh api "repos/$REPO/pulls/$num" --jq '.mergeable')
+            if [ "$mergeable" != "true" ]; then echo "#$num: niet mergebaar (conflict of nog onbekend)"; continue; fi
+            echo "#$num: mergen"
+            gh api -X PUT "repos/$REPO/pulls/$num/merge" -f merge_method=squash -f sha="$sha" \
+              -f commit_title="Automatisch gemerged: documentatie-PR #$num" >/dev/null \
+              && gh api "repos/$REPO/issues/$num/comments" -f body="Automatisch gemerged: deze PR wijzigt alleen documentatie, was ouder dan $MIN_AGE_MINUTES minuten en alle checks waren groen. Niet gewenst? Zet het label \`niet-mergen\` op zulke PR's." >/dev/null \
+              || echo "#$num: mergen mislukt"
+          done
