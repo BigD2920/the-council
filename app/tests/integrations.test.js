@@ -115,3 +115,30 @@ test("bladwijzers en e-mails worden één Markdown-document voor de Bibliotheek"
   assert.match(mailDoc.text, /## Eerste mail/);
   assert.equal(importName({ kind: "chat" }, new Date("2026-12-20T12:00:00Z")), "AI-chats 2026-12-20");
 });
+
+import { kindForFile, mergeImportResults } from "../src/integrations.js";
+test("kindForFile herkent exportbestanden en slaat de rest over", () => {
+  assert.equal(kindForFile("conversations.json"), "chat");
+  assert.equal(kindForFile("bookmarks.HTML"), "bookmarks");
+  assert.equal(kindForFile("inbox.mbox"), "mail");
+  assert.equal(kindForFile("mail.eml"), "mail");
+  assert.equal(kindForFile("notities.md"), "chat");
+  assert.equal(kindForFile("foto.png"), "");
+});
+
+test("mergeImportResults voegt een hele map samen en telt de bestanden", () => {
+  const merged = mergeImportResults([
+    parseImport(claudeJson, "chat"),
+    parseImport(bookmarksHtml, "bookmarks"),
+    { kind: "chat", counts: {}, error: "kapot bestand" },
+    null,
+  ]);
+  assert.equal(merged.files, 3);
+  assert.equal(merged.conversations.length, 1);
+  assert.equal(merged.bookmarks.length, 2);
+  assert.equal(merged.counts.files, 3);
+  assert.equal(merged.error, "kapot bestand");
+  assert.match(summarizeImport(merged), /1 gesprekken/);
+  assert.match(summarizeImport(merged), /2 bladwijzers/);
+  assert.match(summarizeImport(merged), /uit 3 bestanden/);
+});

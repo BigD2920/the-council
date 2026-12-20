@@ -152,11 +152,45 @@ export function parseImport(text, kind) {
 
 export function summarizeImport(result) {
   if (!result) return "";
-  if (result.error) return result.error;
   const c = result.counts || {};
-  if (result.kind === "bookmarks") return `${c.bookmarks || 0} bladwijzers gevonden.`;
-  if (result.kind === "mail") return `${c.mails || 0} e-mails gevonden.`;
-  return `${c.conversations || 0} gesprekken met ${c.messages || 0} berichten gevonden.`;
+  const parts = [];
+  if (c.conversations) parts.push(`${c.conversations} gesprekken met ${c.messages || 0} berichten`);
+  if (c.bookmarks) parts.push(`${c.bookmarks} bladwijzers`);
+  if (c.mails) parts.push(`${c.mails} e-mails`);
+  const files = c.files > 1 ? ` uit ${c.files} bestanden` : "";
+  const base = parts.length ? parts.join(" · ") + " gevonden" + files + "." : "";
+  // Eén kapot bestand in een map mag de bruikbare samenvatting niet verbergen.
+  if (result.error) return base ? `${base} ${result.error}` : result.error;
+  return base || "Niets bruikbaars gevonden.";
+}
+
+/** Bestandstype op basis van de extensie, voor het importeren van een hele map. "" = overslaan. */
+export function kindForFile(name = "") {
+  const lower = String(name).toLowerCase();
+  if (/\.json$/.test(lower)) return "chat";
+  if (/\.html?$/.test(lower)) return "bookmarks";
+  if (/\.(mbox|eml)$/.test(lower)) return "mail";
+  if (/\.(txt|md)$/.test(lower)) return "chat";
+  return "";
+}
+
+/** Voegt de resultaten van meerdere bestanden (bijv. een map) samen tot één import. */
+export function mergeImportResults(results = []) {
+  const merged = { kind: "", conversations: [], bookmarks: [], mails: [], error: "", files: 0 };
+  for (const result of Array.isArray(results) ? results : []) {
+    if (!result) continue;
+    merged.files++;
+    if (result.error) { merged.error ||= result.error; continue; }
+    if (result.conversations?.length) { merged.conversations.push(...result.conversations); merged.kind ||= "chat"; }
+    if (result.bookmarks?.length) { merged.bookmarks.push(...result.bookmarks); merged.kind ||= "bookmarks"; }
+    if (result.mails?.length) { merged.mails.push(...result.mails); merged.kind ||= "mail"; }
+  }
+  merged.conversations = merged.conversations.slice(0, MAX_CONVERSATIONS);
+  merged.bookmarks = merged.bookmarks.slice(0, MAX_BOOKMARKS);
+  merged.mails = merged.mails.slice(0, MAX_MAILS);
+  const messages = merged.conversations.reduce((n, c) => n + c.messages.length, 0);
+  merged.counts = { conversations: merged.conversations.length, messages, bookmarks: merged.bookmarks.length, mails: merged.mails.length, files: merged.files };
+  return merged;
 }
 
 export function importName(result, now = new Date()) {

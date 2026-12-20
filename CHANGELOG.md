@@ -3,6 +3,10 @@
 - Import: elk geïmporteerd gesprek wordt een eigen project, en opnieuw importeren slaat bestaande berichten over in plaats van alles te dupliceren (meldt hoeveel er overgeslagen zijn).
 - Nieuw `app/src/turn-status.js` + `app/tests/turn-status.test.js`; 324/324 app-tests en de build slagen.
 
+## Unreleased — een hele map importeren
+- De importkaart kan nu een map in één keer lezen ("Map kiezen"): alle ondersteunde bestanden (JSON-exports, bladwijzers-HTML, mbox/eml, txt/md) worden samengevoegd tot één import. Onbekende bestanden worden overgeslagen, grote bestanden gemeld.
+- Eén kapot bestand verbergt de rest niet meer: de samenvatting toont wat er wél gevonden is en daarna de fout.
+- Nieuw `kindForFile` en `mergeImportResults` in `app/src/integrations.js` met tests; 321/321 app-tests en de build slagen.
 ## Unreleased — chat is chat, de rest gebeurt op de achtergrond
 - De app start nu op een nieuwe chat in plaats van het dashboard; dat is het beginscherm.
 - De Chat-pagina bevat geen takenrij of zelfwerk-paneel meer: chat is alleen chat.
