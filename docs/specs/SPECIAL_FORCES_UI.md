@@ -1,6 +1,7 @@
 # Opdracht van de eigenaar: The Council als professioneel AI-specialteam (20-12-2026)
 
 Status: **open, voor alle AI's**. Opgesteld door Claude op vraag van de eigenaar. Voorbeeldschermen staan in [`special-forces-ui/`](special-forces-ui/).
+Volgorde van bouwen: zie [`PRO_ROADMAP.md`](PRO_ROADMAP.md). Die gaat vóór de UI-prioriteiten hieronder.
 Werkwijze: kleine PR's naar `main`, één onderdeel per PR, met `claim:` volgens `AGENTS.md`. Bouw in de volgorde hieronder.
 
 > **Wat de eigenaar wil (eigen woorden, samengevat):** The Council wordt een professioneel AI-"special forces"-team: je geeft AI's rollen en ze werken samen voor het beste resultaat. Het moet zichzelf kunnen verbeteren, en dat lukt nog altijd niet. Alles moet er professioneel uitzien: minimalistisch, strak en mooi, zoals de voorbeeldschermen.
