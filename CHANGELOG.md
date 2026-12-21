@@ -3,6 +3,7 @@
 - Samenwerkingsbewaker: een PR vanaf `ai/council/*` zonder herkomst of testbewijs, of met controle-tekens, wordt geweigerd. Bij andere AI's geven controle-tekens alleen een waarschuwing.
 - De watchdog voor automatisch hervatten start nu met de app in plaats van pas bij het openen van Chat of Zelf verbeteren.
 - Nieuw `pr-overzicht.yml`: één vaste issue met alle open PR's, hun checks, claims en oordeel. Nieuw `issue-triage.yml`: labels voor prioriteit en gebied op issues.
+- Android-build hersteld: `browser.rs` compileerde sinds de ingebouwde browser niet meer op mobiel (`get_browser` bestond alleen op desktop).
 - `scripts-tests.yml` draait nu ook bij wijzigingen in `docs/denktank/**`, de claimgebieden, het zelfwerkbeleid, `AGENTS.md` en `tests/**`.
 
 ## Unreleased - zichtbare fouten en diagnostiek

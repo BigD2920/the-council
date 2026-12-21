@@ -32,6 +32,12 @@ fn get_browser(app: &AppHandle) -> Result<tauri::Webview, String> {
         .ok_or_else(|| "De ingebouwde browser is nog niet geopend.".into())
 }
 
+/// Mobiel heeft geen ingebouwde browser: elke opdracht geeft dan een duidelijke fout.
+#[cfg(mobile)]
+fn get_browser(_app: &AppHandle) -> Result<tauri::Webview, String> {
+    Err("Browser niet beschikbaar op dit platform.".into())
+}
+
 fn eval_json(webview: &tauri::Webview, js: &str) -> Result<serde_json::Value, String> {
     let (tx, rx) = std::sync::mpsc::channel();
     webview.eval_with_callback(js.to_string(), move |result| {
