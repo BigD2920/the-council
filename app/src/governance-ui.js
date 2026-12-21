@@ -3,7 +3,7 @@
 import { jargonTip } from "./jargon.js";
 import { ensureGovernance, analyzeConcentration, isCandidateVetoed, checkCandidatePolicy, findOpenSeat } from "./roster-policy.js";
 import { BENCHMARK_SUITE_VERSION, ensureBenchmarks, runModelBenchmark, generateReplacementProposals, benchmarkKeyFor } from "./benchmarks.js";
-import { buildAnonymizedTelemetry, runImprovementCycle } from "./improvement.js";
+import { buildAnonymizedTelemetry, runImprovementCycle, resetImprovementCycleProposals } from "./improvement.js";
 import { CLOUD_PROVIDERS, refreshConnections, classifyModel } from "./connections.js";
 import { makeAsk } from "./council-chat.js";
 import { hasOpenProposal } from "./proposal-cleanup.js";
@@ -137,8 +137,8 @@ export function selfImproveView(data, govRuntime, esc) {
   const telemetry = buildAnonymizedTelemetry(data);
   return `<div class="intro"><div><h2>The Council bouwt mee aan zichzelf</h2><p>Actieve raadsleden analyseren geanonimiseerde operationele statistieken, bekritiseren elkaars ideeën en zetten concrete voorstellen op het Improvement Board. Jij blijft eigenaar van elke goedkeuring en merge.</p></div><b class="pill">Voorstelmodus · €0</b></div>
 <div class="panel">
-  <div class="paneltitle"><h3>Periodieke All-20 verbetercyclus</h3><button class="primary" id="imp-run" ${govRuntime.impBusy ? "disabled" : ""}>${govRuntime.impBusy ? "Raad overlegt…" : "🔄 Start verbetercyclus"}</button></div>
-  <p class="obs-sub">Geen privégegevens, geen profiel, geen ruwe chats en geen geheimen worden gedeeld. Alle gegenereerde voorstellen verschijnen op <b>Verbeteringen</b> ter goedkeuring, afwijzing of uitstel.</p>
+  <div class="paneltitle"><h3>Periodieke All-20 verbetercyclus · start vanaf 0 (manueel)</h3><button class="primary" id="imp-run" ${govRuntime.impBusy ? "disabled" : ""}>${govRuntime.impBusy ? "Raad overlegt…" : "🔄 Start verbetercyclus vanaf 0"}</button></div>
+  <p class="obs-sub">De raad begint bij elke start vanaf nul: eerdere open cyclusvoorstellen worden gewist en de raadsleden zoeken opnieuw naar verbeteringen in The Council zelf. Er start niets vanzelf — alleen wanneer jij klikt. Geen privégegevens, geen profiel, geen ruwe chats en geen geheimen worden gedeeld. Nieuwe voorstellen verschijnen op <b>Verbeteringen</b> ter goedkeuring, afwijzing of uitstel.</p>
   ${govRuntime.impStatus ? `<p class="council-status">${esc(govRuntime.impStatus)}</p>` : ""}
   ${govRuntime.impError ? `<div class="conn-result err"><p>${esc(govRuntime.impError)}</p></div>` : ""}
   ${govRuntime.impSummary ? `<div class="conn-result ok"><p>${esc(govRuntime.impSummary)}</p></div>` : ""}
@@ -347,9 +347,11 @@ export function bindGovernanceControls({ getData, connRuntime, govRuntime, invok
   const impRun = $("#imp-run");
   if (impRun) impRun.onclick = async () => {
     if (govRuntime.impBusy) return;
-    govRuntime.impBusy = true; govRuntime.impError = ""; govRuntime.impSummary = ""; govRuntime.impStatus = "Verbindingen controleren…";
+    govRuntime.impBusy = true; govRuntime.impError = ""; govRuntime.impSummary = ""; govRuntime.impStatus = "Oude open cyclusvoorstellen wissen (start vanaf 0)…";
     rerender();
     try {
+      const cleared = resetImprovementCycleProposals(getData());
+      if (cleared) addLog(`${cleared} oud(e) open cyclusvoorstel(len) gewist om vanaf 0 te starten`);
       await refreshConnections(connRuntime, invoke);
       const keys = Object.fromEntries(connRuntime.providers.map(p => [p.id, !!p.has_key]));
       const claudeAvailable = !!connRuntime.cli.find(s => s.tool === "claude")?.available;
