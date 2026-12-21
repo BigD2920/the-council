@@ -76,7 +76,6 @@
     },
     {
       "agent": "opencode-v2",
-<<<<<<< HEAD
       "taak": "Tooltips voor NL-jargon: bank, rotatie, veto en selfwork (P1-4)",
       "claim": "collaboration",
       "branch": "ai/opencode-v2/jargon-tooltips",
@@ -92,11 +91,12 @@
       "taak": "Secret-scanning: tokenfixture in personal-memory-test zonder letterlijk token (P0-5)",
       "claim": "ci",
       "branch": "ai/opencode-v2/secret-fixtures",
-      "pr": null,
-      "status": "bezig",
+      "pr": 315,
+      "status": "klaar",
       "gestart": "2026-12-21T11:55:21.419Z",
-      "laatsteSignaal": "2026-12-21T11:55:21.419Z",
-      "volgendeStap": "Fixture aanpassen en tests draaien"
+      "laatsteSignaal": "2026-12-21T11:55:49.022Z",
+      "volgendeStap": "Lokaal 442/442 tests groen, geen letterlijke tokens meer; wacht op CI en review.",
+      "afgerond": "2026-12-21T11:55:49.022Z"
     }
   ]
 }
