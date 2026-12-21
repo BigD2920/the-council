@@ -1,6 +1,6 @@
 {
   "_doc": "AI-werkregister: bron van waarheid voor wie waaraan werkt. Beheer met node scripts/ai-work.mjs (start|ping|klaar). Zie docs/AI_WERKAFSPRAKEN.md. Alleen publieke repo-informatie; nooit persoonlijke gegevens of geheimen.",
-  "bijgewerkt": "2026-12-21T12:50:00.000Z",
+  "bijgewerkt": "2026-12-21T13:26:08.079Z",
   "werk": [
     {
       "agent": "opencode-v2",
@@ -97,6 +97,17 @@
       "laatsteSignaal": "2026-12-21T12:50:00.000Z",
       "volgendeStap": "Gemerged.",
       "afgerond": "2026-12-21T12:50:00.000Z"
+    },
+    {
+      "agent": "opencode-v2",
+      "taak": "Automerge bestendigen (werkorder 8, stap 1): ruimere bescherming, leeftijd op laatste wijziging, test",
+      "claim": "rules",
+      "branch": "ai/opencode-v2/automerge-hardening",
+      "pr": null,
+      "status": "bezig",
+      "gestart": "2026-12-21T13:26:08.079Z",
+      "laatsteSignaal": "2026-12-21T13:26:08.079Z",
+      "volgendeStap": "Beleid + test + workflow bijwerken"
     }
   ]
 }
