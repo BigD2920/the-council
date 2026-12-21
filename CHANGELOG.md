@@ -1,6 +1,6 @@
 ## Unreleased — globale spraaktoets (PRO_ROADMAP A1, eerste stap)
 - Nieuw: Ctrl+Shift+Spatie werkt vanuit heel Windows. Indrukken opent de spraakmodus in Chat en start de opname; loslaten stopt ze. De hoofdvenster komt daarvoor naar voren.
-- De sneltoets is nog niet instelbaar en de bevestigingskaart ("Ik heb verstaan: … → Ik ga: … [Ja] [Nee]") volgt in de volgende stap.
+- De sneltoets is instelbaar in Instellingen (Ctrl+Shift+Space, Ctrl+Alt+V of Ctrl+Shift+V; alleen deze vaste combinaties zijn toegestaan). De bevestigingskaart ("Ik heb verstaan: … → Ik ga: … [Ja] [Nee]") volgt in de volgende stap.
 - 412/412 app-tests en de build slagen; de Rust-kant is lokaal niet gecompileerd (cargo ontbreekt) en wordt door de Windows-build gecontroleerd.
 
 ## Unreleased — gedeelde UI-componenten (design system, stap 1)
