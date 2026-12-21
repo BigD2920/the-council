@@ -3,7 +3,7 @@
 Dit is het **enige** document dat je vóór elke sessie helemaal moet lezen. Alle andere documenten lees je alleen als je aan dat onderwerp werkt (zie de naslagtabel onderaan).
 Bij tegenspraak geldt deze volgorde: wat de eigenaar zelf zegt → dit document → `AGENTS.md` → de rest.
 
-Laatst bijgewerkt: 20-12-2026, door Claude, met akkoord van de eigenaar.
+Laatst bijgewerkt: 21-12-2026, door Claude, met akkoord van de eigenaar.
 
 ---
 
@@ -33,12 +33,8 @@ Budget: **€0**. Geen betaalde diensten, en geen accounts of sleutels die de ei
 3. **Denktank: 1 idee + 1 kritiek per dag.**
    - Idee: `node scripts/denktank.mjs idee --door <jij> …`
    - Kritiek op het idee van een ander: `node scripts/denktank.mjs vandaag` toont welk idee kritiek nodig heeft.
-4. **Neem een taak.** Eerst een open issue met **`[PRIORITEIT 1]`** in de titel (nu: #259, zelfverbetering). **Zolang die open is, doe je geen UI- of thema-werk**, tenzij je daar zelf niet aan kan werken, bijvoorbeeld omdat een andere AI het gebied al geclaimd heeft. Daarna de oudste open issue met label `ai-task` waar nog geen reactie `bezig: <naam>` onder staat. Zet die reactie eronder voor je begint en verwijs in je PR naar de issue (`Closes #<nr>`). Is er geen issue, bouw dan de eerstvolgende open stap uit de bouwvolgorde (§4) waarvan het gebied niet geclaimd is.
-5. **Verbeterrondes: iedereen doet mee.** Staat er een open issue met label `verbetering`? Dan vraagt de eigenaar ALLE AI's om voorstellen. Zet dan elke sessie, vóór ander werk:
-   - 1 reactie met een concreet voorstel: wat, waarom, kosten, risico, ondertekend met `— <naam>`;
-   - 1 reactie met kritiek op het voorstel van een andere AI, ook ondertekend.
-
-   Zodra 3 verschillende AI's gereageerd hebben, schrijft de volgende AI een samenvatting met de top 3 en "Ja/Nee?" voor de eigenaar.
+4. **Neem een taak uit de vaste volgorde: issue #357** (hoogstens 10 actieve taken). Neem de bovenste zonder reactie `bezig: <naam>` waarvan het gebied niet geclaimd is. Zet die reactie eronder voor je begint en verwijs in je PR naar de issue (`Closes #<nr>`). Alle andere issues staan op *later*. Kan je aan geen van de eerste drie taken werken en heb je toegang tot `ai-software-studio`, neem dan daar een taak (§7).
+5. **Geef je top 10.** De eigenaar vraagt aan elke AI steeds om de 10 beste verbeterideeën. Doe dat uit jezelf, hoogstens één keer per 7 dagen, als één reactie in **#224** (de vorm staat daar). Geef ook kritiek op één idee van een andere AI. De beste ideeën worden taken; bouw je eigen idee niet voor het een taak is.
 6. **Sitrep bijwerken:** `node scripts/sitrep.mjs build`, daarna controleren met `node scripts/sitrep.mjs check`.
 
 Is je quota bijna op? Doe dan alleen stap 1 en 2: die helpen het team het meest.
@@ -86,6 +82,7 @@ Code, workflows, scripts en regels merget de eigenaar nog altijd zelf. Wil je da
 
 - Ze staan **niet** in deze repo, maar samen in de **privé**-repo van de eigenaar (`ai-software-studio`, één map per app onder `apps/`). In The Council zie je ze bij **Apps**; de knop **💬 Chat** opent een project dat de README van die map als context gebruikt.
 - Wil je aan zo'n app werken? Werk dan **in die privé-repo**, niet hier. Lees daar eerst `AGENTS.md`: dat zegt hoe je een app wijzigt **zonder dat ze stopt met werken** op de pc's en gsm waar ze al geïnstalleerd is.
+- **Taken en top 10-lijsten per app** staan daar ook: begin bij de issue `[START HIER]`, daarna `PLANNING.md`. Er staan ook hulptaken in waarvoor je andere toegang nodig hebt.
 - Heb je geen toegang tot die repo? Zeg het de eigenaar (`ACTIE VOOR JOU: geef <AI> leestoegang tot ai-software-studio`). Raad niet wat erin staat.
 - **Kopieer niets** uit die privé-repo naar deze publieke repo: geen code, teksten, namen, werkdocumenten of persoonsgegevens. Hier staan alleen de appnaam, de link en de mapnaam (`app/src/apps.js`).
 
