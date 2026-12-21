@@ -1,3 +1,8 @@
+## Unreleased — Voice bereikbaar via de navigatie
+- Voice staat nu als eigen pagina in de navigatie (en in de tabbalk), naast de bestaande chatknop. Zo is de spraakpagina met de lokale whisper-optie ook te openen als de chatknop niet reageert.
+- De oude omleiding "Voice → Chat" is vervangen door de echte Voice-weergave.
+- 442/442 app-tests en de build slagen.
+
 ## Unreleased — globale spraaktoets (PRO_ROADMAP A1, eerste stap)
 - Nieuw: Ctrl+Shift+Spatie werkt vanuit heel Windows. Indrukken opent de spraakmodus in Chat en start de opname; loslaten stopt ze. De hoofdvenster komt daarvoor naar voren.
 - De sneltoets is instelbaar in Instellingen (Ctrl+Shift+Space, Ctrl+Alt+V of Ctrl+Shift+V; alleen deze vaste combinaties zijn toegestaan).
