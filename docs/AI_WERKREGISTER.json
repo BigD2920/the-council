@@ -1,6 +1,6 @@
 {
   "_doc": "AI-werkregister: bron van waarheid voor wie waaraan werkt. Beheer met node scripts/ai-work.mjs (start|ping|klaar). Zie docs/AI_WERKAFSPRAKEN.md. Alleen publieke repo-informatie; nooit persoonlijke gegevens of geheimen.",
-  "bijgewerkt": "2026-12-21T12:35:00.000Z",
+  "bijgewerkt": "2026-12-21T12:40:00.000Z",
   "werk": [
     {
       "agent": "opencode-v2",
@@ -88,15 +88,15 @@
     },
     {
       "agent": "opencode-v2",
-      "taak": "Opschonen: vijf dubbele esc-kopieen vervangen door gedeelde esc",
-      "claim": "ui",
-      "branch": "ai/opencode-v2/esc-opschonen",
-      "pr": 308,
+      "taak": "Quota-kern (werkorder 1): dagteller, rate-limit-headers, circuit breaker en gratis-first ladder",
+      "claim": "quota",
+      "branch": "ai/opencode-v2/quota-kern",
+      "pr": 307,
       "status": "klaar",
-      "gestart": "2026-12-21T11:20:00.000Z",
-      "laatsteSignaal": "2026-12-21T12:35:00.000Z",
+      "gestart": "2026-12-21T11:10:00.000Z",
+      "laatsteSignaal": "2026-12-21T12:40:00.000Z",
       "volgendeStap": "Gemerged.",
-      "afgerond": "2026-12-21T12:35:00.000Z"
+      "afgerond": "2026-12-21T12:40:00.000Z"
     }
   ]
 }
