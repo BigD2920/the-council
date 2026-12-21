@@ -14,6 +14,11 @@ on:
       - "docs/owner-input/**"
       - "docs/ai-proposals/**"
       - "docs/sitrep/**"
+      - "docs/denktank/**"
+      - "docs/claim-areas.json"
+      - "docs/council-selfwork-policy.json"
+      - "AGENTS.md"
+      - "tests/**"
       - ".github/workflows/automerge.yml"
       - ".github/workflows/scripts-tests.yml"
       - ".github/workflows/sitrep-instructies.yml"
@@ -30,6 +35,11 @@ on:
       - "docs/owner-input/**"
       - "docs/ai-proposals/**"
       - "docs/sitrep/**"
+      - "docs/denktank/**"
+      - "docs/claim-areas.json"
+      - "docs/council-selfwork-policy.json"
+      - "AGENTS.md"
+      - "tests/**"
       - ".github/workflows/automerge.yml"
       - ".github/workflows/scripts-tests.yml"
       - ".github/workflows/sitrep-instructies.yml"
@@ -46,7 +56,7 @@ jobs:
           node-version: 22
       - name: Scripttests en verificaties
         run: |
-          node --test scripts/scoring.test.mjs scripts/ai-report.test.mjs scripts/ai-proposals.test.mjs scripts/owner-input.test.mjs scripts/sitrep.test.mjs scripts/sitrep-issue.test.mjs scripts/guard-check.test.mjs scripts/automerge-beleid.test.mjs scripts/bench.test.mjs scripts/ai-work.test.mjs app/tests/plugin-registry.test.js
+          node --test scripts/scoring.test.mjs scripts/ai-report.test.mjs scripts/ai-proposals.test.mjs scripts/owner-input.test.mjs scripts/sitrep.test.mjs scripts/sitrep-issue.test.mjs scripts/guard-check.test.mjs scripts/automerge-beleid.test.mjs scripts/bench.test.mjs scripts/ai-work.test.mjs scripts/issue-triage.test.mjs tests/pr-status.test.mjs app/tests/plugin-registry.test.js
           node scripts/plugins-check.mjs
           node scripts/ai-report.mjs verify
           node scripts/ai-proposals.mjs verify

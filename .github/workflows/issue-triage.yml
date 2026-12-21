@@ -1,0 +1,27 @@
+name: Issue-triage
+# Zet automatisch labels voor prioriteit en gebied op issues (scripts/issue-triage.mjs).
+# Vrije tekst uit een issue komt nooit in een shellcommando: het script haalt de issue zelf op via het nummer.
+# Handmatig starten (workflow_dispatch) labelt alle open issues in één keer.
+on:
+  issues:
+    types: [opened, edited, reopened]
+  workflow_dispatch:
+permissions:
+  contents: read
+  issues: write
+concurrency:
+  group: issue-triage-${{ github.event.issue.number || 'alle' }}
+  cancel-in-progress: false
+jobs:
+  triage:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Labels toevoegen
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TARGET: ${{ github.event.issue.number || '--all' }}
+        run: node scripts/issue-triage.mjs "$TARGET"
