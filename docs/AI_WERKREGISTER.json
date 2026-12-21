@@ -111,7 +111,7 @@
     },
     {
       "agent": "opencode-v2",
-      "taak": "Specialistenteams: parallelle visualisatie per specialist (P2-6)",
+      "taak": "Specialistenteams: parallelle live-visualisatie per specialist (P2-6)",
       "claim": "council,changelog",
       "branch": "ai/opencode-v2/specialist-visualisatie",
       "pr": 320,
@@ -127,9 +127,9 @@
       "branch": "ai/opencode-v2/plan-status",
       "pr": 321,
       "status": "klaar",
-      "gestart": "2026-12-21T13:46:01.980Z",
-      "laatsteSignaal": "2026-12-21T13:46:01.980Z",
-      "volgendeStap": "Groen op de bewaker; main na #319 gemerged"
+      "gestart": "2026-12-21T13:45:52.276Z",
+      "laatsteSignaal": "2026-12-21T13:45:52.276Z",
+      "volgendeStap": "Groen op alle checks; main na #319 gemerged"
     },
     {
       "agent": "opencode-v2",
