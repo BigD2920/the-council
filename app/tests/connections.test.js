@@ -223,7 +223,7 @@ test("AI-console toont elke AI met een eigen detailpaneel en één-klik-actie", 
   const html = connectionsView(data, rt, esc);
   assert.match(html, /data-ai-select="groq"/);
   assert.match(html, /data-ai-select="gemini"/);
-  assert.match(html, /data-ai-select="github"/);
+  assert.doesNotMatch(html, /data-ai-select="github"/);
   assert.match(html, /data-ai-select="cli-claude"/);
   assert.match(html, /data-quick-add="groq"/);
   assert.match(html, /ai-key-input/);
@@ -232,8 +232,8 @@ test("AI-console toont elke AI met een eigen detailpaneel en één-klik-actie", 
   assert.match(html, /model-manual-groq/);
   rt.aiSelected = "gemini";
   assert.match(connectionsView(data, rt, esc), /Open Google AI Studio/);
-  rt.aiSelected = "github";
-  assert.match(connectionsView(data, rt, esc), /Maak een GitHub-token aan/);
+  rt.aiSelected = "mistral";
+  assert.match(connectionsView(data, rt, esc), /Open Mistral-sleutels/);
 });
 
 test("quickAddProvider regelt bewaren, laden, testen en toevoegen in één klik", async () => {
