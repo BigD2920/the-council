@@ -9,7 +9,13 @@
 - `CHANGELOG.md` en `AGENT_HANDOFF.md` zijn eigen, gedeelde gebieden (`claim: changelog`, `claim: handoff`): meerdere open PR's mogen ze tegelijk claimen (append-only), zodat een PR met `claim: rules` en een gewijzigde CHANGELOG geen andere PR meer blokkeert.
 - `scripts/guard-check.test.mjs`: 5 tests erbij (pariteit, memory, changelog/handoff, rules-dekking, gedeelde claims vs. exclusieve conflicten).
 
-## Unreleased — Voice bereikbaar via de navigatie
+## Unreleased - Terugrollen naar de vorige versie
+- Updatekaart: knop "Terugrollen naar vorige versie" met bevestigingsdialoog, alleen op platforms waar de app zelf kan installeren.
+- Nieuw Tauri-command `update_rollback`: kiest de nieuwste stabiele release onder de draaiende versie (concepten en pre-releases overslaan), controleert de Ed25519-handtekening en SHA-256, maakt een databaseback-up en gebruikt dezelfde stille installatie als bijwerken.
+- `updates-ui.js`: `confirmRollback` en `rollbackUpdate` (zonder expliciet ja wordt niets geïnstalleerd). `updater.rs`: gedeelde `install_release`-helper, `list_releases`, `pick_rollback_release` met tests.
+- 463/463 app-tests en de build slagen; de Rust-kant is lokaal niet gecompileerd (cargo ontbreekt) en wordt door de Windows-build gecontroleerd.
+
+## Unreleased - Voice bereikbaar via de navigatie
 - Voice staat nu als eigen pagina in de navigatie (en in de tabbalk), naast de bestaande chatknop. Zo is de spraakpagina met de lokale whisper-optie ook te openen als de chatknop niet reageert.
 - De oude omleiding "Voice → Chat" is vervangen door de echte Voice-weergave.
 - 442/442 app-tests en de build slagen.

@@ -119,6 +119,37 @@ export async function installPendingUpdate({ rt, invoke, rerender }) {
   rt.installing = false; rerender?.();
 }
 
+/**
+ * Vraagt de eigenaar om bevestiging voordat de app terugrolt naar de vorige ondertekende release.
+ * Zonder dialoog of zonder expliciet "ja" wordt er niets geïnstalleerd (fail closed).
+ */
+export async function confirmRollback(confirmFn = tauriConfirm) {
+  const message = "Terugrollen naar de vorige versie? The Council sluit af, installeert de vorige ondertekende release en start opnieuw. Je gegevens blijven bewaard; de app maakt eerst een back-up.";
+  if (typeof confirmFn !== "function") return false;
+  try {
+    return (await confirmFn(message, { title: "The Council", kind: "warning" })) === true;
+  } catch {
+    return false;
+  }
+}
+
+/**
+ * Rol terug naar de vorige versie nadat de eigenaar het bevestigt. De Rust-kant kiest de
+ * nieuwste stabiele release onder de draaiende versie en controleert opnieuw de
+ * Ed25519-handtekening en SHA-256 voordat er iets wordt geïnstalleerd.
+ */
+export async function rollbackUpdate({ rt, invoke, confirmFn = tauriConfirm, rerender }) {
+  if (!rt || rt.installing) return { state: "busy" };
+  if (!(await confirmRollback(confirmFn))) return { state: "cancelled" };
+  rt.installing = true; rt.startedAt = Date.now(); rt.download = null; rt.error = ""; rt.message = "";
+  rerender?.();
+  let result;
+  try { rt.message = await invoke("update_rollback"); rt.pendingUpdate = null; result = { state: "started", message: rt.message }; }
+  catch (e) { rt.error = String(e?.message ?? e); result = { state: "error", error: rt.error }; }
+  rt.installing = false; rerender?.();
+  return result;
+}
+
 /** "ABCD-1234" → nette weergave; alles wat geen aanmeldcode lijkt wordt geweigerd (nooit HTML injecteren). */
 export function formatUserCode(code) {
   const c = String(code || "").trim().toUpperCase();
@@ -221,6 +252,7 @@ export function updatesCard(data, rt, esc) {
   <small class="upd-version-line">${st?.current ? `Geïnstalleerd: v${esc(st.current)}` : "Versie wordt geladen…"}${rt.pendingUpdate ? ` · nieuwste beschikbaar: v${esc(rt.pendingUpdate.latest)}` : rt.latestChecked ? " · je hebt de nieuwste versie" : ""}</small>
   <p><b>Updates worden vanzelf gedetecteerd.</b> The Council controleert op de achtergrond (kort na het starten en daarna regelmatig) op een nieuwe, cryptografisch ondertekende Windows-release. Installeren gebeurt pas nadat jij het bevestigt; daarna controleert de app de Ed25519-handtekening én de SHA-256-controlegetallen en maakt eerst een databaseback-up.</p>
   ${rt.pendingUpdate ? `<div class="conn-result ok"><p><b>Nieuwe versie ${esc(rt.pendingUpdate.latest)} is beschikbaar.</b> Je hebt ${esc(rt.pendingUpdate.current || st?.current || "?")}. De app installeert alleen als jij het bevestigt.</p><div class="conn-row"><button class="primary" id="upd-install-pending" ${rt.installing ? "disabled" : ""}>${rt.installing ? "Installeren…" : "Installeren en herstarten"}</button><button id="upd-dismiss-pending">Later</button></div>${releaseNotes ? `<details class="upd-help" open><summary>Wat is er nieuw in v${esc(rt.pendingUpdate.latest)}?</summary><p style="white-space:pre-line;margin:6px 0 0">${esc(releaseNotes)}</p></details>` : ""}</div>` : ""}
+  ${st?.can_self_update === false ? "" : `<div class="conn-row"><button id="upd-rollback" ${rt.installing ? "disabled" : ""}>${rt.installing ? "Bezig…" : "Terugrollen naar vorige versie"}</button><small>Alleen als een nieuwe versie problemen geeft: de app haalt de vorige ondertekende release op, controleert handtekening en SHA-256, maakt een back-up en installeert die pas na jouw bevestiging.</small></div>`}
   <p><b>Synchroniseren zonder sleutels:</b> klik één keer op <i>Aanmelden met GitHub</i> op elk apparaat (pc, laptop, gsm). Je krijgt een korte code, bevestigt die op github.com en klaar. Je pc hoeft niet aan te staan: elk apparaat praat rechtstreeks met je privé-repo <b>the-council-data</b>. Op de gsm kunnen minder lokale modellen beschikbaar zijn, maar je chats, taken, projecten en Council zijn hetzelfde.</p>
   <div class="conn-row"><button class="primary" id="upd-login" ${login?.phase === "waiting" ? "disabled" : ""}>${st?.auth_kind === "app" ? "Opnieuw aanmelden met GitHub" : "Aanmelden met GitHub"}</button><button id="upd-delete" ${st?.has_token ? "" : "disabled"}>Afmelden</button></div>
   ${loginBlock}
@@ -228,7 +260,7 @@ export function updatesCard(data, rt, esc) {
     <small>Maak een <a href="${TOKEN_HELP_URL}" target="_blank" rel="noopener noreferrer">fine-grained token</a> met alleen toegang tot <b>the-council-data</b> (Contents: Read and write). De sleutel komt in Windows Referentiebeheer of de Android-keystore.</small>
     <div class="conn-row"><input id="upd-token" type="password" autocomplete="off" placeholder="github_pat_…" class="search"><button id="upd-save">Bewaren</button></div>
   </details>
-  ${rt.error ? `<div class="conn-result err"><p>${esc(rt.error)}</p></div>` : ""}
+  ${rt.message ? `<div class="conn-result ok"><p>${esc(rt.message)}</p></div>` : ""}${rt.error ? `<div class="conn-result err"><p>${esc(rt.error)}</p></div>` : ""}
   <div class="conn-row"><button id="sync-now" ${st?.has_token && !rt.syncing ? "" : "disabled"}>${rt.syncing ? "Synchroniseren…" : "Nu synchroniseren"}</button><small>Dit apparaat: ${esc(deviceId())} · laatste synchronisatie: ${esc(when(s.lastSync))}${rt.syncMessage ? " · " + esc(rt.syncMessage) : ""}</small></div>
   <div class="sync-devices">${devices.map(d => `<div class="sync-device ${d.isThis ? "this" : ""}"><span class="sync-device-icon">${esc(platformIcon(d.platform))}</span><span><b>${esc(d.device)}${d.isThis ? " (dit apparaat)" : ""}</b><small>${esc(d.platform || "onbekend")}${d.savedAt ? " · " + esc(when(d.savedAt)) + " · " + esc(deviceAge(d.savedAt)) : " · nu"}</small></span></div>`).join("")}</div>
   <div class="conn-row"><button id="sync-check-conflicts" ${st?.has_token && !rt.conflictBusy ? "" : "disabled"}>${rt.conflictBusy ? "Controleren…" : "Conflicten controleren"}</button><small>${Array.isArray(rt.conflicts) ? (rt.conflicts.length ? `${rt.conflicts.length} mogelijk conflict(en): samenvoegen bewaart beide versies.` : "Geen conflicten gevonden.") : "Controleert of twee apparaten hetzelfde item anders wijzigden."}</small></div>
@@ -295,6 +327,8 @@ export function bindUpdates({ getData, rt, invoke, save, addLog, rerender }) {
   }
   const installPending = $("#upd-install-pending");
   if (installPending) installPending.onclick = () => installPendingUpdate({ rt, invoke, rerender });
+  const rollback = $("#upd-rollback");
+  if (rollback) rollback.onclick = () => rollbackUpdate({ rt, invoke, rerender });
   const dismissPending = $("#upd-dismiss-pending");
   if (dismissPending) dismissPending.onclick = () => { rt.pendingUpdate = null; rerender(); };
   const now = $("#sync-now");
