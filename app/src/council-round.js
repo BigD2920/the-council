@@ -2,6 +2,7 @@
 // Puur JavaScript zonder DOM, zodat het met node:test getest kan worden. `ask` wordt van buitenaf meegegeven.
 import { CLOUD_PROVIDERS, isValidModelName, classifyModel, SEAT_ORDER } from "./connections.js";
 import { sanitizeAndValidateResponse, chairPriority } from "./response-guard.js";
+import { recordQuota, orderProviders, rollLedger } from "./quota-ledger.js";
 
 export const MAX_MEMBERS = 20;      // 20 zetels (5/5/5/5) — vaste geografische balans
 export const MAX_BENCH = 100;       // ruime reservebank (tot 100 modellen naast de 20 actieve zetels)
@@ -221,14 +222,37 @@ const timedValidated = async (fn, question = "") => {
   }
 };
 
+/** Zet één raadsantwoord om naar een quota-uitkomst voor de ledger (429/limiet → rate-limit). */
+export function quotaOutcome(answer) {
+  if (answer?.ok && answer.text) return { ok: true, status: 200 };
+  const error = String(answer?.error ?? "");
+  const status = /429|limiet|rate.?limit|quota|too many/i.test(error)
+    ? 429
+    : /404|not found|bestaat niet/i.test(error)
+      ? 404
+      : 0;
+  return { ok: false, status, error };
+}
+
 /**
  * Voert één raadsronde uit.
  * ask(member, messages) => Promise<string>
- * Geeft { final, chair, answers, critique, critic, notes } terug; gooit alleen als niemand geldig kon antwoorden.
+ * `quotaLedger` (optioneel) is een ledger uit quota-ledger.js: elke cloud-aanroep wordt daarin
+ * bijgewerkt en de invallers volgen de gratis-first ladder (open circuit of daglimiet = achteraan).
+ * Geeft { final, chair, answers, critique, critic, notes, quota } terug; gooit alleen als niemand geldig kon antwoorden.
  */
-export async function runCouncilRound({ question, context = "", history = [], members, claudeChair = null, allowChairFallback = false, benchPool = [], ask, onProgress = () => {}, onActivity = () => {}, parallel = 3 }) {
+export async function runCouncilRound({ question, context = "", history = [], members, claudeChair = null, allowChairFallback = false, benchPool = [], ask, onProgress = () => {}, onActivity = () => {}, parallel = 3, quotaLedger = null, now = Date.now() }) {
   const act = (m, state, text) => { try { onActivity(memberLabel(m), state, text, m.bloc || ""); } catch { /* weergave mag de ronde nooit breken */ } };
   const secs = ms => (ms / 1000).toFixed(1) + " s";
+  const stamp = () => (typeof now === "function" ? now() : now);
+  let ledger = quotaLedger ? rollLedger(quotaLedger, stamp()) : null;
+  const callAsk = async (m, messages) => {
+    const r = await timedValidated(() => ask(m, messages), question);
+    if (ledger && m?.kind === "cloud" && m.provider) {
+      ledger = recordQuota(ledger, m.provider, stamp(), quotaOutcome(r));
+    }
+    return r;
+  };
   if (!String(question ?? "").trim()) throw new Error("Lege vraag.");
   if (!members.length && !claudeChair) throw new Error("Je raad heeft nog geen leden. Voeg modellen toe via AI-verbindingen.");
   const notes = [];
@@ -238,7 +262,7 @@ export async function runCouncilRound({ question, context = "", history = [], me
   answerers.forEach(m => act(m, "wacht", "Wacht op zijn beurt"));
   const answers = await mapLimited(answerers, parallel, async m => {
     act(m, "bezig", "Schrijft een eigen antwoord…");
-    const r = await timedValidated(() => ask(m, msgs), question);
+    const r = await callAsk(m, msgs);
     act(m, r.ok && r.text ? "klaar" : "fout", r.ok && r.text ? `Antwoord klaar (${secs(r.ms)})` : clip(r.error || "Leeg antwoord", 140));
     return { member: m, ...r };
   });
@@ -252,17 +276,27 @@ export async function runCouncilRound({ question, context = "", history = [], me
     const failedProviders = new Set(answers.filter(a => !(a.ok && a.text)).map(a => a.member?.provider).filter(Boolean));
     const remaining = benchPool.filter(m => m && !triedKeys.has(m.kind === "cli" ? `cli|${m.tool}` : memberKey(m)));
     if (!remaining.length) break;
-    const pool = [
-      ...remaining.filter(m => m.provider && !failedProviders.has(m.provider)),
-      ...remaining.filter(m => !m.provider || failedProviders.has(m.provider)),
-    ];
+    // Gratis-first ladder: bruikbare aanbieders eerst (Ollama lokaal → Groq → Mistral → Cerebras → Gemini → OpenRouter),
+    // open circuits en uitgeputte dagtellers achteraan. Zonder ledger blijft de oude volgorde behouden.
+    const providersInPool = new Set(remaining.map(m => m.provider).filter(Boolean));
+    const ladder = ledger ? orderProviders({ ledger, now: stamp(), available: providersInPool }) : null;
+    const rank = m => {
+      if (!ledger || !m.provider) return 0;
+      const i = ladder.indexOf(m.provider);
+      return i === -1 ? ladder.length : i;
+    };
+    const group = m => (m.provider && !failedProviders.has(m.provider) ? 0 : 1);
+    const pool = remaining
+      .map((m, i) => ({ m, i }))
+      .sort((a, b) => group(a.m) - group(b.m) || rank(a.m) - rank(b.m) || a.i - b.i)
+      .map(x => x.m);
     const replacements = pool.slice(0, missingCount);
     if (!replacements.length) break;
     replacements.forEach(m => triedKeys.add(m.kind === "cli" ? `cli|${m.tool}` : memberKey(m)));
     onProgress(`Invaller(s) nemen over na uitval/limiet (${replacements.length})…`);
     const extra = await mapLimited(replacements, parallel, async m => {
       act(m, "bezig", "Invaller neemt over na uitval/limiet…");
-      const r = await timedValidated(() => ask(m, msgs), question);
+      const r = await callAsk(m, msgs);
       act(m, r.ok && r.text ? "klaar" : "fout", r.ok && r.text ? `Invaller klaar (${secs(r.ms)})` : clip(r.error || "Leeg antwoord", 140));
       return { member: m, ...r };
     });
@@ -275,7 +309,7 @@ export async function runCouncilRound({ question, context = "", history = [], me
   if (allowChairFallback === true && !answers.some(a => a.ok && a.text) && claudeChair && !triedKeys.has(`cli|${claudeChair.tool}`)) {
     onProgress("Gratis leden bereikten hun limiet; toegestaan voorzitter-vangnet vangt de vraag op…");
     act(claudeChair, "bezig", "Vangt vraag op (expliciet toegestaan)…");
-    const r = await timedValidated(() => ask(claudeChair, msgs), question);
+    const r = await callAsk(claudeChair, msgs);
     act(claudeChair, r.ok && r.text ? "klaar" : "fout", r.ok && r.text ? `Opgevangen (${secs(r.ms)})` : clip(r.error || "Leeg antwoord", 140));
     answers.push({ member: claudeChair, ...r });
     if (r.ok && r.text) notes.push("🛡️ Alle gratis raadsleden vielen uit (limiet/fout); toegestaan voorzitter-vangnet ving het antwoord op.");
@@ -321,7 +355,7 @@ export async function runCouncilRound({ question, context = "", history = [], me
     for (const candidate of orderedCritics) {
       if (critics.length >= targetCritics) break;
       act(candidate.member, "kritiek", critics.length ? "Tweede peer-review: controleert op gemiste fouten…" : "Controleert alle antwoorden op fouten…");
-      const r = await timedValidated(() => ask(candidate.member, critiqueMessages(question, good)), question);
+      const r = await callAsk(candidate.member, critiqueMessages(question, good));
       act(candidate.member, r.ok && r.text ? "klaar" : "fout", r.ok && r.text ? `Kritiek gegeven (${secs(r.ms)})` : "Kritiek mislukt: " + clip(r.error || "leeg", 120));
       if (r.ok && r.text) {
         critics.push(candidate.member);
@@ -335,7 +369,7 @@ export async function runCouncilRound({ question, context = "", history = [], me
   }
 
   if (good.length === 1 && !(claudeChair && good[0].member !== claudeChair)) {
-    return { final: good[0].text, chair: good[0].member, answers, critique, critic, critics, notes };
+    return { final: good[0].text, chair: good[0].member, answers, critique, critic, critics, notes, quota: ledger };
   }
   onProgress(claudeChair ? "Claude schrijft het eindantwoord…" : "Voorzitter schrijft het eindantwoord…");
   // Als Claude geen voorzitter is, voorkom dat een laag-gerankt model boven het hoogst-gerankte model voorzitter wordt
@@ -347,12 +381,12 @@ export async function runCouncilRound({ question, context = "", history = [], me
   ];
   for (const chair of chairs) {
     act(chair, "voorzitter", "Schrijft het eindantwoord…");
-    const r = await timedValidated(() => ask(chair, synthesisMessages(question, good, critique, context)), question);
+    const r = await callAsk(chair, synthesisMessages(question, good, critique, context));
     act(chair, r.ok && r.text ? "klaar" : "fout", r.ok && r.text ? `Eindantwoord geschreven (${secs(r.ms)})` : "Eindantwoord mislukt: " + clip(r.error || "leeg", 120));
-    if (r.ok && r.text) return { final: r.text, chair, answers, critique, critic, critics, notes };
+    if (r.ok && r.text) return { final: r.text, chair, answers, critique, critic, critics, notes, quota: ledger };
     notes.push(`${memberLabel(chair)} kon geen geldig eindantwoord geven: ${r.error || "leeg"}`);
   }
   const bestFallback = freeGoodRanked[0] || good[0];
   notes.push("Geen voorzitter gaf een geldige synthese; het sterkste individuele antwoord wordt getoond.");
-  return { final: bestFallback.text, chair: bestFallback.member, answers, critique, critic, critics, notes };
+  return { final: bestFallback.text, chair: bestFallback.member, answers, critique, critic, critics, notes, quota: ledger };
 }
