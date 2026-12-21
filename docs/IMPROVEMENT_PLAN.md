@@ -8,11 +8,11 @@ Alle stappen hieronder zijn concrete, uitvoerbare taken. Elke taak krijgt een ei
 
 | # | Taak | claim | Status | Branch | Commit |
 |---|------|-------|--------|--------|--------|
-| P0-1 | CI uitbreiden met `cargo test` + `npm audit` | `ci` | open | — | — |
-| P0-2 | Update-script signeren en `ExecutionPolicy Bypass` verwijderen (updater.rs) | `updater` | open | — | — |
-| P0-3 | Eerste-run wizard (modellen, API-keys, privé-datarepo) | `onboarding` | open | — | — |
+| P0-1 | CI uitbreiden met `cargo test` + `npm audit` | `ci` | **gedaan** | `ai/opencode-v2/ci-npm-audit` | #309 (3cd610d) |
+| P0-2 | Update-script signeren en `ExecutionPolicy Bypass` verwijderen (updater.rs) | `updater` | open — wacht op het ondertekeningscertificaat/de geheimen van de eigenaar | — | — |
+| P0-3 | Eerste-run wizard (modellen, API-keys, privé-datarepo) | `onboarding` | **gedaan** | `ai/opencode-v2/onboarding-stappen` | #314 (29f25cc) |
 | P0-4 | Actiegerichte foutmeldingen in het Nederlands (providers + connections) | `errors` | **gedaan** | `ai/kilo/errors/actiegerichte-foutmeldingen` | `c2e1326` |
-| P0-5 | Secret-scanning allowlist voor test-fixtures | `ci` | open | — | — |
+| P0-5 | Secret-scanning allowlist voor test-fixtures | `ci` | **gedaan** | `ai/opencode-v2/secret-fixtures` | #315 (b169f74) |
 
 ---
 
@@ -23,7 +23,7 @@ Alle stappen hieronder zijn concrete, uitvoerbare taken. Elke taak krijgt een ei
 | P1-1 | Voortgang zichtbaar tijdens raadsrondes (per model) | `council-ui` | **gedaan** | `ai/kilo/council-ui/live-activiteit` | `3a51360` |
 | P1-2 | Thema (dark/light) onthouden over herstarts | `themes` | **gedaan** | `ai/kilo/settings/thema-onthouden` | `e11e259` |
 | P1-3 | Toetsenbordverkortingen (Ctrl+Enter, Ctrl+K, Esc) | `council-ui` | **gedaan** | `ai/kilo/council-ui/toetsenbordverkortingen` | `4ac024b` |
-| P1-4 | Tooltips voor NL-jargon (bank, rotatie, veto, selfwork) | `council-ui` | open | — | — |
+| P1-4 | Tooltips voor NL-jargon (bank, rotatie, veto, selfwork) | `council-ui` | **gedaan** | `ai/opencode-v2/jargon-tooltips` | #316 (215f293) |
 
 ---
 
@@ -35,9 +35,9 @@ Alle stappen hieronder zijn concrete, uitvoerbare taken. Elke taak krijgt een ei
 | P2-2 | Zelfwerk via de raad (review door vrije leden vóór Claude Code) | `selfwork` | **gedaan** | `ai/kilo/selfwork/review-voor-agent` | `57d3768` |
 | P2-3 | Sync: 3-way conflict-ui + apparaatbeheer | `sync` | **gedaan** | `ai/kilo/sync/apparaatbeheer` | `0b38dc2` |
 | P2-4 | Bibliotheek: full-text search + mapimport | `library` | **gedaan** | `ai/kilo/library/mapimport` | `07052c4` |
-| P2-5 | Updates: release-notes + rollback-knop | `updater` | open | — | — |
-| P2-6 | Specialistenteams: parallel visualisatie per specialist | `specialist-teams` | open | — | — |
-| P2-7 | Eigen kennisbestanden per project | `library` | open | — | — |
+| P2-5 | Updates: release-notes + rollback-knop | `updater` | deel 1 **gedaan** (#311); deel 2 (terugrollen) in open PR #319 | `ai/opencode-v2/updates-notities` | #311 (3459019) |
+| P2-6 | Specialistenteams: parallel visualisatie per specialist | `specialist-teams` | open (PR #320, wacht op merge) | `ai/opencode-v2/specialist-visualisatie` | #320 |
+| P2-7 | Eigen kennisbestanden per project | `library` | **gedaan** | `ai/opencode-v2/kennis-per-project` | #313 (3d4a364) |
 
 ---
 
