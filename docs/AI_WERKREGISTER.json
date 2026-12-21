@@ -1,6 +1,6 @@
 {
   "_doc": "AI-werkregister: bron van waarheid voor wie waaraan werkt. Beheer met node scripts/ai-work.mjs (start|ping|klaar). Zie docs/AI_WERKAFSPRAKEN.md. Alleen publieke repo-informatie; nooit persoonlijke gegevens of geheimen.",
-  "bijgewerkt": "2026-12-21T13:19:34.983Z",
+  "bijgewerkt": "2026-12-21T13:45:52.276Z",
   "werk": [
     {
       "agent": "opencode-v2",
@@ -100,14 +100,25 @@
     },
     {
       "agent": "opencode-v2",
+      "taak": "Updates: terugrollen naar vorige versie (P2-5 deel 2)",
+      "claim": "updater,collaboration",
+      "branch": "ai/opencode-v2/update-rollback",
+      "pr": 319,
+      "status": "klaar",
+      "gestart": "2026-12-21T13:16:07.291Z",
+      "laatsteSignaal": "2026-12-21T13:16:55.692Z",
+      "volgendeStap": "PR #319 geopend; CI loopt"
+    },
+    {
+      "agent": "opencode-v2",
       "taak": "Specialistenteams: parallelle live-visualisatie per specialist (P2-6)",
       "claim": "council,changelog",
       "branch": "ai/opencode-v2/specialist-visualisatie",
       "pr": 320,
       "status": "klaar",
-      "gestart": "2026-12-21T13:18:45.338Z",
-      "laatsteSignaal": "2026-12-21T13:19:34.983Z",
-      "volgendeStap": "PR #320 geopend; CI loopt"
+      "gestart": "2026-12-21T13:45:52.276Z",
+      "laatsteSignaal": "2026-12-21T13:45:52.276Z",
+      "volgendeStap": "Groen op alle checks; main na #319 gemerged"
     }
   ]
 }
