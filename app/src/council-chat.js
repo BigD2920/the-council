@@ -125,8 +125,9 @@ export async function councilSubmit({ data, text, imageDataUrl = null, invoke, r
   shell();
   let finalReply = "";
   let rememberWith = [];
-  let memoryConsent = false;
   let handledByTeam = false;
+  // Buiten het try-blok, zodat het na de ronde nog beschikbaar is (ReferenceError-fix).
+  let memoryConsent = null;
   try {
     await refreshConnections(runtime, invoke);
     const keys = Object.fromEntries(runtime.providers.map(p => [p.id, !!p.has_key]));
