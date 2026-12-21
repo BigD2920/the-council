@@ -1,3 +1,10 @@
+## Unreleased — één bron van waarheid voor claimgebieden
+- Nieuw `docs/claim-areas.json`: alle beschermde claimgebieden, hun bestandspatronen en de vlag `gedeeld` op één plek. `scripts/guard-check.sh` leest dat bestand in plaats van een eigen lijst in de guard.
+- Nieuw `scripts/claim-areas.mjs`: genereert de claimtabel in `AGENTS.md` (`--write`), controleert de pariteit (`--check`) en print de tabel.
+- Gebied `memory` (personal-memory) wordt nu echt door de bewaker gecontroleerd; `rules` noemt ook `LEES_DIT_EERST.md`, `.github/workflows/automerge.yml`, de guardtest, de generator en het JSON-bestand.
+- `CHANGELOG.md` en `AGENT_HANDOFF.md` zijn eigen, gedeelde gebieden (`claim: changelog`, `claim: handoff`): meerdere open PR's mogen ze tegelijk claimen (append-only), zodat een PR met `claim: rules` en een gewijzigde CHANGELOG geen andere PR meer blokkeert.
+- `scripts/guard-check.test.mjs`: 5 tests erbij (pariteit, memory, changelog/handoff, rules-dekking, gedeelde claims vs. exclusieve conflicten).
+
 ## Unreleased — Voice bereikbaar via de navigatie
 - Voice staat nu als eigen pagina in de navigatie (en in de tabbalk), naast de bestaande chatknop. Zo is de spraakpagina met de lokale whisper-optie ook te openen als de chatknop niet reageert.
 - De oude omleiding "Voice → Chat" is vervangen door de echte Voice-weergave.
