@@ -41,7 +41,7 @@ export function completeOnboarding(data) {
 
 export function onboardingView(data, esc) {
   if (!shouldShowOnboarding(data)) return "";
-  return `<div class="onboarding" role="dialog" aria-modal="true" aria-label="Welkom bij The Council">
+  return `<div class="onboarding" style="backdrop-filter:none" role="dialog" aria-modal="true" aria-label="Welkom bij The Council">
   <div class="onboarding-card">
     <div class="onboarding-head"><span class="logo">♛</span><div><b>THE COUNCIL</b><small>Welkom - je AI-team op één werkplek</small></div></div>
     <div class="onboarding-grid">${ONBOARDING_STEPS.map((s, i) => `<article class="onboarding-step">
