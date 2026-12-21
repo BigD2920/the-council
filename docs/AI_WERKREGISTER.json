@@ -1,6 +1,6 @@
 {
   "_doc": "AI-werkregister: bron van waarheid voor wie waaraan werkt. Beheer met node scripts/ai-work.mjs (start|ping|klaar). Zie docs/AI_WERKAFSPRAKEN.md. Alleen publieke repo-informatie; nooit persoonlijke gegevens of geheimen.",
-  "bijgewerkt": "2026-12-21T12:14:49.223Z",
+  "bijgewerkt": "2026-12-21T13:18:45.338Z",
   "werk": [
     {
       "agent": "opencode-v2",
@@ -76,14 +76,38 @@
     },
     {
       "agent": "opencode-v2",
-      "taak": "Specialistenteams: parallelle visualisatie per specialist (P2-6)",
-      "claim": "council",
+      "taak": "Tooltips voor NL-jargon: bank, rotatie, veto en selfwork (P1-4)",
+      "claim": "collaboration",
+      "branch": "ai/opencode-v2/jargon-tooltips",
+      "pr": 316,
+      "status": "klaar",
+      "gestart": "2026-12-21T12:03:27.745Z",
+      "laatsteSignaal": "2026-12-21T12:04:30.396Z",
+      "volgendeStap": "Lokaal 449/449 tests, 7 nieuwe tooltips-tests en Vite-build groen; wacht op CI en review; alleen eigenaar merget.",
+      "afgerond": "2026-12-21T12:04:30.396Z"
+    },
+    {
+      "agent": "opencode-v2",
+      "taak": "Claimgebieden: één bron van waarheid (docs/claim-areas.json) + gedeelde gebieden changelog/handoff (werkorder 6)",
+      "claim": "rules",
+      "branch": "ai/opencode-v2/claim-bron",
+      "pr": 318,
+      "status": "klaar",
+      "gestart": "2026-12-21T10:50:00.000Z",
+      "laatsteSignaal": "2026-12-21T12:50:00.000Z",
+      "volgendeStap": "Gemerged.",
+      "afgerond": "2026-12-21T12:50:00.000Z"
+    },
+    {
+      "agent": "opencode-v2",
+      "taak": "Specialistenteams: parallelle live-visualisatie per specialist (P2-6)",
+      "claim": "council,changelog",
       "branch": "ai/opencode-v2/specialist-visualisatie",
       "pr": null,
       "status": "bezig",
-      "gestart": "2026-12-21T12:14:49.223Z",
-      "laatsteSignaal": "2026-12-21T12:14:49.223Z",
-      "volgendeStap": "Live state, reducer, weergave en aansluiting in chat"
+      "gestart": "2026-12-21T13:18:45.338Z",
+      "laatsteSignaal": "2026-12-21T13:18:45.338Z",
+      "volgendeStap": "Live-weergave + tests klaar; CSS naar eigen bestand; PR openen"
     }
   ]
 }

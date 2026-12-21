@@ -28,10 +28,14 @@ Meerdere AI's (Claude, ChatGPT, Copilot, Antigravity, lokale agents) werken tege
 | `library` | `app/src-tauri/src/library.rs`, `app/src/library.js` |
 | `memory` | `app/src/personal-memory.js`, `app/tests/personal-memory.test.js` |
 | `collaboration` | `app/src/collaboration.js`, `app/src-tauri/src/task_registry.rs`, `app/src-tauri/src/lib.rs`, `app/src/main.js`, `app/src/style.css`, `app/tests/task-registry-ui.test.js`, `docs/COORDINATION_PROTOCOL.md` |
-| `rules` | `AGENTS.md`, `AI_COLLABORATION_PROTOCOL.md`, `AGENT_HANDOFF.md`, `CHANGELOG.md`, `.github/workflows/guard.yml`, `.github/workflows/windows-build.yml`, `scripts/guard-check.sh` |
+| `rules` | `AGENTS.md`, `LEES_DIT_EERST.md`, `AI_COLLABORATION_PROTOCOL.md`, `.github/workflows/guard.yml`, `.github/workflows/windows-build.yml`, `.github/workflows/automerge.yml`, `scripts/guard-check.sh`, `scripts/guard-check.test.mjs`, `scripts/claim-areas.mjs`, `docs/claim-areas.json` |
+| `changelog` (gedeeld) | `CHANGELOG.md` (gedeeld: alleen je eigen regel bovenaan toevoegen) |
+| `handoff` (gedeeld) | `AGENT_HANDOFF.md` (gedeeld: alleen je eigen regel of sectie toevoegen) |
 | `council-self` | `docs/COUNCIL_SELF_WORK.md`, `docs/council-selfwork-policy.json` |
 
 De workflow `.github/workflows/guard.yml` (*Samenwerkingsbewaker*) controleert punten 3, 6 en "geen dubbele onafhankelijke claims" automatisch bij elke PR. Een PR die direct op de branch van haar open parent-PR is gebaseerd, mag bewust dezelfde area claimen; andere overlappende claims blijven geblokkeerd. Andere bestanden zijn vrij, maar kijk wel naar open PR's die dezelfde bestanden wijzigen.
+
+De gebieden, hun bestandspatronen en de vlag `gedeeld` staan in `docs/claim-areas.json`. `scripts/guard-check.sh` leest dat bestand en de tabel hierboven wordt eruit gegenereerd (`node scripts/claim-areas.mjs --write`; controle met `--check`, en `scripts/guard-check.test.mjs` bewaakt de pariteit). Twee gebieden zijn **gedeeld** (`changelog`, `handoff`): elke PR hoort `CHANGELOG.md` bij te werken en vaak ook `AGENT_HANDOFF.md`, dus meerdere open PR's mogen ze tegelijk claimen. Houd ze append-only (alleen je eigen regel of sectie toevoegen) en claim ze met `claim: changelog` respectievelijk `claim: handoff`. Wijzigingen aan `CHANGELOG.md` of `AGENT_HANDOFF.md` vallen daardoor niet meer onder `claim: rules`.
 
 **The Council zelf is ook een bijdrager.** De app mag aan haar eigen code werken via *Zelf verbeteren*, volgens exact deze checklist (eigen branch `ai/council/<taak>`; de runtime maakt nog `council/<taak>` tot roadmap R1 klaar is; claim, PR, bewaker groen, alleen de eigenaar merget). Bedoelingen, verboden paden (o.a. `updater.rs`, `secret_store.rs`, `selfwork.rs`, workflows, deze regels) en de zelfwerk-roadmap: `docs/COUNCIL_SELF_WORK.md`.
 

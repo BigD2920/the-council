@@ -5,10 +5,26 @@ export const ONBOARDING_STEPS = [
   {
     id: "verbind",
     icon: "⚡",
-    title: "Verbind je eerste AI",
-    text: "Kies een AI en plak één keer je sleutel. Daarna bewaart The Council alles veilig op dit apparaat.",
+    title: "Verbind je eerste AI (API-sleutel)",
+    text: "Maak een gratis sleutel bij een aanbieder (bijv. Groq of Mistral) en plak hem één keer bij AI-verbindingen. The Council bewaart de sleutel veilig op dit apparaat.",
     action: "AI-verbindingen",
     button: "AI verbinden",
+  },
+  {
+    id: "modellen",
+    icon: "🧠",
+    title: "Kies je modellen",
+    text: "Stel je raad samen uit gratis modellen en vul je reservebank. Draait Ollama lokaal op je pc? Dan kun je die modellen ook als gratis leden gebruiken.",
+    action: "Council-leden",
+    button: "Modellen kiezen",
+  },
+  {
+    id: "data",
+    icon: "☁️",
+    title: "Koppel je privé-datarepo",
+    text: "Maak één privé-repo the-council-data en meld je aan met GitHub. Daarna staan je chats, projecten en kennis veilig op al je apparaten gelijk; je pc hoeft niet aan te staan.",
+    action: "Instellingen",
+    button: "Datarepo koppelen",
   },
   {
     id: "vraag",

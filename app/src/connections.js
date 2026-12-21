@@ -1,3 +1,4 @@
+import { jargonText } from "./jargon.js";
 import { recommend, recommendedSet, UPDATED } from "./recommendations.js";
 import { BENCHMARK_TASKS, benchmarkTargets, modelKey, scoreAnswer, summarizeModel, rankModels, bestModelFor } from "./benchmark-run.js";
 import { ensureCouncilPrefs, addMember, removeMember, MAX_MEMBERS } from "./council-round.js";
@@ -331,7 +332,7 @@ function membersView(data, runtime, esc, health = summarizeConnectionHealth(data
   }).join("");
   const unknown = prefs.councilMembers.filter(m => classifyModel(m.model) === "Onbekend");
   const unavailableBanner = health.unavailableMembers.length
-    ? `<div class="conn-row" style="margin:6px 0"><small>${health.unavailableMembers.length} lid/leden hebben op dit apparaat geen sleutel of zijn verdwenen uit een aanbiederlijst.</small><button id="conn-prune-dead">🧹 Verplaats onbereikbare leden naar reservebank</button></div>`
+    ? `<div class="conn-row" style="margin:6px 0"><small>${health.unavailableMembers.length} lid/leden hebben op dit apparaat geen sleutel of zijn verdwenen uit een aanbiederlijst.</small><button id="conn-prune-dead" title="${esc(jargonText("bank"))}">🧹 Verplaats onbereikbare leden naar reservebank</button></div>`
     : "";
   return `<h3 class="conn-section">Jouw raad (${prefs.councilMembers.length} gratis ${prefs.councilMembers.length === 1 ? "lid" : "leden"}, max ${MAX_MEMBERS})</h3>
 <p class="cov-note">Deze leden beantwoorden je vragen in Chat (modus Council-ronde). Kies per aanbieder een model en klik op ＋ Aan raad.${unknown.length ? ` Onbekende herkomst: ${unknown.map(m => esc(m.model)).join(", ")}.` : ""}</p>
