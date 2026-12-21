@@ -39,3 +39,28 @@ test("elk thema in de lijst heeft een kleurenblok in style.css", () => {
     assert.ok(css.includes(`:root[data-theme="${t.id}"]{`), `style.css mist het thema ${t.id}`);
   }
 });
+
+import { STYLES, DEFAULT_STYLE, normalizeStyle, applyStyle } from "../src/themes.js";
+test("stijlthema's zijn uniek en vallen veilig terug op de standaard", () => {
+  assert.equal(new Set(STYLES.map(s => s.id)).size, STYLES.length);
+  assert.equal(STYLES[0].id, DEFAULT_STYLE);
+  for (const bad of [undefined, null, "", "bestaat-niet", 5]) assert.equal(normalizeStyle(bad), DEFAULT_STYLE);
+  const root = { dataset: {} };
+  assert.equal(applyStyle("viking", root), "viking");
+  assert.equal(root.dataset.style, "viking");
+  assert.equal(applyStyle("onzin", { dataset: {} }), DEFAULT_STYLE);
+});
+
+test("elk stijlthema heeft een CSS-blok in style.css", () => {
+  const css = readFileSync(new URL("../src/style.css", import.meta.url), "utf8");
+  for (const s of STYLES.filter(s => s.id !== DEFAULT_STYLE)) {
+    assert.ok(css.includes(`:root[data-style="${s.id}"]{`), `style.css mist de stijl ${s.id}`);
+  }
+});
+
+test("de kleurenlijst bevat de dertig thema's uit de opdracht", () => {
+  assert.equal(THEMES.length, 30);
+  for (const name of ["Solarized", "Kanagawa", "Synthwave", "Licht", "Midnight"]) {
+    assert.ok(THEMES.some(t => t.label === name), name);
+  }
+});

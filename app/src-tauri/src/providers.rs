@@ -31,7 +31,7 @@ pub struct CloudProvider {
     pub base_url: &'static str,
     /// Only models whose id ends with this suffix may be used (keeps OpenRouter free).
     pub required_model_suffix: Option<&'static str>,
-    /// Model list URL when it is not `<base_url>/models` (GitHub Models catalog).
+    /// Model list URL when it is not `<base_url>/models`.
     pub models_url: Option<&'static str>,
 }
 
@@ -42,7 +42,6 @@ pub const CLOUD_PROVIDERS: &[CloudProvider] = &[
     // Added 2026-12-14 for member recruitment (owner: "alle mogelijke gratis modellen").
     CloudProvider { id: "cerebras", label: "Cerebras", base_url: "https://api.cerebras.ai/v1", required_model_suffix: None, models_url: None },
     CloudProvider { id: "mistral", label: "Mistral (Europa, gratis Experiment-plan)", base_url: "https://api.mistral.ai/v1", required_model_suffix: None, models_url: None },
-    CloudProvider { id: "github", label: "GitHub Models (gratis met je GitHub-account)", base_url: "https://models.github.ai/inference", required_model_suffix: None, models_url: Some("https://models.github.ai/catalog/models") },
 ];
 
 pub const CLI_TOOLS: &[&str] = &["claude", "gemini"];
@@ -277,7 +276,7 @@ pub fn parse_chat_response(body: &str) -> Result<String, String> {
 pub fn parse_model_list(provider: &CloudProvider, body: &str) -> Result<Vec<String>, String> {
     let value: serde_json::Value = serde_json::from_str(body)
         .map_err(|_| "De modellenlijst kon niet worden gelezen.".to_string())?;
-    // OpenAI-style {"data":[{"id":..}]} or a bare array (GitHub Models catalog).
+    // OpenAI-style {"data":[{"id":..}]} or a bare array.
     let mut models: Vec<String> = value["data"]
         .as_array()
         .or_else(|| value.as_array())
@@ -933,7 +932,11 @@ mod tests {
         assert!(find_provider("groq").is_ok());
         assert!(find_provider("gemini").is_ok());
         assert!(find_provider("openrouter").is_ok());
+        assert!(find_provider("cerebras").is_ok());
+        assert!(find_provider("mistral").is_ok());
+        assert!(find_provider("github").is_err(), "GitHub Models is opgeheven (30-7-2026) en moet weg zijn");
         assert!(find_provider("evil").is_err());
+        assert!(CLOUD_PROVIDERS.iter().all(|p| p.id != "github"));
         assert!(CLOUD_PROVIDERS.iter().all(|p| p.base_url.starts_with("https://")));
     }
 
