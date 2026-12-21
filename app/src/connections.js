@@ -20,9 +20,6 @@ export const CLOUD_PROVIDERS = [
   { id: "mistral", label: "Mistral (Europa, gratis Experiment-plan)", keyUrl: "console.mistral.ai/api-keys",
     hint: "Europese AI (Frankrijk) — vult meteen tot 5+ Europese modellen (Mistral, Codestral, Devstral, Pixtral, Magistral). Kies het gratis Experiment-plan (€0); daarbij mag Mistral je invoer gebruiken om te verbeteren.",
     preferred: ["mistral-small-latest", "mistral-large-latest"] },
-  { id: "github", label: "GitHub Models (gratis met je GitHub-account)", keyUrl: "github.com/settings/personal-access-tokens/new",
-    hint: "Maak een fine-grained token met alleen de rechten Models: Read. Biedt o.a. DeepSeek, Mistral, Llama, Phi en Cohere met lage dagelijkse limieten.",
-    preferred: ["deepseek/DeepSeek-V3-0324", "mistral-ai/mistral-small-2503"] },
   // Lokale modellen via Ollama: geen sleutel, draait op je eigen pc (ook Japanse/Russische modellen).
   { id: "ollama", label: "Ollama (lokaal op je pc)", local: true, keyUrl: "ollama.com/download",
     hint: "Gratis en privé: het model draait op je eigen pc. Download modellen op de pagina Kandidaten.",
@@ -199,7 +196,7 @@ ${coverageView(runtime, esc)}`;
 // Korte monogrammen en kleuren per AI, zodat de lijst er als één strak geheel uitziet.
 const AI_TONES = {
   groq: ["GQ", "blue"], gemini: ["GE", "amber"], openrouter: ["OR", "violet"],
-  cerebras: ["CE", "teal"], mistral: ["MI", "orange"], github: ["GH", "slate"],
+  cerebras: ["CE", "teal"], mistral: ["MI", "orange"],
   ollama: ["OL", "green"], claude: ["CC", "coral"], "cli-gemini": ["GC", "amber"],
 };
 function providerMeta(id) {
@@ -260,7 +257,7 @@ function cloudDetail(p, data, runtime, esc) {
   const busy = !!runtime.busy[p.id];
   const inCouncil = new Set(councilPrefs.councilMembers.filter(m => m.provider === p.id).map(m => m.model));
   const [mono, tone] = providerMeta(p.id);
-  const signIn = p.id === "github" ? "Maak een GitHub-token aan" : p.id === "gemini" ? "Open Google AI Studio" : `Open ${p.label.split(" (")[0]}-sleutels`;
+  const signIn = p.id === "gemini" ? "Open Google AI Studio" : `Open ${p.label.split(" (")[0]}-sleutels`;
   const modelList = models.length ? `<div class="ai-model-list">${models.slice(0, 24).map(m => inCouncil.has(m)
     ? `<span class="ai-model-chip in">✓ ${esc(m)}</span>`
     : `<button type="button" class="ai-model-chip" data-rec-add="${esc(p.id)}|${esc(m)}" title="Voeg ${esc(m)} toe aan je raad">＋ ${esc(m)}</button>`).join("")}${models.length > 24 ? `<small>+ ${models.length - 24} meer in de keuzelijst</small>` : ""}</div>` : "";
@@ -269,7 +266,7 @@ function cloudDetail(p, data, runtime, esc) {
 <div class="ai-step"><div class="ai-key-head"><div class="ai-key-title"><b>${hasKey ? "API-sleutel" : "API-sleutel nodig"}</b><small>${hasKey ? "Sleutel bewaard op dit apparaat." : "Nog geen sleutel bewaard."} <a href="https://${esc(p.keyUrl)}" target="_blank" rel="noopener noreferrer">${esc(signIn)}</a></small></div><button class="primary ai-key-save" data-quick-add="${p.id}" ${busy ? "disabled" : ""}>${busy ? "Bezig…" : "Bewaren"}</button></div>
 <div class="ai-key-input"><span class="ai-key-icon" aria-hidden="true">⚿</span><input type="password" autocomplete="off" spellcheck="false" id="key-${p.id}" placeholder="${hasKey ? "Nieuwe sleutel plakken om te vervangen" : "Plak hier je API-sleutel"}"><button type="button" class="ai-key-eye" data-key-toggle="${p.id}" aria-label="Toon of verberg de sleutel" aria-pressed="false">Toon</button></div>
 <div class="ai-key-foot"><input id="model-manual-${p.id}" value="${esc(connPrefs[p.id].model)}" placeholder="Model-ID (optioneel: ${esc(p.preferred[0] || "automatisch")})" autocomplete="off" spellcheck="false">${hasKey ? `<button class="reject" data-key-delete="${p.id}" ${busy ? "disabled" : ""}>Verwijderen</button>` : ""}</div>
-<small>${p.id === "github" ? "Fine-grained token met alleen het recht Models: Read." : "De sleutel wordt alleen op dit apparaat bewaard, nooit in de database of sync."}</small></div>
+<small>De sleutel wordt alleen op dit apparaat bewaard, nooit in de database of sync.</small></div>
 ${hasKey ? `<div class="ai-step"><b>2 · Model kiezen en testen</b><div class="conn-row"><select data-model-select="${p.id}" ${models.length ? "" : "disabled"}>${models.length ? models.map(m => `<option value="${esc(m)}" ${connPrefs[p.id].model === m ? "selected" : ""}>${stars.has(p.id + "|" + m) ? "★ " : ""}${esc(m)}${measured[modelKey(p.id, m)] ? ` · ${measured[modelKey(p.id, m)].score}/100 gemeten` : ""}</option>`).join("") : `<option>${connPrefs[p.id].model ? esc(connPrefs[p.id].model) : "Nog geen modellen geladen"}</option>`}</select><button data-models="${p.id}" ${busy ? "disabled" : ""}>${models.length ? "Vernieuwen" : "Modellen laden"}</button><button class="primary" data-cloud-test="${p.id}" ${busy || !connPrefs[p.id].model ? "disabled" : ""}>${busy ? "Bezig…" : "Test"}</button><button data-add-member="${p.id}" ${busy || !connPrefs[p.id].model ? "disabled" : ""}>＋ Aan raad</button></div>${modelList}</div>` : ""}
 ${resultBlock(esc, runtime.results[p.id])}`;
 }
