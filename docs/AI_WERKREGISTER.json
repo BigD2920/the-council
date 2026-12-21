@@ -1,6 +1,6 @@
 {
   "_doc": "AI-werkregister: bron van waarheid voor wie waaraan werkt. Beheer met node scripts/ai-work.mjs (start|ping|klaar). Zie docs/AI_WERKAFSPRAKEN.md. Alleen publieke repo-informatie; nooit persoonlijke gegevens of geheimen.",
-  "bijgewerkt": "2026-12-21T12:04:30.396Z",
+"bijgewerkt": "2026-12-21T12:10:00.000Z",
   "werk": [
     {
       "agent": "opencode-v2",
@@ -85,6 +85,18 @@
       "laatsteSignaal": "2026-12-21T12:04:30.396Z",
       "volgendeStap": "Lokaal 449/449 tests, 7 nieuwe tooltips-tests en Vite-build groen; wacht op CI en review; alleen eigenaar merget.",
       "afgerond": "2026-12-21T12:04:30.396Z"
+    },
+    {
+      "agent": "opencode-v2",
+      "taak": "Secret-scanning: tokenfixture in personal-memory-test zonder letterlijk token (P0-5)",
+      "claim": "ci",
+      "branch": "ai/opencode-v2/secret-fixtures",
+      "pr": 315,
+      "status": "klaar",
+      "gestart": "2026-12-21T11:55:21.419Z",
+      "laatsteSignaal": "2026-12-21T11:55:49.022Z",
+      "volgendeStap": "Lokaal 442/442 tests groen, geen letterlijke tokens meer; wacht op CI en review.",
+      "afgerond": "2026-12-21T11:55:49.022Z"
     }
   ]
 }
