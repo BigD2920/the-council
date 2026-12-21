@@ -1,3 +1,8 @@
+## Unreleased - zichtbare fouten en diagnostiek
+- Onverwachte fouten (ook mislukte promises) verschijnen nu als een rode banner bovenaan met de melding, een knop **Kopieer diagnostiek** en **Herladen** - in plaats van een leeg scherm.
+- De diagnostiekbundel bevat versie, platform, browser, de laatste 15 logregels en je voorkeuren, en verbergt automatisch sleutels, tokens en wachtwoorden (`app/src/diagnostics.js`).
+- Nieuw `app/tests/diagnostics.test.js` (4 tests); 519/519 app-tests en de build slagen.
+
 ## Unreleased - Automerge bestendigen (werkorder 8, stap 1)
 - `.github/workflows/automerge.yml`: `PROTECTED` beschermt nu alle root-`*.md` (regels, instructies en opdrachten van de eigenaar, inclusief `README.md`, `AI_CONTEXT_PACK.md`, `AI_COLLABORATION_ADDENDUM.md`, `AI_REPORT_SYSTEM.md`, `AI_TEAM_ROOM.md`), alle `skills/**`, `docs/sitrep/data.json`, `docs/claim-areas.json` en `docs/COORDINATION_PROTOCOL.md`. Regel- en workflowbestanden vallen buiten `ALLOWED`.
 - De minimumleeftijd van 60 minuten wordt gemeten vanaf `updated_at` (laatste wijziging/push) in plaats van `created_at`, zodat een nieuwe push de klok opnieuw start.

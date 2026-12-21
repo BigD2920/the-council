@@ -13,6 +13,8 @@ import { ensureCouncilPrefs } from "./council-round.js";
 import { recruitmentConsole, recruitRows, recruitDetail, planAutoFill } from "./recruitment.js";
 import { normalizeTabs, activePage, tabsAfterNavigate, tabsAfterNew, tabsAfterClose } from "./tabs.js";
 import { onboardingView, completeOnboarding } from "./onboarding.js";
+import { buildDiagnostics, formatDiagnostics } from "./diagnostics.js";
+import "./diagnostics.css";
 import { jargonTip } from "./jargon.js";
 import { activiteitView, bindActiviteit } from "./pages/activiteit.js";
 import { startNewChat, openSession, removeSession, sessionsFor } from "./chat-sessions.js";
@@ -248,6 +250,31 @@ async function submitChatPrompt(text,imageDataUrl=null){
   }
 }
 
+// Vangt onverwachte fouten op en toont ze, zodat een fout nooit een leeg scherm geeft.
+function installFoutVanger(){
+  const toon = bericht => {
+    let el = document.querySelector("#fout-banner");
+    if (!el) {
+      el = document.createElement("div");
+      el.id = "fout-banner";
+      el.className = "fout-banner";
+      el.innerHTML = '<b>Er ging iets mis.</b> <span></span> <button type="button" id="fout-kopieer">Kopieer diagnostiek</button> <button type="button" id="fout-herlaad">Herladen</button>';
+      document.body.appendChild(el);
+    }
+    const span = el.querySelector("span");
+    if (span) span.textContent = String(bericht || "onbekende fout").slice(0, 300);
+    const herlaad = el.querySelector("#fout-herlaad");
+    if (herlaad) herlaad.onclick = () => location.reload();
+    const kopieer = el.querySelector("#fout-kopieer");
+    if (kopieer) kopieer.onclick = async () => {
+      const tekst = formatDiagnostics(buildDiagnostics({ version: appVersion, platform: navigator.platform, userAgent: navigator.userAgent, lastError: bericht, logs: data.logs, preferences: data.preferences }));
+      try { await navigator.clipboard.writeText(tekst); kopieer.textContent = "Gekopieerd"; }
+      catch { console.log(tekst); kopieer.textContent = "Zie console"; }
+    };
+  };
+  window.addEventListener("error", event => toon(event?.error?.message || event?.message || "onbekende fout"));
+  window.addEventListener("unhandledrejection", event => toon(event?.reason?.message || String(event?.reason || "onbelofte mislukt")));
+}
 function workBusyView(){
   const syncing = updateRuntime.syncing;
   const busy = selfRuntime?.running || chatBusy || syncing;
@@ -592,6 +619,7 @@ async function bootstrapWorkspace(){
 getVersion().then(v=>{appVersion=v;const pill=document.querySelector(".version-pill");if(pill)pill.textContent="v"+v;const foot=document.querySelector(".sidefoot small");if(foot)foot.textContent="VERSIE "+v+" · PREVIEW";}).catch(()=>{});
 // Globale spraaktoets (Ctrl+Shift+Spatie): start of stop de spraakopname, waar je ook bent.
 if(!isCompanionMode&&!isPetMode)listen("voice-shortcut",event=>{const action=event.payload?.action;page="Chat";chatTool="voice";shell();if(action==="start")document.querySelector("#voice-start")?.click();else if(action==="stop")document.querySelector("#voice-stop")?.click();}).catch(()=>{});
+installFoutVanger();
 bootstrapWorkspace();
 
 // Eén uitklapbare kiezer voor skins (volledige transformatie) en losse kleurthema's.
