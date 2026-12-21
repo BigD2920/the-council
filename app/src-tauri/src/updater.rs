@@ -48,6 +48,10 @@ struct Release {
     body: Option<String>,
     #[serde(default)]
     assets: Vec<Asset>,
+    #[serde(default)]
+    draft: bool,
+    #[serde(default)]
+    prerelease: bool,
 }
 
 #[derive(Deserialize, Clone)]
@@ -210,9 +214,9 @@ fn github_token() -> Option<String> {
     crate::sync::app_token().or_else(|| read_token().ok())
 }
 
-async fn release_request(token: Option<&str>) -> Result<reqwest::Response, String> {
+async fn api_request(url: &str, token: Option<&str>) -> Result<reqwest::Response, String> {
     let mut request = client()?
-        .get(format!("https://api.github.com/repos/{REPO}/releases/latest"))
+        .get(url)
         .header("Accept", "application/vnd.github+json")
         .header("X-GitHub-Api-Version", "2022-11-28");
     if let Some(token) = token {
@@ -222,6 +226,26 @@ async fn release_request(token: Option<&str>) -> Result<reqwest::Response, Strin
         .send()
         .await
         .map_err(|error| format!("Geen verbinding met GitHub: {error}"))
+}
+
+async fn release_request(token: Option<&str>) -> Result<reqwest::Response, String> {
+    api_request(&format!("https://api.github.com/repos/{REPO}/releases/latest"), token).await
+}
+
+/// Haalt de nieuwste releases op (maximaal 30) om een eerdere versie te kunnen terugrollen.
+async fn list_releases() -> Result<Vec<Release>, String> {
+    let url = format!("https://api.github.com/repos/{REPO}/releases?per_page=30");
+    // Eerst met de bestaande GitHub-aanmelding (hogere limiet), daarna altijd anoniem.
+    let token = github_token();
+    let mut response = api_request(&url, token.as_deref()).await?;
+    if !response.status().is_success() && token.is_some() && matches!(response.status().as_u16(), 401 | 403) {
+        response = api_request(&url, None).await?;
+    }
+    if !response.status().is_success() {
+        return Err(rate_limit_message(&response, now_secs())
+            .unwrap_or_else(|| status_message(response.status().as_u16())));
+    }
+    response.json::<Vec<Release>>().await.map_err(|error| format!("Onverwacht antwoord van GitHub: {error}"))
 }
 
 /// Vriendelijke uitleg met wachttijd als GitHub de anonieme limiet meldt; anders None.
@@ -400,19 +424,23 @@ pub async fn update_check(app: tauri::AppHandle) -> Result<UpdateInfo, String> {
 
 /// Downloads and verifies the newest installer, starts it silently once the app
 /// has closed and then restarts The Council. Exits the app on success.
-#[tauri::command]
-pub async fn update_install(app: tauri::AppHandle) -> Result<String, String> {
-    let release = latest_release().await?;
-    let current = current_version(&app);
-    if !is_newer(&release.tag_name, &current) {
-        return Ok(format!("Je hebt al de nieuwste versie ({current})."));
-    }
-    if recently_attempted(&release.tag_name) {
-        return Err(format!(
-            "Update naar {} is kort geleden al geprobeerd, maar de app draait nog op {current}. De app wacht even en probeert het daarna opnieuw; komt de update niet door, installeer de nieuwste versie dan één keer handmatig vanaf de GitHub-releasepagina.",
-            release.tag_name.trim_start_matches('v')
-        ));
-    }
+/// Kiest de nieuwste stabiele release die ouder is dan `current`: de versie om naar terug te rollen.
+/// Concepten, pre-releases en ongeldige tags worden overgeslagen.
+fn pick_rollback_release<'a>(releases: &'a [Release], current: &str) -> Option<&'a Release> {
+    let (current_version, _, _) = parse_version(current)?;
+    releases
+        .iter()
+        .filter(|release| !release.draft && !release.prerelease && valid_release_tag(&release.tag_name))
+        .filter_map(|release| parse_version(&release.tag_name).map(|version| (version, release)))
+        .filter(|(version, _)| *version < current_version)
+        .max_by(|left, right| left.0.cmp(&right.0))
+        .map(|(_, release)| release)
+}
+
+/// Downloadt en verifieert de passende installer van `release` (Ed25519-handtekening op
+/// SHA256SUMS.txt + SHA-256 van het bestand), maakt een databaseback-up, start de stille
+/// installatie en sluit de app. Geeft het pad van de back-up terug.
+async fn install_release(app: &tauri::AppHandle, release: &Release, backup_label: &str) -> Result<String, String> {
     let exe = std::env::current_exe().map_err(|error| format!("Programmapad onbekend: {error}"))?;
     let kind = installer_kind(&exe.to_string_lossy());
     let names: Vec<&str> = release.assets.iter().map(|a| a.name.as_str()).collect();
@@ -426,17 +454,17 @@ pub async fn update_install(app: tauri::AppHandle) -> Result<String, String> {
     let installer = release.assets.iter().find(|a| a.name == name).cloned().ok_or("Installatiebestand ontbreekt.")?;
     let sums_asset = release.assets.iter().find(|a| a.name == "SHA256SUMS.txt").cloned().ok_or("De release mist SHA256SUMS.txt; update geweigerd.")?;
     let sig_asset = release.assets.iter().find(|a| a.name == SIGNATURE_ASSET).cloned().ok_or("De release mist de cryptografische handtekening; update geweigerd.")?;
-    let sums_bytes = download_asset(&sums_asset, &app).await?;
-    let signature = String::from_utf8(download_asset(&sig_asset, &app).await?).map_err(|_| "Releasehandtekening is ongeldig.")?;
+    let sums_bytes = download_asset(&sums_asset, app).await?;
+    let signature = String::from_utf8(download_asset(&sig_asset, app).await?).map_err(|_| "Releasehandtekening is ongeldig.")?;
     verify_manifest_signature(&sums_bytes, &signature)?;
     let sums = String::from_utf8(sums_bytes).map_err(|_| "SHA256SUMS.txt is ongeldig.")?;
     let expected = checksum_for(&sums, &name).ok_or("Geen controlegetal voor het installatiebestand; update geweigerd.")?;
-    let bytes = download_asset(&installer, &app).await?;
+    let bytes = download_asset(&installer, app).await?;
     if sha256_hex(&bytes) != expected {
         return Err("Controlegetal klopt niet; het bestand is niet geïnstalleerd.".into());
     }
-    let backup = crate::backup_state_database(&app, &format!("voor-update-{}", release.tag_name.trim_start_matches('v')))?;
     let version = release.tag_name.trim_start_matches('v');
+    let backup = crate::backup_state_database(app, &format!("{backup_label}-{version}"))?;
     let dir = std::env::temp_dir().join(format!("the-council-update-{version}"));
     std::fs::create_dir_all(&dir).map_err(|error| format!("Tijdelijke map mislukt: {error}"))?;
     let installer_path = dir.join(&name);
@@ -472,7 +500,42 @@ pub async fn update_install(app: tauri::AppHandle) -> Result<String, String> {
         std::thread::sleep(Duration::from_millis(800));
         handle.exit(0);
     });
+    Ok(backup)
+}
+
+#[tauri::command]
+pub async fn update_install(app: tauri::AppHandle) -> Result<String, String> {
+    let release = latest_release().await?;
+    let current = current_version(&app);
+    if !is_newer(&release.tag_name, &current) {
+        return Ok(format!("Je hebt al de nieuwste versie ({current})."));
+    }
+    if recently_attempted(&release.tag_name) {
+        return Err(format!(
+            "Update naar {} is kort geleden al geprobeerd, maar de app draait nog op {current}. De app wacht even en probeert het daarna opnieuw; komt de update niet door, installeer de nieuwste versie dan één keer handmatig vanaf de GitHub-releasepagina.",
+            release.tag_name.trim_start_matches('v')
+        ));
+    }
+    let backup = install_release(&app, &release, "voor-update").await?;
     Ok(format!("Versie {} wordt geïnstalleerd. Back-up: {}. The Council start zo opnieuw.", release.tag_name.trim_start_matches('v'), backup))
+}
+
+/// Rol terug naar de nieuwste stabiele release die ouder is dan de draaiende versie.
+/// Zelfde beveiliging als bijwerken: Ed25519-handtekening, SHA-256-controle en databaseback-up.
+#[tauri::command]
+pub async fn update_rollback(app: tauri::AppHandle) -> Result<String, String> {
+    let current = current_version(&app);
+    let releases = list_releases().await?;
+    let target = pick_rollback_release(&releases, &current)
+        .ok_or_else(|| format!("Geen eerdere versie gevonden om naar terug te rollen (huidige versie {current})."))?;
+    let version = target.tag_name.trim_start_matches('v').to_string();
+    if recently_attempted(&target.tag_name) {
+        return Err(format!(
+            "Terugrollen naar {version} is kort geleden al geprobeerd, maar de app draait nog op {current}. De app wacht even en probeert het daarna opnieuw; komt de terugrol niet door, installeer versie {version} dan één keer handmatig vanaf de GitHub-releasepagina."
+        ));
+    }
+    let backup = install_release(&app, target, "voor-rollback").await?;
+    Ok(format!("Terugrollen naar versie {version} wordt geïnstalleerd. Back-up: {backup}. The Council start zo opnieuw."))
 }
 
 #[cfg(test)]
@@ -557,5 +620,44 @@ mod tests {
         assert!(!same_update_recently_attempted(&marker, "v0.2.72", now + 60, window), "een nieuwere versie is geen lus");
         assert!(!same_update_recently_attempted("", "v0.2.71", now, window), "geen markering: gewoon proberen");
         assert!(!same_update_recently_attempted("v0.2.71", "v0.2.71", now, window), "markering zonder tijd telt niet");
+    }
+
+    fn test_release(tag: &str) -> Release {
+        Release { tag_name: tag.to_string(), body: None, assets: Vec::new(), draft: false, prerelease: false }
+    }
+
+    #[test]
+    fn rollback_kiest_de_nieuwste_oudere_stabiele_release() {
+        let releases = vec![
+            test_release("v0.2.20"),
+            test_release("v0.2.18"),
+            test_release("v0.2.19"),
+            test_release("v0.2.9"),
+            test_release("v0.1.30"),
+        ];
+        assert_eq!(pick_rollback_release(&releases, "0.2.20").map(|r| r.tag_name.as_str()), Some("v0.2.19"));
+        assert_eq!(pick_rollback_release(&releases, "0.2.21").map(|r| r.tag_name.as_str()), Some("v0.2.20"), "nieuwste stabiele versie onder de draaiende");
+        assert_eq!(pick_rollback_release(&releases, "0.2.10").map(|r| r.tag_name.as_str()), Some("v0.2.9"), "numerieke vergelijking, niet tekstueel");
+        assert_eq!(pick_rollback_release(&releases, "0.2.19").map(|r| r.tag_name.as_str()), Some("v0.2.18"), "de nieuwste versie zelf telt niet als terugrol");
+        assert_eq!(pick_rollback_release(&releases, "0.1.30"), None, "niets ouder dan de oudste release");
+        assert_eq!(pick_rollback_release(&releases, "onbekend"), None, "ongeldige huidige versie");
+        assert_eq!(pick_rollback_release(&[], "0.2.20"), None, "geen releases");
+    }
+
+    #[test]
+    fn rollback_slaat_concepten_previews_en_ongeldige_tags_over() {
+        let mut draft = test_release("v0.2.20");
+        draft.draft = true;
+        let mut preview = test_release("v0.2.19");
+        preview.prerelease = true;
+        let releases = vec![
+            draft,
+            preview,
+            test_release("v0.2.18"),
+            test_release("v0.2.17-../../evil"),
+            test_release("0.2.16"),
+        ];
+        assert_eq!(pick_rollback_release(&releases, "0.2.21").map(|r| r.tag_name.as_str()), Some("v0.2.18"));
+        assert_eq!(pick_rollback_release(&releases, "0.2.18"), None, "alleen ongeldige of nieuwere kandidaten over");
     }
 }
