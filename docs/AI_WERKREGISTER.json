@@ -1,6 +1,6 @@
 {
   "_doc": "AI-werkregister: bron van waarheid voor wie waaraan werkt. Beheer met node scripts/ai-work.mjs (start|ping|klaar). Zie docs/AI_WERKAFSPRAKEN.md. Alleen publieke repo-informatie; nooit persoonlijke gegevens of geheimen.",
-  "bijgewerkt": "2026-12-21T11:33:18.222Z",
+  "bijgewerkt": "2026-12-21T12:04:30.396Z",
   "werk": [
     {
       "agent": "opencode-v2",
@@ -73,6 +73,18 @@
       "laatsteSignaal": "2026-12-21T11:33:18.222Z",
       "volgendeStap": "Lokaal npm audit --omit=dev groen; wacht op CI en review; alleen eigenaar merget.",
       "afgerond": "2026-12-21T11:33:18.222Z"
+    },
+    {
+      "agent": "opencode-v2",
+      "taak": "Tooltips voor NL-jargon: bank, rotatie, veto en selfwork (P1-4)",
+      "claim": "collaboration",
+      "branch": "ai/opencode-v2/jargon-tooltips",
+      "pr": 316,
+      "status": "klaar",
+      "gestart": "2026-12-21T12:03:27.745Z",
+      "laatsteSignaal": "2026-12-21T12:04:30.396Z",
+      "volgendeStap": "Lokaal 449/449 tests, 7 nieuwe tooltips-tests en Vite-build groen; wacht op CI en review; alleen eigenaar merget.",
+      "afgerond": "2026-12-21T12:04:30.396Z"
     }
   ]
 }

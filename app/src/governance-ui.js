@@ -1,5 +1,6 @@
 // UI-weergaven voor 20-zetel governance (concentratielimieten, veto's, live benchmarkrunner)
 // en de All-20 Zelf-verbetercyclus. Houdt main.js overzichtelijk en testbaar.
+import { jargonTip } from "./jargon.js";
 import { ensureGovernance, analyzeConcentration, isCandidateVetoed, checkCandidatePolicy, findOpenSeat } from "./roster-policy.js";
 import { BENCHMARK_SUITE_VERSION, ensureBenchmarks, runModelBenchmark, generateReplacementProposals, benchmarkKeyFor } from "./benchmarks.js";
 import { buildAnonymizedTelemetry, runImprovementCycle } from "./improvement.js";
@@ -86,12 +87,12 @@ export function governancePanelView(data, esc) {
   const conc = analyzeConcentration(data.seats, data.candidates);
   const providerSummary = Object.entries(conc.providerCounts).map(([p, n]) => `${p}: ${n}`).join(" · ") || "Nog geen actieve zetels";
   return `<div class="panel">
-  <div class="paneltitle"><h3>Concentratiebeleid & veto's (5/5/5/5 blijft altijd vast)</h3><span class="pill">${gov.enforceCaps ? "🔒 Limieten actief" : "Transparant (niet afgedwongen)"}</span></div>
+  <div class="paneltitle"><h3>Concentratiebeleid & ${jargonTip("veto", "veto's")} (5/5/5/5 blijft altijd vast)</h3><span class="pill">${gov.enforceCaps ? "🔒 Limieten actief" : "Transparant (niet afgedwongen)"}</span></div>
   <div class="stats" style="margin:8px 0">
     <article><small>VS-oorsprong</small><b>${conc.usCount}</b><span>Voorgesteld max: ${gov.maxUsOrigin}</span></article>
     <article><small>Israël-oorsprong</small><b>${conc.israelCount}</b><span>Voorgesteld max: ${gov.maxIsraelOrigin}</span></article>
     <article><small>Rusland-oorsprong</small><b>${conc.russiaCount}</b><span>Gewenst indien wettelijk/beschikbaar</span></article>
-    <article><small>Veto's actief</small><b>${gov.vetoedCandidateIds.length + gov.vetoedProviders.length}</b><span>${esc(providerSummary)}</span></article>
+    <article><small>${jargonTip("veto", "Veto's actief")}</small><b>${gov.vetoedCandidateIds.length + gov.vetoedProviders.length}</b><span>${esc(providerSummary)}</span></article>
   </div>
   <div class="conn-row">
     <label class="obs-check"><input type="checkbox" id="gov-enforce" ${gov.enforceCaps ? "checked" : ""}> Voorgestelde concentratielimieten afdwingen bij zeteltoewijzing</label>

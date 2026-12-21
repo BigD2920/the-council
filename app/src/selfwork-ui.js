@@ -1,4 +1,5 @@
 import { confirm as tauriConfirm } from "@tauri-apps/plugin-dialog";
+import { jargonTip } from "./jargon.js";
 
 // "The Council werkt aan zichzelf": controle van de benodigde software (Git, GitHub CLI,
 // Claude Code en/of Gemini CLI), repo ophalen, doorlopende stappenplannen (bv. Voicechat of
@@ -169,7 +170,7 @@ export function selfWorkCard(rt, esc) {
       : cloudReady
         ? "Een gekozen AI-model (Ollama lokaal of gratis cloud) kan het plan maken én een beperkte patch voorstellen. De app past alleen gecontroleerde wijzigingen op goedgekeurde bestanden toe; tests lopen daarna via GitHub Actions."
         : "";
-  return `<section class="panel sw-card"><div class="paneltitle"><h3>🛠️ The Council werkt aan zichzelf</h3><span class="pill ${ready && st.cloned ? "conn-ok" : ""}">${!st ? "controleren…" : ready ? (st.cloned ? (hasLocalAi ? "klaar voor zelfwerk" : "klaar voor gratis zelfwerk") : "repo nog ophalen") : "installatie/login vereist"}</span></div>
+  return `<section class="panel sw-card"><div class="paneltitle"><h3>🛠️ The Council werkt aan zichzelf (${jargonTip("selfwork", "zelfwerk")})</h3><span class="pill ${ready && st.cloned ? "conn-ok" : ""}">${!st ? "controleren…" : ready ? (st.cloned ? (hasLocalAi ? "klaar voor zelfwerk" : "klaar voor gratis zelfwerk") : "repo nog ophalen") : "installatie/login vereist"}</span></div>
 <p>Laat The Council stap voor stap aan zijn eigen code werken (bijv. Voicechat of open roadmap-stappen). Een gekozen gratis cloudmodel of lokale coding-CLI maakt eerst een plan; na jouw goedkeuring werkt de gekozen agent op een eigen <code>council/*</code>-branch. De app controleert wijzigingen en opent automatisch een <b>Samenwerkingsbewaker-conforme PR</b> met de juiste <code>claim:</code>-regels. Valt de eerste AI uit door usage-limiet, dan wordt het werk bewaard én automatisch overgedragen. Jij merget; daarna ontvangen al je apparaten de update.</p>
 <ul class="sw-tools">${st ? row("git") + row("gh") + row("claude") + row("gemini") : ""}</ul>
 ${failoverHint ? `<small class="obs-muted">${esc(failoverHint)}</small>` : ""}

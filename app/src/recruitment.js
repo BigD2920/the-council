@@ -1,6 +1,7 @@
 // Rekrutering: kandidaten als een strakke lijst met zoekveld, kleine filters en een detailpaneel,
 // in dezelfde stijl als de AI-console. Alleen weergave; de acties (zetel, veto, verwijderen)
 // blijven de bestaande knoppen met hun bestaande handlers.
+import { jargonText } from "./jargon.js";
 import { ensureGovernance, isCandidateVetoed, checkCandidatePolicy } from "./roster-policy.js";
 import { ensureBenchmarks } from "./benchmarks.js";
 
@@ -74,7 +75,7 @@ export function recruitDetail(data, state, esc) {
     <p class="ai-detail-hint">${esc(candidate.notes || "Geen notities.")}</p>
     <div class="conn-row">
       <button data-nominate="${esc(candidate.id)}" ${isVetoed(candidate) ? "disabled" : ""}>Zetel voorstellen</button>
-      <button data-veto="${esc(candidate.id)}">${isVetoed(candidate) ? "Veto opheffen" : "🚫 Veto"}</button>
+      <button data-veto="${esc(candidate.id)}" title="${esc(jargonText("veto"))}">${isVetoed(candidate) ? "Veto opheffen" : "🚫 Veto"}</button>
       <button class="reject" data-remove="${esc(candidate.id)}">Verwijderen</button>
     </div>`;
 }
