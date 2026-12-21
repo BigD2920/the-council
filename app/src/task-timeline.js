@@ -2,7 +2,7 @@
 // een nette tijdlijn (stap, wie, tijd, resultaat) en een lijst met stukken werk
 // (plan, wijziging/aantal bestanden, PR-link, resultaat). Puur (geen DOM).
 
-const PLAIN_ESC = s => String(s ?? "").replace(/[&<>\"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+import { esc as PLAIN_ESC } from "./ui/components.js";
 
 const PR_RE = /https:\/\/github\.com\/[\w.-]+\/[\w.-]+\/pull\/\d+/;
 

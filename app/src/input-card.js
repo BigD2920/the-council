@@ -2,7 +2,7 @@
 // één zin, maximaal drie antwoordknoppen, \"Zo is het goed\", en bij een actie
 // een korte preview. Puur (geen DOM).
 
-const PLAIN_ESC = s => String(s ?? "").replace(/[&<>\"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+import { esc as PLAIN_ESC } from "./ui/components.js";
 
 export const INPUT_CARD_MAX_QUESTION = 240;
 export const INPUT_CARD_MAX_OPTIONS = 3;

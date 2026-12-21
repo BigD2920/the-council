@@ -3,6 +3,8 @@
 // maakt de aandachtstrook. Puur (geen DOM), zodat de UI en tests hetzelfde gebruiken.
 
 // Volgorde in de lijst: eerst wat jou nodig heeft, dan bezig, dan wachtend, dan klaar.
+import { esc as PLAIN_ESC } from "./ui/components.js";
+
 const CATEGORY_BY_STATE = {
   wacht: "attention",
   fout: "attention",
@@ -70,8 +72,6 @@ export function formatWaiting(since, now = Date.now()) {
   if (hours < 24) return `${hours} u`;
   return `${Math.floor(hours / 24)} d`;
 }
-
-const PLAIN_ESC = s => String(s ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 
 /**
  * De aandachtstrook boven de takenlijst. Geeft "" als er nog geen taken zijn,
