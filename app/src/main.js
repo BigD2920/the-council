@@ -394,6 +394,8 @@ const propRejectAll=document.querySelector("#proposals-reject-all");if(propRejec
 document.querySelectorAll("[data-copy-brief]").forEach(b=>b.onclick=async()=>{const p=data.proposals.find(x=>x.id===b.dataset.copyBrief);if(!p)return;const brief=formatProposalHandoffBrief(p);try{await navigator.clipboard?.writeText(brief);alert("PR/Issue-brief gekopieerd naar klembord.");}catch{prompt("Kopieer deze PR/Issue-brief:",brief);}});
 bindCandidateActions();
 bindChatQueue();
+// De knoppen "Voicechat" en "Scherm delen" boven de chat: de handler was bij een refactor verdwenen.
+document.querySelectorAll("[data-chat-tool]").forEach(b=>b.onclick=()=>{chatTool=chatTool===b.dataset.chatTool?"":b.dataset.chatTool;shell()});
 const add=document.querySelector("#add");if(add)add.onclick=()=>{let name=prompt("Modelnaam?");if(!name)return;let provider=prompt("Ontwikkelaar/provider?");if(!provider)return;let bloc=prompt("Geografisch blok: Europa, Azië, Amerika's, Andere regio's","Europa");if(!blocs.includes(bloc))return alert("Ongeldig geografisch blok.");let origin=prompt("Land / oorsprong?");if(!origin)return;data.candidates.unshift({id:crypto.randomUUID(),name,provider,bloc,origin,notes:"Handmatig toegevoegd; nog niet geverifieerd."});addLog("Kandidaat toegevoegd: "+name);shell()};
 const renderRecruitment=()=>{const list=document.querySelector("#candidates"),detail=document.querySelector("#recruit-detail");if(list)list.innerHTML=recruitRows(data,recruitState,esc);if(detail)detail.innerHTML=recruitDetail(data,recruitState,esc);bindRecruitRows();bindCandidateActions();};
 const bindRecruitRows=()=>{document.querySelectorAll("[data-cand-select]").forEach(b=>b.onclick=()=>{recruitState.selected=b.dataset.candSelect;renderRecruitment();});};
