@@ -1,6 +1,7 @@
 // Statusscherm van de raad (eigenaar 2026-12-15: "een status schermpje en de leden activiteit zien met kleurtjes").
 import { ensureCouncilPrefs, memberKey, memberLabel } from "./council-round.js";
 import { classifyModel } from "./connections.js";
+import { jargonTip } from "./jargon.js";
 
 const STATES = {
   ok: { label: "Werkt", cls: "ms-ok" },
@@ -26,7 +27,7 @@ export function statusPanel(data, esc) {
   const tiles = all.map(({ m, bench }) => {
     const s = memberState(data, m); counts[s.state]++;
     const st = STATES[s.state];
-    return `<div class="ms-tile ${st.cls}${bench ? " ms-bench" : ""}" title="${esc(s.note)}"><i></i><div><b>${esc(memberLabel(m))}</b><small>${bench ? "Bank · " : "Raad · "}${esc(classifyModel(m.model))} · ${st.label}</small></div></div>`;
+    return `<div class="ms-tile ${st.cls}${bench ? " ms-bench" : ""}" title="${esc(s.note)}"><i></i><div><b>${esc(memberLabel(m))}</b><small>${bench ? `${jargonTip("bank", "Bank")} · ` : "Raad · "}${esc(classifyModel(m.model))} · ${st.label}</small></div></div>`;
   }).join("");
   const chips = Object.entries(counts).map(([k, n]) => `<span class="ms-chip ${STATES[k].cls}"><i></i>${n} ${STATES[k].label.toLowerCase()}</span>`).join("");
   return `<section class="panel ms-panel"><div class="paneltitle"><h3>Status van je raad</h3><div class="ms-chips">${chips}</div></div>

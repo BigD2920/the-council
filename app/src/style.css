@@ -878,3 +878,8 @@ body.pet-body{background:transparent;min-width:0;overflow:hidden}
 /* Bevestigingskaart voor spraakopdrachten (2026-12-21). */
 .voice-confirm{border-color:var(--accent)}
 .voice-confirm-text{margin:0;font-size:13px;color:var(--text);line-height:1.5}
+
+/* Tooltips voor Nederlands vakjargon (P1-4). */
+.jargon{border-bottom:1px dotted var(--accent-soft);cursor:help;position:relative;outline-offset:2px}
+.jargon::after{content:attr(data-tip);position:absolute;left:0;bottom:calc(100% + 8px);width:max-content;max-width:280px;padding:8px 10px;border-radius:8px;background:#0b0e15;color:var(--text);border:1px solid var(--accent);box-shadow:0 8px 24px #0009;font-size:10px;font-weight:400;line-height:1.5;letter-spacing:0;text-align:left;white-space:normal;z-index:60;opacity:0;visibility:hidden;pointer-events:none;transition:opacity .12s ease}
+.jargon:hover::after,.jargon:focus::after,.jargon:focus-visible::after{opacity:1;visibility:visible}
