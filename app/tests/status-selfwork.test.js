@@ -474,3 +474,26 @@ test("zelfwerk: dialoogfout blokkeert verzending en uitvoering", async () => {
     /Het bevestigingsvenster kon niet worden getoond/
   );
 });
+
+import { startTaskWatchdog } from "../src/selfwork-ui.js";
+
+test("watchdog start zonder pagina, maximaal één keer, en hervat alleen als er niets loopt", () => {
+  const data = {};
+  ensureAutoResumePrefs(data).enabled = true;
+  const t = addTask(data, "Taak na limiet");
+  t.plan = "Plan"; t.state = "overdracht"; t.retryAfter = 1;
+  const timers = [], started = [];
+  const rt = { running: true };
+  const ctx = { getData: () => data, rt, save() {}, addLog() {}, rerender() {} };
+  const opts = { setTimer: (fn, ms) => { timers.push({ fn, ms }); return timers.length; }, run: c => started.push(c) };
+  assert.equal(startTaskWatchdog(ctx, opts), true);
+  assert.equal(startTaskWatchdog(ctx, opts), false, "nooit een tweede timer");
+  assert.equal(timers.length, 1);
+  assert.equal(timers[0].ms, 30_000);
+  timers[0].fn();
+  assert.equal(started.length, 0, "wacht zolang er een taak loopt");
+  rt.running = false;
+  timers[0].fn();
+  assert.equal(t.state, "goedgekeurd");
+  assert.deepEqual(started, [ctx]);
+});

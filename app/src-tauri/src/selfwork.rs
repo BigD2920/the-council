@@ -402,6 +402,34 @@ pub fn sanitize_branch_slug(title: &str) -> String {
     if trimmed.is_empty() { "task".to_string() } else { trimmed.to_string() }
 }
 
+/// Versie van deze app. `release.yml` zet alleen `tauri.conf.json`; `CARGO_PKG_VERSION` blijft 0.1.0.
+fn app_version() -> String {
+    serde_json::from_str::<serde_json::Value>(include_str!("../tauri.conf.json"))
+        .ok()
+        .and_then(|conf| conf["version"].as_str().map(str::to_string))
+        .unwrap_or_else(|| "onbekend".to_string())
+}
+
+/// Vaste herkomstregels voor elke zelfwerk-PR; `scripts/guard-check.sh` weigert een PR zonder deze regels.
+/// De app draait zelf geen tests en zegt dat ook: de checks op GitHub zijn het bewijs.
+fn provenance_lines() -> [String; 2] {
+    let os = match std::env::consts::OS {
+        "windows" => "Windows",
+        "macos" => "macOS",
+        "linux" => "Linux",
+        other => other,
+    };
+    [
+        format!("Gemaakt door: The Council-app {} op {os}", app_version()),
+        "Testbewijs: niet lokaal getest door de app -> zie de GitHub Actions-checks op deze PR".to_string(),
+    ]
+}
+
+/// Verwijdert onzichtbare controle-tekens (zoals BEL of ESC) uit PR-tekst; regeleinden en tabs blijven.
+fn clean_pr_text(text: &str) -> String {
+    text.chars().filter(|c| !c.is_control() || matches!(c, '\n' | '\t')).collect()
+}
+
 pub fn build_pr_body(task_title: &str, claims: &[String], changed_files: &[String], agent_summary: &str) -> String {
     let mut lines = Vec::new();
     lines.push("ACTIE VOOR JOU: controleer de diff en GitHub Actions-checks (Samenwerkingsbewaker + Windows desktop build) en merge deze PR naar main als alles klopt.".to_string());
@@ -412,6 +440,8 @@ pub fn build_pr_body(task_title: &str, claims: &[String], changed_files: &[Strin
     if !claims.is_empty() {
         lines.push(String::new());
     }
+    lines.extend(provenance_lines());
+    lines.push(String::new());
     lines.push("## Automatisch voorbereid door The Council".to_string());
     if !task_title.trim().is_empty() {
         lines.push(format!("- **Taak:** {}", task_title.trim().chars().take(240).collect::<String>()));
@@ -430,7 +460,7 @@ pub fn build_pr_body(task_title: &str, claims: &[String], changed_files: &[Strin
     }
     lines.push(String::new());
     lines.push("Controleer de volledige diff, commits en alle GitHub Actions-checks voordat je deze PR samenvoegt. The Council merget nooit zelf.".to_string());
-    lines.join("\n")
+    clean_pr_text(&lines.join("\n"))
 }
 
 pub fn is_usage_or_limit_error(msg: &str) -> bool {
@@ -491,6 +521,8 @@ pub fn build_wip_handoff_pr_body(
     if !claims.is_empty() {
         lines.push(String::new());
     }
+    lines.extend(provenance_lines());
+    lines.push(String::new());
     lines.push("## 🛟 Automatisch WIP-checkpoint (overdracht zonder werkverlies)".to_string());
     if !task_title.trim().is_empty() {
         lines.push(format!("- **Taak:** {}", task_title.trim().chars().take(240).collect::<String>()));
@@ -517,7 +549,7 @@ pub fn build_wip_handoff_pr_body(
     lines.push(format!("git fetch origin {branch} && git checkout {branch}"));
     lines.push("```".to_string());
     lines.push("Gooi bestaande commits op deze branch NIET weg; werk verder vanaf dit checkpoint en zet deze Draft PR op Ready for Review zodra de taak en tests klaar zijn.".to_string());
-    lines.join("\n")
+    clean_pr_text(&lines.join("\n"))
 }
 
 const MAX_CLOUD_PLAN_CONTEXT_CHARS: usize = 28_000;
@@ -1208,7 +1240,7 @@ fn save_wip_checkpoint(dir: &Path, expected_branch: &str, task_title: &str, reas
                 url
             }
             _ => {
-                let pr_title = format!("WIP checkpoint: {}", if short_title.is_empty() { "zelfverbetering" } else { &short_title });
+                let pr_title = clean_pr_text(&format!("WIP checkpoint: {}", if short_title.is_empty() { "zelfverbetering" } else { &short_title }));
                 run_gh(&["pr", "create", "--draft", "--repo", REPO_SLUG, "--base", "main", "--head", expected_branch, "--title", &pr_title, "--body", &body])
                     .unwrap_or_default()
             }
@@ -1323,7 +1355,7 @@ fn publish_task_pr(dir: &Path, expected_branch: &str, task_title: &str, agent_su
     }
     git(dir, &["push", "origin", expected_branch])?;
     let existing = run_gh(&["pr", "list", "--repo", REPO_SLUG, "--head", expected_branch, "--json", "url", "--jq", ".[0].url"]);
-    let pr_title = format!("The Council: {}", if short_title.is_empty() { "gecontroleerde zelfverbetering" } else { &short_title });
+    let pr_title = clean_pr_text(&format!("The Council: {}", if short_title.is_empty() { "gecontroleerde zelfverbetering" } else { &short_title }));
     let body = build_pr_body(&short_title, &claims, &changed_files, agent_summary);
     let url = match existing {
         Ok(url) if !url.is_empty() => {
@@ -1681,6 +1713,21 @@ mod tests {
         assert!(body.contains("app/src/voice.js"));
         assert!(body.contains("Claude Code → Gemini CLI (automatische overdracht)"));
         assert!(body.contains("merget nooit zelf"));
+    }
+
+    #[test]
+    fn pr_bodies_state_origin_and_contain_no_control_characters() {
+        let origin = format!("\nGemaakt door: The Council-app {} op ", app_version());
+        assert_ne!(app_version(), "onbekend");
+        let body = build_pr_body("Tekst\u{7}fout \u{1b}herstellen", &[], &["app/src/a.js".into()], "Claude\u{8} Code");
+        let wip = build_wip_handoff_pr_body("Taak", "ai/council/taak-1", "abc1234", "limiet\u{7}", &[], &[], "a.js | 1 +");
+        for text in [&body, &wip] {
+            assert!(text.contains(&origin));
+            assert!(text.contains("\nTestbewijs: "));
+            assert!(!text.chars().any(|c| c.is_control() && c != '\n' && c != '\t'));
+        }
+        assert!(body.contains("- **Taak:** Tekstfout herstellen\n"));
+        assert_eq!(clean_pr_text("é 🎙️\ta\r\nb"), "é 🎙️\ta\nb");
     }
 
     #[test]

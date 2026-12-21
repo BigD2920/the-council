@@ -1,3 +1,7 @@
+ACTIE VOOR JOU: 
+
+<!-- One line per protected area you touch (table in AGENTS.md), e.g. "claim: sync". -->
+
 ## Goal and user requirement
 <!-- Link the issue and state the one observable outcome. -->
 
@@ -6,6 +10,9 @@
 - Explicitly not included:
 
 ## AI contributor status
+<!-- PRs made by The Council app itself (branch ai/council/*) must contain these two lines; the app adds them:
+Gemaakt door: The Council-app <version> op <OS>
+Testbewijs: <command> -> <result> -->
 - Agent:
 - Branch:
 - Base commit:
