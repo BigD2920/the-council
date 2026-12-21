@@ -1,0 +1,6 @@
+/* Foutbanner: zichtbaar maken wat er misging in plaats van een leeg scherm (2026-12-21). */
+.fout-banner{position:fixed;top:0;left:0;right:0;z-index:100;display:flex;gap:8px;align-items:center;flex-wrap:wrap;background:#3a1216;border-bottom:1px solid #6b2a30;color:#ffd9dc;font:12px Inter,Segoe UI,Arial,sans-serif;padding:8px 12px;box-shadow:0 6px 20px #0007}
+.fout-banner b{color:#ff9aa2}
+.fout-banner span{flex:1;min-width:160px;overflow-wrap:anywhere}
+.fout-banner button{background:#4a1a1f;border:1px solid #7a3038;color:#ffd9dc;border-radius:6px;padding:4px 9px;font-size:11px;cursor:pointer}
+.fout-banner button:hover{background:#5c2127}
