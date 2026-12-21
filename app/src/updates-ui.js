@@ -169,9 +169,46 @@ export function looksLikeGithubToken(t) {
   return /^(github_pat_|ghp_)[A-Za-z0-9_]{20,290}$/.test(String(t || "").trim());
 }
 
+export const MAX_RELEASE_NOTES_CHARS = 1200;
+export const MAX_RELEASE_NOTES_ITEMS = 12;
+
+/**
+ * Zet de release-notities van GitHub om naar korte, leesbare tekstregels voor de updatekaart:
+ * koppen en scheidingslijnen vallen weg, markdown-links worden hun label, opmaaktekens
+ * verdwijnen en de lijst wordt begrensd. De aanroeper escapet de regels voor HTML.
+ */
+export function formatReleaseNotes(notes, maxChars = MAX_RELEASE_NOTES_CHARS, maxItems = MAX_RELEASE_NOTES_ITEMS) {
+  const raw = String(notes ?? "").replace(/\r\n?/g, "\n");
+  const lines = [];
+  for (const bron of raw.split("\n")) {
+    const regel = bron.trim();
+    if (!regel || /^#{1,6}(\s|$)/.test(regel) || /^[-*_]{3,}$/.test(regel)) continue;
+    const schoon = regel
+      .replace(/^>\s?/, "")
+      .replace(/^([-*+]|\d+[.)])\s+/, "")
+      .replace(/!\[([^\]]*)\]\([^)]*\)/g, "$1")
+      .replace(/\[([^\]]+)\]\([^)]*\)/g, "$1")
+      .replace(/[*_`~]+/g, "")
+      .replace(/\s+/g, " ")
+      .trim();
+    if (!schoon) continue;
+    lines.push(lines.length ? "• " + schoon : schoon);
+    if (lines.length >= Math.max(1, Number(maxItems) || MAX_RELEASE_NOTES_ITEMS)) break;
+  }
+  let tekst = lines.join("\n");
+  const max = Math.max(20, Number(maxChars) || MAX_RELEASE_NOTES_CHARS);
+  if (tekst.length > max) {
+    const afgekapt = tekst.slice(0, max - 1);
+    const laatsteRegel = afgekapt.lastIndexOf("\n");
+    tekst = (laatsteRegel > max * 0.5 ? afgekapt.slice(0, laatsteRegel) : afgekapt).trimEnd() + "…";
+  }
+  return tekst;
+}
+
 export function updatesCard(data, rt, esc) {
   const s = ensureSyncPrefs(data);
   const st = rt.status;
+  const releaseNotes = rt.pendingUpdate ? formatReleaseNotes(rt.pendingUpdate.notes) : "";
   const auth = authSummary(st);
   const login = rt.login;
   const when = iso => iso ? new Date(iso).toLocaleString("nl-BE") : "nog nooit";
@@ -183,7 +220,7 @@ export function updatesCard(data, rt, esc) {
   <div class="paneltitle"><h3>🔄 Updates en synchronisatie</h3><span class="pill ${auth.ok ? "conn-ok" : ""}">${st ? `Versie ${esc(st.current)} · ${esc(auth.label)}` : "…"}</span></div>
   <small class="upd-version-line">${st?.current ? `Geïnstalleerd: v${esc(st.current)}` : "Versie wordt geladen…"}${rt.pendingUpdate ? ` · nieuwste beschikbaar: v${esc(rt.pendingUpdate.latest)}` : rt.latestChecked ? " · je hebt de nieuwste versie" : ""}</small>
   <p><b>Updates worden vanzelf gedetecteerd.</b> The Council controleert op de achtergrond (kort na het starten en daarna regelmatig) op een nieuwe, cryptografisch ondertekende Windows-release. Installeren gebeurt pas nadat jij het bevestigt; daarna controleert de app de Ed25519-handtekening én de SHA-256-controlegetallen en maakt eerst een databaseback-up.</p>
-  ${rt.pendingUpdate ? `<div class="conn-result ok"><p><b>Nieuwe versie ${esc(rt.pendingUpdate.latest)} is beschikbaar.</b> Je hebt ${esc(rt.pendingUpdate.current || st?.current || "?")}. De app installeert alleen als jij het bevestigt.</p><div class="conn-row"><button class="primary" id="upd-install-pending" ${rt.installing ? "disabled" : ""}>${rt.installing ? "Installeren…" : "Installeren en herstarten"}</button><button id="upd-dismiss-pending">Later</button></div></div>` : ""}
+  ${rt.pendingUpdate ? `<div class="conn-result ok"><p><b>Nieuwe versie ${esc(rt.pendingUpdate.latest)} is beschikbaar.</b> Je hebt ${esc(rt.pendingUpdate.current || st?.current || "?")}. De app installeert alleen als jij het bevestigt.</p><div class="conn-row"><button class="primary" id="upd-install-pending" ${rt.installing ? "disabled" : ""}>${rt.installing ? "Installeren…" : "Installeren en herstarten"}</button><button id="upd-dismiss-pending">Later</button></div>${releaseNotes ? `<details class="upd-help" open><summary>Wat is er nieuw in v${esc(rt.pendingUpdate.latest)}?</summary><p style="white-space:pre-line;margin:6px 0 0">${esc(releaseNotes)}</p></details>` : ""}</div>` : ""}
   <p><b>Synchroniseren zonder sleutels:</b> klik één keer op <i>Aanmelden met GitHub</i> op elk apparaat (pc, laptop, gsm). Je krijgt een korte code, bevestigt die op github.com en klaar. Je pc hoeft niet aan te staan: elk apparaat praat rechtstreeks met je privé-repo <b>the-council-data</b>. Op de gsm kunnen minder lokale modellen beschikbaar zijn, maar je chats, taken, projecten en Council zijn hetzelfde.</p>
   <div class="conn-row"><button class="primary" id="upd-login" ${login?.phase === "waiting" ? "disabled" : ""}>${st?.auth_kind === "app" ? "Opnieuw aanmelden met GitHub" : "Aanmelden met GitHub"}</button><button id="upd-delete" ${st?.has_token ? "" : "disabled"}>Afmelden</button></div>
   ${loginBlock}
