@@ -3,7 +3,8 @@
 - De sneltoets is instelbaar in Instellingen (Ctrl+Shift+Space, Ctrl+Alt+V of Ctrl+Shift+V; alleen deze vaste combinaties zijn toegestaan).
 - Bevestigingskaart in de spraakmodus: "Ik heb verstaan: … · Ik ga: …" met **Ja / Nee / Aanpassen**. Zonder Ja wordt er niets verstuurd of uitgevoerd.
 - Lokale spraak-naar-tekst-kern (`app/src/local-stt.js`): microfoonsamples omzetten naar 16 kHz mono 16-bit WAV, whisper-uitvoer opschonen en de duur berekenen. Met tests (5).
-- whisper.cpp is op deze Windows-pc getest: de engine draait lokaal en een Nederlandse testzin werd herkend (base-model, ±22 s voor 8 s audio op CPU). De native sidecar in de app volgt nog.
+- whisper.cpp is op deze Windows-pc getest: de engine draait lokaal en een Nederlandse testzin werd herkend (base-model, ±22 s voor 8 s audio op CPU).
+- De app-kant: whisper-cli en het model worden één keer gedownload naar de app-map (met SHA-256-controle) en de Voice-pagina kan opnemen en lokaal transcriberen (`stt_prepare`/`stt_transcribe`). Alleen op Windows ingericht.
 - 412/412 app-tests en de build slagen; de Rust-kant is lokaal niet gecompileerd (cargo ontbreekt) en wordt door de Windows-build gecontroleerd.
 
 ## Unreleased — gedeelde UI-componenten (design system, stap 1)
