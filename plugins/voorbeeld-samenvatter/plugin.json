@@ -1,0 +1,15 @@
+{
+  "id": "voorbeeld-samenvatter",
+  "name": "Voorbeeld: Samenvatter",
+  "version": "0.1.0",
+  "description": "Voorbeeld van een declaratieve prompt-plugin: vat een tekst samen in drie punten, zonder code of extra rechten.",
+  "kind": "prompt",
+  "permissions": [],
+  "actions": [
+    {
+      "id": "vat-samen",
+      "title": "Vat samen in 3 punten",
+      "prompt": "Vat de volgende tekst samen in precies drie korte punten in het Nederlands. Noem geen persoonlijke gegevens en doe geen aannames buiten de tekst.\n\n---\n{{tekst}}\n---"
+    }
+  ]
+}
