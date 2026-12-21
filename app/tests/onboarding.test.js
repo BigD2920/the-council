@@ -28,3 +28,19 @@ test("de onboarding toont de stappen met de juiste knoppen", () => {
   assert.match(html, /data-onboarding-finish/);
   assert.match(html, /data-onboarding-skip/);
 });
+
+test("de onboarding dekt modellen, API-sleutels en de privé-datarepo", () => {
+  const ids = ONBOARDING_STEPS.map(s => s.id);
+  assert.deepEqual(ids, ["verbind", "modellen", "data", "vraag", "klaar"]);
+  const actions = ONBOARDING_STEPS.map(s => s.action).filter(Boolean);
+  assert.deepEqual(actions, ["AI-verbindingen", "Council-leden", "Instellingen", "Chat"]);
+  const html = onboardingView({ preferences: {} }, esc);
+  assert.match(html, /API-sleutel/);
+  assert.match(html, /Kies je modellen/);
+  assert.match(html, /privé-datarepo/);
+  assert.match(html, /the-council-data/);
+  assert.match(html, /data-onboarding-go="Council-leden"/);
+  assert.match(html, /data-onboarding-go="Instellingen"/);
+  assert.equal((html.match(/data-onboarding-finish/g) || []).length, 1, "alleen de laatste stap rondt af");
+  assert.equal((html.match(/<article class="onboarding-step">/g) || []).length, ONBOARDING_STEPS.length);
+});
