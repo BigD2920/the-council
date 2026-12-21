@@ -36,6 +36,22 @@ export function buildAnonymizedTelemetry(data) {
   };
 }
 
+/** Herkent een nog open verbetervoorstel dat door de verbetercyclus is gemaakt. */
+export function isOpenImprovementCycleProposal(proposal) {
+  const source = String(proposal?.source || "");
+  return source.startsWith("Improvement Cycle") && (proposal?.status === "Nieuw" || proposal?.status === "Uitgesteld");
+}
+
+/** Zet de verbetercyclus op 0: verwijdert eerdere open cyclusvoorstellen. */
+export function resetImprovementCycleProposals(data) {
+  if (!data || typeof data !== "object") return 0;
+  const proposals = Array.isArray(data.proposals) ? data.proposals : [];
+  const kept = proposals.filter(p => !isOpenImprovementCycleProposal(p));
+  const removed = proposals.length - kept.length;
+  data.proposals = kept;
+  return removed;
+}
+
 export function parseImprovementProposal(rawText, authorLabel) {
   const text = String(rawText || "").trim();
   if (!text) return null;
