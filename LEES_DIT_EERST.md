@@ -82,6 +82,13 @@ Code, workflows, scripts en regels merget de eigenaar nog altijd zelf. Wil je da
 
 ---
 
+## 7. De andere apps van de eigenaar (StudyBuddy, SneakPeak, Webshop Projectplanner, TeamPulse, JobHunter)
+
+- Ze staan **niet** in deze repo, maar samen in de **privé**-repo van de eigenaar (`ai-software-studio`, één map per app onder `apps/`). In The Council zie je ze bij **Apps**; de knop **💬 Chat** opent een project dat de README van die map als context gebruikt.
+- Wil je aan zo'n app werken? Werk dan **in die privé-repo**, niet hier. Lees daar eerst `AGENTS.md`: dat zegt hoe je een app wijzigt **zonder dat ze stopt met werken** op de pc's en gsm waar ze al geïnstalleerd is.
+- Heb je geen toegang tot die repo? Zeg het de eigenaar (`ACTIE VOOR JOU: geef <AI> leestoegang tot ai-software-studio`). Raad niet wat erin staat.
+- **Kopieer niets** uit die privé-repo naar deze publieke repo: geen code, teksten, namen, werkdocumenten of persoonsgegevens. Hier staan alleen de appnaam, de link en de mapnaam (`app/src/apps.js`).
+
 ## Naslag: lees dit alleen als je eraan werkt
 
 | Onderwerp | Document |

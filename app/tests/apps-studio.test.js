@@ -141,6 +141,7 @@ test("studio-bouwknop belooft nieuwste versie + 1, ook als een oudere versie bek
   };
   try {
     const data = {
+      appsCatalogVersion: 2, // al bijgewerkte lijst: geen standaard-apps erbij
       apps: [{
         id: "demo",
         name: "DemoApp",

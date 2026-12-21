@@ -9,6 +9,7 @@ import { familyOf, scoreOf } from "./observatory.js";
 import { entryId, entryLabel, isVisionModel } from "./specialist-teams.js";
 import { addTask } from "./selfwork-ui.js";
 import { jargonText } from "./jargon.js";
+import { parseRepoUrl, linkProjectToRepo } from "./repo-link.js";
 
 export const DEV_TEAM_SIZE = 3;
 const MAX_BUILDS_PER_APP = 6;
@@ -34,22 +35,29 @@ export const DEV_ROLES = [
 ];
 
 // Startlijst uit de studio-registry (14-12-2026). Werkinformatie staat niet in deze code.
+export const STUDIO_REPO = "https://github.com/BigD2920/ai-software-studio";
+// Alle apps van de eigenaar staan samen in die privé-repo (één map per app). Deze publieke code bevat
+// alleen de mapnaam; de inhoud wordt pas in de app gelezen met de GitHub-aanmelding van de eigenaar.
 export const DEFAULT_APPS = [
-  { id: "studybuddy", name: "StudyBuddy", status: "Ontwikkeling", url: "https://claude.ai/artifact/CULoaf1MQCbCFkGRZft9Bq", repo: "https://github.com/BigD2920/ai-software-studio",
+  { id: "studybuddy", name: "StudyBuddy", status: "Ontwikkeling", url: "https://claude.ai/artifact/CULoaf1MQCbCFkGRZft9Bq", repo: STUDIO_REPO, folder: "apps/studybuddy",
     description: "Studie-app voor Graduaat programmeren (C# en Webtech), met podcasts en slides." },
-  { id: "teampulse", name: "TeamPulse", status: "Actief", url: "", repo: "", confidential: true,
+  { id: "teampulse", name: "TeamPulse", status: "Actief", url: "", repo: STUDIO_REPO, folder: "apps/teampulse", confidential: true,
     description: "Werk-app (vertrouwelijk). Werkdocumenten alleen in je eigen privé-repo's; met integriteit behandelen." },
-  { id: "projectplanner", name: "Webshop Projectplanner", status: "Actief", url: "https://claude.ai/artifact/Y38hmSbUB8eC1CA4iyoB7o", repo: "",
+  { id: "projectplanner", name: "Webshop Projectplanner", status: "Actief", url: "https://claude.ai/artifact/Y38hmSbUB8eC1CA4iyoB7o", repo: STUDIO_REPO, folder: "apps/webshop-projectplanner",
     description: "Planner voor het webshopproject." },
-  { id: "sneakpeak", name: "SneakPeak", status: "Testfase", url: "https://claude.ai/artifact/Gtc1JjZ6at4BtxrG5uUeJa", repo: "https://github.com/BigD2920/ai-software-studio",
+  { id: "sneakpeak", name: "SneakPeak", status: "Testfase", url: "https://claude.ai/artifact/Gtc1JjZ6at4BtxrG5uUeJa", repo: STUDIO_REPO, folder: "apps/sneakpeak",
     description: "Lessen opnemen met de gsm als camera (vroeger LesRecorder)." },
-  { id: "jobhunter", name: "JobHunter", status: "Actief", url: "https://claude.ai/artifact/LVNi9MxebFh3FJvPqWKxfj", repo: "https://github.com/BigD2920/ai-software-studio",
+  { id: "jobhunter", name: "JobHunter", status: "Actief", url: "https://claude.ai/artifact/LVNi9MxebFh3FJvPqWKxfj", repo: STUDIO_REPO, folder: "apps/jobhunter",
     description: "Sollicitatietool: vacatures scannen, cv's en brieven." },
-  { id: "launcher", name: "Studio-launcher", status: "Actief", url: "https://claude.ai/artifact/3PMWrs3N8aLKxn8ZVPj7Un", repo: "https://github.com/BigD2920/ai-software-studio",
+  { id: "launcher", name: "Studio-launcher", status: "Actief", url: "https://claude.ai/artifact/3PMWrs3N8aLKxn8ZVPj7Un", repo: STUDIO_REPO, folder: "launcher",
     description: "Centrale startknop voor al je apps." },
 ];
 
 const STATUSES = ["Idee", "Ontwikkeling", "Testfase", "Actief", "Gepauzeerd", "Gearchiveerd"];
+const safeFolder = f => {
+  const v = String(f || "").trim();
+  return v && v.length <= 200 && /^[A-Za-z0-9._-]+(\/[A-Za-z0-9._-]+)*$/.test(v) && !v.split("/").some(x => x === "." || x === "..") ? v : "";
+};
 const safeUrl = u => (/^https:\/\/[^\s"'<>]+$/i.test(String(u || "").trim()) ? String(u).trim() : "");
 
 // Lichtgewicht runtime-status voor de interactieve AI App Studio (niet opgeslagen in SQLite).
@@ -85,10 +93,20 @@ function sanitizeBuild(b, fallbackVersion = 1) {
 
 export function ensureApps(data) {
   if (!Array.isArray(data.apps)) data.apps = DEFAULT_APPS.map(a => ({ ...a }));
+  // Bestaande installaties: ontbrekende standaard-apps toevoegen en lege repo/map aanvullen
+  // (eigen links en statussen van de eigenaar blijven staan). Eenmalig per lijstversie.
+  if ((data.appsCatalogVersion || 0) < 2) {
+    for (const def of DEFAULT_APPS) {
+      const cur = data.apps.find(a => a && a.id === def.id);
+      if (!cur) data.apps.push({ ...def });
+      else { if (!cur.repo) cur.repo = def.repo; if (!cur.folder) cur.folder = def.folder; }
+    }
+    data.appsCatalogVersion = 2;
+  }
   data.apps = data.apps.filter(a => a && typeof a === "object" && a.id && a.name).map(a => ({
     id: String(a.id), name: String(a.name).slice(0, 80), description: String(a.description || "").slice(0, 500),
     status: STATUSES.includes(a.status) ? a.status : "Idee", url: safeUrl(a.url), repo: safeUrl(a.repo),
-    confidential: a.confidential === true, projectId: a.projectId || "",
+    folder: safeFolder(a.folder), confidential: a.confidential === true, projectId: a.projectId || "",
     builds: Array.isArray(a.builds) ? a.builds.map((b, i) => sanitizeBuild(b, i + 1)).filter(Boolean).slice(0, MAX_BUILDS_PER_APP) : [],
   }));
   data.devTeam ??= {};
@@ -317,7 +335,8 @@ export async function buildAppWithTeam({ data, appId, instruction, runtime = nul
 export function appInstructions(app) {
   return [
     `Dit project is de app "${app.name}" (${app.status}). ${app.description}`,
-    app.url ? `App: ${app.url}` : "", app.repo ? `Repo: ${app.repo}` : "",
+    app.url ? `App: ${app.url}` : "", app.repo ? `Repo: ${app.repo}${app.folder ? ` (map ${app.folder})` : ""}` : "",
+    app.repo ? "Werk je aan de code? Lees eerst AGENTS.md in die repo en de README van de map. Zo blijft de app werken op de toestellen waar hij geïnstalleerd is." : "",
     "Werkwijze: het ontwikkelteam van The Council werkt per rol (onderzoeker, productontwerper, architect, UX/UI, bouwer, tester, beveiliging, documentatie), 3 specialisten per rol die elkaars werk controleren. Claude is de leider en schrijft het eindantwoord.",
     "Regels: eerst begrijpen, dan plannen, dan bouwen en testen. Bestaande apps nooit van nul herbouwen zonder akkoord. Altijd gratis. Nederlandse interface. Nooit sleutels of wachtwoorden in code.",
     app.confidential ? "VERTROUWELIJK: werkinformatie met integriteit behandelen; alleen bewaren in de eigen privé-repo's van de eigenaar; niets publiek delen." : "",
@@ -332,9 +351,14 @@ export function openAppProject(data, appId) {
   let project = data.projects.find(p => p.id === app.projectId);
   if (!project) {
     project = { id: "app-" + app.id, name: "App: " + app.name, description: app.description, instructions: appInstructions(app), status: "Actief", progress: 0, phase: "Ontwikkeling", steps: ["Onderzoek", "Plan", "Ontwerp", "Bouwen", "Testen", "Documenteren", "Release"], createdAt: new Date().toISOString(), appId: app.id };
+    const gh = parseRepoUrl(app.repo);
+    if (gh) { project.repo = `${gh.owner}/${gh.repo}`; project.repoFolder = app.folder || ""; }
     if (!data.projects.some(p => p.id === project.id)) data.projects.push(project); else project = data.projects.find(p => p.id === project.id);
     app.projectId = project.id;
   }
+  // Ouder project zonder koppeling: alsnog de repo en map van de app invullen.
+  const gh = parseRepoUrl(app.repo);
+  if (gh && !project.repo) { project.repo = `${gh.owner}/${gh.repo}`; project.repoFolder = app.folder || ""; }
   data.activeProjectId = project.id;
   const prefs = ensureCouncilPrefs(data);
   if (!DEV_ROLES.some(r => r.id === prefs.chatTeam)) prefs.chatTeam = "dev-product";
@@ -348,7 +372,7 @@ export function addApp(data, name, description) {
   const base = n.toLowerCase().normalize("NFD").replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "").slice(0, 40) || "app";
   let id = base, k = 2;
   while (data.apps.some(a => a.id === id)) id = `${base}-${k++}`;
-  data.apps.push({ id, name: n.slice(0, 80), description: String(description || "").trim().slice(0, 500), status: "Idee", url: "", repo: "", confidential: false, projectId: "", builds: [] });
+  data.apps.push({ id, name: n.slice(0, 80), description: String(description || "").trim().slice(0, 500), status: "Idee", url: "", repo: "", folder: "", confidential: false, projectId: "", builds: [] });
   return id;
 }
 
@@ -396,7 +420,7 @@ export function appsView(data, esc) {
     return `<article class="app-card ${a.confidential ? "conf" : ""}">
     <div class="app-head"><b>${esc(a.name)}${latest ? ` <span class="pill conn-ok">v${latest.version}</span>` : ""}</b><select data-app-status="${esc(a.id)}">${STATUSES.map(s => `<option ${a.status === s ? "selected" : ""}>${s}</option>`).join("")}</select></div>
     <p>${esc(a.description)}</p>${a.confidential ? `<small class="app-conf">🔒 Vertrouwelijk: alleen in je eigen privé-repo's</small>` : ""}
-    <div class="app-actions"><button class="primary" data-app-studio="${esc(a.id)}">⚡ Samen bouwen (AI-team)</button><button data-app-work="${esc(a.id)}">💬 Chat</button>${a.url ? `<a href="${esc(a.url)}" target="_blank" rel="noopener noreferrer">Openen ↗</a>` : ""}${a.repo ? `<a href="${esc(a.repo)}" target="_blank" rel="noopener noreferrer">Repo ↗</a>` : ""}<button data-app-link="${esc(a.id)}">🔗 Link</button></div>
+    <div class="app-actions"><button class="primary" data-app-studio="${esc(a.id)}">⚡ Samen bouwen (AI-team)</button><button data-app-work="${esc(a.id)}">💬 Chat</button>${a.url ? `<a href="${esc(a.url)}" target="_blank" rel="noopener noreferrer">Openen ↗</a>` : ""}${a.repo ? `<a href="${esc(a.repo + (a.folder ? "/tree/main/" + a.folder : ""))}" target="_blank" rel="noopener noreferrer">Repo ↗</a>` : ""}<button data-app-link="${esc(a.id)}">🔗 Link</button></div>
   </article>`;
   }).join("");
 
@@ -467,8 +491,15 @@ export function bindApps({ getData, runtime, invoke, save, addLog, rerender, goT
     document.querySelector("#ai-app-studio")?.scrollIntoView?.({ behavior: "smooth", block: "start" });
   });
   document.querySelectorAll("[data-app-work]").forEach(b => b.onclick = () => {
-    const p = openAppProject(getData(), b.dataset.appWork);
-    if (p) { addLog("Gestart met werken aan " + p.name); save(); goToChat(); }
+    const data = getData();
+    const p = openAppProject(data, b.dataset.appWork);
+    if (!p) return;
+    addLog("Gestart met werken aan " + p.name); save(); goToChat();
+    // README, commits en PR's van de app-map ophalen als context voor de raad (best effort,
+    // met de bestaande GitHub-aanmelding; een fout komt bij Projecten te staan).
+    if (p.repo && !p.repoReadmeFetchedAt) {
+      linkProjectToRepo(data, p.id, "https://github.com/" + p.repo, p.repoFolder).then(() => save()).catch(() => {});
+    }
   });
   document.querySelectorAll("[data-app-status]").forEach(s => s.onchange = () => {
     const a = ensureApps(getData()).find(x => x.id === s.dataset.appStatus); if (a) { a.status = s.value; save(); }
