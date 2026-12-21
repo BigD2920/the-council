@@ -1,5 +1,6 @@
 import { SELFWORK_TRACKS } from "./selfwork-ui.js";
 import { ANSI_LEFTOVER_RE, CLI_NOISE_INLINE, CLI_NOISE_RE, GEMINI_UNTRUSTED_MESSAGE, GEMINI_UNTRUSTED_RE, USAGE_LIMIT_RE, ensureSoundPrefs, playTaskTone } from "./selfwork-uitvoering.js";
+import { processTasks, startSelfImprovementFromZero } from "./selfwork-takenrij.js";
 
 // Schone CLI-foutmeldingen, checkpoint-herstel, wachtrij-helpers (auto-hervatten) en het
 // koppelen van de taakrij-knoppen aan de pagina.
@@ -255,9 +256,10 @@ export function bindTasks(ctx) {
   const discover = document.querySelector("#tk-self-improve");
   if (discover) discover.onclick = () => {
     if (rt?.running) return;
-    enqueueSelfImprovementProposal(getData());
-    getData().selfWorkPaused = false;
-    addLog?.("Zelfverbeteringsvoorstel toegevoegd aan de goedkeuringswachtrij");
+    const data = getData();
+    const { reset } = startSelfImprovementFromZero(data);
+    data.selfImproveStartedAt = new Date().toLocaleString("nl-BE");
+    addLog?.(`Zelfverbetering vanaf 0 gestart (${reset.tasks} oude taak/taken en ${reset.proposals} open voorstel(len) gewist)`);
     save(); rerender(); processTasks(ctx);
   };
   const approveAll = document.querySelector("#tk-approve-all");

@@ -1,6 +1,7 @@
 import { AGENT_OPTIONS, SELFWORK_TRACKS, SELF_IMPROVEMENT_TASK, extractAgentLabel, hasAnyAgent, planPrompt, runPrompt } from "./selfwork-ui.js";
 import { TASK_STATES, ensureSoundPrefs, notifyTaskTransition, playTaskTone, renderProgressBar } from "./selfwork-uitvoering.js";
 import { COOLDOWN_OPTIONS, addTask, buildHandoffPrompt, cleanCliError, ensureAutoResumePrefs, ensureTasks, formatCooldownRemaining, isUsageLimitError, parseCheckpointError, prLink } from "./selfwork-taken.js";
+import { resetImprovementCycleProposals } from "./improvement.js";
 import { taskErrorCard } from "./error-card.js";
 import { attentionInfo, attentionStrip, formatWaiting, sortTasksForAttention } from "./task-attention.js";
 import { taskTimelineHtml } from "./task-timeline.js";
@@ -14,6 +15,25 @@ import { inputCardHtml, buildInputCard } from "./input-card.js";
 /** Zet een zelfverbeteringsvoorstel als taak in de wachtrij (wacht op eigenaar-goedkeuring). */
 export function enqueueSelfImprovementProposal(data) {
   return addTask(data, SELF_IMPROVEMENT_TASK, { track: "self-improvement-proposal" });
+}
+
+/** Zet de zelfverbetering op 0: wist oude zelfverbeter-taken en open cyclusvoorstellen. */
+export function resetSelfImprovement(data) {
+  if (!data || typeof data !== "object") return { tasks: 0, proposals: 0 };
+  const tasks = Array.isArray(data.selfTasks) ? data.selfTasks : [];
+  const kept = tasks.filter(t => t.track !== "self-improvement-proposal");
+  const removedTasks = tasks.length - kept.length;
+  data.selfTasks = kept;
+  const removedProposals = resetImprovementCycleProposals(data);
+  data.selfWorkPaused = false;
+  return { tasks: removedTasks, proposals: removedProposals };
+}
+
+/** Handmatige start vanaf 0: wis de oude zoektocht en zet één nieuwe kritische zelfanalyse klaar. */
+export function startSelfImprovementFromZero(data) {
+  const reset = resetSelfImprovement(data);
+  const task = enqueueSelfImprovementProposal(data);
+  return { reset, task };
 }
 export function tasksPanel(data, rt, esc, { open = false } = {}) {
   const tasks = ensureTasks(data);
@@ -67,9 +87,10 @@ ${["nieuw", "goedgekeurd"].includes(t.state) ? `<button class="reject" data-task
   }).join("");
   return `<details class="panel tk-panel" ${open || active || handoffCount ? "open" : ""}><summary><b>🛠️ Doorlopende takenrij</b> <span class="pill ${active && !paused ? "st-busy" : ""}">${paused ? "gepauzeerd" : `${active} actief`}${handoffCount ? ` · 🛟 ${handoffCount} overdracht` : ""} · ${doneCount} klaar · ${tasks.length} totaal${attentionCount > 0 ? ` · 🔔 ${attentionCount} aandacht` : ""}</span></summary>
 <p class="obs-muted">The Council werkt stap voor stap aan de repo; bij een limiet neemt de tweede AI over en blijft het werk bewaard.</p>
+<p class="obs-muted">Zelfverbetering start alleen wanneer jij klikt en begint steeds vanaf 0: oude zelfverbeter-taken en open cyclusvoorstellen worden eerst gewist${data.selfImproveStartedAt ? ` · laatst gestart: ${esc(data.selfImproveStartedAt)}` : ""}.</p>
 ${attentionStrip(tasks, esc)}
 <p class="obs-muted" style="margin:4px 0;font-size:0.84rem">👥 ${esc(whoIsBusy(tasks))} · 📋 Bord: ${boardSummary(tasks).columns.map(c => `${c.label} ${c.count}`).join(", ")}</p>
-<div class="tk-start-grid"><button class="primary" id="tk-self-improve">🔎 Zoek zelf verbeterkansen</button>${primaryTracks}${waitingCount > 1 ? `<button class="primary" id="tk-approve-all">✓ Alle ${waitingCount} plannen goedkeuren</button>` : ""}<button id="tk-toggle-pause">${paused ? "▶ Hervat takenrij" : "⏸ Pauzeer takenrij"}</button></div>
+<div class="tk-start-grid"><button class="primary" id="tk-self-improve">🔄 Zoek zelf verbeterkansen vanaf 0 (manueel)</button>${primaryTracks}${waitingCount > 1 ? `<button class="primary" id="tk-approve-all">✓ Alle ${waitingCount} plannen goedkeuren</button>` : ""}<button id="tk-toggle-pause">${paused ? "▶ Hervat takenrij" : "⏸ Pauzeer takenrij"}</button></div>
 ${moreTracks ? `<details class="tk-more"><summary>Meer stappenplannen (${SELFWORK_TRACKS.length - 4})</summary><div class="tk-start-grid">${moreTracks}</div></details>` : ""}
 ${soundControls}
 ${rows ? `<ul class="tk-list">${rows}</ul>` : `<p class="obs-muted">Nog geen taken. Kies hierboven een doorlopend ontwikkelspoor (bijv. 🎙️ Voicechat) of stuur een bericht met <b>🛠️ Als taak</b> in de chat.</p>`}</details>`;
