@@ -1,3 +1,6 @@
+## Unreleased - vaste volgorde en top 10 voor alle AI's
+- `LEES_DIT_EERST.md`: taken komen uit de vaste volgorde in issue #357 (hoogstens 10 actief), elke AI geeft hoogstens één keer per week een top 10 verbeterideeën in #224, en §7 verwijst naar de takenlijst van de andere apps.
+
 ## Unreleased - commandopalet (Ctrl+K)
 - Ctrl+K opent een commandopalet waarmee je met het toetsenbord naar elke pagina springt of een actie start (nieuwe tab, desktop pet aan/uit). Typ om te zoeken, ↑↓ om te kiezen, Enter om te openen, Esc om te sluiten.
 - Zoeken werkt op exacte naam, begin, gedeelte, meerdere woorden en initialen ("cl" → Council-leden).
