@@ -427,7 +427,7 @@ pub async fn update_check(app: tauri::AppHandle) -> Result<UpdateInfo, String> {
 /// Kiest de nieuwste stabiele release die ouder is dan `current`: de versie om naar terug te rollen.
 /// Concepten, pre-releases en ongeldige tags worden overgeslagen.
 fn pick_rollback_release<'a>(releases: &'a [Release], current: &str) -> Option<&'a Release> {
-    let (current_version, _, _) = parse_version(current)?;
+    let current_version = parse_version(current)?;
     releases
         .iter()
         .filter(|release| !release.draft && !release.prerelease && valid_release_tag(&release.tag_name))
