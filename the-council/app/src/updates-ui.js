@@ -1,0 +1,266 @@
+// 2026-12-19: testrelease om de automatische update end-to-end te controleren.
+// Instellingen-kaart "Updates en synchronisatie" + automatische start-up flow.
+import { confirm as tauriConfirm } from "@tauri-apps/plugin-dialog";
+import { ensureSyncPrefs, syncNow, deviceId, SYNC_INTERVAL_MS } from "./sync.js";
+
+export const TOKEN_HELP_URL = "https://github.com/settings/personal-access-tokens/new";
+export const DATA_REPO_NEW_URL = "https://github.com/new?name=the-council-data&visibility=private";
+
+export function createUpdateRuntime() {
+  return { status: null, checking: false, installing: false, startedAt: 0, message: "", error: "", syncing: false, syncMessage: "", login: null };
+}
+
+/** Klein voortgangsbalkje rechtsboven zolang een update wordt gecontroleerd, gedownload of geïnstalleerd. */
+export function updateProgressView(rt, esc) {
+  if (!rt || (!rt.checking && !rt.installing)) return "";
+  const d = rt.download || {};
+  const pct = d.total > 0 ? Math.min(100, Math.round((d.downloaded / d.total) * 100)) : null;
+  const label = pct !== null ? `Update downloaden… ${pct}%` : rt.installing ? "Update installeren…" : "Update controleren…";
+  return `<div class="upd-progress" id="upd-progress" data-since="${Number(rt.startedAt) || Date.now()}" title="${esc(label)}"><div class="upd-progress-bar"><i style="${pct !== null ? `width:${pct}%;animation:none` : ""}"></i></div><small><span id="upd-progress-label">${esc(label)}</span> <span id="upd-progress-time">0 s</span></small></div>`;
+}
+
+/** Eén listener voor de downloadvoortgang van de updater; werkt de balk bij zonder de pagina te hertekenen. */
+export function listenUpdateProgress(rt) {
+  if (rt._listenStarted) return;
+  rt._listenStarted = true;
+  import("@tauri-apps/api/event")
+    .then(({ listen }) => listen("update-download", event => {
+      const p = event.payload || {};
+      rt.download = { downloaded: Number(p.downloaded) || 0, total: Number(p.total) || 0 };
+      paintUpdateProgress(rt);
+    }).then(unlisten => { rt._unlisten = unlisten; }))
+    .catch(() => { /* buiten Tauri (tests/webbrowser) bestaat de event-API niet */ });
+}
+
+function paintUpdateProgress(rt) {
+  const bar = document.querySelector("#upd-progress");
+  if (!bar) return;
+  const d = rt.download || {};
+  if (!(d.total > 0)) return;
+  const pct = Math.min(100, Math.round((d.downloaded / d.total) * 100));
+  const fill = bar.querySelector(".upd-progress-bar i");
+  if (fill) { fill.style.width = pct + "%"; fill.style.animation = "none"; }
+  const label = document.querySelector("#upd-progress-label");
+  if (label) label.textContent = `Update downloaden… ${pct}% (${(d.downloaded / 1048576).toFixed(1)} / ${(d.total / 1048576).toFixed(1)} MB)`;
+}
+
+/** Eén klik, geen sleutel: GitHub toont een korte code die je op github.com/login/device bevestigt. */
+export const DEVICE_LOGIN_URL = "https://github.com/login/device";
+
+/** Automatische updates: kort na het starten controleren en daarna elke 6 uur opnieuw, zolang de app open staat. */
+export const UPDATE_START_DELAY_MS = 3000;
+export const UPDATE_CHECK_INTERVAL_MS = 6 * 60 * 60 * 1000;
+
+/** In een ontwikkelbuild (vite dev) installeert de app nooit automatisch; de echte app wel. */
+export function autoUpdateAllowed(env) {
+  const e = env === undefined ? (typeof import.meta !== "undefined" ? import.meta.env : undefined) : env;
+  return !(e && e.DEV === true);
+}
+
+/**
+ * Stille automatische update: controleren en, als er een nieuwe versie is, meteen downloaden,
+ * verifiëren, installeren en herstarten. Geen vraag, geen knop, geen optie. De Rust-kant
+ * controleert de Ed25519-handtekening en SHA-256 en maakt eerst een back-up.
+ * Geeft { state: "current" | "installed" | "busy" | "error", ... } terug.
+ */
+export async function autoUpdateOnce({ invoke, rt, onChange = () => {}, addLog = () => {}, allowed = autoUpdateAllowed() }) {
+  if (!allowed) return { state: "disabled" };
+  if (rt.checking || rt.installing) return { state: "busy" };
+  rt.checking = true; rt.startedAt = Date.now(); rt.download = null; rt.error = "";
+  onChange();
+  let result;
+  try {
+    const info = await invoke("update_check");
+    if (!info?.available) {
+      result = { state: "current", current: info?.current ?? "" };
+    } else {
+      rt.checking = false; rt.installing = true; rt.startedAt = Date.now(); rt.download = null;
+      onChange();
+      const message = await invoke("update_install");
+      result = { state: "installed", latest: info.latest ?? "", message: String(message ?? "") };
+      addLog(`Nieuwe versie ${result.latest || "?"} wordt automatisch geïnstalleerd; The Council start opnieuw.`);
+    }
+  } catch (e) {
+    result = { state: "error", error: String(e?.message ?? e) };
+    addLog("Automatische update mislukt: " + result.error);
+  }
+  rt.checking = false; rt.installing = false;
+  onChange();
+  return result;
+}
+
+/**
+ * Vraagt de eigenaar om bevestiging voordat de app installeert en opnieuw start.
+ * Gebruikt de native Tauri-dialoog: WebView2's window.confirm gaf in de praktijk
+ * "geannuleerd" terug, ook als de eigenaar op OK klikte, waardoor updates nooit installeerden.
+ * Ontbreekt de dialoog, dan wordt niets geïnstalleerd (fail closed).
+ */
+export async function confirmInstall(info, confirmFn = tauriConfirm) {
+  const message = `Nieuwe versie ${info?.latest} installeren? The Council sluit af en start na de installatie opnieuw.`;
+  if (typeof confirmFn !== "function") return false;
+  try {
+    return (await confirmFn(message, { title: "The Council", kind: "warning" })) === true;
+  } catch {
+    return false;
+  }
+}
+
+/** "ABCD-1234" → nette weergave; alles wat geen aanmeldcode lijkt wordt geweigerd (nooit HTML injecteren). */
+export function formatUserCode(code) {
+  const c = String(code || "").trim().toUpperCase();
+  return /^[A-Z0-9]{4}-?[A-Z0-9]{4}$/.test(c) ? (c.includes("-") ? c : c.slice(0, 4) + "-" + c.slice(4)) : "";
+}
+
+/** Vertaalt de status van de Rust-kant naar een korte Nederlandse uitleg voor de kaart. */
+export function authSummary(status) {
+  if (!status) return { label: "…", ok: false };
+  if (status.auth_kind === "app") return { label: "aangemeld bij GitHub", ok: true };
+  if (status.auth_kind === "pat") return { label: "oude datasleutel bewaard", ok: true };
+  if (status.auth_kind === "expired") return { label: "GitHub-aanmelding verlopen · opnieuw aanmelden", ok: false };
+  return { label: "nog niet aangemeld", ok: false };
+}
+
+/**
+ * Doorloopt de GitHub-aanmelding (device flow): vraagt een code, laat die zien en vraagt GitHub
+ * op het opgegeven interval of je hem hebt bevestigd. Puur en testbaar: `sleep` en `now` zijn injecteerbaar.
+ * Geeft { ok, state, error } terug; `onUpdate(login)` wordt bij elke wijziging aangeroepen.
+ */
+export async function runDeviceLogin({ invoke, onUpdate = () => {}, sleep = ms => new Promise(r => setTimeout(r, ms)), now = () => Date.now(), isCancelled = () => false }) {
+  let start;
+  try { start = await invoke("update_save_token", { token: "", mode: "device_start" }); }
+  catch (e) { const error = String(e?.message ?? e); onUpdate({ phase: "error", error }); return { ok: false, state: "error", error }; }
+  const userCode = formatUserCode(start?.user_code);
+  const deviceCode = String(start?.device_code || "");
+  if (!userCode || !deviceCode) { const error = "GitHub gaf geen bruikbare aanmeldcode."; onUpdate({ phase: "error", error }); return { ok: false, state: "error", error }; }
+  const expiresAt = now() + Math.max(60, Number(start.expires_in) || 900) * 1000;
+  let interval = Math.min(60, Math.max(1, Number(start.interval) || 5));
+  onUpdate({ phase: "waiting", userCode, uri: DEVICE_LOGIN_URL, expiresAt });
+  while (now() < expiresAt) {
+    await sleep((interval + 1) * 1000);
+    if (isCancelled()) { onUpdate(null); return { ok: false, state: "cancelled" }; }
+    let r;
+    try { r = await invoke("update_save_token", { token: deviceCode, mode: "device_poll" }); }
+    catch (e) { const error = String(e?.message ?? e); onUpdate({ phase: "error", error }); return { ok: false, state: "error", error }; }
+    if (r?.state === "done") { onUpdate({ phase: "done" }); return { ok: true, state: "done" }; }
+    if (r?.state === "slow_down") interval = Math.min(120, Math.max(interval + 5, Number(r.interval) || interval + 5));
+    else if (r?.state === "expired") { const error = "De code is verlopen. Klik opnieuw op Aanmelden met GitHub."; onUpdate({ phase: "error", error }); return { ok: false, state: "expired", error }; }
+    else if (r?.state === "denied") { const error = "Aanmelden is geweigerd op github.com."; onUpdate({ phase: "error", error }); return { ok: false, state: "denied", error }; }
+  }
+  const error = "De code is verlopen. Klik opnieuw op Aanmelden met GitHub.";
+  onUpdate({ phase: "error", error });
+  return { ok: false, state: "expired", error };
+}
+
+export function looksLikeGithubToken(t) {
+  return /^(github_pat_|ghp_)[A-Za-z0-9_]{20,290}$/.test(String(t || "").trim());
+}
+
+export function updatesCard(data, rt, esc) {
+  const s = ensureSyncPrefs(data);
+  const st = rt.status;
+  const auth = authSummary(st);
+  const login = rt.login;
+  const when = iso => iso ? new Date(iso).toLocaleString("nl-BE") : "nog nooit";
+  const loginBlock = login?.phase === "waiting"
+    ? `<div class="conn-result"><p><b>Stap 1:</b> open <a href="${DEVICE_LOGIN_URL}" target="_blank" rel="noopener noreferrer">github.com/login/device</a> · <b>Stap 2:</b> typ de code <b class="upd-code" style="font-size:1.6em;letter-spacing:.15em">${esc(login.userCode)}</b> · <b>Stap 3:</b> kies <i>Authorize</i>. Deze pagina merkt het vanzelf en rondt de koppeling af.</p><div class="conn-row"><button id="upd-copy-code">Code kopiëren</button><button id="upd-cancel-login">Annuleren</button></div></div>`
+    : login?.phase === "done" ? `<div class="conn-result ok"><p>✅ Aangemeld. Synchronisatie staat aan; je chats, taken, projecten en Council zijn op al je apparaten gelijk.</p></div>` : "";
+  return `<div class="panel upd-card">
+  <div class="paneltitle"><h3>🔄 Updates en synchronisatie</h3><span class="pill ${auth.ok ? "conn-ok" : ""}">${st ? `Versie ${esc(st.current)} · ${esc(auth.label)}` : "…"}</span></div>
+  <div class="conn-row"><button class="primary" id="upd-login" ${login?.phase === "waiting" ? "disabled" : ""}>${st?.auth_kind === "app" ? "Opnieuw aanmelden met GitHub" : "Aanmelden met GitHub"}</button><button id="upd-delete" ${st?.has_token ? "" : "disabled"}>Afmelden</button></div>
+  ${loginBlock}
+  <details class="upd-help"><summary>Liever een eigen sleutel plakken? (oude methode)</summary>
+    <small>Maak een <a href="${TOKEN_HELP_URL}" target="_blank" rel="noopener noreferrer">fine-grained token</a> met alleen toegang tot <b>the-council-data</b> (Contents: Read and write). De sleutel komt in Windows Referentiebeheer of de Android-keystore.</small>
+    <div class="conn-row"><input id="upd-token" type="password" autocomplete="off" placeholder="github_pat_…" class="search"><button id="upd-save">Bewaren</button></div>
+  </details>
+  ${rt.error ? `<div class="conn-result err"><p>${esc(rt.error)}</p></div>` : ""}
+  <div class="conn-row"><button id="sync-now" ${st?.has_token && !rt.syncing ? "" : "disabled"}>${rt.syncing ? "Synchroniseren…" : "Nu synchroniseren"}</button><small>Dit apparaat: ${esc(deviceId())} · laatste synchronisatie: ${esc(when(s.lastSync))}${rt.syncMessage ? " · " + esc(rt.syncMessage) : ""}</small></div>
+  ${s.lastError ? `<div class="conn-result err"><p>Synchronisatie: ${esc(s.lastError)}</p></div>` : ""}
+</div>`;
+}
+
+export async function refreshUpdateStatus(rt, invoke) {
+  try { rt.status = await invoke("update_status"); } catch (e) { rt.status = { current: "?", has_token: false, auth_kind: "none" }; rt.error = String(e?.message ?? e); }
+}
+
+export function bindUpdates({ getData, rt, invoke, save, addLog, rerender }) {
+  const $ = s => document.querySelector(s);
+  listenUpdateProgress(rt);
+  const save_ = $("#upd-save");
+  if (save_) save_.onclick = async () => {
+    const input = $("#upd-token");
+    const token = input.value.trim();
+    input.value = "";
+    if (!looksLikeGithubToken(token)) { rt.error = "Dit lijkt geen GitHub-sleutel (begint met github_pat_)."; rerender(); return; }
+    try { await invoke("update_save_token", { token }); rt.error = ""; rt.message = "Sleutel bewaard."; addLog("GitHub-sleutel voor datasynchronisatie bewaard"); }
+    catch (e) { rt.error = String(e?.message ?? e); }
+    await refreshUpdateStatus(rt, invoke); rerender();
+  };
+  const login = $("#upd-login");
+  if (login) login.onclick = async () => {
+    rt.error = ""; rt.message = ""; rt.loginCancelled = false;
+    let opened = false;
+    const r = await runDeviceLogin({
+      invoke,
+      isCancelled: () => rt.loginCancelled === true,
+      onUpdate: l => {
+        rt.login = l; rerender();
+        if (l?.phase === "waiting" && !opened) { opened = true; invoke("open_external", { url: l.uri }).catch(() => {}); }
+      },
+    });
+    if (r.ok) {
+      ensureSyncPrefs(getData()).enabled = true; save();
+      addLog("Aangemeld bij GitHub (sleutelloos); synchronisatie tussen apparaten staat aan");
+      await refreshUpdateStatus(rt, invoke); rerender();
+      await runSync({ getData, rt, invoke, save, addLog, rerender });
+    } else if (r.state !== "cancelled") { rt.error = r.error || "Aanmelden mislukt."; rerender(); }
+  };
+  const copy = $("#upd-copy-code");
+  if (copy) copy.onclick = () => { try { navigator.clipboard?.writeText(rt.login?.userCode || ""); rt.message = "Code gekopieerd."; rerender(); } catch { /* klembord niet beschikbaar */ } };
+  const cancel = $("#upd-cancel-login");
+  if (cancel) cancel.onclick = () => { rt.loginCancelled = true; rt.login = null; rerender(); };
+  const del = $("#upd-delete");
+  if (del) del.onclick = async () => {
+    try { await invoke("update_delete_token"); rt.message = "Afgemeld."; rt.login = null; addLog("Afgemeld bij GitHub (sleutel en aanmelding verwijderd)"); } catch (e) { rt.error = String(e?.message ?? e); }
+    await refreshUpdateStatus(rt, invoke); rerender();
+  };
+  // Seconden bij het voortgangsbalkje zonder de hele pagina opnieuw te renderen.
+  const progress = $("#upd-progress");
+  if (progress && !rt._tick) {
+    rt._tick = setInterval(() => {
+      const bar = $("#upd-progress"), time = $("#upd-progress-time");
+      if (!bar || !time) { clearInterval(rt._tick); rt._tick = null; return; }
+      const since = Number(bar.dataset.since) || Date.now();
+      time.textContent = Math.max(0, Math.round((Date.now() - since) / 1000)) + " s";
+    }, 1000);
+  }
+  const now = $("#sync-now");
+  if (now) now.onclick = () => runSync({ getData, rt, invoke, save, addLog, rerender });
+}
+
+export async function runSync({ getData, rt, invoke, save, addLog, rerender }) {
+  if (rt.syncing) return;
+  rt.syncing = true; rerender();
+  const r = await syncNow({ data: getData(), invoke, save, addLog });
+  rt.syncing = false;
+  rt.syncMessage = r.ok ? (r.changed ? `samengevoegd met ${r.devices} andere pc('s)` : "alles gelijk") : "";
+  rerender();
+  return r;
+}
+
+/**
+ * Bij opstarten: updates gaan volledig vanzelf op de achtergrond (controleren en stil installeren,
+ * kort na de start en daarna elke 6 uur). Daarnaast synchroniseren en elke 5 minuten herhalen.
+ * Fouten komen alleen in het activiteitenlog; de gebruiker ziet geen melding of knop.
+ */
+export async function startupUpdatesAndSync({ getData, rt, invoke, save, addLog, rerender, timers = { setTimeout: (fn, ms) => setTimeout(fn, ms), setInterval: (fn, ms) => setInterval(fn, ms) } }) {
+  await refreshUpdateStatus(rt, invoke);
+  rerender();
+  const autoTick = () => { autoUpdateOnce({ invoke, rt, onChange: rerender, addLog }).catch(() => {}); };
+  if (autoUpdateAllowed()) {
+    timers.setTimeout(autoTick, UPDATE_START_DELAY_MS);
+    timers.setInterval(autoTick, UPDATE_CHECK_INTERVAL_MS);
+  }
+  const tick = () => { if (ensureSyncPrefs(getData()).enabled && rt.status?.has_token) runSync({ getData, rt, invoke, save, addLog, rerender }); };
+  tick();
+  timers.setInterval(tick, SYNC_INTERVAL_MS);
+}
