@@ -2,6 +2,10 @@
 - `.github/workflows/automerge.yml`: `PROTECTED` beschermt nu alle root-`*.md` (regels, instructies en opdrachten van de eigenaar, inclusief `README.md`, `AI_CONTEXT_PACK.md`, `AI_COLLABORATION_ADDENDUM.md`, `AI_REPORT_SYSTEM.md`, `AI_TEAM_ROOM.md`), alle `skills/**`, `docs/sitrep/data.json`, `docs/claim-areas.json` en `docs/COORDINATION_PROTOCOL.md`. Regel- en workflowbestanden vallen buiten `ALLOWED`.
 - De minimumleeftijd van 60 minuten wordt gemeten vanaf `updated_at` (laatste wijziging/push) in plaats van `created_at`, zodat een nieuwe push de klok opnieuw start.
 - Nieuwe test `scripts/automerge-beleid.test.mjs` (7 tests): leest `ALLOWED`/`PROTECTED` uit de workflow en controleert gewone docs, alle beschermde paden, een docs-PR met één beschermd bestand en de leeftijdsberekening. Meegenomen in `scripts-tests.yml`.
+## Unreleased - Parallelle live-visualisatie per specialist (P2-6)
+- Specialistenteams tonen tijdens een ronde een live-overzicht: de vaste stappen (onafhankelijk antwoord, foutencontrole, eindoordeel) en per specialist een eigen baan met status (wacht, bezig, klaar, fout), huidige stap, tijd en laatste bericht.
+- `specialist-teams.js`: `SPECIALIST_STEPS`, `createSpecialistRun`, `applySpecialistLive` en `specialistRunView`; `runSpecialistCollaboration` meldt gebeurtenissen via de optionele `onLive`-callback zonder het bestaande gedrag te veranderen. `council-chat.js` toont het overzicht in het activiteitenpaneel. Stijlen staan in `app/src/specialist-live.css` (gelinkt vanuit `index.html`).
+- 6 nieuwe tests; 486/486 app-tests en de build slagen.
 
 ## Unreleased — één bron van waarheid voor claimgebieden
 - Nieuw `docs/claim-areas.json`: alle beschermde claimgebieden, hun bestandspatronen en de vlag `gedeeld` op één plek. `scripts/guard-check.sh` leest dat bestand in plaats van een eigen lijst in de guard.
