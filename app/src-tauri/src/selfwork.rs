@@ -1103,7 +1103,7 @@ fn prepare_task_branch(dir: &Path, task_title: &str, resume_branch: Option<&str>
         }
 
         // 2. Normale start (of hervatting van onafgeronde lokale werkboom na app-herstart).
-        if is_council_work_branch(current_branch) {
+        if is_council_work_branch(&current_branch) {
             if !status.trim().is_empty() {
                 return Ok((current_branch.trim().to_string(), String::new()));
             }
@@ -1140,7 +1140,7 @@ fn save_wip_checkpoint(dir: &Path, expected_branch: &str, task_title: &str, reas
         return fallback();
     }
     let Ok(branch) = git(dir, &["branch", "--show-current"]) else { return fallback(); };
-    if branch.trim() != expected_branch || !is_council_work_branch(branch) {
+    if branch.trim() != expected_branch || !is_council_work_branch(&branch) {
         return fallback();
     }
     let short_title: String = task_title.trim().lines().next().unwrap_or("zelfverbetering").chars().take(64).collect();
@@ -1224,7 +1224,7 @@ fn save_wip_checkpoint(dir: &Path, expected_branch: &str, task_title: &str, reas
 /// handoff to a backup AI CLI (e.g. Claude Code -> Gemini CLI) so zero edits are lost.
 fn commit_wip_local(dir: &Path, expected_branch: &str, task_title: &str, agent_label: &str) -> Result<Option<(String, String)>, String> {
     let branch = git(dir, &["branch", "--show-current"])?;
-    if branch.trim() != expected_branch || !is_council_work_branch(branch) {
+    if branch.trim() != expected_branch || !is_council_work_branch(&branch) {
         return Err("Zelfwerk heeft de taakbranch verlaten; automatische overdracht gestopt.".into());
     }
     let status = git(dir, &["status", "--porcelain"]).unwrap_or_default();
@@ -1260,7 +1260,7 @@ fn publish_task_pr(dir: &Path, expected_branch: &str, task_title: &str, agent_su
         return Err("Zelfwerk gestopt: de repository-origin is tijdens de taak gewijzigd.".into());
     }
     let branch = git(dir, &["branch", "--show-current"])?;
-    if branch.trim() != expected_branch || !is_council_work_branch(branch) {
+    if branch.trim() != expected_branch || !is_council_work_branch(&branch) {
         return Err("Zelfwerk heeft de gecontroleerde taakbranch verlaten. Er wordt niets gepusht.".into());
     }
     let status = git(dir, &["status", "--porcelain"])?;
