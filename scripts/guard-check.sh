@@ -97,6 +97,27 @@ if printf '%s\n' "$head_ref" | grep -qE '^(ai/)?council/'; then
       fi
     done <<< "$changed"
   fi
+
+  # Herkomstplicht (issue #351): de app zet deze regels zelf (selfwork.rs, provenance_lines).
+  # Dit is een verklaring, geen bewijs: alle AI's werken via hetzelfde GitHub-account.
+  if ! printf '%s\n' "${PR_BODY:-}" | grep -qE '^Gemaakt door: The Council-app [^[:space:]]+ op [^[:space:]]+'; then
+    echo "::error::Herkomst ontbreekt: een PR vanaf '$head_ref' heeft de regel 'Gemaakt door: The Council-app <versie> op <OS>' nodig. Werk de app bij, of gebruik een branch ai/<naam>/<taak> als de app deze PR niet maakte."
+    fail=1
+  fi
+  if ! printf '%s\n' "${PR_BODY:-}" | grep -qE '^Testbewijs:[[:space:]]*[^[:space:]]'; then
+    echo "::error::Testbewijs ontbreekt: een PR vanaf '$head_ref' heeft de regel 'Testbewijs: <commando> -> <resultaat>' nodig."
+    fail=1
+  fi
+fi
+
+# Controle-tekens (BEL, ESC, ...) maken een beschrijving onleesbaar. Fout bij The Council, anders een waarschuwing.
+if printf '%s' "${PR_BODY:-}" | tr -d '\t\r\n' | LC_ALL=C grep -q '[[:cntrl:]]'; then
+  if printf '%s\n' "$head_ref" | grep -qE '^(ai/)?council/'; then
+    echo "::error::De PR-beschrijving bevat onzichtbare controle-tekens. Verwijder ze."
+    fail=1
+  else
+    echo "::warning::De PR-beschrijving bevat onzichtbare controle-tekens. Schrijf de tekst via een bestand (gh pr edit --body-file)."
+  fi
 fi
 
 # One version line: versions are only set by release.yml.

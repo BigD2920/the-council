@@ -1,3 +1,11 @@
+## Unreleased - herkomst van zelfwerk-PR's, watchdog overal, PR-overzicht en issue-labels
+- Zelfwerk (issue #351): elke PR die de app maakt, vermeldt appversie, besturingssysteem en testbewijs. Onzichtbare controle-tekens worden uit titel en beschrijving gehaald (`app/src-tauri/src/selfwork.rs`).
+- Samenwerkingsbewaker: een PR vanaf `ai/council/*` zonder herkomst of testbewijs, of met controle-tekens, wordt geweigerd. Bij andere AI's geven controle-tekens alleen een waarschuwing.
+- De watchdog voor automatisch hervatten start nu met de app in plaats van pas bij het openen van Chat of Zelf verbeteren.
+- Nieuw `pr-overzicht.yml`: één vaste issue met alle open PR's, hun checks, claims en oordeel. Nieuw `issue-triage.yml`: labels voor prioriteit en gebied op issues.
+- Android-build hersteld: `browser.rs` compileerde sinds de ingebouwde browser niet meer op mobiel (`get_browser` bestond alleen op desktop).
+- `scripts-tests.yml` draait nu ook bij wijzigingen in `docs/denktank/**`, de claimgebieden, het zelfwerkbeleid, `AGENTS.md` en `tests/**`.
+
 ## Unreleased - zichtbare fouten en diagnostiek
 - Onverwachte fouten (ook mislukte promises) verschijnen nu als een rode banner bovenaan met de melding, een knop **Kopieer diagnostiek** en **Herladen** - in plaats van een leeg scherm.
 - De diagnostiekbundel bevat versie, platform, browser, de laatste 15 logregels en je voorkeuren, en verbergt automatisch sleutels, tokens en wachtwoorden (`app/src/diagnostics.js`).

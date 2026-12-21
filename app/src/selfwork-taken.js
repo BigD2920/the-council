@@ -202,23 +202,29 @@ export function pickDueAutoResumeTask(data, now = Date.now()) {
 
 export const prLink = text => (String(text || "").match(/https:\/\/github\.com\/[\w.-]+\/[\w.-]+\/pull\/\d+/) || [])[0] || "";
 
+/**
+ * Start de watchdog die taken na hun afkoelperiode hervat (max. 1 timer per runtime).
+ * Het hoofdvenster roept dit bij het opstarten aan, zodat hervatten niet afhangt van welke
+ * pagina open is. Geeft true terug als deze aanroep de timer gestart heeft.
+ */
+export function startTaskWatchdog(ctx, { every = 30_000, setTimer = globalThis.setInterval, run = processTasks } = {}) {
+  const { getData, rt, save, addLog, rerender } = ctx;
+  if (!rt || rt.watchdogTimer || typeof setTimer !== "function") return false;
+  rt.watchdogTimer = setTimer(() => {
+    if (rt.running) return;
+    const due = pickDueAutoResumeTask(getData());
+    if (!due) return;
+    addLog?.(`Watchdog hervat taak automatisch vanaf checkpoint na afkoelperiode (poging ${due.autoRetryCount})`);
+    save(); rerender(); run(ctx);
+  }, every);
+  return true;
+}
+
 export function bindTasks(ctx) {
   const { getData, rt, save, addLog, rerender } = ctx;
   const find = id => ensureTasks(getData()).find(t => t.id === id);
   const d0 = getData();
   if (d0?.selfWorkAgent && rt) rt.preferredAgent = d0.selfWorkAgent;
-
-  // Watchdog-timer voor automatisch hervatten na afkoelperiode (max 1 timer per runtime).
-  if (rt && !rt.watchdogTimer && typeof setInterval === "function") {
-    rt.watchdogTimer = setInterval(() => {
-      if (rt.running) return;
-      const due = pickDueAutoResumeTask(getData());
-      if (due) {
-        addLog?.(`Watchdog hervat taak automatisch vanaf checkpoint na afkoelperiode (poging ${due.autoRetryCount})`);
-        save(); rerender(); processTasks(ctx);
-      }
-    }, 30_000);
-  }
 
   const soundOn = document.querySelector("#tk-sound-enabled");
   if (soundOn) soundOn.onchange = () => { ensureSoundPrefs(getData()).enabled = soundOn.checked; save(); rerender(); };

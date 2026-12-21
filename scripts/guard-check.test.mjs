@@ -76,6 +76,35 @@ function draai(repo, { headRef, body = "", openPrs = [] }) {
   return { status: r.status, out: `${r.stdout}${r.stderr}` };
 }
 
+const HERKOMST = "Gemaakt door: The Council-app 0.2.130 op Windows\nTestbewijs: npm test -> 519/519\n";
+
+test("herkomst: een ai/council-PR zonder herkomst of testbewijs faalt, andere AI's blijven vrij", t => {
+  const repo = maakRepo({ "app/src/voorbeeld.js": "// wijziging\n" });
+  t.after(() => rmSync(repo.dir, { recursive: true, force: true }));
+  const zonder = draai(repo, { headRef: "ai/council/taak", body: "geen herkomst\n" });
+  assert.equal(zonder.status, 1);
+  assert.match(zonder.out, /::error::Herkomst ontbreekt/);
+  assert.match(zonder.out, /::error::Testbewijs ontbreekt/);
+  const leegBewijs = draai(repo, { headRef: "ai/council/taak", body: "Gemaakt door: The Council-app 0.2.130 op Windows\nTestbewijs:\n" });
+  assert.equal(leegBewijs.status, 1, leegBewijs.out);
+  assert.doesNotMatch(leegBewijs.out, /Herkomst ontbreekt/);
+  // De website van GitHub bewaart regeleinden als CRLF.
+  assert.equal(draai(repo, { headRef: "ai/council/taak", body: HERKOMST.replace(/\n/g, "\r\n") }).status, 0);
+  assert.equal(draai(repo, { headRef: "ai/buffy/taak", body: "" }).status, 0);
+});
+
+test("controle-tekens: fout bij The Council, waarschuwing bij andere AI's, gewone tekst is goed", t => {
+  const repo = maakRepo({ "app/src/voorbeeld.js": "// wijziging\n" });
+  t.after(() => rmSync(repo.dir, { recursive: true, force: true }));
+  const council = draai(repo, { headRef: "ai/council/taak", body: `${HERKOMST}\u0007pp/src\n` });
+  assert.equal(council.status, 1);
+  assert.match(council.out, /::error::.*controle-tekens/);
+  const ander = draai(repo, { headRef: "ai/kilo/taak", body: "\u0007pp/src\n" });
+  assert.equal(ander.status, 0, ander.out);
+  assert.match(ander.out, /::warning::.*controle-tekens/);
+  assert.doesNotMatch(draai(repo, { headRef: "ai/kilo/taak", body: "é → 🎙️\ttab\r\n" }).out, /controle-tekens/);
+});
+
 test("R2: een ai/council-PR mag geen verboden pad raken", t => {
   const repo = maakRepo({ "app/src-tauri/src/updater.rs": "// wijziging\n" });
   t.after(() => rmSync(repo.dir, { recursive: true, force: true }));
@@ -111,7 +140,7 @@ test("R2: een ai/council-PR mag docs/COUNCIL_SELF_WORK.md niet wijzigen", t => {
 test("R2: een ai/council-PR op een gewoon pad is in orde", t => {
   const repo = maakRepo({ "app/src/voorbeeld.js": "// wijziging\n" });
   t.after(() => rmSync(repo.dir, { recursive: true, force: true }));
-  const r = draai(repo, { headRef: "ai/council/taak-4", body: "" });
+  const r = draai(repo, { headRef: "ai/council/taak-4", body: HERKOMST });
   assert.equal(r.status, 0);
   assert.match(r.out, /alles in orde/);
 });
