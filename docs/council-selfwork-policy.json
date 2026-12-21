@@ -1,9 +1,9 @@
 {
-  "_doc": "Machineleesbare grenzen voor The Council die aan haar eigen code werkt. Zie docs/COUNCIL_SELF_WORK.md. Wordt nog niet door de app afgedwongen (roadmap R1/R2).",
+  "_doc": "Machineleesbare grenzen voor The Council die aan haar eigen code werkt. Zie docs/COUNCIL_SELF_WORK.md. De verboden paden worden sinds R1 (21-12-2026) door de app afgedwongen in app/src-tauri/src/selfwork.rs.",
   "agent": "council",
   "branch_prefix": "ai/council/",
   "legacy_branch_prefix_runtime_only": "council/",
-  "_branch_note": "Runtime (selfwork.rs) maakt nog alleen council/*; ai/council/* is de verplichte conventie maar nog niet geïmplementeerd (roadmap R1).",
+  "_branch_note": "Runtime (selfwork.rs) maakt nieuwe zelfwerk-branches als ai/council/* en accepteert council/* alleen nog om bestaande oude branches te hervatten (R1 afgerond in PR #302).",
   "base_branch": "main",
   "may_merge": false,
   "may_approve_own_work": false,
