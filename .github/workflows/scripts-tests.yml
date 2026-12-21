@@ -6,6 +6,9 @@ on:
   pull_request:
     paths:
       - "scripts/**"
+      - "plugins/**"
+      - "app/src/plugin-registry.js"
+      - "app/tests/plugin-registry.test.js"
       - "bench/**"
       - "docs/ai-report/**"
       - "docs/owner-input/**"
@@ -18,6 +21,9 @@ on:
     branches: [main]
     paths:
       - "scripts/**"
+      - "plugins/**"
+      - "app/src/plugin-registry.js"
+      - "app/tests/plugin-registry.test.js"
       - "bench/**"
       - "docs/ai-report/**"
       - "docs/owner-input/**"
@@ -38,7 +44,8 @@ jobs:
           node-version: 22
       - name: Scripttests en verificaties
         run: |
-          node --test scripts/scoring.test.mjs scripts/ai-report.test.mjs scripts/ai-proposals.test.mjs scripts/owner-input.test.mjs scripts/sitrep.test.mjs scripts/sitrep-issue.test.mjs scripts/guard-check.test.mjs scripts/bench.test.mjs scripts/ai-work.test.mjs
+          node --test scripts/scoring.test.mjs scripts/ai-report.test.mjs scripts/ai-proposals.test.mjs scripts/owner-input.test.mjs scripts/sitrep.test.mjs scripts/sitrep-issue.test.mjs scripts/guard-check.test.mjs scripts/bench.test.mjs scripts/ai-work.test.mjs app/tests/plugin-registry.test.js
+          node scripts/plugins-check.mjs
           node scripts/ai-report.mjs verify
           node scripts/ai-proposals.mjs verify
           node scripts/owner-input.mjs verify
