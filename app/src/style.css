@@ -874,3 +874,7 @@ body.pet-body{background:transparent;min-width:0;overflow:hidden}
 .btn.reject:hover{background:#382a30}
 .btn.ghost{background:none;border-color:transparent;color:var(--muted)}
 .btn.link{border:0;background:none;color:var(--accent-soft);padding:4px 6px}
+
+/* Bevestigingskaart voor spraakopdrachten (2026-12-21). */
+.voice-confirm{border-color:var(--accent)}
+.voice-confirm-text{margin:0;font-size:13px;color:var(--text);line-height:1.5}

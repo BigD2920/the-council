@@ -7,6 +7,8 @@ import { renderMarkdown } from "./chat-render.js";
 import { makeAsk } from "./council-chat.js";
 import { refreshConnections } from "./connections.js";
 import { ensureSpecialistTeams, runSpecialistCollaboration, entryLabel, SLOT_ROLES } from "./specialist-teams.js";
+import { prepareAudio, parseWhisperOutput } from "./local-stt.js";
+import { listen } from "@tauri-apps/api/event";
 
 export const VOICE_RATES = [
   { value: 0.85, label: "0,85× (rustig)" },
@@ -166,6 +168,14 @@ export function saveVoicePrefs(data, rt) {
 }
 
 /** Formatteert het live spraakgesprek chronologisch als leesbare Markdown-tekst om te kopiëren. */
+/** Wat er met de verstane tekst gaat gebeuren, in gewone taal (voor de bevestigingskaart). */
+export function plannedVoiceAction(text) {
+  const t = String(text || "").trim();
+  if (/^\/(bouw|taak)/i.test(t)) return "een zelfwerk-taak starten";
+  if (/^(maak|bouw|fix|verwijder|installeer|update|zet|open|zoek)\b/i.test(t)) return "dit uitvoeren via The Council";
+  return "dit als vraag aan het Voice-team sturen";
+}
+
 export function formatTranscriptMarkdown(transcript = []) {
   if (!Array.isArray(transcript) || !transcript.length) return "";
   return [...transcript]
@@ -195,6 +205,10 @@ export function createVoiceRuntime() {
     status: "Microfoon staat uit.",
     error: "",
     transcript: [],
+    pendingConfirm: "", // verstaan maar nog niet bevestigd ("Zonder Ja gebeurt er niets")
+    localStt: null,     // status van whisper.cpp (binary + model)
+    localBusy: false,   // opnemen of transcriberen bezig
+    installProgress: "",
     lastReply: "",
     recognition: null,
     draftText: "",
@@ -357,6 +371,13 @@ export function voiceView({ data, rt, esc }) {
   const shownVoices = dutchVoices.length ? dutchVoices : voices.slice(0, 12);
   const livePreview = mergeUtteranceBuffer(rt.pendingUtterance, rt.interim);
 
+  const local = rt.localStt;
+  const localCard = `<div class="panel">
+  <div class="paneltitle"><h3>Lokale spraakherkenning (whisper.cpp)</h3><span class="pill ${local?.ready ? "conn-ok" : ""}">${local ? (local.ready ? "geïnstalleerd" : "niet geïnstalleerd") : "controleren…"}</span></div>
+  ${local?.ready
+    ? `<div class="conn-row"><button class="primary" id="stt-record" ${rt.localBusy ? "disabled" : ""}>🎙️ Neem op met lokale AI</button><button id="stt-stop" ${rt.localBusy ? "" : "disabled"}>■ Stop en herken</button><small>${esc(rt.status)}</small></div>`
+    : `<p class="obs-muted">Zet spraak lokaal om naar tekst, zonder cloud. De CLI en het model (±200 MB) worden één keer gedownload naar je app-map en met een controlegetal gecontroleerd.</p><div class="conn-row"><button class="primary" id="stt-install" ${rt.localBusy ? "disabled" : ""}>⬇ Installeer lokaal (±200 MB)</button><small>${esc(rt.installProgress)}</small></div>`}
+</div>`;
   const teamHtml = voiceTeam.length
     ? `<div class="role-slots">${voiceTeam.map((m, i) => `<span class="pill conn-ok">${esc(SLOT_ROLES[i] || `#${i + 1}`)}: <b>${esc(entryLabel(m))}</b></span>`).join("")}</div>`
     : `<p class="obs-muted">Nog geen vast Top-3 Voice-team ingesteld — gebruikt je actieve ${prefs.chatMode === "council" ? "Council-ronde" : "lokale Ollama-model"}. Wijs je Top-3 Voice-specialisten toe bij <b>Council-leden</b> of <b>Kandidaten</b>.</p>`;
@@ -366,6 +387,7 @@ export function voiceView({ data, rt, esc }) {
   <b class="pill ${rt.active ? (rt.muted ? "st-chair" : "st-busy") : ""}">${rt.active ? (rt.muted ? "● Gedempt" : rt.speaking ? "🔊 Spreekt" : rt.mode === "ptt" ? (rt.pttHeld ? "🎙️ Push-to-Talk actief" : "🎙️ Push-to-Talk klaar") : "🎙️ Luistert") : "○ Uitgeschakeld"}</b>
 </div>
 ${rt.error ? `<div class="conn-result err"><p>${esc(rt.error)}</p></div>` : ""}
+${rt.pendingConfirm ? `<div class="panel voice-confirm"><div class="paneltitle"><h3>Ik heb verstaan:</h3><span class="pill st-ask">wacht op jou</span></div><p class="voice-confirm-text">${esc(rt.pendingConfirm)}</p><small>Ik ga: ${esc(plannedVoiceAction(rt.pendingConfirm))}</small><div class="conn-row"><button class="primary" id="voice-confirm-yes">Ja</button><button id="voice-confirm-no">Nee</button><button id="voice-confirm-edit">Aanpassen</button></div></div>` : ""}
 <div class="panel">
   <div class="paneltitle"><h3>🎙️ Actief Top-3 Voice-team (${voiceTeam.length}/3)</h3><button data-page="Council-leden">Beheer Top-3 rollen →</button></div>
   ${teamHtml}
@@ -434,6 +456,7 @@ ${rt.error ? `<div class="conn-result err"><p>${esc(rt.error)}</p></div>` : ""}
     </label>
   </div>
 </div>
+${localCard}
 <div class="panel">
   <h3>Spreek of typ een voice-vraag</h3>
   <form id="voice-text-form" class="chat-compose" style="border:0;padding:8px 0 0;background:transparent">
@@ -467,9 +490,17 @@ export function bindVoice({ getData, rt, connectionRuntime, invoke, askAssistant
     }
   };
 
-  const sendUtterance = async text => {
+  const sendUtterance = async (text, { bevestigd = false } = {}) => {
     const clean = String(text || "").trim();
     if (!clean) return;
+    // Zonder expliciete bevestiging gebeurt er niets (PRO_ROADMAP A1).
+    if (!bevestigd) {
+      rt.pendingConfirm = clean;
+      rt.status = "Ik wacht op jouw bevestiging";
+      rerender();
+      return;
+    }
+    rt.pendingConfirm = "";
     if (rt.busy) {
       // Bewaar een nieuwe zin tijdens een lopend antwoord in plaats van hem te verliezen.
       rt.pendingUtterance = mergeUtteranceBuffer(rt.pendingUtterance, clean);
@@ -772,5 +803,75 @@ export function bindVoice({ getData, rt, connectionRuntime, invoke, askAssistant
     if (!text) return;
     rt.draftText = "";
     await sendUtterance(text);
+  };
+  // Bevestigingskaart: pas na "Ja" gaat de verstane tekst naar het Voice-team.
+  const confirmYes = $("#voice-confirm-yes");
+  if (confirmYes) confirmYes.onclick = () => {
+    const text = rt.pendingConfirm || "";
+    rt.pendingConfirm = "";
+    if (text) sendUtterance(text, { bevestigd: true });
+    else rerender();
+  };
+  const confirmNo = $("#voice-confirm-no");
+  if (confirmNo) confirmNo.onclick = () => { rt.pendingConfirm = ""; rt.status = "Geannuleerd."; rerender(); };
+  const confirmEdit = $("#voice-confirm-edit");
+  if (confirmEdit) confirmEdit.onclick = () => {
+    rt.draftText = rt.pendingConfirm || "";
+    rt.pendingConfirm = "";
+    rt.status = "Pas je tekst aan en verstuur.";
+    rerender();
+  };
+
+  // Lokale spraakherkenning met whisper.cpp (geen cloud).
+  if (!rt.localStt && invoke) invoke("stt_status").then(s => { rt.localStt = s; rerender(); }).catch(e => { rt.localStt = { ready: false, error: String(e?.message ?? e) }; rerender(); });
+  const sttInstall = $("#stt-install");
+  if (sttInstall) sttInstall.onclick = async () => {
+    rt.localBusy = true; rt.installProgress = "Voorbereiden…"; rt.error = ""; rerender();
+    const unlisten = await listen("stt-progress", event => {
+      const p = event.payload || {};
+      const mb = n => (Number(n) / 1048576).toFixed(1);
+      rt.installProgress = p.total ? `${p.label}: ${mb(p.downloaded)} / ${mb(p.total)} MB` : `${p.label}: ${mb(p.downloaded)} MB`;
+      rerender();
+    }).catch(() => null);
+    try { rt.localStt = await invoke("stt_prepare"); rt.installProgress = "Klaar."; }
+    catch (e) { rt.error = String(e?.message ?? e); rt.installProgress = ""; }
+    if (typeof unlisten === "function") unlisten();
+    rt.localBusy = false; rerender();
+  };
+  let recorder = null;
+  const sttRecord = $("#stt-record");
+  if (sttRecord) sttRecord.onclick = async () => {
+    try {
+      const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+      const ctx = new AudioContext();
+      const source = ctx.createMediaStreamSource(stream);
+      const node = ctx.createScriptProcessor(4096, 1, 1);
+      const chunks = [];
+      node.onaudioprocess = e => chunks.push(new Float32Array(e.inputBuffer.getChannelData(0)));
+      source.connect(node); node.connect(ctx.destination);
+      recorder = { stream, ctx, node, chunks };
+      rt.localBusy = true; rt.status = "Opnemen… klik op Stop en herken"; rerender();
+    } catch (e) { rt.error = "Microfoon kon niet starten: " + String(e?.message ?? e); rerender(); }
+  };
+  const sttStop = $("#stt-stop");
+  if (sttStop) sttStop.onclick = async () => {
+    if (!recorder) return;
+    const { stream, ctx, node, chunks } = recorder; recorder = null;
+    node.disconnect(); stream.getTracks().forEach(t => t.stop());
+    const rate = ctx.sampleRate; await ctx.close().catch(() => {});
+    const total = chunks.reduce((n, c) => n + c.length, 0);
+    const samples = new Float32Array(total); let offset = 0;
+    for (const chunk of chunks) { samples.set(chunk, offset); offset += chunk.length; }
+    const { wav } = prepareAudio(samples, rate);
+    let binary = ""; const step = 0x8000;
+    for (let i = 0; i < wav.length; i += step) binary += String.fromCharCode(...wav.subarray(i, i + step));
+    rt.status = "Lokale AI herkent spraak…"; rerender();
+    try {
+      const raw = await invoke("stt_transcribe", { wavBase64: btoa(binary) });
+      const text = parseWhisperOutput(raw);
+      rt.localBusy = false;
+      if (text) await sendUtterance(text);
+      else { rt.status = "Niets verstaan; probeer opnieuw."; rerender(); }
+    } catch (e) { rt.localBusy = false; rt.error = String(e?.message ?? e); rerender(); }
   };
 }
