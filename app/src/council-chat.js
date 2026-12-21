@@ -5,9 +5,9 @@ import { readContextFiles, buildFileContext, ensureLibraryData } from "./library
 import { ensureCouncilPrefs, roundMembers, runCouncilRound, messagesToPrompt, memberLabel, clip, MAX_QUESTION_CHARS, applyRoundHealth } from "./council-round.js";
 import { devTeamFor, DEV_ROLES, ensureApps } from "./apps.js";
 import { knowledgeContext, memoryConsentFor, rememberFromMessage } from "./personal-memory.js";
-import { SPECIALIST_ROLES, ensureSpecialistTeams, runSpecialistCollaboration, entryLabel, SCREEN_INJECTION_GUARD, isVisionModel } from "./specialist-teams.js";
+import { SPECIALIST_ROLES, ensureSpecialistTeams, runSpecialistCollaboration, entryLabel, SCREEN_INJECTION_GUARD, isVisionModel, specialistRunView } from "./specialist-teams.js";
 
-export const councilStatus = { text: "", members: [], timeline: [], running: false };
+export const councilStatus = { text: "", members: [], timeline: [], running: false, specialistRun: null };
 
 export const ACTIVITY_STATES = {
   wacht: { label: "Wacht", cls: "st-wait" },
@@ -36,6 +36,7 @@ export function activityPanel(esc) {
   const timeline = s.timeline.slice(0, 12).map(t => `<li class="${(ACTIVITY_STATES[t.state] || ACTIVITY_STATES.wacht).cls}"><small>${esc(t.at)}</small> <b>${esc(t.label.split(" · ")[0])}</b>: ${esc(t.text)}</li>`).join("");
   return `<aside class="act-panel"><div class="conn-head"><b>Live activiteit</b><span class="pill ${s.running ? "st-busy" : "st-done"}">${s.running ? "● Bezig" : "Rust"}</span></div>
 ${s.text ? `<p class="act-phase">${esc(s.text)}</p>` : ""}
+${s.specialistRun ? specialistRunView(s.specialistRun, esc) : ""}
 ${cards || `<p class="act-empty">Stel een vraag in Council-ronde. Hier zie je dan per AI wat die doet.</p>`}
 ${timeline ? `<h4>Tijdlijn</h4><ol class="act-timeline">${timeline}</ol>` : ""}</aside>`;
 }
@@ -120,7 +121,7 @@ export async function councilSubmit({ data, text, imageDataUrl = null, invoke, r
   logMessage("user", imageDataUrl ? `[Met screenshot] ${question}` : question);
   setBusy(true);
   councilStatus.text = "Verbindingen controleren…";
-  councilStatus.members = []; councilStatus.timeline = []; councilStatus.running = true;
+  councilStatus.members = []; councilStatus.timeline = []; councilStatus.running = true; councilStatus.specialistRun = null;
   shell();
   let finalReply = "";
   let rememberWith = [];
@@ -176,6 +177,7 @@ export async function councilSubmit({ data, text, imageDataUrl = null, invoke, r
           specialists,
           ask: makeAsk(invoke),
           onProgress: t => { councilStatus.text = t; shell(); },
+          onLive: run => { councilStatus.specialistRun = run; shell(); },
         });
         for (const a of res.answers) {
           recordActivity(councilStatus, a.label, a.ok ? "klaar" : "fout", a.ok ? `Klaar (${(a.ms / 1000).toFixed(1)} s)` : clip(a.error, 120), a.member.bloc || "");

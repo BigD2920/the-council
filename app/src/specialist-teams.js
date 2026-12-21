@@ -228,6 +228,136 @@ export function autoFillSpecialistTeams(data, { runtime = null, includeClaude = 
   return summary;
 }
 
+export const SPECIALIST_STEPS = [
+  { id: 1, label: "Onafhankelijk antwoord" },
+  { id: 2, label: "Foutencontrole" },
+  { id: 3, label: "Eindoordeel" },
+];
+
+/** Maakt de live-voortgangsstatus voor een specialistronde: één lane per specialist. */
+export function createSpecialistRun(role, team, leader = null) {
+  const members = (Array.isArray(team) ? team : []).map((member, idx) => ({
+    idx,
+    label: entryLabel(member),
+    bloc: member?.bloc || "",
+    state: "wacht",
+    step: 1,
+    ms: 0,
+    error: "",
+    text: "",
+    isLeader: false,
+  }));
+  if (leader && !members.some(m => m.label === entryLabel(leader))) {
+    members.push({
+      idx: members.length,
+      label: entryLabel(leader),
+      bloc: leader?.bloc || "",
+      state: "wacht",
+      step: 3,
+      ms: 0,
+      error: "",
+      text: "",
+      isLeader: true,
+    });
+  }
+  return {
+    roleId: role?.id || "",
+    roleLabel: role?.label || "",
+    roleIcon: role?.icon || "🏆",
+    phase: 1,
+    running: true,
+    status: "",
+    startedAt: 0,
+    finishedAt: 0,
+    members,
+  };
+}
+
+/** Verwerkt één live-gebeurtenis en geeft een nieuwe status terug; de invoer blijft onaangeroerd. */
+export function applySpecialistLive(run, event, at = Date.now()) {
+  if (!run || !Array.isArray(run.members) || !event) return run;
+  const next = { ...run, members: run.members.map(m => ({ ...m })) };
+  const member = Number.isInteger(event.idx) ? next.members[event.idx] : null;
+  switch (event.type) {
+    case "start":
+      next.running = true;
+      next.startedAt = at;
+      next.finishedAt = 0;
+      break;
+    case "phase":
+      if (event.phase) next.phase = event.phase;
+      if (event.status) next.status = event.status;
+      break;
+    case "member-start":
+      if (member) {
+        member.state = "bezig";
+        member.step = event.step || next.phase || 1;
+        member.error = "";
+      }
+      break;
+    case "member-done":
+      if (member) {
+        member.state = "klaar";
+        member.step = event.step || next.phase || member.step;
+        member.ms = Number.isFinite(event.ms) ? event.ms : member.ms;
+        member.text = event.text || "";
+        member.error = "";
+      }
+      break;
+    case "member-fail":
+      if (member) {
+        member.state = "fout";
+        member.step = event.step || next.phase || member.step;
+        member.ms = Number.isFinite(event.ms) ? event.ms : member.ms;
+        member.error = event.error || "";
+        member.text = "";
+      }
+      break;
+    case "error":
+      next.status = event.status || next.status;
+      next.running = false;
+      next.finishedAt = at;
+      break;
+    case "done":
+      next.running = false;
+      next.finishedAt = at;
+      break;
+  }
+  return next;
+}
+
+/** Toont het specialistenteam als parallelle lanes: per specialist stap, status, tijd en korte tekst. */
+export function specialistRunView(run, esc) {
+  if (!run || !Array.isArray(run.members) || !run.members.length) return "";
+  const current = run.running ? (run.phase || 1) : 0;
+  const steps = SPECIALIST_STEPS.map(s => {
+    const active = current === s.id;
+    const done = !run.running || current > s.id;
+    return `<li class="spec-step${active ? " active" : ""}${done ? " done" : ""}" data-spec-step="${s.id}" data-active="${active ? "1" : "0"}"><span>${s.id}</span>${esc(s.label)}</li>`;
+  }).join("");
+  const lanes = run.members.map(m => {
+    const ms = m.ms ? ` (${(m.ms / 1000).toFixed(1)} s)` : "";
+    const stateText = m.state === "bezig"
+      ? `Stap ${m.step}/3 · bezig…`
+      : m.state === "klaar"
+        ? `Stap ${m.step}/3 · klaar${ms}`
+        : m.state === "fout"
+          ? `Stap ${m.step}/3 · fout${ms}`
+          : "Wacht op zijn beurt";
+    const detail = m.state === "fout" ? m.error : m.text;
+    return `<article class="spec-lane spec-${m.state}" data-spec-member="${m.idx}" data-state="${m.state}" data-step="${m.step}">
+      <div class="spec-lane-head"><i class="act-dot"></i><b>${esc(m.label)}</b>${m.isLeader ? `<span class="pill">Voorzitter</span>` : ""}</div>
+      <small>${esc(stateText)}</small>
+      ${detail ? `<p>${esc(detail)}</p>` : ""}
+    </article>`;
+  }).join("");
+  return `<section class="spec-live${run.running ? " running" : ""}" role="group" aria-label="Voortgang specialistenteam ${esc(run.roleLabel)}">
+    <div class="conn-head"><b>${esc(run.roleIcon)} ${esc(run.roleLabel)} · parallel per specialist</b><span class="pill ${run.running ? "st-busy" : "st-done"}">${run.running ? `Stap ${run.phase || 1}/3` : "Afgerond"}</span></div>
+    <ol class="spec-steps">${steps}</ol>
+    <div class="spec-lanes">${lanes}</div>
+  </section>`;
+}
+
 /**
  * Voert een echte samenwerkingsronde uit met een Top-3 specialistenteam:
  * Stap 1: Alle beschikbare specialisten (max 3) antwoorden onafhankelijk (optioneel met schermafbeelding).
@@ -247,11 +377,26 @@ export async function runSpecialistCollaboration({
   specialists = [],
   ask,
   onProgress = () => {},
+  onLive = null,
 }) {
   const role = roleOverride || SPECIALIST_ROLES.find(r => r.id === roleId) || SPECIALIST_ROLES[0];
   if (!String(question ?? "").trim()) throw new Error("Lege vraag.");
   const team = specialists.slice(0, SPECIALIST_TEAM_SIZE);
   if (!team.length) throw new Error(`Nog geen specialisten gekozen voor ${role.label}.`);
+
+  // Live-voortgang per specialist (optioneel): de aanroeper krijgt na elk event een nieuwe status.
+  let live = onLive ? createSpecialistRun(role, team, leader) : null;
+  const liveIndexFor = member => {
+    const idx = team.indexOf(member);
+    if (idx >= 0) return idx;
+    return leader && member === leader ? team.length : -1;
+  };
+  const emit = event => {
+    if (!onLive || !live) return;
+    live = applySpecialistLive(live, event);
+    onLive(live);
+  };
+  emit({ type: "start" });
 
   const baseSys =
     (systemGuard ||
@@ -262,28 +407,38 @@ export async function runSpecialistCollaboration({
     ? { role: "user", content: clip(question, 4000), image_data_url: imageDataUrl }
     : { role: "user", content: clip(question, 6000) };
 
-  onProgress(`Stap 1/3 · ${team.length} ${role.label}-specialist(en) analyseren onafhankelijk…`);
+  const step1Msg = `Stap 1/3 · ${team.length} ${role.label}-specialist(en) analyseren onafhankelijk…`;
+  onProgress(step1Msg);
+  emit({ type: "phase", phase: 1, status: step1Msg });
   const answers = await Promise.all(
-    team.map(async member => {
+    team.map(async (member, idx) => {
       const t0 = Date.now();
+      emit({ type: "member-start", idx, step: 1 });
       try {
         const raw = await ask(member, [{ role: "system", content: baseSys }, userMsg]);
         const check = sanitizeAndValidateResponse(raw, { question });
         if (!check.ok) {
-          return { member, label: entryLabel(member), ok: false, text: "", error: `Onbruikbaar antwoord afgewezen (${check.code}): ${check.reason}`, ms: Date.now() - t0 };
+          const error = `Onbruikbaar antwoord afgewezen (${check.code}): ${check.reason}`;
+          emit({ type: "member-fail", idx, step: 1, ms: Date.now() - t0, error });
+          return { member, label: entryLabel(member), ok: false, text: "", error, ms: Date.now() - t0 };
         }
+        emit({ type: "member-done", idx, step: 1, ms: Date.now() - t0, text: clip(check.text, 140) });
         return { member, label: entryLabel(member), ok: true, text: check.text, error: "", ms: Date.now() - t0 };
       } catch (e) {
-        return { member, label: entryLabel(member), ok: false, text: "", error: String(e?.message ?? e), ms: Date.now() - t0 };
+        const error = String(e?.message ?? e);
+        emit({ type: "member-fail", idx, step: 1, ms: Date.now() - t0, error });
+        return { member, label: entryLabel(member), ok: false, text: "", error, ms: Date.now() - t0 };
       }
     })
   );
 
   const good = answers.filter(a => a.ok);
   if (!good.length) {
+    emit({ type: "error", status: "Geen enkele specialist kon antwoorden." });
     throw new Error(`Geen enkele ${role.label}-specialist kon antwoorden: ` + answers.map(a => `${a.label}: ${a.error}`).join("; "));
   }
   if (good.length === 1) {
+    emit({ type: "done" });
     return {
       role,
       final: good[0].text,
@@ -299,11 +454,17 @@ export async function runSpecialistCollaboration({
 
   // Stap 2: Constante foutencontrole & verbetering door specialist #2 (of volgende beschikbare)
   const checker = good[1]?.member || good[0].member;
+  const checkerIdx = liveIndexFor(checker);
   let critique = "";
   let checkerLabel = "";
-  onProgress(`Stap 2/3 · ${entryLabel(checker)} controleert alle ${good.length} specialisten op fouten…`);
-  try {
-    const rawCrit = await ask(checker, [
+  const step2Msg = `Stap 2/3 · ${entryLabel(checker)} controleert alle ${good.length} specialisten op fouten…`;
+  onProgress(step2Msg);
+  emit({ type: "phase", phase: 2, status: step2Msg });
+  {
+    const t0 = Date.now();
+    emit({ type: "member-start", idx: checkerIdx, step: 2 });
+    try {
+      const rawCrit = await ask(checker, [
       {
         role: "system",
         content:
@@ -311,14 +472,29 @@ export async function runSpecialistCollaboration({
       },
       { role: "user", content: clip(`Vraag:\n${clip(question, 1200)}\n\n${block}`, 10500) },
     ]);
-    const critCheck = sanitizeAndValidateResponse(rawCrit, { question });
-    if (critCheck.ok) { critique = critCheck.text; checkerLabel = entryLabel(checker); }
-  } catch { /* fallback naar synthese zonder kritiek */ }
+      const critCheck = sanitizeAndValidateResponse(rawCrit, { question });
+      if (critCheck.ok) {
+        critique = critCheck.text;
+        checkerLabel = entryLabel(checker);
+        emit({ type: "member-done", idx: checkerIdx, step: 2, ms: Date.now() - t0, text: clip(critCheck.text, 140) });
+      } else {
+        emit({ type: "member-fail", idx: checkerIdx, step: 2, ms: Date.now() - t0, error: "Foutencontrole afgewezen door kwaliteitsfilter." });
+      }
+    } catch (e) {
+      emit({ type: "member-fail", idx: checkerIdx, step: 2, ms: Date.now() - t0, error: String(e?.message ?? e) });
+      /* fallback naar synthese zonder kritiek */
+    }
+  }
 
   // Stap 3: Verbeterd eindoordeel door specialist #1 (of #3 als #1 de checker was)
   const synthOrder = [...(leader ? [leader] : []), good[0].member, ...good.slice(2).map(a => a.member), good[1].member].filter(Boolean);
-  onProgress(`Stap 3/3 · ${entryLabel(synthOrder[0])} maakt het gecontroleerde en verbeterde eindoordeel…`);
+  const step3Msg = `Stap 3/3 · ${entryLabel(synthOrder[0])} maakt het gecontroleerde en verbeterde eindoordeel…`;
+  onProgress(step3Msg);
+  emit({ type: "phase", phase: 3, status: step3Msg });
   for (const synth of synthOrder) {
+    const synthIdx = liveIndexFor(synth);
+    const t0 = Date.now();
+    emit({ type: "member-start", idx: synthIdx, step: 3 });
     try {
       const rawFinal = await ask(synth, [
         {
@@ -336,6 +512,8 @@ export async function runSpecialistCollaboration({
       ]);
       const finalCheck = sanitizeAndValidateResponse(rawFinal, { question });
       if (finalCheck.ok) {
+        emit({ type: "member-done", idx: synthIdx, step: 3, ms: Date.now() - t0, text: clip(finalCheck.text, 140) });
+        emit({ type: "done" });
         return {
           role,
           final: finalCheck.text,
@@ -346,8 +524,13 @@ export async function runSpecialistCollaboration({
           notes: good.length < team.length ? [`${team.length - good.length} specialist(en) vielen uit of werden gefilterd; ${good.length}/${team.length} werkten samen.`] : [],
         };
       }
-    } catch { /* probeer volgende specialist */ }
+      emit({ type: "member-fail", idx: synthIdx, step: 3, ms: Date.now() - t0, error: "Eindoordeel afgewezen door kwaliteitsfilter." });
+    } catch (e) {
+      emit({ type: "member-fail", idx: synthIdx, step: 3, ms: Date.now() - t0, error: String(e?.message ?? e) });
+      /* probeer volgende specialist */
+    }
   }
+  emit({ type: "done" });
 
   return {
     role,
