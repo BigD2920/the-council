@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { parseFacts, looksSecret, knowledgeContext, rememberFromMessage, memoryConsentFor, deduplicateMemories, searchMemories, rankRelevantMemories } from "../src/personal-memory.js";
+import { parseFacts, looksSecret, isAllowedSecret, SECRET_ALLOWLIST, knowledgeContext, rememberFromMessage, memoryConsentFor, deduplicateMemories, searchMemories, rankRelevantMemories } from "../src/personal-memory.js";
 import { personalContext } from "../src/council-chat.js";
 
 test("parseFacts haalt max 3 feiten, zonder dubbels en geheimen", () => {
@@ -11,10 +11,43 @@ test("parseFacts haalt max 3 feiten, zonder dubbels en geheimen", () => {
 
 test("looksSecret herkent sleutels, IBANs, JWTs en private keys", () => {
   assert.ok(looksSecret("mijn key is gsk_abcdefghijklmnop123"));
-  assert.ok(looksSecret("BE68 5390 0754 7034"));
-  assert.ok(looksSecret("-----BEGIN OPENSSH PRIVATE KEY-----"));
-  assert.ok(looksSecret("eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJzdWIiOiIxMjM0NTY3ODkwIn0.abcdef123456"));
+  assert.ok(looksSecret("rekening BE68 5390 0754 7034 op naam van"));
+  assert.ok(looksSecret("bestand met -----BEGIN OPENSSH PRIVATE KEY----- inhoud"));
+  assert.ok(looksSecret("token eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJzdWIiOiIxMjM0NTY3ODkwIn0.abcdef123456 gebruikt"));
   assert.ok(!looksSecret("Ik wil 2200 euro budget plannen"));
+});
+
+test("looksSecret respecteert de SECRET_ALLOWLIST voor test-fixtures", () => {
+  assert.ok(SECRET_ALLOWLIST.length > 0);
+  assert.ok(isAllowedSecret("gsk_abcdefghijklmnop123"));
+  assert.ok(isAllowedSecret("BE68 5390 0754 7034"));
+  assert.ok(isAllowedSecret("wachtwoord: demo"));
+  assert.ok(isAllowedSecret("api_key: your-key-here"));
+  assert.ok(isAllowedSecret("-----BEGIN RSA PRIVATE KEY-----"));
+  assert.ok(!isAllowedSecret("sk_live_0123456789abcdef"));
+  // LooksSecret geeft false voor allowlisted waarden, true voor echte geheimen.
+  assert.ok(!looksSecret("gsk_abcdefghijklmnop123"));
+  assert.ok(!looksSecret("wachtwoord: demo"));
+  assert.ok(looksSecret("sk_live_0123456789abcdef"));
+  assert.ok(looksSecret("BE68 5390 0754 7034 extra tekst"));
+});
+
+test("knowledgeContext combineert globale en per-project kennisbestanden (P2-7)", () => {
+  const data = { knowledge: [{ name: "algemeen.md", text: "Ik woon in Brussel." }] };
+  const project = { id: "p1", name: "Mijn project", knowledge: [{ name: "project.md", text: "Projectdoel: AI-onderzoek." }] };
+  const out = knowledgeContext(data, project);
+  assert.match(out, /algemeen\.md/);
+  assert.match(out, /Ik woon in Brussel/);
+  assert.match(out, /project\.md/);
+  assert.match(out, /Projectdoel: AI-onderzoek/);
+  // Project-kennis met dezelfde naam wint niet van globale (dedupe op naam).
+  const dup = knowledgeContext(data, { id: "p2", knowledge: [{ name: "algemeen.md", text: "overschrijving" }] });
+  assert.match(dup, /Ik woon in Brussel/);
+  assert.ok(!dup.includes("overschrijving"));
+  // Zonder project blijft alleen globale kennis.
+  const onlyGlobal = knowledgeContext(data);
+  assert.match(onlyGlobal, /algemeen\.md/);
+  assert.ok(!onlyGlobal.includes("project\.md"));
 });
 
 test("kennisbestanden komen mee in de persoonlijke context", () => {

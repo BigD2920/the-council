@@ -3,6 +3,7 @@
 // blijven de bestaande knoppen met hun bestaande handlers.
 import { ensureGovernance, isCandidateVetoed, checkCandidatePolicy } from "./roster-policy.js";
 import { ensureBenchmarks } from "./benchmarks.js";
+import { jargonHtml } from "./jargon.js";
 
 export const SEAT_BLOCS = ["Europa", "Azië", "Amerika's", "Andere regio's"];
 
@@ -57,7 +58,7 @@ export function recruitRows(data, state, esc) {
       <span class="recruit-avatar">${esc(initials(c.name))}</span>
       <span class="recruit-name"><b>${esc(c.name)}</b><small>${esc(c.provider)} · ${esc(c.origin)}</small></span>
       <span class="pill">${esc(c.bloc)}</span>
-      <span class="pill ${status.tone}">${esc(status.label)}</span>
+      <span class="pill ${status.tone}">${jargonHtml(status.label)}</span>
       <span class="recruit-chevron" aria-hidden="true">›</span>
     </button>`;
   }).join("");
@@ -74,7 +75,7 @@ export function recruitDetail(data, state, esc) {
     <p class="ai-detail-hint">${esc(candidate.notes || "Geen notities.")}</p>
     <div class="conn-row">
       <button data-nominate="${esc(candidate.id)}" ${isVetoed(candidate) ? "disabled" : ""}>Zetel voorstellen</button>
-      <button data-veto="${esc(candidate.id)}">${isVetoed(candidate) ? "Veto opheffen" : "🚫 Veto"}</button>
+      <button data-veto="${esc(candidate.id)}">${isVetoed(candidate) ? jargonHtml("Veto opheffen") : jargonHtml("🚫 Veto")}</button>
       <button class="reject" data-remove="${esc(candidate.id)}">Verwijderen</button>
     </div>`;
 }

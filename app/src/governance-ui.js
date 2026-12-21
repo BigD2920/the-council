@@ -19,6 +19,7 @@ import {
   entryId,
   entryLabel,
 } from "./specialist-teams.js";
+import { jargonHtml } from "./jargon.js";
 
 export function createGovernanceRuntime() {
   return { benchBusy: false, benchStatus: "", benchError: "", impBusy: false, impStatus: "", impError: "", impSummary: "", roleNotice: "" };
@@ -43,24 +44,24 @@ export function specialistTeamsView(data, connRuntime, govRuntime, esc) {
   const choices = connectableChoices(data, connRuntime);
   const cards = SPECIALIST_ROLES.map(role => {
     const members = teams[role.id];
-    const slots = Array.from({ length: SPECIALIST_TEAM_SIZE }, (_, idx) => {
+      const slots = Array.from({ length: SPECIALIST_TEAM_SIZE }, (_, idx) => {
       const m = members[idx];
       if (!m) {
-        return `<li class="role-empty"><span>${esc(SLOT_ROLES[idx])}</span><small>Leeg — kies hieronder een specialist</small></li>`;
+        return `<div class="role-slot role-empty"><span>${esc(SLOT_ROLES[idx])}</span><small>Leeg — kies hieronder een specialist</small></div>`;
       }
       const id = entryId(m);
-      return `<li>
+      return `<div class="role-slot">
         <div><small>${esc(SLOT_ROLES[idx])}</small><b>${esc(entryLabel(m))}</b></div>
         <div class="role-btns">
           ${idx > 0 ? `<button data-role-up="${esc(role.id)}||${esc(id)}" title="Zet hoger in Top 3">↑</button>` : ""}
           <button class="reject" data-role-del="${esc(role.id)}||${esc(id)}" title="Verwijder uit dit team">✕</button>
         </div>
-      </li>`;
+      </div>`;
     }).join("");
     return `<article class="role-card">
       <div class="conn-head"><b>${role.icon} ${esc(role.label)}</b><span class="pill ${members.length >= SPECIALIST_TEAM_SIZE ? "conn-ok" : "conn-off"}">${members.length} / ${SPECIALIST_TEAM_SIZE}</span></div>
       <p>${esc(role.description)}</p>
-      <ul class="role-list">${slots}</ul>
+      <div class="role-parallel">${slots}</div>
       ${members.length < SPECIALIST_TEAM_SIZE ? `<div class="conn-row">
         <select data-role-pick="${esc(role.id)}" ${choices.length ? "" : "disabled"}>
           ${choices.length ? choices.map(c => `<option value="${esc(c.id)}">${esc(c.label)}</option>`).join("") : `<option>Voeg eerst een sleutel/model toe bij AI-verbindingen</option>`}
@@ -86,12 +87,12 @@ export function governancePanelView(data, esc) {
   const conc = analyzeConcentration(data.seats, data.candidates);
   const providerSummary = Object.entries(conc.providerCounts).map(([p, n]) => `${p}: ${n}`).join(" · ") || "Nog geen actieve zetels";
   return `<div class="panel">
-  <div class="paneltitle"><h3>Concentratiebeleid & veto's (5/5/5/5 blijft altijd vast)</h3><span class="pill">${gov.enforceCaps ? "🔒 Limieten actief" : "Transparant (niet afgedwongen)"}</span></div>
+  <div class="paneltitle"><h3>Concentratiebeleid &amp; ${jargonHtml("veto's")} (5/5/5/5 blijft altijd vast)</h3><span class="pill">${gov.enforceCaps ? "🔒 Limieten actief" : "Transparant (niet afgedwongen)"}</span></div>
   <div class="stats" style="margin:8px 0">
     <article><small>VS-oorsprong</small><b>${conc.usCount}</b><span>Voorgesteld max: ${gov.maxUsOrigin}</span></article>
     <article><small>Israël-oorsprong</small><b>${conc.israelCount}</b><span>Voorgesteld max: ${gov.maxIsraelOrigin}</span></article>
     <article><small>Rusland-oorsprong</small><b>${conc.russiaCount}</b><span>Gewenst indien wettelijk/beschikbaar</span></article>
-    <article><small>Veto's actief</small><b>${gov.vetoedCandidateIds.length + gov.vetoedProviders.length}</b><span>${esc(providerSummary)}</span></article>
+    <article><small>${jargonHtml("Veto's actief")}</small><b>${gov.vetoedCandidateIds.length + gov.vetoedProviders.length}</b><span>${esc(providerSummary)}</span></article>
   </div>
   <div class="conn-row">
     <label class="obs-check"><input type="checkbox" id="gov-enforce" ${gov.enforceCaps ? "checked" : ""}> Voorgestelde concentratielimieten afdwingen bij zeteltoewijzing</label>

@@ -68,14 +68,14 @@ export function buildLibraryContext(files, question = "") {
  * "relevant" = altijd meesturen, "ask" = eerst vragen (confirmFn), "none" = nooit.
  * Eigenaar 2026-12-14: persoonlijke info mag gedeeld worden met de raad.
  */
-export function personalContext(data, confirmFn) {
+export function personalContext(data, confirmFn, project = null) {
   const p = data.profile || {};
   const sharing = p.sharing || "ask";
   if (sharing === "none") return "";
   const fields = [["Naam", p.name], ["Woonplaats/regio", p.location], ["Werkervaring", p.workExperience], ["Opleiding", p.education], ["Vaardigheden", p.skills], ["Voorkeuren en doelen", p.preferences]]
     .filter(([, v]) => String(v || "").trim()).map(([k, v]) => `${k}: ${String(v).trim()}`);
   const memories = (Array.isArray(data.memory) ? data.memory : []).slice(0, 60).map(m => `• ${m.category || "Algemeen"}: ${m.text || ""}`);
-  const knowledge = knowledgeContext(data);
+  const knowledge = knowledgeContext(data, project);
   if (!fields.length && !memories.length && !knowledge) return "";
   if (sharing === "ask" && !(typeof confirmFn === "function" && confirmFn("Mag de raad je profiel en herinneringen gebruiken voor deze vraag? (Zet 'Standaard delen' in Mijn profiel op 'Relevante profielvelden delen' om dit niet meer te vragen.)"))) return "";
   return clip(["Over de gebruiker (gebruik dit zodat de gebruiker niets opnieuw hoeft uit te leggen; alleen wat relevant is voor de vraag):", ...fields, ...(memories.length ? ["Herinneringen:", ...memories] : []), ...(knowledge ? ["Kennisbestanden van de gebruiker:", knowledge] : [])].join("\n"), 14000);
@@ -136,7 +136,7 @@ export async function councilSubmit({ data, text, imageDataUrl = null, invoke, r
     const selectedTeam = imageDataUrl ? "screen" : (prefs.chatTeam || "all");
 
     memoryConsent = memoryConsentFor(data, typeof globalThis.confirm === "function" ? m => globalThis.confirm(m) : null);
-    const personal = personalContext(data, () => memoryConsent);
+    const personal = personalContext(data, () => memoryConsent, activeProject());
     const files = await readContextFiles(data, invoke);
     const fileContext = buildLibraryContext(files, question);
     const combinedContext = [projectContext(activeProject()), personal, fileContext].filter(Boolean).join("\n\n");

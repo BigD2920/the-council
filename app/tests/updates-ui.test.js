@@ -118,6 +118,8 @@ test("automatische update detecteert een nieuwe versie en wacht op bevestiging",
   assert.deepEqual(calls, ["update_check"], "er wordt niets geïnstalleerd zonder bevestiging");
   assert.equal(rt.pendingUpdate.latest, "0.2.99");
   assert.equal(rt.installing, false);
+  assert.equal(rt.previousVersion, "0.2.1");
+  assert.equal(rt.rollbackAvailable, true);
   assert.ok(changes >= 2);
   assert.match(logs.join("\n"), /0\.2\.99/);
 });
@@ -133,6 +135,8 @@ test("automatische update doet niets als de app al de nieuwste versie heeft", as
   const r = await autoUpdateOnce({ invoke, rt, addLog: () => {} });
   assert.deepEqual(r, { state: "current", current: "0.2.99" });
   assert.equal(rt.latestChecked, "0.2.99");
+  assert.equal(rt.previousVersion, null);
+  assert.equal(rt.rollbackAvailable, false);
   assert.deepEqual(calls, ["update_check"]);
   assert.equal(rt.checking, false);
   assert.equal(rt.installing, false);

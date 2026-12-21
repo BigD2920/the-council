@@ -2,12 +2,13 @@
 import { confirm as tauriConfirm } from "@tauri-apps/plugin-dialog";
 import { ensureSyncPrefs, syncNow, deviceId, SYNC_INTERVAL_MS, detectConflicts } from "./sync.js";
 import { normalizeDevices, deviceAge, conflictLabel, platformIcon } from "./sync-ui.js";
+import { renderMarkdown } from "./chat-render.js";
 
 export const TOKEN_HELP_URL = "https://github.com/settings/personal-access-tokens/new";
 export const DATA_REPO_NEW_URL = "https://github.com/new?name=the-council-data&visibility=private";
 
 export function createUpdateRuntime() {
-  return { status: null, checking: false, installing: false, startedAt: 0, message: "", error: "", syncing: false, syncMessage: "", login: null, conflicts: null, conflictBusy: false };
+  return { status: null, checking: false, installing: false, startedAt: 0, message: "", error: "", syncing: false, syncMessage: "", login: null, conflicts: null, conflictBusy: false, previousVersion: null, rollbackAvailable: false };
 }
 
 /** Klein voortgangsbalkje rechtsboven zolang een update wordt gecontroleerd, gedownload of geïnstalleerd. */
@@ -76,10 +77,14 @@ export async function autoUpdateOnce({ invoke, rt, onChange = () => {}, addLog =
     const info = await invoke("update_check");
     if (!info?.available) {
       rt.pendingUpdate = null;
+      rt.previousVersion = null;
+      rt.rollbackAvailable = false;
       rt.latestChecked = info?.current ?? "";
       result = { state: "current", current: info?.current ?? "" };
     } else {
       rt.latestChecked = "";
+      rt.previousVersion = info.current ?? null;
+      rt.rollbackAvailable = Boolean(rt.previousVersion);
       rt.pendingUpdate = { latest: info.latest ?? "", current: info.current ?? "", notes: String(info.notes ?? "").slice(0, 2000) };
       result = { state: "available", latest: rt.pendingUpdate.latest };
       addLog(`Nieuwe versie ${result.latest || "?"} gevonden; installeren wacht op jouw bevestiging.`);
@@ -183,7 +188,7 @@ export function updatesCard(data, rt, esc) {
   <div class="paneltitle"><h3>🔄 Updates en synchronisatie</h3><span class="pill ${auth.ok ? "conn-ok" : ""}">${st ? `Versie ${esc(st.current)} · ${esc(auth.label)}` : "…"}</span></div>
   <small class="upd-version-line">${st?.current ? `Geïnstalleerd: v${esc(st.current)}` : "Versie wordt geladen…"}${rt.pendingUpdate ? ` · nieuwste beschikbaar: v${esc(rt.pendingUpdate.latest)}` : rt.latestChecked ? " · je hebt de nieuwste versie" : ""}</small>
   <p><b>Updates worden vanzelf gedetecteerd.</b> The Council controleert op de achtergrond (kort na het starten en daarna regelmatig) op een nieuwe, cryptografisch ondertekende Windows-release. Installeren gebeurt pas nadat jij het bevestigt; daarna controleert de app de Ed25519-handtekening én de SHA-256-controlegetallen en maakt eerst een databaseback-up.</p>
-  ${rt.pendingUpdate ? `<div class="conn-result ok"><p><b>Nieuwe versie ${esc(rt.pendingUpdate.latest)} is beschikbaar.</b> Je hebt ${esc(rt.pendingUpdate.current || st?.current || "?")}. De app installeert alleen als jij het bevestigt.</p><div class="conn-row"><button class="primary" id="upd-install-pending" ${rt.installing ? "disabled" : ""}>${rt.installing ? "Installeren…" : "Installeren en herstarten"}</button><button id="upd-dismiss-pending">Later</button></div></div>` : ""}
+  ${rt.pendingUpdate ? `<div class="conn-result ok"><p><b>Nieuwe versie ${esc(rt.pendingUpdate.latest)} is beschikbaar.</b> Je hebt ${esc(rt.pendingUpdate.current || st?.current || "?")}. De app installeert alleen als jij het bevestigt.</p>${rt.pendingUpdate.notes ? `<details class="upd-notes"><summary>Release-notes</summary><div class="message-body" style="margin-top:6px">${renderMarkdown(rt.pendingUpdate.notes, esc)}</div></details>` : ""}<div class="conn-row"><button class="primary" id="upd-install-pending" ${rt.installing ? "disabled" : ""}>${rt.installing ? "Installeren…" : "Installeren en herstarten"}</button>${rt.rollbackAvailable && rt.previousVersion ? `<button class="reject" id="upd-rollback" title="Terug naar versie ${esc(rt.previousVersion)}">↩ Terug naar v${esc(rt.previousVersion)}</button>` : ""}<button id="upd-dismiss-pending">Later</button></div></div>` : ""}
   <p><b>Synchroniseren zonder sleutels:</b> klik één keer op <i>Aanmelden met GitHub</i> op elk apparaat (pc, laptop, gsm). Je krijgt een korte code, bevestigt die op github.com en klaar. Je pc hoeft niet aan te staan: elk apparaat praat rechtstreeks met je privé-repo <b>the-council-data</b>. Op de gsm kunnen minder lokale modellen beschikbaar zijn, maar je chats, taken, projecten en Council zijn hetzelfde.</p>
   <div class="conn-row"><button class="primary" id="upd-login" ${login?.phase === "waiting" ? "disabled" : ""}>${st?.auth_kind === "app" ? "Opnieuw aanmelden met GitHub" : "Aanmelden met GitHub"}</button><button id="upd-delete" ${st?.has_token ? "" : "disabled"}>Afmelden</button></div>
   ${loginBlock}
@@ -260,6 +265,14 @@ export function bindUpdates({ getData, rt, invoke, save, addLog, rerender }) {
   if (installPending) installPending.onclick = () => installPendingUpdate({ rt, invoke, rerender });
   const dismissPending = $("#upd-dismiss-pending");
   if (dismissPending) dismissPending.onclick = () => { rt.pendingUpdate = null; rerender(); };
+  const rollback = $("#upd-rollback");
+  if (rollback) rollback.onclick = async () => {
+    if (!rt.previousVersion) return;
+    rt.installing = true; rt.error = ""; rerender();
+    try { await invoke("update_rollback", { version: rt.previousVersion }); const rolled = rt.previousVersion; rt.rollbackAvailable = false; rt.previousVersion = null; rt.pendingUpdate = null; addLog(`Teruggerold naar versie ${esc(rolled)}`); }
+    catch (e) { rt.error = String(e?.message ?? e); }
+    finally { rt.installing = false; rerender(); }
+  };
   const now = $("#sync-now");
   if (now) now.onclick = () => runSync({ getData, rt, invoke, save, addLog, rerender });
   const checkConflicts = $("#sync-check-conflicts");

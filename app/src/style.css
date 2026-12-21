@@ -238,6 +238,13 @@ body.companion-body #app{display:block;min-height:100vh}
 .role-btns{display:flex;gap:4px;flex-shrink:0}
 .role-btns button{padding:3px 7px;font-size:11px;border-radius:6px;background:#262e42;color:#e5e9f5;border:1px solid #3c4660;cursor:pointer}
 .role-btns button.reject{background:#5d2530;border-color:#8b3a49;color:#ffd9df}
+
+/* Parallel visualisatie: de 3 specialisten van een rol zij-aan-zij (P2-6). */
+.role-parallel{display:flex;gap:8px;flex-wrap:wrap;margin:8px 0}
+.role-slot{display:flex;flex-direction:column;gap:5px;flex:1;min-width:140px;background:var(--panel-2);border:1px solid var(--line);border-radius:8px;padding:7px 9px;font-size:12px}
+.role-slot.role-empty{background:var(--bg-2);border-style:dashed;color:#828da4}
+.role-slot small{display:block;font-size:10px;color:#9aa4b8}
+.role-slot b{display:block;font-size:12px;color:var(--text);word-break:break-word}
 .role-slots{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0 4px}
 .obs-role{background:#29244f;border-color:#685ec9;color:var(--accent-soft)}
 .obs-role-assign{display:flex;gap:6px;align-items:center;margin-top:6px}
@@ -885,3 +892,8 @@ body.pet-body{background:transparent;min-width:0;overflow:hidden}
 /* Bevestigingskaart voor spraakopdrachten (2026-12-21). */
 .voice-confirm{border-color:var(--accent)}
 .voice-confirm-text{margin:0;font-size:13px;color:var(--text);line-height:1.5}
+
+/* Tooltips voor NL-jargon (P1-4). */
+.jargon{position:relative;display:inline-block;border-bottom:1px dotted var(--muted);cursor:help;color:var(--accent-soft)}
+.jargon::after{content:attr(data-tip);position:absolute;left:50%;top:100%;transform:translatex(-50%);margin-top:6px;padding:5px 8px;background:var(--panel-2);color:var(--text);border:1px solid var(--line);border-radius:7px;font-size:10px;white-space:nowrap;opacity:0;visibility:hidden;transition:opacity .15s,z-index .15s;z-index:-1;pointer-events:none}
+.jargon:hover::after{opacity:1;visibility:visible;z-index:60}

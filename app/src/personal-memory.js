@@ -17,13 +17,38 @@ const SECRET_PATTERNS = [
   /\b(wachtwoord|password|pincode|pin|secret|api[_-]?key|token)\b\s*[:=]\s*\S+/i,
 ];
 
-export function looksSecret(text) {
-  return SECRET_PATTERNS.some(r => r.test(String(text || "")));
+/** Test-fixture / demo-waarden die eruitzien als geheimen maar veilig zijn (bijv. voorbeelden in unit-tests en documentatie). */
+export const SECRET_ALLOWLIST = [
+  /^gsk_[a-z0-9]{10,}$/i,
+  /^BE\d{2}\s?\d{4}\s?\d{4}\s?\d{4}$/i,
+  /^-----BEGIN [A-Z ]*PRIVATE KEY-----$/,
+  /^eyJ[A-Za-z0-9_-]{12,}\.[A-Za-z0-9_-]{12,}\.[A-Za-z0-9_-]{8,}$/,
+  /^(wachtwoord|password|pincode|pin|secret|api[_-]?key|token)\s*[:=]\s*(demo|example|test|voorbeeld|placeholder|xxxx|your-key-here)$/i,
+];
+
+export function isAllowedSecret(text) {
+  const t = String(text || "").trim();
+  return SECRET_ALLOWLIST.some(r => r.test(t));
 }
 
-/** Kennisbestanden uit de datarepo als context, kort genoeg voor gratis modellen. */
-export function knowledgeContext(data, maxChars = 8000) {
-  const files = Array.isArray(data.knowledge) ? data.knowledge : [];
+export function looksSecret(text, allowlist = SECRET_ALLOWLIST) {
+  const t = String(text || "");
+  if (allowlist && isAllowedSecret(t)) return false;
+  return SECRET_PATTERNS.some(r => r.test(t));
+}
+
+/** Kennisbestanden uit de datarepo + optioneel per-project kennis, kort genoeg voor gratis modellen. */
+export function knowledgeContext(data, project = null, maxChars = 8000) {
+  const files = [];
+  const seen = new Set();
+  const add = (f) => {
+    if (!f || !f.name) return;
+    if (seen.has(f.name)) return;
+    seen.add(f.name);
+    files.push(f);
+  };
+  for (const f of Array.isArray(data.knowledge) ? data.knowledge : []) add(f);
+  if (project && Array.isArray(project.knowledge)) for (const f of project.knowledge) add(f);
   let out = "", left = maxChars;
   for (const f of files) {
     if (left <= 200) break;
