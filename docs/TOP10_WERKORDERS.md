@@ -5,8 +5,8 @@ Dit zijn de tien werkpakketten uit de grondige herziening (rapport: `the-council
 ## Spelregels
 
 - **Budget blijft €0.** Geen betaalde diensten, geen betaalde sleutels, geen extra accounts. Alleen gratis quota en lokale modellen (Ollama).
-- **Lees eerst** `LEES_DIT_EERST.md` en `AGENTS.md`. Raak geen gebied aan dat door een open PR geclaimd is; werkorder 6 en 7 raken `rules` en botsen zolang bv. #277 `rules` claimt.
-- **Eén werkorder per PR**, klein houden, tests draaien en de exacte resultaten in de PR zetten; `CHANGELOG.md` bijwerken zodra de `rules`-deadlock (werkorder 6) is opgelost.
+- **Lees eerst** `LEES_DIT_EERST.md` en `AGENTS.md`. Raak geen gebied aan dat door een open PR geclaimd is; de gebieden en bestandspatronen staan sinds werkorder 6 in `docs/claim-areas.json`. `CHANGELOG.md` en `AGENT_HANDOFF.md` zijn gedeeld: meerdere open PR's mogen ze tegelijk claimen.
+- **Eén werkorder per PR**, klein houden, tests draaien en de exacte resultaten in de PR zetten; `CHANGELOG.md` bijwerken met `claim: changelog` (sinds werkorder 6 een gedeeld gebied).
 - **Alleen de eigenaar merget.** Formele GitHub-reviews op eigen werk zijn onder één account niet mogelijk (zie werkorder 7).
 - **Vink af in de tabel** hieronder als een werkorder is opgepakt of afgerond (PR-nummer erbij).
 
@@ -14,12 +14,12 @@ Dit zijn de tien werkpakketten uit de grondige herziening (rapport: `the-council
 
 | # | Werkorder | Claim | Inspanning | Status | PR |
 |---|---|---|---|---|---|
-| 1 | Gratis-first motor: quota-register, failover-ladder, limiet-UI | `providers`, `council` | S/M | OPEN | — |
+| 1 | Gratis-first motor: quota-register, failover-ladder, limiet-UI | `providers`, `council` | S/M | DEELS — #300 en #307 gemerged; limiet-UI in de app nog niet aangesloten | #300, #307 |
 | 2 | Raadkwaliteit: anonieme peer-ranking, gebonden debat, eerlijke voorzitter | `council` | M | OPEN | — |
 | 3 | Zelfwerk-grens in Rust afdwingen + updater-manifest aan versie binden | `selfwork`, `updater` | M | OPEN | — |
 | 4 | Snelle UI-kern: geen volledige DOM-herbouw, streaming, `main.js` splitsen | `collaboration` | L | OPEN | — |
 | 5 | UX-afwerking: inline fouten, toegankelijkheid, Ctrl+K, thema's, i18n | `collaboration` | M | OPEN | — |
-| 6 | Eén bron van waarheid voor claims, CHANGELOG-deadlock, docs consolideren | `rules` | S | OPEN | — |
+| 6 | Eén bron van waarheid voor claims, CHANGELOG-deadlock, docs consolideren | `rules` | S | DEELS — stappen 1–2 gedaan (#318); docs-consolidatie (stap 3) open | #318 |
 | 7 | Echte review en identiteit: bot per agent, CODEOWNERS, strengere regelset | `rules` (deels repo-instellingen) | M | OPEN | — |
 | 8 | Automerge en sitrep bestendig maken | `rules` | S/M | OPEN | — |
 | 9 | Kwaliteitspoorten die niet te omzeilen zijn | `rules`, `providers` (tests), overig per bestand | M | OPEN | — |

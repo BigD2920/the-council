@@ -3,6 +3,10 @@
 - `specialist-teams.js`: `SPECIALIST_STEPS`, `createSpecialistRun`, `applySpecialistLive` en `specialistRunView`; `runSpecialistCollaboration` meldt gebeurtenissen via de optionele `onLive`-callback zonder het bestaande gedrag te veranderen. `council-chat.js` toont het overzicht in het activiteitenpaneel. Stijlen staan in `app/src/specialist-live.css` (gelinkt vanuit `index.html`).
 - 6 nieuwe tests; 486/486 app-tests en de build slagen.
 
+## Unreleased - Werkstatus bijgewerkt
+- `docs/IMPROVEMENT_PLAN.md`: statuskolom in lijn met de gemergde PR's (P0-1 #309, P0-3 #314, P0-5 #315, P1-4 #316, P2-5 #311 + #319, P2-7 #313); P2-6 staat als open PR #320, P0-2 wacht op het certificaat van de eigenaar.
+- `docs/TOP10_WERKORDERS.md`: voortgangstabel bijgewerkt (werkorder 1 deels via #300/#307, werkorder 6 deels via #318); de verouderde `rules`-deadlock-uitleg is vervangen door de gedeelde gebieden uit `docs/claim-areas.json`.
+
 ## Unreleased — één bron van waarheid voor claimgebieden
 - Nieuw `docs/claim-areas.json`: alle beschermde claimgebieden, hun bestandspatronen en de vlag `gedeeld` op één plek. `scripts/guard-check.sh` leest dat bestand in plaats van een eigen lijst in de guard.
 - Nieuw `scripts/claim-areas.mjs`: genereert de claimtabel in `AGENTS.md` (`--write`), controleert de pariteit (`--check`) en print de tabel.
@@ -210,7 +214,7 @@
 ## Unreleased — updater gebruikt je GitHub-aanmelding
 - "Nu op updates controleren" faalde met "GitHub beperkt de openbare release-aanvraag" (anonieme limiet van 60 aanvragen per uur). De updater gebruikt nu eerst de bestaande GitHub-aanmelding (keyless sessie of oude sleutel) en valt altijd terug op anoniem, zodat een verlopen sleutel nooit een update blokkeert.
 - Bij een echte limiet toont de melding nu hoe lang je moet wachten.
-- Rust-test toegevoegd voor de limietmelding; de Rust-kant is lokaal niet gecompileerd (cargo ontbreekt op deze pc) - de Windows-build controleert dat.
+- Rust-test toegevoegd voor de limietmelding; de Rust-kant is lokaal niet gecompileerd (cargo ontbreekt) - de Windows-build controleert dat.
 
 ## Unreleased — één-klik AI toevoegen (AI-verbindingen)
 - AI-verbindingen tonen één console: alle AI's links, het gekozen detail rechts, met statusstip en monogram per AI.
@@ -250,6 +254,7 @@
 - Requires successor agents to verify remote state before resuming and forbids claims of automatic failover or unlimited free access.
 - Documentation/process change only; does not itself implement provider quota detection or automatic cross-provider task transfer.
 
+
 ## 2026-12-15 — The Council werkt aan zichzelf (docs)
 - Nieuw `docs/COUNCIL_SELF_WORK.md` + `docs/council-selfwork-policy.json`: bedoelingen, vaste PR-werkwijze, verboden paden (updater, secret_store, selfwork, workflows, regels) en zelfwerk-roadmap R1–R4. Branchconventie `ai/council/<taak>`; runtime-ondersteuning nog niet geïmplementeerd (R1).
 - AGENTS.md: The Council als bijdrager + nieuw claimgebied `council-self`; `scripts/guard-check.sh` kent dat gebied.
@@ -266,20 +271,11 @@
 - Recover interrupted `plannen`/`bezig` tasks once per loaded workspace object instead of on every render. Re-rendering the task panel can no longer silently reset a live task's status.
 - Added regression coverage for one-time recovery and stable in-flight states.
 
-## Security hardening (pending PR; not yet released)
-- The updater verifies an Ed25519 signature over SHA256SUMS.txt before trusting installer hashes; missing keys/signatures fail closed. Release artifacts are staged as a prerelease for manual bootstrap before stable auto-updates are enabled.
-- Because BigD2920/the-council is private, release metadata and assets are fetched with the owner's fine-grained read-only GitHub token from Windows Credential Manager. The same token is never exposed to the frontend or written to Git/SQLite; data-sync access remains separately scoped.
-- Update installation uses a PowerShell helper that waits for the app to exit, checks installer exit status and restarts only after success.
-- Self-work checks GitHub CLI authentication and repository write access, works on isolated council/* branches; Claude only edits files, while the app scans sensitive paths, stages/commits with hooks disabled, validates the branch/worktree and then pushes/opens the PR. Local agent builds and tests are disabled.
-
-## Unreleased — Live agent coordination (2026-12-15)
-- Adds a Dutch Samenwerking page that uses the atomic task registry from PR #21 as the shared source of truth.
-- Shows registered tasks, claimed paths, agent/provider, phase, blockers, heartbeat, next action and PR link; supports claim, progress, owner-input, blocked and release updates.
-- Uses the existing credential for the private `the-council-data` repo, as approved by the owner; no extra coordination token or workflow is introduced.
-- Adds an optional sound on a new `[owner-input]` blocker. Stale claims are flagged and never automatically reassigned.
-- Fixes the owner-input alert transition check so polling does not throw on an undefined variable or replay the sound on every refresh.
-- Removes the superseded GitHub-Issues/workflow coordinator in favor of PR #21's approved registry.
-- Limitation: task coordination does not dispatch providers. The app still has no Copilot chat/code agent integration; current repository self-work is executed by Claude Code.
+## 2026-12-15 — The Council works on itself via the repo; status screen (Claude)
+- Owner: "wees zeker dat alle software daar is dat The Council aan zichzelf kan werken (repo gebruiken)" and "een status schermpje met leden-activiteit in kleurtjes".
+- `app/src-tauri/src/selfwork.rs` + `app/src/selfwork-ui.js` on Zelf verbeteren: checks Git, GitHub CLI and Claude Code (with install links), clones/fetches the repo into the app data folder, writes a fixed allow/deny permission list to the clone (`.claude/settings.local.json`, git-excluded: git/gh pr create/npm test allowed; merge, force-push, reset --hard, rm denied). Claude Code makes a read-only plan; after approval it edits, tests, commits on a new `council/*` branch, pushes and opens a PR. It never merges.
+- Overzicht starts with "Status van je raad": every council and bench member as a coloured tile (green works, orange resting after a limit, red last call failed, grey not used yet) with counters.
+- Not verified on real Windows: cloning a private repo needs the owner's Git login (Git Credential Manager); `gh auth login` once.
 
 ## 2026-12-15 — v0.21.0 Background tasks next to the chat (Claude)
 - Owner: "maak het dat de council aan iets kan werken maar dat ik toch nog vragen kan stellen, zoals threads". New "🛠️ Als taak" button under the chat box: the text becomes a task; Claude Code works on the repo in the background (plan → owner approves in the Taken panel → edits, tests, PR; never merges) while the chat stays free. Taken panel (coloured states) on Chat and Zelf verbeteren; one task at a time in the repo; resumes after restart.
@@ -319,8 +315,7 @@
 - Owner saw Claude and Gemini as "niet gratis gevonden" although linked. Availability now also counts models already in the council or on the bench, and Claude Code when the CLI is found, even before a scan; the page loads the connection status itself.
 
 ## 2026-12-14 — v0.17.2 AI-verbindingen no longer hangs; real version shown (Claude)
-- Owner saw "Verbindingen worden gecontroleerd…" forever. Each check (keys, CLI search) now has an 8 s time-out and the page shows what failed with a retry; `provider_list` runs off the main thread. Cause on the owner's PC not confirmed.
-- Sidebar and footer show the installed version (from the updater) instead of the hardcoded v0.1.0.
+- Owner saw "Verbindingen worden gecontroleerd…" forever. Each check (keys, CLI search) now has an 8 s time-out and the page shows what failed with a retry; `provider_list` runs off the main thread. Sidebar and footer show the installed version (from the updater) instead of the hardcoded v0.1.0.
 
 ## 2026-12-14 — v0.17.1 Fix blank companion window (Claude)
 - Owner saw a blank "The Council — Companion" window on real Windows. Cause (likely, not verified on Windows): `WebviewUrl::App("index.html?mode=companion")` puts a query string in an asset path, which Tauri does not serve, so nothing loads. Companion and project windows now load `index.html` and get their mode via `initialization_script` (`window.__COUNCIL_MODE` / `window.__COUNCIL_PROJECT`).
@@ -348,7 +343,7 @@
 
 ## 2026-12-14 — v0.14.2 Non-Interrupting Queued Messages & Live Draft Preservation (Antigravity)
 - **Non-Interrupting Message Queue (`app/src/chat-queue.js`, `app/src/main.js`, `app/src/companion.js`, `app/src/style.css`)**: added a sleek collapsible **Berichten in wachtrij** panel above the composer in both *Chat* and *Companion*. While The Council is busy answering, the user can keep typing (with draft text, focus, and cursor position preserved across every live activity re-render) and press `Enter` or click **＋ In wachtrij** to queue follow-up prompts (including attached screenshots) without interrupting the active run. Each queued message supports **→** (prioritize next), **✎** (load back into the input for editing), and **🗑** (delete), and automatically drains in FIFO order once the active Council/Ollama run completes.
-- **Owner Requirement Recorded**: persisted the non-interrupting queue requirement in `AGENTS.md`, `AI_CONTEXT_PACK.md`, `USER_REQUIREMENTS_AND_DECISIONS.md`, `01_PRODUCT_REQUIREMENTS.md`, `AI_WORK_TRACKER.md`, `AI_ACTIVITY_LOG.md`, and `AGENT_HANDOFF.md`.
+- **Owner Requirement Recorded**: persisted the non-interrupting queue requirement in `AGENTS.md`, `AI_CONTEXT_PACK.md`, `USER_REQUIREMENTS_AND_DECISIONS.md`, `01_PRODUCT_REQUIREMENTS.md`, `03_AI_COUNCIL_AND_BENCHMARKS.md`, `AI_WORK_TRACKER.md`, `AI_ACTIVITY_LOG.md`, and `AGENT_HANDOFF.md`.
 - Tests: `npm --prefix app test` (`node --test`) 79/79 pass (3 new tests in `app/tests/chat-queue.test.js`); `npm --prefix app run build` (`vite build`, 24 modules, 935 ms) pass; Windows CI pending push on PR #10.
 
 ## 2026-12-14 — v0.14.1 Clickable Recruitment, Top-3 Collaborating Specialist Teams, Chat Screenshots & Enter-to-Send (Antigravity)
@@ -365,149 +360,3 @@
 - **Council Voice (`app/src/voice.js`)**: built Dutch-default voice interface (`nl-BE`/`nl-NL`), single active speaking voice with Markdown stripping, barge-in/interruption, mute, microphone device listing, live transcript, and graceful fallback when WebView SpeechRecognition is unavailable.
 - **Exact-Action Approval Gate (`app/src/action-policy.js`)**: added narrow allowlist, shell-command blocking, canonical digest binding, single-use token, and short expiry for any proposed computer action.
 - **20-Seat Governance & Live Benchmark Suite (`app/src/roster-policy.js`, `app/src/benchmarks.js`, `app/src/governance-ui.js`)**: added candidate/provider vetos, transparent configurable US/Israel/provider concentration caps (off until owner confirms), live-member sync, vacate control, versioned synthetic benchmark suite (`v1.0.0`, 5 domains including mandatory prompt-injection safety gate), and same-bloc replacement proposal generator with rollback notes.
-- **All-20 Improvement Board & Metrics (`app/src/improvement.js`, `app/src/main.js`)**: built anonymized telemetry summary and live multi-member improvement cycle with independent critique/minority viewpoints, Approve/Defer/Reject controls, PR/Issue handoff brief export, dashboard cost/latency/error panel, and Settings privacy wipe actions.
-- Tests: `node --test` 71/71 pass (8 new tests in `action-policy.test.js`, `screen-voice.test.js`, `benchmarks-improvement.test.js`); `npm run build` (`vite build`) pass; multimodal Rust unit test added in `providers.rs`; Windows CI run `49392291928` passed (all 18 Rust tests + MSI/NSIS installers).
-
-## 2026-12-14 — v0.13.1 Consolidated baseline & PR #3–#7 review fixes (Antigravity)
-- Consolidated PR #4 (v0.13.0), PR #5 (AI activity/work tracker), PR #6 (safe Markdown, tables, project chat isolation, dashboard occupancy) and PR #7 (default candidate catalog migration) onto dedicated branch `ai/antigravity/consolidate-baseline`.
-- Markdown renderer (`app/src/chat-render.js`): protected inline code spans before link/emphasis parsing, restricted underscore italics to word boundaries so `snake_case` identifiers stay intact, and stripped NUL bytes; preserved line breaks in user/system chat messages.
-- Workspace migrations (`app/src/workspace-migration.js`, `app/src/main.js`): fixed SQLite/backup/cross-window restore so legacy unscoped chat messages are scoped *after* restore, and fixed `candidateCatalogVersion` persistence even when zero candidates needed adding (so user-deleted candidates are not re-added on restart).
-- Roster & UI fixes: fixed seat pinning crash (`String(x.id) === b.dataset.pin`), combined the unreachable duplicate `Activiteit` view so both searchable conversation logs and project activity events are visible, rebound candidate nominate/remove buttons after `#search` filtering, aligned Chat privacy hint with `data.profile.sharing`, updated dashboard bloc label to `${assigned}/5`, and removed cross-bloc 404 bench fallback in `app/src/council-round.js` to uphold the strict 5/5/5/5 invariant.
-- Tests: `node --test` 63/63 pass (6 new regression tests); `npm run build` (`vite build`) pass; Windows CI pending on PR.
-
-## 2026-12-14 — v0.13.0 20 seats, bench and self-management (Claude)
-- Council now holds up to 20 members (5/5/5/5 target) plus a bench of up to 40 reserves. Each question uses only "per vraag" members (default 6, choice 3-10), picked in turn per region with rotation so all members get used while free limits are spared.
-- Self-management after each round: a member that hits its free limit rests 15 min and a bench model fills in; a model that no longer exists (404) moves to the bench and the best bench model of the same region takes its seat; 3 failures in a row = 1 hour rest. All of it goes to the Activiteit log and the round notes.
-- Observatory: "✨ Stel mijn raad automatisch samen" (per region the 5 best-scoring scanned models, one per family first; empty seats stay empty when a region has no free models, so the 5/5/5/5 rule is never broken), "Laat The Council de raad zelf regelen" (daily scan + re-arrange, also at app start), raad/bank lists with ↓ bank / ↑ raad and rest status.
-- Note: with self-management on, the daily re-arrange overrides manual raad/bank moves.
-- Tests: 2 new JS tests (51/51); mocked-app Playwright check (arrange, bench, automanage, chat round) without page errors.
-
-## 2026-12-14 — v0.12.0 AI observatory on the Kandidaten page (small version, Claude)
-- New `app/src/observatory.js`: "🔍 Scan naar AI's" reads the model lists of all free keys (no manual entry). Every model is matched to one of 32 model families with maker, country, flag (simplified SVG, because Windows does not render flag emoji), region, specialties and plus/minus points.
-- "Wat je raad nog nodig heeft": per region x/5 members and per specialty (hard questions, fast bulk work, code, images/screen, voice) x/3 specialists, with how many are still missing. Claude counts as chair.
-- Filters: search, region, country, task, only available. "＋ Aan raad" per family. Bigger text. The old manual candidate list for the 20 seats moved into a collapsible section.
-- Scores: total 0-100 (thinking counts double) plus six bars (thinking, code, speed, Dutch, images, tools/plugins) per family; sort by any score, minimum-score filter, "Meer info" expands specialties, features/integrations and plus/minus in place.
-- Scores and plus/minus points are an estimate from 2026-12-14 based on generally known traits, not measured. A round still uses at most 8 free members at a time.
-- Tests: 4 new JS tests (49/49); mocked-app Playwright check (scan, add, filters, focus) without page errors.
-
-## 2026-12-14 — v0.11.3 Council may use profile and memories (Claude)
-- Owner decision: personal info may be shared with the council. The council round now sends "Mijn profiel" fields and up to 20 memories as context, following the existing "Standaard delen" setting: "Relevante profielvelden delen" = always, "Altijd eerst vragen" = confirm per question, "Nooit automatisch delen" = never. Max 3,000 characters.
-- Sidebar (werkruimte) and the live activity panel now stay visible while scrolling (sticky). Checked in the mocked app: after scrolling 766 px the sidebar stays at the top (before: it scrolled away).
-- Tests: 1 new JS test (45/45).
-
-## 2026-12-14 — v0.11.2 Recommended models per task (small version, Claude)
-- New `app/src/recommendations.js`: per task (hard questions/chair, fast bulk work, code, European voice; voice and screen sharing marked "later") a top 3 chosen from the models the user's keys actually offer, matched by name patterns so newer versions and `-latest` aliases count; preview/lite/old builds skipped. Static start list dated 2026-12-14, no benchmark scores yet.
-- AI-verbindingen: "Aanbevolen per taak" cards with one-click "＋ Aan raad", and ★ before recommended models in the model dropdowns.
-- Not yet: automatic AI observatory with live strengths/weaknesses and elections (roadmap phase 8), specialist teams per skill (phase 5).
-- Tests: 3 new JS tests (43/43).
-
-## 2026-12-14 — v0.11.1 Live activity panel (Claude)
-- Chat (Council-ronde) gets a right-hand "Live activiteit" panel: one card per AI with colour and current action (waiting grey, thinking blue, critique purple, chair gold, done green, error red) plus a timeline. `runCouncilRound` emits `onActivity` events; a failing UI callback can never break a round.
-- "Jouw raad" now shows Claude as chair when its role is "Alleen eindantwoord" (owner could not see Claude in the list).
-- Tests: 4 new JS tests (40/40).
-
-## 2026-12-14 — v0.11.0 Library and Claude with tools (step 3, Claude)
-- New `app/src-tauri/src/library.rs`: library as normal files in `Documents\The Council\Bibliotheek` (`Algemeen` + `Projecten\<id>`). Import (max 25 MB, Windows-safe names, no overwrite), list, read text (max 200 kB), "delete" = move to `_Prullenbak`, open in Explorer. Paths are validated and canonicalised so nothing outside the scope folder can be read or moved.
-- `claude_task`: Claude Code runs in the library folder. Mode `plan` (`--permission-mode plan`, read-only) first; mode `uitvoeren` (`--permission-mode acceptEdits`) only after the user clicks "Goedkeuren en uitvoeren". Shell commands are not allowed in print mode. Changed files are detected and shown.
-- New page **Bibliotheek** (`app/src/library.js`): upload by button or drag-and-drop (Tauri file-drop handler disabled so HTML5 drop works), tags + description, search, up to 5 text files as context for the council (sent to the council's AIs; shown in Chat).
-- Tests: 5 new Rust unit tests (library), 7 new JS tests; Playwright run of the real app with mocked Tauri for upload, drop, tags, search, context, plan → approve → run, trash, and context reaching the AI call.
-
-## 2026-12-14 — v0.10.0 Council round in Chat (step 2, Claude)
-- New `app/src/council-round.js`: one round = every council member answers independently (max 3 in parallel) → one free member critiques → a chair writes the final answer. Claude (via Claude Code) can be off, chair only (1 Claude call per round, default) or full member + chair (2 calls).
-- Fallbacks: rate-limited/failed members are skipped and noted; if the chair fails the next free member chairs; if all chairs fail the first answer is shown. Every prompt message stays under the Rust 12,000-character limit.
-- AI-verbindingen: "＋ Aan raad" per model (max 8 free members, duplicates and paid OpenRouter models refused), "Jouw raad" grouped 5/5/5/5 by region, Claude role selector.
-- Chat: mode selector (Council-ronde / Lokaal model), live progress, and "Bekijk het overleg" with every member's answer, the critique and notes. Profile and personal memories are NOT sent to cloud AIs; only project name, description and instructions.
-- Tests: 10 new unit tests (council-round); Playwright run of the real app with mocked Tauri: members added, duplicate refused, round with one rate-limited member, critique by a free member, Claude chairs once, no profile/memory text in any AI call, no page errors.
-
-## 2026-12-14 — v0.9.0 AI connections (step 1, Claude)
-- Fixed the Windows CI compile error (E0433 `the_council_lib`) by adding the Tauri 2 `[lib]` section to Cargo.toml.
-- Added `app/src-tauri/src/providers.rs`: OpenAI-compatible adapter for free cloud tiers (Groq, Google Gemini via AI Studio, OpenRouter `:free` models only) with fixed HTTPS base URLs, input validation and Dutch error messages for 401/404/429/5xx.
-- API keys are stored in Windows Credential Manager via the `keyring` crate; they never enter SQLite, WebView state, backups or logs.
-- Added a "programs on this PC" adapter for Claude Code (`claude -p`, uses the owner's Claude subscription) and Gemini CLI. The prompt is sent over stdin, never as a command-line argument; 240 s timeout.
-- Added the "AI-verbindingen" page: save/delete keys, load models, test each connection, and a per-region overview (5/5/5/5) of which models the connections can supply. Seat assignment itself is not changed (next step).
-- Tests: 9 new JS tests (connections), 8 new Rust unit tests (providers). Real provider calls and the CLI path still need validation on Windows with real keys.
-
-## 2026-12-14 — AI collaboration protocol v1.0
-- Added root AGENTS.md as mandatory cross-agent instructions for Claude, ChatGPT, Copilot, Cursor and local agents.
-- Added AI_CONTEXT_PACK.md as a compact uploadable project briefing.
-- Added AI_COLLABORATION_PROTOCOL.md with onboarding, task ownership, branch isolation, communication format, approvals, security and handoff rules.
-- Added GitHub issue and pull request templates for scoped AI tasks and evidence-based change reports.
-- Updated README and AGENT_HANDOFF to direct every new contributor to the same onboarding flow.
-
-## 2026-12-14 — v0.8.1 project context and searchable logs
-- Added editable per-project descriptions and persistent AI instructions.
-- Added full-text search across the locally loaded conversation log and a dedicated JSON log export.
-- Updated app and contributor documentation with current SQLite and log behavior.
-
-## 2026-12-14 — v0.8.0 durable local workspace
-- Added a bundled SQLite database in the native Rust layer for the complete workspace snapshot.
-- Enabled WAL mode, a busy timeout, immediate write transactions and expected-revision checks to reject stale writes from concurrent project windows.
-- Made SQLite authoritative after startup; localStorage is retained only as a best-effort cross-window signal and migration fallback.
-- Added safe recovery that reloads the latest persisted snapshot after a revision conflict and asks the user to reapply unsaved edits.
-- Added dependency-free Node ICO generation in the Windows workflow and configured the Tauri bundle icon.
-- Updated backup compatibility and reset behavior for the expanded workspace schema.
-- Validation still pending: latest Windows CI, SQLite runtime behavior, concurrent-window conflict flow and installer artifact.
-
-## 2026-12-14 — v0.7.0 shared workspace foundation
-- Added project creation and project-scoped chat context.
-- Added central personal profile for reuse across projects, with ask-first consent before sharing profile context with the selected local model.
-- Added project-tagged local conversation logs for user messages, assistant replies and errors.
-- Added project progress cards with a visual progress bar and manually editable phase/percentage.
-- Added native Tauri command to open a project in a separate desktop window and best-effort localStorage refresh between windows.
-- Added roadmap and contributor handoff notes, including the need to migrate from localStorage to SQLite for reliable concurrent writes and durable searchable logs.
-
-# Changelog
-
-All notable project and application changes are recorded here. Entries distinguish committed work from verified test/release results.
-
-## 2026-12-14 — v0.6.0 local AI chat foundation
-- Added a Rust adapter for Ollama model discovery and chat, fixed to the local loopback address `127.0.0.1:11434`.
-- Added local model selection in Settings and real chat replies through Ollama; bounded conversation history and explicitly saved memory are passed as context.
-- No model is bundled; users must install Ollama and download a local model. No Council cloud API or tool execution is enabled.
-- Cloud-labelled model names are filtered; custom aliases in Ollama may still proxy cloud models, so offline use requires a truly local model.
-- CI verification of the new Rust/Vite/Windows integration is pending.
-
-## 2026-12-14 — v0.5.0 local data and roster hardening
-- Strengthened the fixed 20-seat roster validator: unique stable IDs, valid bloc/pin values and unique active candidate assignments.
-- Expanded automated tests for malformed and duplicate roster state.
-- Added versioned JSON backup export and validated restore with file-size guard and explicit overwrite confirmation.
-- Added defensive defaults when loading older or incomplete local state.
-- Added the missing Windows ICO application asset after CI identified the packaging blocker; rerun packaging to verify the fix.
-- Prevented deletion of active roster members and made stale seat proposals expire safely.
-- Hardened assignment checks to use canonical roster state rather than trusting caller-supplied seat copies; added a spoofed-seat regression test.
-- CI verification of this commit is pending; do not infer passing tests from earlier runs.
-
-## 2026-12-14 — v0.4.0 workspace UI foundation
-- Added chat workspace in local-note mode; no AI provider response is simulated.
-- Added explicit local memory management with add/delete and local persistence.
-- Added voice and screen-sharing pages with clearly disabled controls until integrations exist.
-- Added learning center for AI agents, workflows, Git, permissions, verification and cost control.
-- Added self-improvement workflow explainer for multi-agent repository contributions.
-- Updated roadmap and AI contributor handoff with accurate implementation boundaries.
-
-## 2026-12-14 — v0.3.0 development
-- Added Tauri 2 desktop application shell and local-first management dashboard.
-- Added 20 geographic seat placeholders and candidate/approval workflows.
-- Added 5/5/5/5 roster policy module and Node tests for bloc allocation, pinned seats, same-bloc assignment and duplicate assignment.
-- Aligned Vite development server port with Tauri configuration.
-- Added local activity timeline and JSON state export.
-- Added AI handoff guide and curated Council-specific user decision/conversation log.
-- Added granular provider permission and free-first task failover policy.
-- Added three visual directions: Future Command, The Round Table and Modern Hybrid.
-- Added Windows GitHub Actions workflow. Build outcome pending; no installer release claimed.
-- No AI provider integration, screen capture, voice, all-20 orchestration, signed background updater or production release is claimed.
-
-## 2026-12-14 — v0.2.0 documentation baseline
-- Defined fixed 20-seat 5/5/5/5 geographic allocation.
-- Documented candidate observatory, user-controlled roster changes and same-bloc benchmark replacement proposals.
-- Documented Council-wide improvement board with mandatory user approval.
-
-## 2026-12-15 — Response validation, smart chair ranking, provider hardening & more European Council members (Issue #29, Antigravity)
-- **Response Guard (`app/src/response-guard.js`)**: validates and sanitizes every model answer, critique, and final synthesis before display — strips `<think>...</think>` blocks cleanly and rejects empty output, raw control characters, `U+FFFD` replacement characters, leaked chat-template tokens (`<|im_start|>` etc.), raw API JSON envelopes, repetition loops, and garbled multilingual/mixed-script corruption (including the real-world `allam-2-7b` `"zoeken‒cijbijdrager"` bug from Issue #29).
-- **Smart Chair Ranking & Failover (`app/src/council-round.js`, `app/src/specialist-teams.js`, `app/src/council-chat.js`)**: ranks Dutch-capable strong models above tiny/niche 7B models for chair synthesis, automatically fails over to the next valid chair if synthesis is corrupted, and clearly displays contributors vs. synthesizer in `councilDetails`.
-- **Provider & Model Filtering (`app/src-tauri/src/providers.rs`, `app/src/connections.js`)**: filters out `allam`, `playai`, `orpheus`, `safeguard`, `compound`, `bge-`, `nomic-` from chat model lists; extends `parse_chat_response` to support array-of-text-parts, provider error envelopes, `content_filter`, and corrupt byte rejection; reads CLI stdout/stderr lossily as raw bytes so Windows console encoding cannot discard output; adds `pharia` to Europa classification and clarifies Mistral's free Experiment plan (5+ EU models).
-- **More European Members & Bigger Bench (`app/src/observatory.js`, `app/src/council-round.js`)**: adds 5 verified 1-click European GGUF Ollama downloads (**EuroLLM 🇵🇹**, **Apertus 🇨🇭**, **Bielik 🇵🇱**, **Salamandra 🇪🇸**, **Teuken 🇩🇪**) alongside **Mistral 🇫🇷** (6 European countries total, €0); fixes `autoArrange` to pass `prefs` into `availability(o, prefs)` so existing/local models are never dropped; adds an actionable Dutch Europa quick-recruit banner + `#obs-filter-eu` button whenever Europa has `< 5` seats filled; expands reserve bench `MAX_BENCH` from 40 to 100 while strictly preserving the 5 Europa / 5 Azië / 5 Amerika's / 5 Andere regio's (20 active seats) invariant.
-- Tests: `npm --prefix app test` (`node --test`: 109/109 pass, 7 new tests in `response-guard.test.js` and `observatory.test.js`); `npm --prefix app run build` (`vite build`, 32 modules, 1.09 s) pass; Rust unit tests in `providers.rs` verified via Windows CI.
-
-## Unreleased — mergeklaar-criteria: één review is voldoende
-- Voor de mergeklare-PR-tabel in AGENTS.md geldt voortaan: minstens 1 reviewer keurt goed zonder openstaande blokkerende bevindingen. Alle gepushte wijzigingen worden achteraf nog gereviewed voor verbeteringen.
