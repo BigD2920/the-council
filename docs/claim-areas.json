@@ -1,0 +1,67 @@
+{
+  "beschrijving": "Eén bron van waarheid voor de beschermde claimgebieden. scripts/guard-check.sh leest dit bestand en scripts/claim-areas.mjs genereert de claimtabel in AGENTS.md. Wijzig gebieden hier en werk daarna de tabel bij met: node scripts/claim-areas.mjs --write",
+  "gebieden": [
+    {
+      "id": "updater",
+      "patroon": "^(app/src-tauri/src/updater\\.rs|\\.github/workflows/release\\.yml|app/src/updates-ui\\.js|app/scripts/.*(sign|key).*)$",
+      "bestanden": "`app/src-tauri/src/updater.rs`, `.github/workflows/release.yml`, `app/src/updates-ui.js`, ondertekenscripts in `app/scripts/`"
+    },
+    {
+      "id": "sync",
+      "patroon": "^(app/src-tauri/src/sync\\.rs|app/src/sync\\.js)$",
+      "bestanden": "`app/src-tauri/src/sync.rs`, `app/src/sync.js`"
+    },
+    {
+      "id": "selfwork",
+      "patroon": "^(app/src-tauri/src/selfwork\\.rs|app/src/selfwork-ui\\.js)$",
+      "bestanden": "`app/src-tauri/src/selfwork.rs`, `app/src/selfwork-ui.js`"
+    },
+    {
+      "id": "providers",
+      "patroon": "^(app/src-tauri/src/providers\\.rs|app/src/connections\\.js)$",
+      "bestanden": "`app/src-tauri/src/providers.rs`, `app/src/connections.js`"
+    },
+    {
+      "id": "council",
+      "patroon": "^app/src/(council-round|council-chat|specialist-teams|observatory|recommendations)\\.js$",
+      "bestanden": "`app/src/council-round.js`, `council-chat.js`, `specialist-teams.js`, `observatory.js`, `recommendations.js`"
+    },
+    {
+      "id": "library",
+      "patroon": "^(app/src-tauri/src/library\\.rs|app/src/library\\.js)$",
+      "bestanden": "`app/src-tauri/src/library.rs`, `app/src/library.js`"
+    },
+    {
+      "id": "memory",
+      "patroon": "^(app/src/personal-memory\\.js|app/tests/personal-memory\\.test\\.js)$",
+      "bestanden": "`app/src/personal-memory.js`, `app/tests/personal-memory.test.js`"
+    },
+    {
+      "id": "collaboration",
+      "patroon": "^(app/src/(collaboration\\.js|main\\.js|style\\.css)|app/src-tauri/src/(task_registry|lib)\\.rs|app/tests/task-registry-ui\\.test\\.js|docs/COORDINATION_PROTOCOL\\.md)$",
+      "bestanden": "`app/src/collaboration.js`, `app/src-tauri/src/task_registry.rs`, `app/src-tauri/src/lib.rs`, `app/src/main.js`, `app/src/style.css`, `app/tests/task-registry-ui.test.js`, `docs/COORDINATION_PROTOCOL.md`"
+    },
+    {
+      "id": "rules",
+      "patroon": "^(AGENTS\\.md|LEES_DIT_EERST\\.md|AI_COLLABORATION_PROTOCOL\\.md|\\.github/workflows/(guard|windows-build|automerge)\\.yml|scripts/guard-check\\.sh|scripts/guard-check\\.test\\.mjs|scripts/claim-areas\\.mjs|docs/claim-areas\\.json)$",
+      "bestanden": "`AGENTS.md`, `LEES_DIT_EERST.md`, `AI_COLLABORATION_PROTOCOL.md`, `.github/workflows/guard.yml`, `.github/workflows/windows-build.yml`, `.github/workflows/automerge.yml`, `scripts/guard-check.sh`, `scripts/guard-check.test.mjs`, `scripts/claim-areas.mjs`, `docs/claim-areas.json`"
+    },
+    {
+      "id": "changelog",
+      "gedeeld": true,
+      "patroon": "^CHANGELOG\\.md$",
+      "bestanden": "`CHANGELOG.md` (gedeeld: alleen je eigen regel bovenaan toevoegen)"
+    },
+    {
+      "id": "handoff",
+      "gedeeld": true,
+      "patroon": "^AGENT_HANDOFF\\.md$",
+      "bestanden": "`AGENT_HANDOFF.md` (gedeeld: alleen je eigen regel of sectie toevoegen)"
+    },
+    {
+      "id": "council-self",
+      "patroon": "^docs/(COUNCIL_SELF_WORK\\.md|council-selfwork-policy\\.json)$",
+      "bestanden": "`docs/COUNCIL_SELF_WORK.md`, `docs/council-selfwork-policy.json`"
+    }
+  ]
+}

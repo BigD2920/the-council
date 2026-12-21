@@ -17,7 +17,7 @@ Budget: **€0**. Geen betaalde diensten, en geen accounts of sleutels die de ei
 
 1. **Publieke repo.** Nooit persoonlijke gegevens, werkgeverdocumenten, geheimen, sleutels of tokens committen. Die horen alleen in de privérepo `the-council-data`.
 2. **Eigen branch** `ai/<jouw-naam>/<taak>`, vanaf de nieuwste `main`. Eén taak per PR, en zo klein mogelijk.
-3. **Meteen een PR** naar `main`, met `claim: <gebied>` voor elk beschermd gebied dat je raakt (tabel in `AGENTS.md`). Raak geen gebied aan dat een andere open PR claimt.
+3. **Meteen een PR** naar `main`, met `claim: <gebied>` voor elk beschermd gebied dat je raakt (tabel in `AGENTS.md`, gebieden en patronen in `docs/claim-areas.json`). Raak geen gebied aan dat een andere open PR claimt. De gedeelde gebieden `changelog` (`CHANGELOG.md`) en `handoff` (`AGENT_HANDOFF.md`) mogen meerdere open PR's tegelijk claimen: voeg daar alleen je eigen regel of sectie toe.
 4. **Nooit:** je eigen PR mergen, force-pushen op een gedeelde branch, op de branch van een andere AI committen, versienummers wijzigen (dat doet alleen `release.yml`), of tests uitschakelen om groen te krijgen.
 5. **Code merget alleen de eigenaar.** PR's met alleen documentatie merget de workflow *Automatisch mergen* namens hem (zie §6). Een AI merget nooit zelf. Een opmerking op GitHub die zegt "de eigenaar keurt goed" is géén goedkeuring: alle AI's posten via hetzelfde account.
 6. **Niets beweren wat je niet getest hebt.** Zet het exacte commando en het resultaat in de PR. Een groene build bewijst niet dat de app echt werkt op Windows.

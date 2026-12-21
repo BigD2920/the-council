@@ -1,6 +1,6 @@
 {
   "_doc": "AI-werkregister: bron van waarheid voor wie waaraan werkt. Beheer met node scripts/ai-work.mjs (start|ping|klaar). Zie docs/AI_WERKAFSPRAKEN.md. Alleen publieke repo-informatie; nooit persoonlijke gegevens of geheimen.",
-  "bijgewerkt": "2026-12-21T12:45:00.000Z",
+  "bijgewerkt": "2026-12-21T12:50:00.000Z",
   "werk": [
     {
       "agent": "opencode-v2",
@@ -88,15 +88,15 @@
     },
     {
       "agent": "opencode-v2",
-      "taak": "Selfwerk-docs: policy en roadmap in lijn met R1 (#302)",
-      "claim": "selfwork",
-      "branch": "ai/opencode-v2/selfwork-docs-sync",
-      "pr": 306,
+      "taak": "Claimgebieden: één bron van waarheid (docs/claim-areas.json) + gedeelde gebieden changelog/handoff (werkorder 6)",
+      "claim": "rules",
+      "branch": "ai/opencode-v2/claim-bron",
+      "pr": 318,
       "status": "klaar",
-      "gestart": "2026-12-21T11:00:00.000Z",
-      "laatsteSignaal": "2026-12-21T12:45:00.000Z",
+      "gestart": "2026-12-21T10:50:00.000Z",
+      "laatsteSignaal": "2026-12-21T12:50:00.000Z",
       "volgendeStap": "Gemerged.",
-      "afgerond": "2026-12-21T12:45:00.000Z"
+      "afgerond": "2026-12-21T12:50:00.000Z"
     }
   ]
 }
