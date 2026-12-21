@@ -1,0 +1,10 @@
+/* Chatsessies in de zijbalk (2026-12-21). */
+.nav-session{display:flex;align-items:center;gap:2px;border-radius:7px}
+.nav-session:hover{background:var(--panel-2)}
+.nav-session>button:first-child{flex:1;min-width:0;text-align:left;background:none;border:0;color:var(--muted);font-size:11px;padding:5px 6px;border-radius:7px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;cursor:pointer}
+.nav-session>button:first-child:hover{color:var(--text)}
+.nav-session-del{background:none;border:0;color:var(--muted);cursor:pointer;padding:2px 6px;border-radius:6px}
+.nav-session-del:hover{background:#382a30;color:#e5a5aa}
+.nav-session-new{width:100%;text-align:left;background:var(--panel-2);border:1px solid var(--line);color:var(--text);border-radius:8px;padding:6px 8px;font-size:11px;margin-bottom:4px;cursor:pointer}
+.nav-session-new:hover{border-color:var(--accent)}
+.nav-session-empty{display:block;padding:4px 6px;color:var(--muted);font-size:10px}
