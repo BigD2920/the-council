@@ -1,6 +1,6 @@
 {
   "_doc": "AI-werkregister: bron van waarheid voor wie waaraan werkt. Beheer met node scripts/ai-work.mjs (start|ping|klaar). Zie docs/AI_WERKAFSPRAKEN.md. Alleen publieke repo-informatie; nooit persoonlijke gegevens of geheimen.",
-"bijgewerkt": "2026-12-21T12:10:00.000Z",
+"bijgewerkt": "2026-12-21T12:15:00.000Z",
   "werk": [
     {
       "agent": "opencode-v2",
@@ -75,7 +75,7 @@
       "afgerond": "2026-12-21T11:33:18.222Z"
     },
     {
-      "agent": "opencode-v2",
+"agent": "opencode-v2",
       "taak": "Tooltips voor NL-jargon: bank, rotatie, veto en selfwork (P1-4)",
       "claim": "collaboration",
       "branch": "ai/opencode-v2/jargon-tooltips",
@@ -87,7 +87,7 @@
       "afgerond": "2026-12-21T12:04:30.396Z"
     },
     {
-      "agent": "opencode-v2",
+"agent": "opencode-v2",
       "taak": "Secret-scanning: tokenfixture in personal-memory-test zonder letterlijk token (P0-5)",
       "claim": "ci",
       "branch": "ai/opencode-v2/secret-fixtures",
@@ -97,6 +97,18 @@
       "laatsteSignaal": "2026-12-21T11:55:49.022Z",
       "volgendeStap": "Lokaal 442/442 tests groen, geen letterlijke tokens meer; wacht op CI en review.",
       "afgerond": "2026-12-21T11:55:49.022Z"
+    },
+    {
+      "agent": "opencode-v2",
+      "taak": "Eerste-run wizard uitbreiden: modellen, API-sleutels en privé-datarepo (P0-3)",
+      "claim": "onboarding",
+      "branch": "ai/opencode-v2/onboarding-stappen",
+      "pr": 314,
+      "status": "klaar",
+      "gestart": "2026-12-21T11:54:07.042Z",
+      "laatsteSignaal": "2026-12-21T12:15:00.000Z",
+      "volgendeStap": "Gemerged.",
+      "afgerond": "2026-12-21T12:15:00.000Z"
     }
   ]
 }
