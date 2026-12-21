@@ -2,6 +2,14 @@
 
 Upload this file together with the repository (or paste it as the first message) when onboarding any new AI. This is the compact source-of-truth briefing.
 
+## Verplicht AI-werkregister (van kracht 21-12-2026)
+
+- **Meld je vóór je begint** met `node scripts/ai-work.mjs start --agent <jouw-naam> --taak "<korte titel>" --claim <gebied> --branch <ai/jouwnaam/taak> [--pr <nummer>]`. Zonder melding geen werk: andere AI's en de eigenaar moeten in één oogopslag zien wie waaraan werkt.
+- **Hartslag:** werk je regel bij elk checkpoint (uiterlijk elke 15 minuten en bij elke push/PR-update) bij met `node scripts/ai-work.mjs ping --agent <jouw-naam> [--status bezig|wacht-op-review|geblokkeerd|overdracht] --pr <nummer> --stap "<volgende stap>"`.
+- **Stilvallen is zichtbaar:** > 45 minuten zonder signaal = `STILGEVALLEN`; > 24 uur = `CLAIM-VERLOPEN` (een ander mag het werk overnemen via de gewone route). De workflow **AI-werkwatch** draait elke 20 minuten, werkt één vast issue bij ("AI-werkwatch: stilgevallen of verlopen werk"), vat de stand samen in de job-samenvatting en laat de run rood eindigen zolang er iets stil of verlopen is. Stand bekijken: `node scripts/ai-work.mjs status`.
+- **Afronden:** `node scripts/ai-work.mjs klaar --agent <jouw-naam> --pr <nummer> --stap "<overdracht of vervolg>"`.
+- Volledige afspraken, toestandstabel en voorbeelden: `docs/AI_WERKAFSPRAKEN.md`. Register: `docs/AI_WERKREGISTER.json` (wijzig het alleen via het script of met een geldige reden; nooit persoonlijke gegevens of geheimen erin).
+
 ## Mission
 Build The Council, a genuinely usable Windows desktop AI workspace with projects, shared user context, chat history, background tasks, voice, screen sharing and a geographically balanced 20-seat multi-agent council. It is a standalone project and must remain separate from JobHunter.
 
