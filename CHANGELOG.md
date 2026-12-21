@@ -1,3 +1,8 @@
+## Unreleased - Automerge bestendigen (werkorder 8, stap 1)
+- `.github/workflows/automerge.yml`: `PROTECTED` beschermt nu alle root-`*.md` (regels, instructies en opdrachten van de eigenaar, inclusief `README.md`, `AI_CONTEXT_PACK.md`, `AI_COLLABORATION_ADDENDUM.md`, `AI_REPORT_SYSTEM.md`, `AI_TEAM_ROOM.md`), alle `skills/**`, `docs/sitrep/data.json`, `docs/claim-areas.json` en `docs/COORDINATION_PROTOCOL.md`. Regel- en workflowbestanden vallen buiten `ALLOWED`.
+- De minimumleeftijd van 60 minuten wordt gemeten vanaf `updated_at` (laatste wijziging/push) in plaats van `created_at`, zodat een nieuwe push de klok opnieuw start.
+- Nieuwe test `scripts/automerge-beleid.test.mjs` (7 tests): leest `ALLOWED`/`PROTECTED` uit de workflow en controleert gewone docs, alle beschermde paden, een docs-PR met één beschermd bestand en de leeftijdsberekening. Meegenomen in `scripts-tests.yml`.
+
 ## Unreleased - Parallelle live-visualisatie per specialist (P2-6)
 - Specialistenteams tonen tijdens een ronde een live-overzicht: de vaste stappen (onafhankelijk antwoord, foutencontrole, eindoordeel) en per specialist een eigen baan met status (wacht, bezig, klaar, fout), huidige stap, tijd en laatste bericht.
 - `specialist-teams.js`: `SPECIALIST_STEPS`, `createSpecialistRun`, `applySpecialistLive` en `specialistRunView`; `runSpecialistCollaboration` meldt gebeurtenissen via de optionele `onLive`-callback zonder het bestaande gedrag te veranderen. `council-chat.js` toont het overzicht in het activiteitenpaneel. Stijlen staan in `app/src/specialist-live.css` (gelinkt vanuit `index.html`).
@@ -343,7 +348,7 @@
 
 ## 2026-12-14 — v0.14.2 Non-Interrupting Queued Messages & Live Draft Preservation (Antigravity)
 - **Non-Interrupting Message Queue (`app/src/chat-queue.js`, `app/src/main.js`, `app/src/companion.js`, `app/src/style.css`)**: added a sleek collapsible **Berichten in wachtrij** panel above the composer in both *Chat* and *Companion*. While The Council is busy answering, the user can keep typing (with draft text, focus, and cursor position preserved across every live activity re-render) and press `Enter` or click **＋ In wachtrij** to queue follow-up prompts (including attached screenshots) without interrupting the active run. Each queued message supports **→** (prioritize next), **✎** (load back into the input for editing), and **🗑** (delete), and automatically drains in FIFO order once the active Council/Ollama run completes.
-- **Owner Requirement Recorded**: persisted the non-interrupting queue requirement in `AGENTS.md`, `AI_CONTEXT_PACK.md`, `USER_REQUIREMENTS_AND_DECISIONS.md`, `01_PRODUCT_REQUIREMENTS.md`, `03_AI_COUNCIL_AND_BENCHMARKS.md`, `AI_WORK_TRACKER.md`, `AI_ACTIVITY_LOG.md`, and `AGENT_HANDOFF.md`.
+- **Owner Requirement Recorded**: persisted the non-interrupting queue requirement in `AGENTS.md`, `AI_CONTEXT_PACK.md`, `AI_COLLABORATION_ADDENDUM.md`, `AI_REPORT_SYSTEM.md`, `AI_TEAM_ROOM.md`, `AI_WORK_TRACKER.md`, `AI_ACTIVITY_LOG.md`, and `AGENT_HANDOFF.md`.
 - Tests: `npm --prefix app test` (`node --test`) 79/79 pass (3 new tests in `app/tests/chat-queue.test.js`); `npm --prefix app run build` (`vite build`, 24 modules, 935 ms) pass; Windows CI pending push on PR #10.
 
 ## 2026-12-14 — v0.14.1 Clickable Recruitment, Top-3 Collaborating Specialist Teams, Chat Screenshots & Enter-to-Send (Antigravity)

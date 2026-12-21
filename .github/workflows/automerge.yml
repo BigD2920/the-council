@@ -31,13 +31,18 @@ jobs:
         run: |
           set -euo pipefail
           ALLOWED='^(docs/|skills/|ideas/)|^[^/]+\.md$'
-          PROTECTED='^(AGENTS\.md|AI_COLLABORATION_PROTOCOL\.md|AGENT_HANDOFF\.md|CHANGELOG\.md|LEES_DIT_EERST\.md|CLAUDE\.md|GEMINI\.md|knowledge\.md|USER_REQUIREMENTS_AND_DECISIONS\.md|docs/COUNCIL_SELF_WORK\.md|docs/council-selfwork-policy\.json|docs/BRANCH_PROTECTION\.md|docs/specs/.*)$'
+          # Alle root-*.md (regels, instructies en opdrachten van de eigenaar), alle skills,
+          # het sitrepsignaal van de eigenaar en de afspraken-/claimbestanden worden nooit
+          # automatisch gemerged. .github/** en scripts/** voldoen al niet aan ALLOWED.
+          PROTECTED='^([^/]+\.md|skills/.*|docs/sitrep/data\.json|docs/claim-areas\.json|docs/COORDINATION_PROTOCOL\.md|docs/COUNCIL_SELF_WORK\.md|docs/council-selfwork-policy\.json|docs/BRANCH_PROTECTION\.md|docs/specs/.*)$'
           now=$(date -u +%s)
           gh api "repos/$REPO/pulls?state=open&base=main&per_page=100" \
-            --jq '.[] | select(.draft == false) | select(.head.repo.full_name == .base.repo.full_name) | select([.labels[].name] | index("niet-mergen") | not) | "\(.number) \(.head.sha) \(.created_at)"' |
-          while read -r num sha created; do
-            age=$(( (now - $(date -u -d "$created" +%s)) / 60 ))
-            if [ "$age" -lt "$MIN_AGE_MINUTES" ]; then echo "#$num: te nieuw (${age} min)"; continue; fi
+            --jq '.[] | select(.draft == false) | select(.head.repo.full_name == .base.repo.full_name) | select([.labels[].name] | index("niet-mergen") | not) | "\(.number) \(.head.sha) \(.updated_at)"' |
+          while read -r num sha updated; do
+            # updated_at verandert bij elke push (en bij opmerkingen/labels): de 60-minutenklok
+            # start dus opnieuw na een nieuwe push, nooit op alleen de aanmaakdatum.
+            age=$(( (now - $(date -u -d "$updated" +%s)) / 60 ))
+            if [ "$age" -lt "$MIN_AGE_MINUTES" ]; then echo "#$num: te nieuw (${age} min sinds laatste wijziging)"; continue; fi
             files=$(gh api "repos/$REPO/pulls/$num/files?per_page=100" --jq '.[].filename')
             count=$(printf '%s\n' "$files" | grep -c . || true)
             if [ "$count" -eq 0 ] || [ "$count" -ge 100 ]; then echo "#$num: $count bestanden, overslaan"; continue; fi
