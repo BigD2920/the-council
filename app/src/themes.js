@@ -69,6 +69,14 @@ export const STYLES = [
   { id: "bos", label: "Bos", swatch: ["#8bb34a", "#1b2416", "#e4e8d8"] },
   { id: "vulkaan", label: "Vulkaan", swatch: ["#ff4b1f", "#1a1414", "#f3d9cf"] },
   { id: "goud-zwart", label: "Goud & Zwart", swatch: ["#d4af37", "#0b0b0b", "#f5eccf"] },
+  { id: "dbz", label: "DBZ", swatch: ["#ff9800", "#1a1a1a", "#fffde7"] },
+  { id: "naruto", label: "Naruto", swatch: ["#ff6f00", "#151515", "#e3f2fd"] },
+  { id: "minecraft", label: "Minecraft", swatch: ["#4caf50", "#3e2723", "#fff9c4"] },
+  { id: "halo", label: "Halo", swatch: ["#00bfa5", "#263238", "#eceff1"] },
+  { id: "valorant", label: "Valorant", swatch: ["#ff0040", "#0a0a0a", "#f5f5f5"] },
+  { id: "hacker", label: "Hacker", swatch: ["#00ff00", "#0d0d0d", "#ccffcc"] },
+  { id: "terminal", label: "Terminal", swatch: ["#00ccff", "#1a1a2e", "#e0e0e0"] },
+  { id: "league", label: "League", swatch: ["#1a1a1a", "#c59d5f", "#f4f4f4"] },
 ];
 
 export const DEFAULT_THEME = "orchestrate";
