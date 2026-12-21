@@ -30,7 +30,7 @@ import { observatoryView, bindObservatory, maybeAutoManage } from "./observatory
 import { appsView, bindApps } from "./apps.js";
 import { ensureRepoLinks, getRepoContext, repoLinkPanel, bindRepoLink } from "./repo-link.js";
 import { statusPanel } from "./status-ui.js";
-import { createSelfRuntime, selfWorkCard, bindSelfWork, tasksPanel, bindTasks, addTask, processTasks } from "./selfwork-ui.js";
+import { createSelfRuntime, selfWorkCard, bindSelfWork, tasksPanel, bindTasks, addTask, processTasks, startTaskWatchdog } from "./selfwork-ui.js";
 import { createUpdateRuntime, updatesCard, bindUpdates, startupUpdatesAndSync, updateProgressView, installPendingUpdate } from "./updates-ui.js";
 const updateRuntime=createUpdateRuntime();
 const selfRuntime=createSelfRuntime();
@@ -667,7 +667,11 @@ async function bootstrapWorkspace(){
   shell();
   if(!isCompanionMode&&!isPetMode)startCollaborationMonitor({data,runtime:collaborationRuntime,invoke,rerender:shell});
   if(!isCompanionMode&&!isPetMode)maybeAutoManage({data,runtime:connectionRuntime,invoke,save,addLog}).then(t=>{if(t)shell();});
-  if(!isCompanionMode&&!isPetMode&&!urlParams.get("project")&&!globalThis.__COUNCIL_PROJECT)processTasks({getData:()=>data,rt:selfRuntime,invoke,save,addLog,rerender:shell}).catch(()=>{});
+  if(!isCompanionMode&&!isPetMode&&!urlParams.get("project")&&!globalThis.__COUNCIL_PROJECT){
+    const taskCtx={getData:()=>data,rt:selfRuntime,invoke,save,addLog,rerender:shell};
+    startTaskWatchdog(taskCtx);
+    processTasks(taskCtx).catch(()=>{});
+  }
   if(!isCompanionMode&&!isPetMode&&data.preferences?.desktopPet)invoke("open_pet_window").catch(()=>{});
   if(!isCompanionMode&&!isPetMode)startupUpdatesAndSync({getData:()=>data,rt:updateRuntime,invoke,save,addLog,rerender:shell,setBanner:t=>{let b=document.querySelector("#upd-banner");if(!b){b=document.createElement("div");b.id="upd-banner";document.body.appendChild(b);}b.textContent=t;}}).catch(e=>console.error("Update/sync bij opstarten mislukt:",e));
 }

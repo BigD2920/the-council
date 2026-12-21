@@ -2,6 +2,13 @@
 - Ctrl+K opent een commandopalet waarmee je met het toetsenbord naar elke pagina springt of een actie start (nieuwe tab, desktop pet aan/uit). Typ om te zoeken, ↑↓ om te kiezen, Enter om te openen, Esc om te sluiten.
 - Zoeken werkt op exacte naam, begin, gedeelte, meerdere woorden en initialen ("cl" → Council-leden).
 - Nieuw `app/src/command-palette.js` + `app/tests/command-palette.test.js` (6 tests) en `app/src/command-palette.css`; 527/527 app-tests en de build slagen.
+## Unreleased - herkomst van zelfwerk-PR's, watchdog overal, PR-overzicht en issue-labels
+- Zelfwerk (issue #351): elke PR die de app maakt, vermeldt appversie, besturingssysteem en testbewijs. Onzichtbare controle-tekens worden uit titel en beschrijving gehaald (`app/src-tauri/src/selfwork.rs`).
+- Samenwerkingsbewaker: een PR vanaf `ai/council/*` zonder herkomst of testbewijs, of met controle-tekens, wordt geweigerd. Bij andere AI's geven controle-tekens alleen een waarschuwing.
+- De watchdog voor automatisch hervatten start nu met de app in plaats van pas bij het openen van Chat of Zelf verbeteren.
+- Nieuw `pr-overzicht.yml`: één vaste issue met alle open PR's, hun checks, claims en oordeel. Nieuw `issue-triage.yml`: labels voor prioriteit en gebied op issues.
+- Android-build hersteld: `browser.rs` compileerde sinds de ingebouwde browser niet meer op mobiel (`get_browser` bestond alleen op desktop).
+- `scripts-tests.yml` draait nu ook bij wijzigingen in `docs/denktank/**`, de claimgebieden, het zelfwerkbeleid, `AGENTS.md` en `tests/**`.
 
 ## Unreleased - zichtbare fouten en diagnostiek
 - Onverwachte fouten (ook mislukte promises) verschijnen nu als een rode banner bovenaan met de melding, een knop **Kopieer diagnostiek** en **Herladen** - in plaats van een leeg scherm.
