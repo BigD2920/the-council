@@ -166,6 +166,14 @@ export function saveVoicePrefs(data, rt) {
 }
 
 /** Formatteert het live spraakgesprek chronologisch als leesbare Markdown-tekst om te kopiëren. */
+/** Wat er met de verstane tekst gaat gebeuren, in gewone taal (voor de bevestigingskaart). */
+export function plannedVoiceAction(text) {
+  const t = String(text || "").trim();
+  if (/^\/(bouw|taak)/i.test(t)) return "een zelfwerk-taak starten";
+  if (/^(maak|bouw|fix|verwijder|installeer|update|zet|open|zoek)\b/i.test(t)) return "dit uitvoeren via The Council";
+  return "dit als vraag aan het Voice-team sturen";
+}
+
 export function formatTranscriptMarkdown(transcript = []) {
   if (!Array.isArray(transcript) || !transcript.length) return "";
   return [...transcript]
@@ -195,6 +203,7 @@ export function createVoiceRuntime() {
     status: "Microfoon staat uit.",
     error: "",
     transcript: [],
+    pendingConfirm: "", // verstaan maar nog niet bevestigd ("Zonder Ja gebeurt er niets")
     lastReply: "",
     recognition: null,
     draftText: "",
@@ -366,6 +375,7 @@ export function voiceView({ data, rt, esc }) {
   <b class="pill ${rt.active ? (rt.muted ? "st-chair" : "st-busy") : ""}">${rt.active ? (rt.muted ? "● Gedempt" : rt.speaking ? "🔊 Spreekt" : rt.mode === "ptt" ? (rt.pttHeld ? "🎙️ Push-to-Talk actief" : "🎙️ Push-to-Talk klaar") : "🎙️ Luistert") : "○ Uitgeschakeld"}</b>
 </div>
 ${rt.error ? `<div class="conn-result err"><p>${esc(rt.error)}</p></div>` : ""}
+${rt.pendingConfirm ? `<div class="panel voice-confirm"><div class="paneltitle"><h3>Ik heb verstaan:</h3><span class="pill st-ask">wacht op jou</span></div><p class="voice-confirm-text">${esc(rt.pendingConfirm)}</p><small>Ik ga: ${esc(plannedVoiceAction(rt.pendingConfirm))}</small><div class="conn-row"><button class="primary" id="voice-confirm-yes">Ja</button><button id="voice-confirm-no">Nee</button><button id="voice-confirm-edit">Aanpassen</button></div></div>` : ""}
 <div class="panel">
   <div class="paneltitle"><h3>🎙️ Actief Top-3 Voice-team (${voiceTeam.length}/3)</h3><button data-page="Council-leden">Beheer Top-3 rollen →</button></div>
   ${teamHtml}
@@ -467,9 +477,17 @@ export function bindVoice({ getData, rt, connectionRuntime, invoke, askAssistant
     }
   };
 
-  const sendUtterance = async text => {
+  const sendUtterance = async (text, { bevestigd = false } = {}) => {
     const clean = String(text || "").trim();
     if (!clean) return;
+    // Zonder expliciete bevestiging gebeurt er niets (PRO_ROADMAP A1).
+    if (!bevestigd) {
+      rt.pendingConfirm = clean;
+      rt.status = "Ik wacht op jouw bevestiging";
+      rerender();
+      return;
+    }
+    rt.pendingConfirm = "";
     if (rt.busy) {
       // Bewaar een nieuwe zin tijdens een lopend antwoord in plaats van hem te verliezen.
       rt.pendingUtterance = mergeUtteranceBuffer(rt.pendingUtterance, clean);
@@ -772,5 +790,22 @@ export function bindVoice({ getData, rt, connectionRuntime, invoke, askAssistant
     if (!text) return;
     rt.draftText = "";
     await sendUtterance(text);
+  };
+  // Bevestigingskaart: pas na "Ja" gaat de verstane tekst naar het Voice-team.
+  const confirmYes = $("#voice-confirm-yes");
+  if (confirmYes) confirmYes.onclick = () => {
+    const text = rt.pendingConfirm || "";
+    rt.pendingConfirm = "";
+    if (text) sendUtterance(text, { bevestigd: true });
+    else rerender();
+  };
+  const confirmNo = $("#voice-confirm-no");
+  if (confirmNo) confirmNo.onclick = () => { rt.pendingConfirm = ""; rt.status = "Geannuleerd."; rerender(); };
+  const confirmEdit = $("#voice-confirm-edit");
+  if (confirmEdit) confirmEdit.onclick = () => {
+    rt.draftText = rt.pendingConfirm || "";
+    rt.pendingConfirm = "";
+    rt.status = "Pas je tekst aan en verstuur.";
+    rerender();
   };
 }
