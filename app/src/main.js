@@ -14,6 +14,7 @@ import { onboardingView, completeOnboarding } from "./onboarding.js";
 import { activiteitView, bindActiviteit } from "./pages/activiteit.js";
 import { turnStatusView } from "./turn-status.js";
 import { getVersion } from "@tauri-apps/api/app";
+import { listen } from "@tauri-apps/api/event";
 import { IMPORT_KINDS, detectImportKind, parseImport, summarizeImport, applyChatImport, markdownForImport, kindForFile, mergeImportResults } from "./integrations.js";
 import { libraryView, bindLibrary, createLibraryRuntime } from "./library.js";
 import { observatoryView, bindObservatory, maybeAutoManage } from "./observatory.js";
@@ -556,6 +557,8 @@ async function bootstrapWorkspace(){
   if(!isCompanionMode&&!isPetMode)startupUpdatesAndSync({getData:()=>data,rt:updateRuntime,invoke,save,addLog,rerender:shell,setBanner:t=>{let b=document.querySelector("#upd-banner");if(!b){b=document.createElement("div");b.id="upd-banner";document.body.appendChild(b);}b.textContent=t;}}).catch(e=>console.error("Update/sync bij opstarten mislukt:",e));
 }
 getVersion().then(v=>{appVersion=v;const pill=document.querySelector(".version-pill");if(pill)pill.textContent="v"+v;const foot=document.querySelector(".sidefoot small");if(foot)foot.textContent="VERSIE "+v+" · PREVIEW";}).catch(()=>{});
+// Globale spraaktoets (Ctrl+Shift+Spatie): start of stop de spraakopname, waar je ook bent.
+if(!isCompanionMode&&!isPetMode)listen("voice-shortcut",event=>{const action=event.payload?.action;page="Chat";chatTool="voice";shell();if(action==="start")document.querySelector("#voice-start")?.click();else if(action==="stop")document.querySelector("#voice-stop")?.click();}).catch(()=>{});
 bootstrapWorkspace();
 
 // Eén uitklapbare kiezer voor skins (volledige transformatie) en losse kleurthema's.

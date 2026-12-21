@@ -258,16 +258,30 @@ pub fn run() {
 
                 use tauri_plugin_global_shortcut::{Code, GlobalShortcutExt, Modifiers, Shortcut, ShortcutState};
                 let companion_shortcut = Shortcut::new(Some(Modifiers::CONTROL | Modifiers::ALT), Code::KeyC);
+                // Spraak-cockpit: vanuit heel Windows opnemen starten/stoppen (PRO_ROADMAP A1).
+                let voice_shortcut = Shortcut::new(Some(Modifiers::CONTROL | Modifiers::SHIFT), Code::Space);
                 if app.handle().plugin(
                     tauri_plugin_global_shortcut::Builder::new()
                         .with_handler(move |app, shortcut, event| {
-                            if shortcut == &companion_shortcut && event.state() == ShortcutState::Pressed {
-                                let _ = toggle_companion_impl(app);
+                            if shortcut == &companion_shortcut {
+                                if event.state() == ShortcutState::Pressed {
+                                    let _ = toggle_companion_impl(app);
+                                }
+                            } else if shortcut == &voice_shortcut {
+                                // Indrukken start de opname, loslaten stopt ze (push-to-talk).
+                                // De frontend luistert naar dit event.
+                                use tauri::Emitter;
+                                let action = if event.state() == ShortcutState::Pressed { "start" } else { "stop" };
+                                let _ = app.emit("voice-shortcut", serde_json::json!({ "action": action }));
+                                if action == "start" {
+                                    let _ = focus_main_impl(app);
+                                }
                             }
                         })
                         .build(),
                 ).is_ok() {
                     let _ = app.global_shortcut().register(companion_shortcut);
+                    let _ = app.global_shortcut().register(voice_shortcut);
                 }
             }
             Ok(())
