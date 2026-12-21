@@ -1,4 +1,17 @@
-## Unreleased — Voice bereikbaar via de navigatie
+## Unreleased — één bron van waarheid voor claimgebieden
+- Nieuw `docs/claim-areas.json`: alle beschermde claimgebieden, hun bestandspatronen en de vlag `gedeeld` op één plek. `scripts/guard-check.sh` leest dat bestand in plaats van een eigen lijst in de guard.
+- Nieuw `scripts/claim-areas.mjs`: genereert de claimtabel in `AGENTS.md` (`--write`), controleert de pariteit (`--check`) en print de tabel.
+- Gebied `memory` (personal-memory) wordt nu echt door de bewaker gecontroleerd; `rules` noemt ook `LEES_DIT_EERST.md`, `.github/workflows/automerge.yml`, de guardtest, de generator en het JSON-bestand.
+- `CHANGELOG.md` en `AGENT_HANDOFF.md` zijn eigen, gedeelde gebieden (`claim: changelog`, `claim: handoff`): meerdere open PR's mogen ze tegelijk claimen (append-only), zodat een PR met `claim: rules` en een gewijzigde CHANGELOG geen andere PR meer blokkeert.
+- `scripts/guard-check.test.mjs`: 5 tests erbij (pariteit, memory, changelog/handoff, rules-dekking, gedeelde claims vs. exclusieve conflicten).
+
+## Unreleased - Terugrollen naar de vorige versie
+- Updatekaart: knop "Terugrollen naar vorige versie" met bevestigingsdialoog, alleen op platforms waar de app zelf kan installeren.
+- Nieuw Tauri-command `update_rollback`: kiest de nieuwste stabiele release onder de draaiende versie (concepten en pre-releases overslaan), controleert de Ed25519-handtekening en SHA-256, maakt een databaseback-up en gebruikt dezelfde stille installatie als bijwerken.
+- `updates-ui.js`: `confirmRollback` en `rollbackUpdate` (zonder expliciet ja wordt niets geïnstalleerd). `updater.rs`: gedeelde `install_release`-helper, `list_releases`, `pick_rollback_release` met tests.
+- 463/463 app-tests en de build slagen; de Rust-kant is lokaal niet gecompileerd (cargo ontbreekt) en wordt door de Windows-build gecontroleerd.
+
+## Unreleased - Voice bereikbaar via de navigatie
 - Voice staat nu als eigen pagina in de navigatie (en in de tabbalk), naast de bestaande chatknop. Zo is de spraakpagina met de lokale whisper-optie ook te openen als de chatknop niet reageert.
 - De oude omleiding "Voice → Chat" is vervangen door de echte Voice-weergave.
 - 442/442 app-tests en de build slagen.
