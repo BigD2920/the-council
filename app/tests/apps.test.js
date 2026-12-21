@@ -37,3 +37,33 @@ test("ontwikkelteam vullen: 3 per rol, verschillende families", () => {
   assert.equal(devTeamFor(data, "dev-qa").members.length, 3);
   assert.equal(devTeamFor(data, "code"), null);
 });
+
+test("bestaande installatie: ontbrekende apps erbij, lege repo/map aangevuld, eigen keuzes blijven", () => {
+  const data = { apps: [
+    { id: "teampulse", name: "TeamPulse", status: "Gepauzeerd", url: "", repo: "" },
+    { id: "eigen", name: "Eigen app", url: "https://example.org/x", repo: "https://github.com/voorbeeld/eigen" },
+  ] };
+  const apps = ensureApps(data);
+  const tp = apps.find(a => a.id === "teampulse");
+  assert.equal(tp.status, "Gepauzeerd");
+  assert.match(tp.repo, /^https:\/\/github\.com\//);
+  assert.equal(tp.folder, "apps/teampulse");
+  for (const id of ["studybuddy", "sneakpeak", "projectplanner", "jobhunter"]) assert.ok(apps.some(a => a.id === id), id);
+  assert.equal(apps.find(a => a.id === "eigen").folder, "");
+  // Eenmalig: een app die de eigenaar daarna verwijdert, komt niet terug.
+  data.apps = data.apps.filter(a => a.id !== "jobhunter");
+  assert.ok(!ensureApps(data).some(a => a.id === "jobhunter"));
+  data.apps.push({ id: "slecht", name: "Slecht", folder: "../geheim" });
+  assert.equal(ensureApps(data).find(a => a.id === "slecht").folder, "");
+});
+
+test("app-project krijgt repo en map mee voor de context van de raad", () => {
+  const data = { projects: [{ id: "app-sneakpeak", name: "App: SneakPeak" }] };
+  ensureApps(data).find(a => a.id === "sneakpeak").projectId = "app-sneakpeak";
+  const old = openAppProject(data, "sneakpeak");
+  assert.equal(old.repoFolder, "apps/sneakpeak");
+  assert.match(old.repo, /^[^/]+\/[^/]+$/);
+  const p = openAppProject(data, "projectplanner");
+  assert.equal(p.repoFolder, "apps/webshop-projectplanner");
+  assert.match(appInstructions(ensureApps(data).find(a => a.id === "projectplanner")), /AGENTS\.md/);
+});
