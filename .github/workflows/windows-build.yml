@@ -20,6 +20,9 @@ jobs:
       - name: Install dependencies
         working-directory: app
         run: npm install
+      - name: Controleer productie-dependencies (npm audit)
+        working-directory: app
+        run: npm audit --omit=dev --audit-level=high
       - name: Test roster invariants
         working-directory: app
         run: npm test
