@@ -421,7 +421,7 @@ const enqueueSelfWorkFromChat=taskText=>{
   chatStickyBottom=true;
   addLog("Zelfwerk-taak gestart vanuit Chat");
   save();shell();
-  processTasks({getData:()=>data,rt:selfRuntime,invoke,save,addLog,rerender:shell});
+  processTasks({getData:()=>data,rt:selfRuntime,invoke,providers:connectionRuntime.providers,save,addLog,rerender:shell});
 };
 const swToggle=document.querySelector("#chat-selfwork-toggle");if(swToggle)swToggle.onclick=()=>{chatSelfWorkMode=!chatSelfWorkMode;shell();document.querySelector("#chat-input")?.focus();};
 const asTask=document.querySelector("#chat-as-task");if(asTask)asTask.onclick=()=>{const text=chatInput?.value.trim()||"";if(!text){alert("Typ eerst wat The Council moet bouwen of verbeteren.");return;}chatInput.value="";chatQueue.draft="";enqueueSelfWorkFromChat(text);};
@@ -556,7 +556,7 @@ async function bootstrapWorkspace(){
   shell();
   if(!isCompanionMode&&!isPetMode)startCollaborationMonitor({data,runtime:collaborationRuntime,invoke,rerender:shell});
   if(!isCompanionMode&&!isPetMode)maybeAutoManage({data,runtime:connectionRuntime,invoke,save,addLog}).then(t=>{if(t)shell();});
-  if(!isCompanionMode&&!isPetMode&&!urlParams.get("project")&&!globalThis.__COUNCIL_PROJECT)processTasks({getData:()=>data,rt:selfRuntime,invoke,save,addLog,rerender:shell}).catch(()=>{});
+  if(!isCompanionMode&&!isPetMode&&!urlParams.get("project")&&!globalThis.__COUNCIL_PROJECT)processTasks({getData:()=>data,rt:selfRuntime,invoke,providers:connectionRuntime.providers,save,addLog,rerender:shell}).catch(()=>{});
   if(!isCompanionMode&&!isPetMode&&data.preferences?.desktopPet)invoke("open_pet_window").catch(()=>{});
   if(!isCompanionMode&&!isPetMode)startupUpdatesAndSync({getData:()=>data,rt:updateRuntime,invoke,save,addLog,rerender:shell,setBanner:t=>{let b=document.querySelector("#upd-banner");if(!b){b=document.createElement("div");b.id="upd-banner";document.body.appendChild(b);}b.textContent=t;}}).catch(e=>console.error("Update/sync bij opstarten mislukt:",e));
 }

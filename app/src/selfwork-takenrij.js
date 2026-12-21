@@ -8,6 +8,7 @@ import { maybeNotify, attentionTasks } from "./attention-notify.js";
 import { whoIsBusy, teamSummary } from "./team-view.js";
 import { boardSummary } from "./task-board.js";
 import { inputCardHtml, buildInputCard } from "./input-card.js";
+import { reviewSelfworkPlan, selfworkReviewHtml } from "./selfwork-review.js";
 
 // De doorlopende takenrij: de takenlijst (tasksPanel), doorlopende verwerking (processTasks)
 // en het toevoegen van een zelfverbeteringsvoorstel.
@@ -57,7 +58,7 @@ export function tasksPanel(data, rt, esc, { open = false } = {}) {
     return `<li class="tk ${cls}"><div class="tk-head"><i></i><b>${esc(t.text.split("\n")[0].slice(0, 120))}</b><span>${label}</span></div>
 ${renderProgressBar(t, esc)}
 <small class="obs-muted">${esc(t.at)}${waitNote ? ` · wacht al ${esc(waitNote)}` : ""}${t.track ? ` · spoor: ${esc(t.track)}` : ""}${pr ? ` · <a href="${esc(pr)}" target="_blank" rel="noopener noreferrer">${t.state === "overdracht" ? "draft PR ↗" : "pull request ↗"}</a>` : ""}</small>
-${t.state === "wacht" ? `<details open><summary>Plan</summary><pre class="sw-pre">${esc(t.plan)}</pre></details><div class="backup-actions"><button class="primary" data-task-ok="${t.id}">✓ Goedkeuren en uitvoeren</button><button class="reject" data-task-stop="${t.id}">Niet doen</button></div>` : ""}
+${t.state === "wacht" ? `<details open><summary>Plan</summary><pre class="sw-pre">${esc(t.plan)}</pre></details>${selfworkReviewHtml(t.review, esc)}<div class="backup-actions"><button class="primary" data-task-ok="${t.id}">✓ Goedkeuren en uitvoeren</button><button class="reject" data-task-stop="${t.id}">Niet doen</button></div>` : ""}
 ${t.state === "overdracht" ? handoffBlock : ""}
 ${t.state === "klaar" && t.output ? `<details><summary>Resultaat</summary><pre class="sw-pre">${esc(t.output)}</pre></details>` : ""}
 ${taskTimelineHtml(t, esc)}
@@ -76,7 +77,7 @@ ${rows ? `<ul class="tk-list">${rows}</ul>` : `<p class="obs-muted">Nog geen tak
 }
 
 /** Werkt de takenrij doorlopend af op de achtergrond (multi-AI, eerlijke voortgang, optionele geluiden en WIP-checkpoints). */
-export async function processTasks({ getData, rt, invoke, save, addLog, rerender, playSound = playTaskTone }) {
+export async function processTasks({ getData, rt, invoke, save, addLog, rerender, providers = [], playSound = playTaskTone }) {
   if (rt.running) return;
   if (getData()?.selfWorkPaused === true) return;
   const next = () => {
@@ -136,6 +137,12 @@ export async function processTasks({ getData, rt, invoke, save, addLog, rerender
           t.updatedAt = new Date().toLocaleTimeString("nl-BE", { hour: "2-digit", minute: "2-digit" });
           notifyTaskTransition(dataRef, t, "wacht", playSound);
           addLog("Taak: plan klaar, wacht op goedkeuring");
+          try {
+            t.review = await reviewSelfworkPlan({ data: dataRef, invoke, providers, task: t, plan: t.plan });
+            addLog("Review door de vrije raad " + (t.review.final ? "klaar" : "mislukt: " + (t.review.error || "")));
+          } catch {
+            t.review = { at: new Date().toLocaleString("nl-BE"), error: "Review kon niet worden uitgevoerd." };
+          }
           const notif = maybeNotify(ensureTasks(dataRef), dataRef.lastNotify || 0, Date.now(), { appName: "The Council" });
           if (notif) {
             dataRef.lastNotify = Date.now();
