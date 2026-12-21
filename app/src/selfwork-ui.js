@@ -135,7 +135,7 @@ Goedgekeurd plan:
 ${plan}
 
 Werkwijze:
-1. De app heeft al een geïsoleerde council/*-branch aangemaakt. Blijf op die branch; wissel nooit naar main of een andere branch.
+1. De app heeft al een geïsoleerde ai/council/*-branch aangemaakt. Blijf op die branch; wissel nooit naar main of een andere branch.
 2. Maak de wijzigingen klein en gericht, houd de UI in het Nederlands, zet nooit geheimen of persoonlijke gegevens in de repo, en verander nooit versienummers.
 3. Voer geen scripts, builds of tests lokaal uit. De PR triggert geïsoleerde GitHub Actions-tests; schrijf wél unit tests en noteer welke checks moeten slagen.
 4. Laat de gewijzigde bestanden netjes staan. De app controleert gevoelige paden, voegt automatisch AGENTS.md claim-regels toe en commit zelf.
@@ -171,7 +171,7 @@ export function selfWorkCard(rt, esc) {
         ? "Een gekozen AI-model (Ollama lokaal of gratis cloud) kan het plan maken én een beperkte patch voorstellen. De app past alleen gecontroleerde wijzigingen op goedgekeurde bestanden toe; tests lopen daarna via GitHub Actions."
         : "";
   return `<section class="panel sw-card"><div class="paneltitle"><h3>🛠️ The Council werkt aan zichzelf (${jargonTip("selfwork", "zelfwerk")})</h3><span class="pill ${ready && st.cloned ? "conn-ok" : ""}">${!st ? "controleren…" : ready ? (st.cloned ? (hasLocalAi ? "klaar voor zelfwerk" : "klaar voor gratis zelfwerk") : "repo nog ophalen") : "installatie/login vereist"}</span></div>
-<p>Laat The Council stap voor stap aan zijn eigen code werken (bijv. Voicechat of open roadmap-stappen). Een gekozen gratis cloudmodel of lokale coding-CLI maakt eerst een plan; na jouw goedkeuring werkt de gekozen agent op een eigen <code>council/*</code>-branch. De app controleert wijzigingen en opent automatisch een <b>Samenwerkingsbewaker-conforme PR</b> met de juiste <code>claim:</code>-regels. Valt de eerste AI uit door usage-limiet, dan wordt het werk bewaard én automatisch overgedragen. Jij merget; daarna ontvangen al je apparaten de update.</p>
+<p>Laat The Council stap voor stap aan zijn eigen code werken (bijv. Voicechat of open roadmap-stappen). Een gekozen gratis cloudmodel of lokale coding-CLI maakt eerst een plan; na jouw goedkeuring werkt de gekozen agent op een eigen <code>ai/council/*</code>-branch. De app controleert wijzigingen en opent automatisch een <b>Samenwerkingsbewaker-conforme PR</b> met de juiste <code>claim:</code>-regels. Valt de eerste AI uit door usage-limiet, dan wordt het werk bewaard én automatisch overgedragen. Jij merget; daarna ontvangen al je apparaten de update.</p>
 <ul class="sw-tools">${st ? row("git") + row("gh") + row("claude") + row("gemini") : ""}</ul>
 ${failoverHint ? `<small class="obs-muted">${esc(failoverHint)}</small>` : ""}
 ${st?.gh_authenticated && st?.gh_user ? `<small class="obs-muted">✓ Aangemeld op GitHub als <b>${esc(st.gh_user)}</b>${st.repo_write_access ? " (schrijfrechten ok)" : " (geen schrijfrechten op BigD2920/the-council)"}.</small>` : ""}

@@ -1,4 +1,5 @@
 ## Unreleased - Automerge bestendigen (werkorder 8, stap 1)
+- app/src/selfwork-ui.js: branchverwijzing `council/*` aangepast naar `ai/council/*` (R1 zelfwerk: nieuwe zelfwerk-branches zijn `ai/council/<taak>`, oude `council/*` alleen nog voor hervatting van een bestaande branch).
 - `.github/workflows/automerge.yml`: `PROTECTED` beschermt nu alle root-`*.md` (regels, instructies en opdrachten van de eigenaar, inclusief `README.md`, `AI_CONTEXT_PACK.md`, `AI_COLLABORATION_ADDENDUM.md`, `AI_REPORT_SYSTEM.md`, `AI_TEAM_ROOM.md`), alle `skills/**`, `docs/sitrep/data.json`, `docs/claim-areas.json` en `docs/COORDINATION_PROTOCOL.md`. Regel- en workflowbestanden vallen buiten `ALLOWED`.
 - De minimumleeftijd van 60 minuten wordt gemeten vanaf `updated_at` (laatste wijziging/push) in plaats van `created_at`, zodat een nieuwe push de klok opnieuw start.
 - Nieuwe test `scripts/automerge-beleid.test.mjs` (7 tests): leest `ALLOWED`/`PROTECTED` uit de workflow en controleert gewone docs, alle beschermde paden, een docs-PR met één beschermd bestand en de leeftijdsberekening. Meegenomen in `scripts-tests.yml`.
