@@ -205,3 +205,39 @@ test("vervangingsvoorstel blokkeert ook een bestaand Uitgesteld voorstel met dez
   };
   assert.deepEqual(generateReplacementProposals(data), []);
 });
+
+test("verbetercyclus kiest een criticus die geen auteur is als de raad groot genoeg is", async () => {
+  const members = [
+    { provider: "groq", model: "llama-3.3-70b-versatile" },
+    { provider: "groq", model: "qwen/qwen3-32b" },
+    { provider: "gemini", model: "gemini-2.5-flash" },
+    { provider: "gemini", model: "gemini-2.5-pro" },
+    { provider: "openrouter", model: "deepseek/deepseek-r1:free" },
+    { provider: "cerebras", model: "llama-3.3-70b" },
+    { provider: "mistral", model: "mistral-small-latest" },
+  ];
+  const data = {
+    seats: makeSeats(),
+    candidates: [],
+    preferences: { claudeRole: "uit", councilMembers: members },
+    proposals: [],
+  };
+  const keys = Object.fromEntries(members.map(m => [m.provider, true]));
+  const askedForCritique = [];
+  const authorKeys = new Set();
+  const ask = async (member, msgs) => {
+    const key = `${member.provider}|${member.model}`;
+    if (msgs[0].content.includes("kritische reviewer")) {
+      askedForCritique.push(key);
+      return "1. Onafhankelijke kritiek.";
+    }
+    authorKeys.add(key);
+    return "Titel: Testvoorstel\nCategorie: UX\nImpact: Klein\nRisico: Laag\nRollback: Revert PR";
+  };
+  // 7 leden: 6 stellen voor, de 7e is onafhankelijk criticus.
+  const res = await runImprovementCycle({ data, keys, claudeAvailable: false, ask });
+  assert.equal(authorKeys.size, 6);
+  assert.equal(askedForCritique.length, 1);
+  assert.equal(authorKeys.has(askedForCritique[0]), false, "criticus mag geen van de 6 auteurs zijn");
+  assert.ok(res.proposals.every(p => p.critique.includes("Onafhankelijke kritiek")));
+});

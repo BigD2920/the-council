@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { CLOUD_PROVIDERS, ensureConnectionPrefs, isValidModelName, pickDefaultModel, looksLikeKey, connectionsView, createRuntime } from "../src/connections.js";
+import { CLOUD_PROVIDERS, ensureConnectionPrefs, isValidModelName, filterProviderModels, pickDefaultModel, looksLikeKey, connectionsView, createRuntime } from "../src/connections.js";
 
 const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
 
@@ -37,6 +37,14 @@ test("default model prefers current, then preferred list, then first", () => {
   assert.equal(pickDefaultModel("groq", ["a", "llama-3.3-70b-versatile"], "gone"), "llama-3.3-70b-versatile");
   assert.equal(pickDefaultModel("groq", ["z", "y"]), "z");
   assert.equal(pickDefaultModel("groq", []), "");
+});
+
+test("OpenRouter houdt betaalde modellen buiten de lijst en de standaardkeuze", () => {
+  const listed = ["openai/gpt-4o", "deepseek/deepseek-r1:free", "meta-llama/llama-3.3-70b-instruct:free", "whisper-large-v3"];
+  assert.deepEqual(filterProviderModels("openrouter", listed), ["deepseek/deepseek-r1:free", "meta-llama/llama-3.3-70b-instruct:free"]);
+  assert.deepEqual(filterProviderModels("openrouter", null), []);
+  assert.equal(pickDefaultModel("openrouter", ["openai/gpt-4o", "deepseek/deepseek-r1:free"]), "deepseek/deepseek-r1:free", "betaald model mag nooit de standaard worden");
+  assert.equal(pickDefaultModel("openrouter", ["openai/gpt-4o"]), "", "alleen betaalde modellen betekent geen standaardkeuze");
 });
 
 test("key shape check matches the Rust validation", () => {
@@ -101,7 +109,7 @@ test("noise models are hidden from lists", () => {
     assert.equal(isUsefulModel(id), true, id);
 });
 
-import { refreshConnections as refreshForTimeout, summarizeConnectionHealth, pruneUnavailableCouncilMembers, testAllConnectedProviders } from "../src/connections.js";
+import { refreshConnections as refreshForTimeout, summarizeConnectionHealth, pruneUnavailableCouncilMembers, testAllConnectedProviders, quickAddProvider } from "../src/connections.js";
 test("refreshConnections blijft niet hangen als een controle nooit antwoordt", async () => {
   const rt = {};
   const invoke = cmd => cmd === "cli_status" ? new Promise(() => {}) : Promise.resolve([{ id: "gemini", has_key: true }]);
@@ -109,6 +117,30 @@ test("refreshConnections blijft niet hangen als een controle nooit antwoordt", a
   assert.equal(rt.loaded, true);
   assert.equal(rt.providers[0].has_key, true);
   assert.match(rt.loadError, /CLI zoeken/);
+});
+
+test("refreshConnections wist verouderde Ollama-modellen als Ollama niet meer draait", async () => {
+  const rt = {};
+  let up = true;
+  const invoke = async cmd => {
+    if (cmd === "provider_list") return [{ id: "groq", has_key: true }];
+    if (cmd === "cli_status") return [];
+    if (cmd === "ollama_list_models") {
+      if (!up) throw new Error("Ollama offline");
+      return [{ name: "llama3.1:8b" }];
+    }
+    return [];
+  };
+  await refreshForTimeout(rt, invoke, 200);
+  assert.equal(rt.ollamaRunning, true);
+  assert.deepEqual(rt.models.ollama, ["llama3.1:8b"]);
+  assert.equal(rt.providers.find(p => p.id === "ollama")?.has_key, true);
+
+  up = false;
+  await refreshForTimeout(rt, invoke, 200);
+  assert.equal(rt.ollamaRunning, false);
+  assert.deepEqual(rt.models.ollama, []);
+  assert.equal(rt.providers.some(p => p.id === "ollama"), false);
 });
 
 test("summarizeConnectionHealth & pruneUnavailableCouncilMembers verplaatsen onbereikbare leden veilig naar de reservebank", () => {
@@ -181,3 +213,122 @@ test("testAllConnectedProviders test alleen aanbieders met sleutel en rapporteer
   assert.match(rt.batchSummary.text, /1\/2 aanbieders geslaagd/);
 });
 
+
+test("AI-console toont elke AI met een eigen detailpaneel en één-klik-actie", () => {
+  const data = { preferences: {} };
+  const rt = createRuntime();
+  rt.loaded = true;
+  rt.providers = [];
+  rt.cli = [];
+  const html = connectionsView(data, rt, esc);
+  assert.match(html, /data-ai-select="groq"/);
+  assert.match(html, /data-ai-select="gemini"/);
+  assert.doesNotMatch(html, /data-ai-select="github"/);
+  assert.match(html, /data-ai-select="cli-claude"/);
+  assert.match(html, /data-quick-add="groq"/);
+  assert.match(html, /ai-key-input/);
+  assert.match(html, /data-key-toggle="groq"/);
+  assert.match(html, />Bewaren</);
+  assert.match(html, /model-manual-groq/);
+  rt.aiSelected = "gemini";
+  assert.match(connectionsView(data, rt, esc), /Open Google AI Studio/);
+  rt.aiSelected = "mistral";
+  assert.match(connectionsView(data, rt, esc), /Open Mistral-sleutels/);
+});
+
+test("quickAddProvider regelt bewaren, laden, testen en toevoegen in één klik", async () => {
+  const data = { preferences: {} };
+  const rt = createRuntime();
+  rt.loaded = true;
+  rt.providers = [{ id: "groq", has_key: false }];
+  const calls = [];
+  const invoke = async (cmd, args) => {
+    calls.push(cmd);
+    if (cmd === "provider_save_key") { rt.providers = [{ id: "groq", has_key: true }]; return; }
+    if (cmd === "provider_list") return rt.providers;
+    if (cmd === "cli_status") return [];
+    if (cmd === "ollama_list_models") throw new Error("offline");
+    if (cmd === "cloud_list_models") return ["llama-3.3-70b-versatile", "whisper-large-v3"];
+    if (cmd === "cloud_chat") return "Ik ben Llama 3.3.";
+    return [];
+  };
+  let saved = 0;
+  const logged = [];
+  const res = await quickAddProvider({ getData: () => data, runtime: rt, invoke, save: () => saved++, addLog: m => logged.push(m), rerender() {} }, "groq", "gsk_abcdefghijklmnop1234");
+  assert.equal(res.ok, true);
+  assert.match(res.text, /toegevoegd aan je raad/);
+  assert.deepEqual(data.preferences.councilMembers, [{ provider: "groq", model: "llama-3.3-70b-versatile" }]);
+  assert.equal(data.preferences.connections.groq.model, "llama-3.3-70b-versatile");
+  assert.deepEqual(calls, ["provider_save_key", "provider_list", "cli_status", "ollama_list_models", "cloud_list_models", "cloud_chat"]);
+  assert.equal(saved, 1);
+  assert.equal(logged.length, 1);
+});
+
+test("quickAddProvider weigert een ongeldige sleutel zonder iets op te slaan", async () => {
+  let called = false;
+  const res = await quickAddProvider({ getData: () => ({ preferences: {} }), runtime: createRuntime(), invoke: async () => { called = true; }, save() {}, addLog() {}, rerender() {} }, "groq", "kort");
+  assert.equal(res.ok, false);
+  assert.equal(called, false);
+});
+
+test("quickAddProvider meldt een fout en voegt dan geen lid toe", async () => {
+  const data = { preferences: {} };
+  const rt = createRuntime();
+  rt.loaded = true;
+  rt.providers = [{ id: "groq", has_key: true }];
+  const invoke = async (cmd) => {
+    if (cmd === "provider_list") return rt.providers;
+    if (cmd === "cli_status") return [];
+    if (cmd === "ollama_list_models") throw new Error("offline");
+    if (cmd === "cloud_list_models") return ["llama-3.3-70b-versatile"];
+    if (cmd === "cloud_chat") throw new Error("401 ongeldige sleutel");
+    return [];
+  };
+  const res = await quickAddProvider({ getData: () => data, runtime: rt, invoke, save() {}, addLog() {}, rerender() {} }, "groq", "gsk_abcdefghijklmnop1234");
+  assert.equal(res.ok, false);
+  assert.match(res.text, /401/);
+  assert.equal(data.preferences.councilMembers, undefined);
+});
+
+test("quickAddProvider gebruikt een handmatige model-ID als de lijst leeg is", async () => {
+  const data = { preferences: {} };
+  const rt = createRuntime();
+  rt.loaded = true;
+  rt.providers = [{ id: "groq", has_key: true }];
+  const calls = [];
+  const invoke = async (cmd) => {
+    calls.push(cmd);
+    if (cmd === "cloud_list_models") return [];
+    if (cmd === "cloud_chat") return "Ik ben een eigen model.";
+    return [];
+  };
+  const res = await quickAddProvider({ getData: () => data, runtime: rt, invoke, save() {}, addLog() {}, rerender() {} }, "groq", "", "mijn-eigen-model");
+  assert.equal(res.ok, true);
+  assert.equal(data.preferences.connections.groq.model, "mijn-eigen-model");
+  assert.deepEqual(data.preferences.councilMembers, [{ provider: "groq", model: "mijn-eigen-model" }]);
+  assert.deepEqual(calls, ["cloud_list_models", "cloud_chat"], "zonder nieuwe sleutel wordt de sleutel niet opnieuw bewaard");
+});
+
+test("quickAddProvider weigert een ongeldige model-ID en doet dan niets", async () => {
+  let called = false;
+  const res = await quickAddProvider({ getData: () => ({ preferences: {} }), runtime: createRuntime(), invoke: async () => { called = true; }, save() {}, addLog() {}, rerender() {} }, "groq", "gsk_abcdefghijklmnop1234", "model met spaties");
+  assert.equal(res.ok, false);
+  assert.equal(called, false);
+});
+
+test("quickAddProvider vraagt een sleutel als er nog geen bewaarde sleutel is", async () => {
+  let called = false;
+  const res = await quickAddProvider({ getData: () => ({ preferences: {} }), runtime: createRuntime(), invoke: async () => { called = true; }, save() {}, addLog() {}, rerender() {} }, "groq", "", "mijn-eigen-model");
+  assert.equal(res.ok, false);
+  assert.match(res.text, /Plak eerst je API-sleutel/);
+  assert.equal(called, false);
+});
+
+test("CLI-detail biedt een native terminal-login aan", () => {
+  const rt = createRuntime();
+  rt.loaded = true; rt.providers = []; rt.cli = [];
+  rt.aiSelected = "cli-gemini";
+  const html = connectionsView({ preferences: {} }, rt, esc);
+  assert.match(html, /Native sign-in/);
+  assert.match(html, /data-copy-cmd="gemini"/);
+});

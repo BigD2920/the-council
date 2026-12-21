@@ -1,0 +1,50 @@
+[
+ {
+  "id": "datum-nl",
+  "title": "Nederlandse datum opmaken",
+  "prompt": "Maak formatDate(d) in index.mjs af. De functie krijgt een Date en geeft de datum terug als dd/mm/jjjj, met voorloopnullen (20/12/2026 en 05/01/2026).",
+  "files": {
+   "index.mjs": "export function formatDate(d) {\n  return \"\";\n}\n"
+  },
+  "test": "import test from \"node:test\";\nimport assert from \"node:assert/strict\";\nimport { formatDate } from \"./index.mjs\";\ntest(\"Nederlandse datum\", () => {\n  assert.equal(formatDate(new Date(2026, 11, 20)), \"20/12/2026\");\n  assert.equal(formatDate(new Date(2026, 0, 5)), \"05/01/2026\");\n});\n",
+  "solution": {
+   "index.mjs": "export function formatDate(d) {\n  const p = n => String(n).padStart(2, \"0\");\n  return `${p(d.getDate())}/${p(d.getMonth() + 1)}/${d.getFullYear()}`;\n}\n"
+  }
+ },
+ {
+  "id": "bedrag-euro",
+  "title": "Bedrag in euro tonen",
+  "prompt": "Maak formatEuro(n) in index.mjs af: een getal wordt een bedrag met een punt per duizendtal en een komma voor de centen, met het teken \"€ \" ervoor: 1234.5 wordt \"€ 1.234,50\".",
+  "files": {
+   "index.mjs": "export function formatEuro(n) {\n  return \"\";\n}\n"
+  },
+  "test": "import test from \"node:test\";\nimport assert from \"node:assert/strict\";\nimport { formatEuro } from \"./index.mjs\";\ntest(\"eurobedrag\", () => {\n  assert.equal(formatEuro(1234.5), \"€ 1.234,50\");\n  assert.equal(formatEuro(0.1), \"€ 0,10\");\n  assert.equal(formatEuro(1000000), \"€ 1.000.000,00\");\n});\n",
+  "solution": {
+   "index.mjs": "export function formatEuro(n) {\n  const [heel, rest] = Number(n).toFixed(2).split(\".\");\n  return \"€ \" + heel.replace(/\\B(?=(\\d{3})+(?!\\d))/g, \".\") + \",\" + rest;\n}\n"
+  }
+ },
+ {
+  "id": "duur-leesbaar",
+  "title": "Duur in gewone taal",
+  "prompt": "Maak formatDuration(sec) in index.mjs af: minder dan 60 seconden wordt \"45 s\"; minder dan een uur wordt \"2 min\"; anders \"1 u 2 min\" en bij een rond uur \"2 u\".",
+  "files": {
+   "index.mjs": "export function formatDuration(sec) {\n  return \"\";\n}\n"
+  },
+  "test": "import test from \"node:test\";\nimport assert from \"node:assert/strict\";\nimport { formatDuration } from \"./index.mjs\";\ntest(\"duur\", () => {\n  assert.equal(formatDuration(45), \"45 s\");\n  assert.equal(formatDuration(125), \"2 min\");\n  assert.equal(formatDuration(3725), \"1 u 2 min\");\n  assert.equal(formatDuration(7200), \"2 u\");\n});\n",
+  "solution": {
+   "index.mjs": "export function formatDuration(sec) {\n  const s = Math.max(0, Math.floor(sec));\n  if (s < 60) return `${s} s`;\n  if (s < 3600) return `${Math.floor(s / 60)} min`;\n  const u = Math.floor(s / 3600);\n  const m = Math.floor((s % 3600) / 60);\n  return m ? `${u} u ${m} min` : `${u} u`;\n}\n"
+  }
+ },
+ {
+  "id": "meervoud",
+  "title": "Juiste meervoudsvorm",
+  "prompt": "Maak plural(n, enkel, meervoud) in index.mjs af: bij precies 1 het enkelvoud, anders het meervoud. plural(1, \"taak\", \"taken\") wordt \"taak\", plural(0, \"taak\", \"taken\") wordt \"taken\".",
+  "files": {
+   "index.mjs": "export function plural(n, enkel, meervoud) {\n  return \"\";\n}\n"
+  },
+  "test": "import test from \"node:test\";\nimport assert from \"node:assert/strict\";\nimport { plural } from \"./index.mjs\";\ntest(\"meervoud\", () => {\n  assert.equal(plural(1, \"taak\", \"taken\"), \"taak\");\n  assert.equal(plural(2, \"taak\", \"taken\"), \"taken\");\n  assert.equal(plural(0, \"taak\", \"taken\"), \"taken\");\n});\n",
+  "solution": {
+   "index.mjs": "export function plural(n, enkel, meervoud) {\n  return n === 1 ? enkel : meervoud;\n}\n"
+  }
+ }
+]

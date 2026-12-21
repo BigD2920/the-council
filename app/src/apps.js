@@ -8,6 +8,7 @@ import { makeAsk } from "./council-chat.js";
 import { familyOf, scoreOf } from "./observatory.js";
 import { entryId, entryLabel, isVisionModel } from "./specialist-teams.js";
 import { addTask } from "./selfwork-ui.js";
+import { jargonText } from "./jargon.js";
 
 export const DEV_TEAM_SIZE = 3;
 const MAX_BUILDS_PER_APP = 6;
@@ -438,10 +439,10 @@ export function appsView(data, esc) {
     <div class="paneltitle"><h3>⚡ Multi-AI App Studio (samen apps bouwen · €0)</h3><label class="obs-check">Actieve app: <select id="studio-app-select">${apps.map(a => `<option value="${esc(a.id)}" ${activeApp?.id === a.id ? "selected" : ""}>${esc(a.name)}${a.builds?.length ? ` (v${a.builds[0].version})` : ""}</option>`).join("")}</select></label></div>
     ${teamPills}
     ${templateChips}
-    <textarea id="studio-prompt" rows="3" style="width:100%;margin-top:6px" placeholder="${activeBuild ? `Beschrijf hoe het AI-team ${activeApp?.name} v${activeBuild.version} moet verbeteren (bv. 'voeg statistieken, donkere modus en mobiele knoppen toe')…` : `Beschrijf wat het 3-AI team voor ${activeApp?.name || "je nieuwe app"} moet bouwen (bv. 'een overzichtelijke tracker met taken, timer, grafiek en lokale opslag')…`}">${esc(studioState.prompt)}</textarea>
+    <textarea id="studio-prompt" rows="3" style="width:100%;margin-top:6px" placeholder="${latestBuild ? `Beschrijf hoe het AI-team ${activeApp?.name} v${latestBuild.version} moet verbeteren (bv. 'voeg statistieken, donkere modus en mobiele knoppen toe')…` : `Beschrijf wat het 3-AI team voor ${activeApp?.name || "je nieuwe app"} moet bouwen (bv. 'een overzichtelijke tracker met taken, timer, grafiek en lokale opslag')…`}">${esc(studioState.prompt)}</textarea>
     <div class="backup-actions" style="margin-top:8px">
-      <button class="primary" id="studio-build" ${studioState.busy || !activeApp || !buildTeam.builder ? "disabled" : ""}>${studioState.busy ? "⏳ AI-team bouwt samen…" : activeBuild ? `🔄 Verbeter ${esc(activeApp.name)} (naar v${activeBuild.version + 1})` : `⚡ Bouw ${esc(activeApp?.name || "app")} met 3 AI's`}</button>
-      ${activeApp ? `<button id="studio-council-task" ${studioState.busy ? "disabled" : ""}>🛠️ Stuur opdracht naar The Council Zelfwerk</button>` : ""}
+      <button class="primary" id="studio-build" ${studioState.busy || !activeApp || !buildTeam.builder ? "disabled" : ""}>${studioState.busy ? "⏳ AI-team bouwt samen…" : latestBuild ? `🔄 Verbeter ${esc(activeApp.name)} (naar v${(Number(latestBuild.version) || 0) + 1})` : `⚡ Bouw ${esc(activeApp?.name || "app")} met 3 AI's`}</button>
+      ${activeApp ? `<button id="studio-council-task" ${studioState.busy ? "disabled" : ""} title="${esc(jargonText("selfwork"))}">🛠️ Stuur opdracht naar The Council Zelfwerk</button>` : ""}
     </div>
     ${studioState.progress ? `<p class="council-status" style="margin-top:8px">${esc(studioState.progress)}</p>` : ""}
     ${studioState.error ? `<div class="conn-result err" style="margin-top:8px"><p>${esc(studioState.error)}</p></div>` : ""}

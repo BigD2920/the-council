@@ -5,9 +5,9 @@ import { readContextFiles, buildFileContext, ensureLibraryData } from "./library
 import { ensureCouncilPrefs, roundMembers, runCouncilRound, messagesToPrompt, memberLabel, clip, MAX_QUESTION_CHARS, applyRoundHealth } from "./council-round.js";
 import { devTeamFor, DEV_ROLES, ensureApps } from "./apps.js";
 import { knowledgeContext, memoryConsentFor, rememberFromMessage } from "./personal-memory.js";
-import { SPECIALIST_ROLES, ensureSpecialistTeams, runSpecialistCollaboration, entryLabel, SCREEN_INJECTION_GUARD, isVisionModel } from "./specialist-teams.js";
+import { SPECIALIST_ROLES, ensureSpecialistTeams, runSpecialistCollaboration, entryLabel, SCREEN_INJECTION_GUARD, isVisionModel, specialistRunView } from "./specialist-teams.js";
 
-export const councilStatus = { text: "", members: [], timeline: [], running: false };
+export const councilStatus = { text: "", members: [], timeline: [], running: false, specialistRun: null };
 
 export const ACTIVITY_STATES = {
   wacht: { label: "Wacht", cls: "st-wait" },
@@ -36,6 +36,7 @@ export function activityPanel(esc) {
   const timeline = s.timeline.slice(0, 12).map(t => `<li class="${(ACTIVITY_STATES[t.state] || ACTIVITY_STATES.wacht).cls}"><small>${esc(t.at)}</small> <b>${esc(t.label.split(" · ")[0])}</b>: ${esc(t.text)}</li>`).join("");
   return `<aside class="act-panel"><div class="conn-head"><b>Live activiteit</b><span class="pill ${s.running ? "st-busy" : "st-done"}">${s.running ? "● Bezig" : "Rust"}</span></div>
 ${s.text ? `<p class="act-phase">${esc(s.text)}</p>` : ""}
+${s.specialistRun ? specialistRunView(s.specialistRun, esc) : ""}
 ${cards || `<p class="act-empty">Stel een vraag in Council-ronde. Hier zie je dan per AI wat die doet.</p>`}
 ${timeline ? `<h4>Tijdlijn</h4><ol class="act-timeline">${timeline}</ol>` : ""}</aside>`;
 }
@@ -96,7 +97,7 @@ export function chatModeBar(data, esc) {
   return `<div class="mode-bar"><label>Antwoord van: <select id="chat-mode"><option value="council" ${prefs.chatMode === "council" ? "selected" : ""}>Council-ronde (gratis AI's${prefs.claudeRole !== "uit" ? " + Claude" : ""})</option><option value="local" ${prefs.chatMode === "local" ? "selected" : ""}>Lokaal model (Ollama)</option></select></label>${prefs.chatMode === "council" ? `<label>Team/rol: <select id="chat-team">${teamOpts}</select></label>` : ""}${ensureLibraryData(data).preferences.contextFiles.length && prefs.chatMode === "council" ? `<small>📎 ${data.preferences.contextFiles.length} bestand(en) uit de bibliotheek</small>` : ""}${councilStatus.text ? `<small class="council-status">${esc(councilStatus.text)}</small>` : ""}</div>`;
 }
 
-export function councilDetails(m, esc) {
+export function councilDetails(m, esc, showSteps = false) {
   const c = m.council;
   if (!c || !Array.isArray(c.answers)) return "";
   const okAnswers = c.answers.filter(a => a.ok);
@@ -105,7 +106,7 @@ export function councilDetails(m, esc) {
     ? ` · bijdragers: ${contributors.slice(0, 3).join(", ")}${contributors.length > 3 ? ` +${contributors.length - 3}` : ""}`
     : "";
   const answers = c.answers.map(a => `<div class="council-answer ${a.ok ? "" : "err"}"><small>${esc(a.label)}${a.ms ? " · " + (a.ms / 1000).toFixed(1) + " s" : ""}</small><p>${esc(a.ok ? a.text : "Afgewezen / geen geldig antwoord: " + a.error)}</p></div>`).join("");
-  return `<details class="council-details"><summary>Bekijk het overleg · ${okAnswers.length}/${c.answers.length} geldige antwoorden${esc(contribHint)} · synthese door ${esc(c.chair || "?")}</summary>${answers}${c.critique ? `<div class="council-answer"><small>Kritiek & foutencontrole door ${esc(c.critic || "?")}</small><p>${esc(c.critique)}</p></div>` : ""}${(c.notes || []).map(n => `<small class="council-note">${esc(n)}</small>`).join("")}</details>`;
+  return `<details class="council-details"${showSteps ? " open" : ""}><summary>Bekijk het overleg · ${okAnswers.length}/${c.answers.length} geldige antwoorden${esc(contribHint)} · synthese door ${esc(c.chair || "?")}</summary>${answers}${c.critique ? `<div class="council-answer"><small>Kritiek & foutencontrole door ${esc(c.critic || "?")}</small><p>${esc(c.critique)}</p></div>` : ""}${(c.notes || []).map(n => `<small class="council-note">${esc(n)}</small>`).join("")}</details>`;
 }
 
 export async function councilSubmit({ data, text, imageDataUrl = null, invoke, runtime, activeProject, logMessage, addLog, recordMetric, save, shell, setBusy }) {
@@ -120,10 +121,11 @@ export async function councilSubmit({ data, text, imageDataUrl = null, invoke, r
   logMessage("user", imageDataUrl ? `[Met screenshot] ${question}` : question);
   setBusy(true);
   councilStatus.text = "Verbindingen controleren…";
-  councilStatus.members = []; councilStatus.timeline = []; councilStatus.running = true;
+  councilStatus.members = []; councilStatus.timeline = []; councilStatus.running = true; councilStatus.specialistRun = null;
   shell();
   let finalReply = "";
   let rememberWith = [];
+  let memoryConsent = false;
   let handledByTeam = false;
   let memoryConsent = null;
   try {
@@ -176,6 +178,7 @@ export async function councilSubmit({ data, text, imageDataUrl = null, invoke, r
           specialists,
           ask: makeAsk(invoke),
           onProgress: t => { councilStatus.text = t; shell(); },
+          onLive: run => { councilStatus.specialistRun = run; shell(); },
         });
         for (const a of res.answers) {
           recordActivity(councilStatus, a.label, a.ok ? "klaar" : "fout", a.ok ? `Klaar (${(a.ms / 1000).toFixed(1)} s)` : clip(a.error, 120), a.member.bloc || "");

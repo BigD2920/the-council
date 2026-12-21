@@ -23,13 +23,39 @@ export function createLibraryRuntime() {
 
 export const scopeKey = (scope, path) => scope + "|" + path;
 
+/** Scope van het actieve project ("project:<id>"), of null als er geen project is. */
+export function activeProjectScope(data) {
+  const projects = Array.isArray(data?.projects) ? data.projects.filter(p => p && p.id != null && p.id !== "") : [];
+  const active = projects.find(p => p.id === data?.activeProjectId) || projects[0];
+  return active ? "project:" + active.id : null;
+}
+
+/**
+ * Kennisbestanden die bij het huidige project horen: algemene bestanden gelden in elk project,
+ * bestanden van een project alleen als dat project actief is. Bestanden van andere projecten
+ * blijven buiten de raad.
+ */
+export function contextFilesForScope(contextFiles, data) {
+  const list = Array.isArray(contextFiles)
+    ? contextFiles.filter(f => f && typeof f.scope === "string" && typeof f.path === "string")
+    : [];
+  const scope = activeProjectScope(data);
+  return list.filter(f => f.scope === "algemeen" || (scope != null && f.scope === scope));
+}
+
 export function ensureLibraryData(data) {
   if (!data.libraryMeta || typeof data.libraryMeta !== "object" || Array.isArray(data.libraryMeta)) data.libraryMeta = {};
   data.preferences ??= {};
   if (!Array.isArray(data.preferences.contextFiles)) data.preferences.contextFiles = [];
+  const perScope = new Map();
   data.preferences.contextFiles = data.preferences.contextFiles
     .filter(f => f && typeof f.scope === "string" && typeof f.path === "string")
-    .slice(0, MAX_CONTEXT_FILES);
+    .filter(f => {
+      const n = perScope.get(f.scope) || 0;
+      if (n >= MAX_CONTEXT_FILES) return false;
+      perScope.set(f.scope, n + 1);
+      return true;
+    });
   return data;
 }
 
@@ -55,7 +81,7 @@ export function toggleContext(data, scope, path) {
   const list = data.preferences.contextFiles;
   const i = list.findIndex(f => f.scope === scope && f.path === path);
   if (i >= 0) { list.splice(i, 1); return ""; }
-  if (list.length >= MAX_CONTEXT_FILES) return `Maximaal ${MAX_CONTEXT_FILES} bestanden als context.`;
+  if (list.filter(f => f.scope === scope).length >= MAX_CONTEXT_FILES) return `Maximaal ${MAX_CONTEXT_FILES} bestanden als context per map.`;
   list.push({ scope, path });
   return "";
 }
@@ -173,10 +199,11 @@ export function buildCitedFileContext(items, query = "") {
   return buildFileContext(items, "");
 }
 
-export async function readContextFiles(data, invoke) {
+export async function readContextFiles(data, invoke, { allScopes = false } = {}) {
   ensureLibraryData(data);
+  const selected = allScopes ? data.preferences.contextFiles : contextFilesForScope(data.preferences.contextFiles, data);
   const results = [];
-  for (const f of data.preferences.contextFiles) {
+  for (const f of selected) {
     try { results.push({ path: f.path, text: await invoke("library_read_text", { scope: f.scope, path: f.path }) }); }
     catch (e) { results.push({ path: f.path, error: String(e) }); }
   }
@@ -198,6 +225,7 @@ export function libraryView(data, rt, esc, projects) {
   const scopes = [["algemeen", "Algemeen (assets, sjablonen, info)"], ...projects.map(p => ["project:" + p.id, "Project: " + p.name])];
   const files = rt.files ? filterFiles(rt.files, data.libraryMeta, rt.scope, rt.query) : [];
   const textFilesCount = files.filter(f => f.text).length;
+  const scopeContextCount = data.preferences.contextFiles.filter(f => f.scope === rt.scope).length;
   const rows = files.map(f => {
     const m = data.libraryMeta[scopeKey(rt.scope, f.path)] || {};
     const ctx = isContext(data, rt.scope, f.path);
@@ -219,7 +247,7 @@ export function libraryView(data, rt, esc, projects) {
 <div class="conn-row lib-toolbar"><select id="lib-scope">${scopes.map(([v, l]) => `<option value="${esc(v)}" ${rt.scope === v ? "selected" : ""}>${esc(l)}</option>`).join("")}</select><input id="lib-search" placeholder="Zoek op naam, tag of omschrijving…" value="${esc(rt.query)}"><button class="primary" id="lib-upload">＋ Bestanden toevoegen</button><input id="lib-file" type="file" multiple hidden></div>
 <div id="lib-drop" class="lib-drop">${rt.busy ? esc(rt.busy) : "Sleep bestanden hierheen (max 25 MB per bestand)"}</div>
 ${rt.message ? `<div class="conn-result ok"><p>${esc(rt.message)}</p></div>` : ""}${rt.error ? `<div class="conn-result err"><p>${esc(rt.error)}</p></div>` : ""}
-<div class="conn-row" style="margin:6px 0"><p class="cov-note" style="margin:0">${data.preferences.contextFiles.length}/${MAX_CONTEXT_FILES} bestanden staan als context klaar voor de raad.</p><button id="lib-ctx-quick" ${textFilesCount ? "" : "disabled"}>📚 Max ${MAX_CONTEXT_FILES} tekstbestanden als context</button>${data.preferences.contextFiles.length ? `<button class="reject" id="lib-ctx-clear">✕ Wis context</button>` : ""}</div>
+<div class="conn-row" style="margin:6px 0"><p class="cov-note" style="margin:0">${scopeContextCount}/${MAX_CONTEXT_FILES} bestanden in deze map staan als context klaar voor de raad. Algemene bestanden gelden in elk project; bestanden van een project alleen als dat project actief is.</p><button id="lib-ctx-quick" ${textFilesCount ? "" : "disabled"}>📚 Max ${MAX_CONTEXT_FILES} tekstbestanden als context</button>${data.preferences.contextFiles.some(f => f.scope === rt.scope) ? `<button class="reject" id="lib-ctx-clear">✕ Wis context van deze map</button>` : ""}</div>
 <div class="panel" style="margin-bottom:10px"><b>🔎 Zoek in bestandsinhoud (lokaal + bronvermelding)</b><p class="cov-note">Doorzoekt je tekstbestanden lokaal op dit apparaat (€0) en toont exacte regelnummers om direct als context mee te geven aan The Council.</p><div class="conn-row"><input id="lib-content-query" class="search" placeholder="Zoek een term of onderwerp in je documenten…" value="${esc(rt.contentQuery || "")}"><button class="primary" id="lib-content-search" ${rt.contentBusy || !textFilesCount ? "disabled" : ""}>${rt.contentBusy ? "Zoeken…" : "Doorzoek inhoud"}</button></div>${hitsHtml}</div>
 <div class="lib-list">${rt.files === null ? "<div class='panel'>Laden…</div>" : rows || "<div class='panel muted'>Nog geen bestanden in deze map.</div>"}</div>
 <h3 class="conn-section">Claude-opdracht in deze map</h3>
@@ -310,7 +338,7 @@ export function bindLibrary({ getData, rt, invoke, save, addLog, rerender }) {
     const visible = filterFiles(rt.files || [], data.libraryMeta, rt.scope, rt.query).filter(f => f.text);
     let added = 0;
     for (const f of visible) {
-      if (data.preferences.contextFiles.length >= MAX_CONTEXT_FILES) break;
+      if (data.preferences.contextFiles.filter(x => x.scope === rt.scope).length >= MAX_CONTEXT_FILES) break;
       if (!isContext(data, rt.scope, f.path)) {
         data.preferences.contextFiles.push({ scope: rt.scope, path: f.path });
         added++;
@@ -323,8 +351,8 @@ export function bindLibrary({ getData, rt, invoke, save, addLog, rerender }) {
   const clearCtx = $("#lib-ctx-clear");
   if (clearCtx) clearCtx.onclick = () => {
     const data = ensureLibraryData(getData());
-    data.preferences.contextFiles = [];
-    rt.message = "Contextselectie gewist.";
+    data.preferences.contextFiles = data.preferences.contextFiles.filter(f => f.scope !== rt.scope);
+    rt.message = "Contextselectie van deze map gewist.";
     rt.error = "";
     save(); rerender();
   };

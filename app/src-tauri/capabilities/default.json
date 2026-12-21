@@ -5,10 +5,12 @@
   "windows": [
     "main",
     "project-*",
-    "companion"
+    "companion",
+    "pet"
   ],
   "permissions": [
     "core:default",
-    "dialog:allow-message"
+    "dialog:allow-message",
+    "dialog:allow-confirm"
   ]
 }

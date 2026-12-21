@@ -1,0 +1,54 @@
+name: Sitrep site
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "docs/sitrep/**"
+      - "docs/denktank/**"
+      - "scripts/scoring.mjs"
+      - "docs/ai-report/**"
+      - "docs/ai-proposals/**"
+      - "scripts/sitrep.mjs"
+      - "scripts/ai-report.mjs"
+      - ".github/workflows/sitrep-pages.yml"
+  schedule:
+    - cron: "17 5 * * *"   # dagelijks verse feiten op de website, ook als niemand merget
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - name: Sitrep is up to date en getest
+        run: |
+          node scripts/sitrep.mjs check
+          node --test scripts/sitrep.test.mjs
+      - name: Verse feiten van GitHub (alleen in de gepubliceerde site, niet gecommit)
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+        run: |
+          node scripts/github-facts.mjs fetch
+          node scripts/sitrep.mjs build
+      - uses: actions/configure-pages@v5
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: docs/sitrep
+      - id: deployment
+        uses: actions/deploy-pages@v4

@@ -90,8 +90,10 @@ pub fn agent_args(agent: &str, mode: &str) -> Result<Vec<&'static str>, String> 
     match (agent, mode) {
         ("claude", "plan") => Ok(vec!["-p", "--output-format", "text", "--permission-mode", "plan"]),
         ("claude", "uitvoeren") => Ok(vec!["-p", "--output-format", "text", "--permission-mode", "acceptEdits"]),
-        ("gemini", "plan") => Ok(vec!["--approval-mode", "plan", "--output-format", "text"]),
-        ("gemini", "uitvoeren") => Ok(vec!["--approval-mode", "auto_edit", "--output-format", "text"]),
+        // --skip-trust: Gemini CLI weigert anders in een niet-interactieve sessie zodra de
+        // werkmap niet als "trusted" bekend staat ("current folder is not trusted").
+        ("gemini", "plan") => Ok(vec!["--skip-trust", "--approval-mode", "plan", "--output-format", "text"]),
+        ("gemini", "uitvoeren") => Ok(vec!["--skip-trust", "--approval-mode", "auto_edit", "--output-format", "text"]),
         (_, "plan" | "uitvoeren") => Err(format!("Onbekende lokale AI-agent: {agent}")),
         _ => Err("Onbekende modus.".into()),
     }
@@ -242,6 +244,12 @@ fn command_for_tool(tool: &str) -> Result<Command, String> {
     #[cfg(not(windows))]
     let mut cmd = Command::new(&path);
     configure_no_window(&mut cmd);
+    if tool == "gemini" {
+        // Zelfde omgeving als de gewone CLI-chat: werkmap vertrouwen en, als er een
+        // AI Studio-sleutel bewaard is, die gebruiken in plaats van het stopgezette
+        // Code Assist-login voor persoonlijke accounts.
+        crate::providers::configure_gemini_cli(&mut cmd);
+    }
     Ok(cmd)
 }
 
@@ -450,11 +458,17 @@ pub fn is_usage_or_limit_error(msg: &str) -> bool {
 
 pub fn is_valid_council_branch(branch: &str) -> bool {
     let b = branch.trim();
-    b.starts_with("council/")
+    is_council_work_branch(b)
         && b.len() >= 9
         && b.len() <= 96
         && !b.contains("..")
         && b.chars().all(|c| c.is_ascii_lowercase() || c.is_ascii_digit() || matches!(c, '/' | '-' | '_' | '.'))
+}
+
+/// True voor de verplichte `ai/council/*`-werkbranches en de tijdelijke oude naam `council/*`.
+fn is_council_work_branch(branch: &str) -> bool {
+    let b = branch.trim();
+    b.starts_with("ai/council/") || b.starts_with("council/")
 }
 
 pub fn build_wip_handoff_pr_body(
@@ -597,6 +611,55 @@ fn cloud_plan_system_prompt() -> &'static str {
 const MAX_CLOUD_EDIT_CONTEXT_CHARS: usize = 8_000;
 const MAX_CLOUD_PATCH_CHARS: usize = 32_000;
 
+/// Verboden paden voor The Council die aan haar eigen code werkt; exacte spiegel van
+/// `docs/council-selfwork-policy.json` (`forbidden_paths`). Tweede grens naast de
+/// padprefix (`app/`, `docs/`) en de geheimcontrole: geen AI mag bijvoorbeeld haar eigen
+/// updater, sleutelkluis, zelfwerkmodule, bewaker, regels of deze policy wijzigen.
+pub const FORBIDDEN_SELFWORK_PATHS: &[&str] = &[
+    ".github/",
+    "AGENTS.md",
+    "AI_COLLABORATION_PROTOCOL.md",
+    "app/scripts/",
+    "app/src-tauri/src/secret_store.rs",
+    "app/src-tauri/src/selfwork.rs",
+    "app/src-tauri/src/updater.rs",
+    "app/src/selfwork-ui.js",
+    "app/src/updates-ui.js",
+    "docs/COUNCIL_SELF_WORK.md",
+    "docs/council-selfwork-policy.json",
+    "scripts/guard-check.sh",
+];
+
+/// Normaliseert een repo-relatief pad voor grenscontroles.
+fn normalize_repo_path(path: &str) -> String {
+    let mut p = path.trim().replace('\\', "/").to_ascii_lowercase();
+    while let Some(rest) = p.strip_prefix("./") {
+        p = rest.to_string();
+    }
+    p
+}
+
+/// True als het pad een verboden pad uit de selfwork-policy is (of onveilig genormaliseerd).
+fn is_forbidden_selfwork_path(path: &str) -> bool {
+    let p = normalize_repo_path(path);
+    if p.is_empty() || p.contains("..") || p.starts_with('/') {
+        return true;
+    }
+    FORBIDDEN_SELFWORK_PATHS.iter().any(|entry| {
+        let e = entry.to_ascii_lowercase();
+        if e.ends_with('/') {
+            p == e.trim_end_matches('/') || p.starts_with(&e)
+        } else {
+            p == e
+        }
+    })
+}
+
+/// Elke wijziging in de werkboom (patch, checkpoint of PR) moet zowel geheimvrij als buiten de verboden paden zijn.
+fn is_blocked_worktree_path(path: &str) -> bool {
+    is_sensitive_repo_path(path) || is_forbidden_selfwork_path(path)
+}
+
 fn is_allowed_cloud_edit_path(path: &str) -> bool {
     let path = path.trim();
     (path.starts_with("app/") || path.starts_with("docs/"))
@@ -605,6 +668,7 @@ fn is_allowed_cloud_edit_path(path: &str) -> bool {
         && !path.starts_with('.')
         && path.chars().all(|c| c.is_ascii_alphanumeric() || matches!(c, '/' | '.' | '_' | '-'))
         && !is_sensitive_repo_path(path)
+        && !is_forbidden_selfwork_path(path)
 }
 
 fn extract_cloud_edit_paths(prompt: &str) -> Vec<String> {
@@ -731,7 +795,7 @@ fn apply_cloud_patch(dir: &Path, patch: &str, allowed_paths: &[String]) -> Resul
         let untracked = git(dir, &["ls-files", "--others", "--exclude-standard"])?;
         let paths: BTreeSet<String> = unstaged.lines().chain(staged.lines()).chain(untracked.lines())
             .map(str::trim).filter(|p| !p.is_empty()).map(str::to_string).collect();
-        if paths.is_empty() || paths.iter().any(|p| !allowed_paths.iter().any(|allowed| allowed == p) || is_sensitive_repo_path(p)) {
+        if paths.is_empty() || paths.iter().any(|p| !allowed_paths.iter().any(|allowed| allowed == p) || is_sensitive_repo_path(p) || is_forbidden_selfwork_path(p)) {
             return Err("Na patchtoepassing bevat de volledige werkboom onverwachte of gevoelige bestandspaden. Er wordt niets gepubliceerd.".into());
         }
         Ok(paths.into_iter().collect())
@@ -850,6 +914,20 @@ fn git(dir: &Path, args: &[&str]) -> Result<String, String> {
 }
 
 /// Runs a resolved local coding agent CLI (`claude` or `gemini`, including Windows `.cmd` wrappers) with a hard timeout.
+/// Stopt het hele proces (cmd.exe én de AI-CLI eronder) in plaats van alleen het bovenste proces.
+fn kill_process_tree(child: &mut std::process::Child) {
+    #[cfg(windows)]
+    {
+        use std::os::windows::process::CommandExt;
+        const CREATE_NO_WINDOW: u32 = 0x0800_0000;
+        let _ = std::process::Command::new("taskkill")
+            .args(["/PID", &child.id().to_string(), "/T", "/F"])
+            .creation_flags(CREATE_NO_WINDOW)
+            .status();
+    }
+    let _ = child.kill();
+}
+
 fn run_agent_process(agent: &str, args: &[&str], prompt: &str, cwd: &Path, timeout: Duration) -> Result<String, String> {
     let label = agent_display_name(agent);
     let mut cmd = command_for_tool(agent)?;
@@ -867,17 +945,22 @@ fn run_agent_process(agent: &str, args: &[&str], prompt: &str, cwd: &Path, timeo
     }
     let stdout = child.stdout.take().ok_or_else(|| format!("Uitvoer van {label} niet beschikbaar."))?;
     let stderr = child.stderr.take().ok_or_else(|| format!("Foutuitvoer van {label} niet beschikbaar."))?;
-    let out_thread = std::thread::spawn(move || {
+    // Lees de uitvoer in aparte threads en haal het resultaat via een kanaal op. Een kleinkind
+    // (node/gemini onder cmd.exe) kan de pijp openhouden nadat het kind stopt; een gewone join
+    // zou dan voor altijd blijven hangen (eigenaar zag een taak uren op "Maakt plan…").
+    let (out_tx, out_rx) = std::sync::mpsc::channel();
+    let (err_tx, err_rx) = std::sync::mpsc::channel();
+    std::thread::spawn(move || {
         use std::io::Read;
         let mut buf = Vec::new();
         let _ = stdout.take(MAX_OUTPUT_BYTES as u64).read_to_end(&mut buf);
-        String::from_utf8_lossy(&buf).into_owned()
+        let _ = out_tx.send(String::from_utf8_lossy(&buf).into_owned());
     });
-    let err_thread = std::thread::spawn(move || {
+    std::thread::spawn(move || {
         use std::io::Read;
         let mut buf = Vec::new();
         let _ = stderr.take(64 * 1024).read_to_end(&mut buf);
-        String::from_utf8_lossy(&buf).into_owned()
+        let _ = err_tx.send(String::from_utf8_lossy(&buf).into_owned());
     });
 
     let started = Instant::now();
@@ -885,7 +968,7 @@ fn run_agent_process(agent: &str, args: &[&str], prompt: &str, cwd: &Path, timeo
         match child.try_wait() {
             Ok(Some(status)) => break status,
             Ok(None) if started.elapsed() >= timeout => {
-                let _ = child.kill();
+                kill_process_tree(&mut child);
                 let _ = child.wait();
                 return Err(format!("{label} duurde langer dan {} minuten en is gestopt.", timeout.as_secs() / 60));
             }
@@ -893,8 +976,9 @@ fn run_agent_process(agent: &str, args: &[&str], prompt: &str, cwd: &Path, timeo
             Err(e) => return Err(format!("Wachten op {label} mislukte: {e}")),
         }
     };
-    let out_text = out_thread.join().unwrap_or_default();
-    let err_text = err_thread.join().unwrap_or_default();
+    // Begrensd wachten: als een kleinkind de pijp openhoudt, gaan we toch verder.
+    let out_text = out_rx.recv_timeout(Duration::from_secs(5)).unwrap_or_default();
+    let err_text = err_rx.recv_timeout(Duration::from_secs(1)).unwrap_or_default();
     if status.success() {
         let trimmed = out_text.trim();
         if trimmed.is_empty() {
@@ -1019,7 +1103,7 @@ fn prepare_task_branch(dir: &Path, task_title: &str, resume_branch: Option<&str>
         }
 
         // 2. Normale start (of hervatting van onafgeronde lokale werkboom na app-herstart).
-        if current_branch.trim().starts_with("council/") {
+        if is_council_work_branch(&current_branch) {
             if !status.trim().is_empty() {
                 return Ok((current_branch.trim().to_string(), String::new()));
             }
@@ -1037,7 +1121,7 @@ fn prepare_task_branch(dir: &Path, task_title: &str, resume_branch: Option<&str>
         let stamp = std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH)
             .map(|d| d.as_secs()).unwrap_or(0);
         let slug = sanitize_branch_slug(task_title);
-        let branch = format!("council/{slug}-{stamp}");
+        let branch = format!("ai/council/{slug}-{stamp}");
         git(dir, &["switch", "--no-track", "--create", &branch, "origin/main"])?;
         Ok((branch, String::new()))
     })();
@@ -1056,7 +1140,7 @@ fn save_wip_checkpoint(dir: &Path, expected_branch: &str, task_title: &str, reas
         return fallback();
     }
     let Ok(branch) = git(dir, &["branch", "--show-current"]) else { return fallback(); };
-    if branch.trim() != expected_branch || !branch.trim().starts_with("council/") {
+    if branch.trim() != expected_branch || !is_council_work_branch(&branch) {
         return fallback();
     }
     let short_title: String = task_title.trim().lines().next().unwrap_or("zelfverbetering").chars().take(64).collect();
@@ -1065,7 +1149,7 @@ fn save_wip_checkpoint(dir: &Path, expected_branch: &str, task_title: &str, reas
         let tracked = git(dir, &["diff", "--name-only"]).unwrap_or_default();
         let staged = git(dir, &["diff", "--cached", "--name-only"]).unwrap_or_default();
         let untracked = git(dir, &["ls-files", "--others", "--exclude-standard"]).unwrap_or_default();
-        if tracked.lines().chain(staged.lines()).chain(untracked.lines()).any(is_sensitive_repo_path) {
+        if tracked.lines().chain(staged.lines()).chain(untracked.lines()).any(is_blocked_worktree_path) {
             return format!(
                 "{}\nWaarschuwing: gevoelige bestanden gedetecteerd in werkboom; checkpoint niet automatisch gepusht.",
                 fallback()
@@ -1073,7 +1157,7 @@ fn save_wip_checkpoint(dir: &Path, expected_branch: &str, task_title: &str, reas
         }
         if git_safe(dir, &["add", "-A"]).is_ok() {
             let staged_paths = git(dir, &["diff", "--cached", "--name-only"]).unwrap_or_default();
-            if !staged_paths.lines().any(is_sensitive_repo_path) {
+            if !staged_paths.lines().any(is_blocked_worktree_path) {
                 let msg = format!(
                     "wip(council): checkpoint voor overdracht ({})",
                     if short_title.is_empty() { "taak" } else { &short_title }
@@ -1102,7 +1186,7 @@ fn save_wip_checkpoint(dir: &Path, expected_branch: &str, task_title: &str, reas
         .into_iter()
         .map(str::to_string)
         .collect();
-    if changed_files.iter().any(|p| is_sensitive_repo_path(p)) {
+    if changed_files.iter().any(|p| is_blocked_worktree_path(p)) {
         return format!("{}\nWaarschuwing: gevoelig pad in commitgeschiedenis; checkpoint blijft alleen lokaal.", fallback());
     }
     let diff_stat = git(dir, &["diff", "--stat", "origin/main..HEAD"]).unwrap_or_default();
@@ -1140,7 +1224,7 @@ fn save_wip_checkpoint(dir: &Path, expected_branch: &str, task_title: &str, reas
 /// handoff to a backup AI CLI (e.g. Claude Code -> Gemini CLI) so zero edits are lost.
 fn commit_wip_local(dir: &Path, expected_branch: &str, task_title: &str, agent_label: &str) -> Result<Option<(String, String)>, String> {
     let branch = git(dir, &["branch", "--show-current"])?;
-    if branch.trim() != expected_branch || !branch.trim().starts_with("council/") {
+    if branch.trim() != expected_branch || !is_council_work_branch(&branch) {
         return Err("Zelfwerk heeft de taakbranch verlaten; automatische overdracht gestopt.".into());
     }
     let status = git(dir, &["status", "--porcelain"]).unwrap_or_default();
@@ -1150,12 +1234,12 @@ fn commit_wip_local(dir: &Path, expected_branch: &str, task_title: &str, agent_l
     let tracked = git(dir, &["diff", "--name-only"]).unwrap_or_default();
     let staged = git(dir, &["diff", "--cached", "--name-only"]).unwrap_or_default();
     let untracked = git(dir, &["ls-files", "--others", "--exclude-standard"]).unwrap_or_default();
-    if tracked.lines().chain(staged.lines()).chain(untracked.lines()).any(is_sensitive_repo_path) {
+    if tracked.lines().chain(staged.lines()).chain(untracked.lines()).any(is_blocked_worktree_path) {
         return Err("Gevoelig bestand gedetecteerd in werkboom; automatische overdracht afgebroken.".into());
     }
     git_safe(dir, &["add", "-A"])?;
     let staged_paths = git(dir, &["diff", "--cached", "--name-only"]).unwrap_or_default();
-    if staged_paths.lines().any(is_sensitive_repo_path) {
+    if staged_paths.lines().any(is_blocked_worktree_path) {
         return Err("Gevoelig bestand gestaged; automatische overdracht afgebroken.".into());
     }
     let short_title: String = task_title.trim().lines().next().unwrap_or("taak").chars().take(64).collect();
@@ -1176,7 +1260,7 @@ fn publish_task_pr(dir: &Path, expected_branch: &str, task_title: &str, agent_su
         return Err("Zelfwerk gestopt: de repository-origin is tijdens de taak gewijzigd.".into());
     }
     let branch = git(dir, &["branch", "--show-current"])?;
-    if branch.trim() != expected_branch || !branch.trim().starts_with("council/") {
+    if branch.trim() != expected_branch || !is_council_work_branch(&branch) {
         return Err("Zelfwerk heeft de gecontroleerde taakbranch verlaten. Er wordt niets gepusht.".into());
     }
     let status = git(dir, &["status", "--porcelain"])?;
@@ -1185,12 +1269,12 @@ fn publish_task_pr(dir: &Path, expected_branch: &str, task_title: &str, agent_su
         let tracked = git(dir, &["diff", "--name-only"])?;
         let staged = git(dir, &["diff", "--cached", "--name-only"])?;
         let untracked = git(dir, &["ls-files", "--others", "--exclude-standard"])?;
-        if tracked.lines().chain(staged.lines()).chain(untracked.lines()).any(is_sensitive_repo_path) {
+        if tracked.lines().chain(staged.lines()).chain(untracked.lines()).any(is_blocked_worktree_path) {
             return Err("Zelfwerk gestopt: er zijn wijzigingen aan bestanden met secrets, credentials of private keys. Er wordt niets gepusht.".into());
         }
         git_safe(dir, &["add", "-A"])?;
         let staged_paths = git(dir, &["diff", "--cached", "--name-only"])?;
-        if staged_paths.lines().any(is_sensitive_repo_path) {
+        if staged_paths.lines().any(is_blocked_worktree_path) {
             return Err("Zelfwerk gestopt: een gevoelig bestand is gestaged. Er wordt niets gepusht.".into());
         }
         let commit_msg = format!("The Council: {}", if short_title.is_empty() { "gecontroleerde zelfverbetering" } else { &short_title });
@@ -1213,7 +1297,7 @@ fn publish_task_pr(dir: &Path, expected_branch: &str, task_title: &str, agent_su
         .into_iter()
         .map(str::to_string)
         .collect();
-    if changed_files.iter().any(|p| is_sensitive_repo_path(p)) {
+    if changed_files.iter().any(|p| is_blocked_worktree_path(p)) {
         return Err("Zelfwerk gestopt: de commitgeschiedenis bevat een bestandspad voor secrets, credentials of private keys. Er wordt niets gepusht.".into());
     }
     let claims = detect_claim_areas(changed_files.iter().map(String::as_str));
@@ -1579,6 +1663,7 @@ mod tests {
         }
         assert!(agent_args("gemini", "plan").unwrap().contains(&"plan"));
         assert!(agent_args("gemini", "uitvoeren").unwrap().contains(&"auto_edit"));
+        assert!(agent_args("gemini", "plan").unwrap().contains(&"--skip-trust"), "zonder --skip-trust weigert Gemini in een niet-vertrouwde map");
         assert!(agent_args("unknown", "plan").is_err());
         assert!(agent_args("claude", "merge").is_err());
     }
@@ -1643,5 +1728,68 @@ mod tests {
         assert!(marker.contains("BRANCH=council/voicechat-123"));
         assert!(marker.contains("COMMIT=abc1234"));
         assert!(marker.contains("DRAFT_PR=https://github.com/BigD2920/the-council/pull/99"));
+    }
+
+    #[test]
+    fn forbidden_selfwork_paths_block_edits_and_match_the_policy_file() {
+        for forbidden in [
+            "app/src-tauri/src/updater.rs",
+            "app/src-tauri/src/secret_store.rs",
+            "app/src-tauri/src/selfwork.rs",
+            "app/src/selfwork-ui.js",
+            "app/src/updates-ui.js",
+            ".github/workflows/release.yml",
+            "app/scripts/sign.mjs",
+            "scripts/guard-check.sh",
+            "AGENTS.md",
+            "AI_COLLABORATION_PROTOCOL.md",
+            "docs/COUNCIL_SELF_WORK.md",
+            "docs/council-selfwork-policy.json",
+        ] {
+            assert!(is_forbidden_selfwork_path(forbidden), "{forbidden} moet verboden zijn");
+            assert!(!is_allowed_cloud_edit_path(forbidden), "{forbidden} mag niet als cloud-editpad");
+        }
+        assert!(is_forbidden_selfwork_path("./app/src-tauri/src/updater.rs"));
+        assert!(is_forbidden_selfwork_path("app\\src-tauri\\src\\selfwork.rs"));
+        assert!(is_forbidden_selfwork_path(".github"));
+        assert!(!is_forbidden_selfwork_path("app/src/voice.js"));
+        assert!(!is_forbidden_selfwork_path("docs/TOP10_WERKORDERS.md"));
+        assert!(!is_forbidden_selfwork_path("docs/COUNCIL_SELF_WORK.md.bak"));
+        assert!(is_allowed_cloud_edit_path("app/src/voice.js"));
+        assert!(is_allowed_cloud_edit_path("docs/TOP10_WERKORDERS.md"));
+        assert!(is_blocked_worktree_path("app/src-tauri/src/selfwork.rs"));
+        assert!(is_blocked_worktree_path("docs/council-selfwork-policy.json"));
+        assert!(!is_blocked_worktree_path("app/src/voice.js"));
+        assert_eq!(
+            extract_cloud_edit_paths("Wijzig `app/src/voice.js` en `app/src-tauri/src/selfwork.rs`."),
+            vec!["app/src/voice.js".to_string()]
+        );
+
+        let policy: serde_json::Value =
+            serde_json::from_str(include_str!("../../../docs/council-selfwork-policy.json")).unwrap();
+        let policy_paths: std::collections::BTreeSet<String> = policy["forbidden_paths"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .map(|v| v.as_str().unwrap().to_string())
+            .collect();
+        let enforced: std::collections::BTreeSet<String> =
+            FORBIDDEN_SELFWORK_PATHS.iter().map(|s| s.to_string()).collect();
+        assert_eq!(
+            enforced, policy_paths,
+            "FORBIDDEN_SELFWORK_PATHS moet exact gelijk zijn aan docs/council-selfwork-policy.json"
+        );
+    }
+
+    #[test]
+    fn council_branches_use_ai_council_and_accept_legacy() {
+        assert!(is_valid_council_branch("ai/council/voicechat-stap-1-1765001234"));
+        assert!(is_valid_council_branch("council/voicechat-stap-1-1765001234"));
+        assert!(!is_valid_council_branch("ai/opencode-v2/voicechat"));
+        assert!(!is_valid_council_branch("ai/council/../evil"));
+        assert!(!is_valid_council_branch("ai/council/has space"));
+        assert!(is_council_work_branch("ai/council/x"));
+        assert!(is_council_work_branch("council/x"));
+        assert!(!is_council_work_branch("ai/opencode-v2/x"));
     }
 }

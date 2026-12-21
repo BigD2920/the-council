@@ -1,0 +1,158 @@
+{
+  "_doc": "AI-werkregister: bron van waarheid voor wie waaraan werkt. Beheer met node scripts/ai-work.mjs (start|ping|klaar). Zie docs/AI_WERKAFSPRAKEN.md. Alleen publieke repo-informatie; nooit persoonlijke gegevens of geheimen.",
+  "bijgewerkt": "2026-12-21T13:46:13.416Z",
+  "werk": [
+    {
+      "agent": "opencode-v2",
+      "taak": "Live meekijken bij schermdelen (opt-in, alleen bij schermverandering)",
+      "claim": "",
+      "branch": "ai/opencode-v2/scherm-meekijken",
+      "pr": 298,
+      "status": "klaar",
+      "gestart": "2026-12-21T10:46:35.954Z",
+      "laatsteSignaal": "2026-12-21T10:46:36.021Z",
+      "volgendeStap": "Lokaal 20/20 schermtests groen; wacht op CI en review; alleen eigenaar merget.",
+      "afgerond": "2026-12-21T10:46:36.021Z"
+    },
+    {
+      "agent": "opencode-v2",
+      "taak": "Zelfwerk-grens: verboden paden afdwingen en ai/council-branches",
+      "claim": "selfwork",
+      "branch": "ai/opencode-v2/selfwork-grens",
+      "pr": 299,
+      "status": "klaar",
+      "gestart": "2026-12-21T10:46:36.082Z",
+      "laatsteSignaal": "2026-12-21T10:46:36.150Z",
+      "volgendeStap": "Rust lokaal niet compileerbaar; CI moet compileren; alleen eigenaar merget.",
+      "afgerond": "2026-12-21T10:46:36.150Z"
+    },
+    {
+      "agent": "opencode-v2",
+      "taak": "Opgeheven GitHub Models-provider verwijderen",
+      "claim": "providers",
+      "branch": "ai/opencode-v2/providers-opruimen",
+      "pr": 300,
+      "status": "klaar",
+      "gestart": "2026-12-21T10:46:36.214Z",
+      "laatsteSignaal": "2026-12-21T10:46:36.277Z",
+      "volgendeStap": "Lokaal 72/72 JS-tests groen; Rust via CI; alleen eigenaar merget.",
+      "afgerond": "2026-12-21T10:46:36.277Z"
+    },
+    {
+      "agent": "opencode-v2",
+      "taak": "Declaratief pluginregister, manifestvalidator en voorbeeldplugin",
+      "claim": "",
+      "branch": "ai/opencode-v2/plugins",
+      "pr": 287,
+      "status": "klaar",
+      "gestart": "2026-12-21T10:46:36.347Z",
+      "laatsteSignaal": "2026-12-21T10:46:36.410Z",
+      "volgendeStap": "CI groen (build, build-android, guard, scripts); wacht op review; alleen eigenaar merget.",
+      "afgerond": "2026-12-21T10:46:36.410Z"
+    },
+    {
+      "agent": "opencode-v2",
+      "taak": "GitHub Models-teksten uit Observatory verwijderen",
+      "claim": "council",
+      "branch": "ai/opencode-v2/observatory-github-tekst",
+      "pr": 304,
+      "status": "klaar",
+      "gestart": "2026-12-21T11:06:09.426Z",
+      "laatsteSignaal": "2026-12-21T11:06:18.558Z",
+      "volgendeStap": "Lokaal 45/45 tests groen; wacht op CI en review; alleen eigenaar merget.",
+      "afgerond": "2026-12-21T11:06:18.558Z"
+    },
+    {
+      "agent": "opencode-v2",
+      "taak": "CI: npm audit op productie-dependencies (P0-1)",
+      "claim": "rules",
+      "branch": "ai/opencode-v2/ci-npm-audit",
+      "pr": 309,
+      "status": "klaar",
+      "gestart": "2026-12-21T11:33:03.552Z",
+      "laatsteSignaal": "2026-12-21T11:33:18.222Z",
+      "volgendeStap": "Lokaal npm audit --omit=dev groen; wacht op CI en review; alleen eigenaar merget.",
+      "afgerond": "2026-12-21T11:33:18.222Z"
+    },
+    {
+      "agent": "opencode-v2",
+      "taak": "Tooltips voor NL-jargon: bank, rotatie, veto en selfwork (P1-4)",
+      "claim": "collaboration",
+      "branch": "ai/opencode-v2/jargon-tooltips",
+      "pr": 316,
+      "status": "klaar",
+      "gestart": "2026-12-21T12:03:27.745Z",
+      "laatsteSignaal": "2026-12-21T12:04:30.396Z",
+      "volgendeStap": "Lokaal 449/449 tests, 7 nieuwe tooltips-tests en Vite-build groen; wacht op CI en review; alleen eigenaar merget.",
+      "afgerond": "2026-12-21T12:04:30.396Z"
+    },
+    {
+      "agent": "opencode-v2",
+      "taak": "Claimgebieden: één bron van waarheid (docs/claim-areas.json) + gedeelde gebieden changelog/handoff (werkorder 6)",
+      "claim": "rules",
+      "branch": "ai/opencode-v2/claim-bron",
+      "pr": 318,
+      "status": "klaar",
+      "gestart": "2026-12-21T10:50:00.000Z",
+      "laatsteSignaal": "2026-12-21T12:50:00.000Z",
+      "volgendeStap": "Gemerged.",
+      "afgerond": "2026-12-21T12:50:00.000Z"
+    },
+    {
+      "agent": "opencode-v2",
+      "taak": "Updates: terugrollen naar vorige versie (P2-5 deel 2)",
+      "claim": "updater,collaboration",
+      "branch": "ai/opencode-v2/update-rollback",
+      "pr": 319,
+      "status": "klaar",
+      "gestart": "2026-12-21T13:16:07.291Z",
+      "laatsteSignaal": "2026-12-21T13:16:55.692Z",
+      "volgendeStap": "PR #319 geopend; CI loopt"
+    },
+    {
+      "agent": "opencode-v2",
+      "taak": "Specialistenteams: parallelle live-visualisatie per specialist (P2-6)",
+      "claim": "council,changelog",
+      "branch": "ai/opencode-v2/specialist-visualisatie",
+      "pr": 320,
+      "status": "klaar",
+      "gestart": "2026-12-21T13:18:45.338Z",
+      "laatsteSignaal": "2026-12-21T13:19:34.983Z",
+      "volgendeStap": "PR #320 geopend; CI loopt"
+    },
+    {
+      "agent": "opencode-v2",
+      "taak": "Werkstatus bijwerken: IMPROVEMENT_PLAN en TOP10_WERKORDERS in lijn met gemergde PR's",
+      "claim": "changelog",
+      "branch": "ai/opencode-v2/plan-status",
+      "pr": 321,
+      "status": "klaar",
+      "gestart": "2026-12-21T13:45:52.276Z",
+      "laatsteSignaal": "2026-12-21T13:45:52.276Z",
+      "volgendeStap": "Groen op alle checks; main na #319 gemerged"
+    },
+    {
+      "agent": "opencode-v2",
+      "taak": "Automerge bestendigen (werkorder 8, stap 1): ruimere bescherming, leeftijd op laatste wijziging, test",
+      "claim": "rules",
+      "branch": "ai/opencode-v2/automerge-hardening",
+      "pr": 322,
+      "status": "klaar",
+      "gestart": "2026-12-21T13:46:13.416Z",
+      "laatsteSignaal": "2026-12-21T13:46:13.416Z",
+      "volgendeStap": "Groen op guard + scripts; main na #319 gemerged"
+    },
+    {
+      "agent": "code-agent",
+      "taak": "Losse chat met één Council-lid + ingebouwde browser (browser tools, toestemming/autonoom, stop, tests)",
+      "claim": "chat,css,changelog",
+      "branch": "ai/code/loose-chat-browser",
+      "pr": null,
+      "status": "klaar (lokaal, niet gemerged)",
+      "gestart": "2026-12-21T14:10:00.000Z",
+      "laatsteSignaal": "2026-12-21T14:40:00.000Z",
+      "volgendeStap": "502/502 tests en build groen; Rust niet lokaal gecompileerd (geen linker) — Windows-build/CI nodig; eigenaar beslist over branch/PR/merge",
+      "afgerond": null
+    }
+  ]
+}

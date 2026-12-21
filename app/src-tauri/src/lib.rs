@@ -2,12 +2,17 @@ mod providers;
 mod library;
 mod updater;
 mod sync;
+mod stt;
 mod selfwork;
 mod task_registry;
 mod secret_store;
+mod sitrep;
+mod browser;
 
 #[cfg(desktop)]
 const COMPANION_LABEL: &str = "companion";
+#[cfg(desktop)]
+const PET_LABEL: &str = "pet";
 
 #[cfg(desktop)]
 fn focus_main_impl(app: &tauri::AppHandle) -> Result<(), String> {
@@ -74,6 +79,72 @@ fn toggle_companion_impl(_app: &tauri::AppHandle) -> Result<bool, String> {
     Err("Het zwevende Companion-venster is alleen beschikbaar op desktop.".into())
 }
 
+// Desktop pet: klein, transparant, altijd bovenop en zonder taakbalk-knop. Het toont de stand
+// van de app en laat voorstellen goedkeuren of afwijzen; het roept zelf nooit een model aan.
+#[cfg(desktop)]
+fn open_pet_impl(app: &tauri::AppHandle) -> Result<(), String> {
+    if let Some(window) = app.get_webview_window(PET_LABEL) {
+        let _ = window.unminimize();
+        let _ = window.show();
+        return Ok(());
+    }
+    let mut builder = WebviewWindowBuilder::new(app, PET_LABEL, WebviewUrl::App("index.html".into()))
+        .initialization_script("window.__COUNCIL_MODE = 'pet';")
+        .title("The Council — Desktop pet")
+        .inner_size(220.0, 250.0)
+        .resizable(false)
+        .maximizable(false)
+        .minimizable(false)
+        .decorations(false)
+        .transparent(true)
+        .shadow(false)
+        .skip_taskbar(true)
+        .always_on_top(true)
+        .disable_drag_drop_handler();
+    if let Ok(Some(monitor)) = app.primary_monitor() {
+        let scale = monitor.scale_factor();
+        let size = monitor.size();
+        let width = size.width as f64 / scale;
+        let height = size.height as f64 / scale;
+        builder = builder.position(width - 250.0, height - 320.0);
+    }
+    builder.build().map(|_| ()).map_err(|e| format!("Desktop pet kon niet worden geopend: {e}"))
+}
+
+#[cfg(mobile)]
+fn open_pet_impl(_app: &tauri::AppHandle) -> Result<(), String> {
+    Err("De desktop pet is alleen beschikbaar op desktop.".into())
+}
+
+#[cfg(desktop)]
+fn toggle_pet_impl(app: &tauri::AppHandle) -> Result<bool, String> {
+    if let Some(window) = app.get_webview_window(PET_LABEL) {
+        if window.is_visible().unwrap_or(false) {
+            window.hide().map_err(|e| format!("Desktop pet kon niet worden verborgen: {e}"))?;
+            return Ok(false);
+        }
+        let _ = window.show();
+        return Ok(true);
+    }
+    open_pet_impl(app)?;
+    Ok(true)
+}
+
+#[cfg(mobile)]
+fn toggle_pet_impl(_app: &tauri::AppHandle) -> Result<bool, String> {
+    Err("De desktop pet is alleen beschikbaar op desktop.".into())
+}
+
+#[tauri::command]
+fn open_pet_window(app: tauri::AppHandle) -> Result<(), String> {
+    open_pet_impl(&app)
+}
+
+#[tauri::command]
+fn toggle_pet_window(app: tauri::AppHandle) -> Result<bool, String> {
+    toggle_pet_impl(&app)
+}
+
 #[tauri::command]
 fn open_companion_window(app: tauri::AppHandle) -> Result<(), String> {
     open_companion_impl(&app)
@@ -132,6 +203,57 @@ fn focus_main_window(app: tauri::AppHandle) -> Result<(), String> {
     focus_main_impl(&app)
 }
 
+// Spraak-sneltoetsen: alleen deze vaste, veilige combinaties zijn toegestaan.
+#[cfg(desktop)]
+const VOICE_ACCELERATORS: &[&str] = &["Ctrl+Shift+Space", "Ctrl+Alt+V", "Ctrl+Shift+V"];
+
+/// Leest een toegestane sneltoets ("Ctrl+Shift+Space") naar een Shortcut. Onbekende invoer geeft None.
+#[cfg(desktop)]
+fn parse_voice_accelerator(value: &str) -> Option<tauri_plugin_global_shortcut::Shortcut> {
+    use tauri_plugin_global_shortcut::{Code, Modifiers, Shortcut};
+    let mut mods = Modifiers::empty();
+    let mut code = None;
+    for part in value.split('+').map(|p| p.trim().to_ascii_lowercase()) {
+        match part.as_str() {
+            "ctrl" | "control" => mods |= Modifiers::CONTROL,
+            "shift" => mods |= Modifiers::SHIFT,
+            "alt" => mods |= Modifiers::ALT,
+            "space" | "spatie" => code = Some(Code::Space),
+            "v" => code = Some(Code::KeyV),
+            _ => return None,
+        }
+    }
+    if mods.is_empty() { return None; }
+    Some(Shortcut::new(Some(mods), code?))
+}
+
+/// Kiest de spraak-sneltoets. Alleen de vaste lijst is toegestaan; de keuze wordt in de app bewaard.
+#[tauri::command]
+fn set_voice_shortcut(app: tauri::AppHandle, accelerator: String) -> Result<String, String> {
+    #[cfg(desktop)]
+    {
+        use tauri_plugin_global_shortcut::GlobalShortcutExt;
+        let next = parse_voice_accelerator(&accelerator)
+            .ok_or_else(|| "Onbekende sneltoets. Kies een van: Ctrl+Shift+Space, Ctrl+Alt+V, Ctrl+Shift+V.".to_string())?;
+        if !VOICE_ACCELERATORS.contains(&accelerator.as_str()) {
+            return Err("Deze sneltoets is niet toegestaan.".into());
+        }
+        // Oude spraak-sneltoets(en) vrijgeven; welke actief was, weten we niet meer en hoeft ook niet.
+        for candidate in VOICE_ACCELERATORS {
+            if let Some(shortcut) = parse_voice_accelerator(candidate) {
+                let _ = app.global_shortcut().unregister(shortcut);
+            }
+        }
+        app.global_shortcut().register(next).map_err(|error| format!("Sneltoets kon niet worden geregistreerd: {error}"))?;
+        Ok(accelerator)
+    }
+    #[cfg(mobile)]
+    {
+        let _ = (app, accelerator);
+        Err("Sneltoetsen zijn alleen beschikbaar op desktop.".into())
+    }
+}
+
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
     tauri::Builder::default()
@@ -152,18 +274,20 @@ pub fn run() {
                     menu::{Menu, MenuItem},
                     tray::{MouseButton, MouseButtonState, TrayIconBuilder, TrayIconEvent},
                 };
-                if let (Ok(comp_i), Ok(dash_i), Ok(quit_i)) = (
+                if let (Ok(comp_i), Ok(pet_i), Ok(dash_i), Ok(quit_i)) = (
                     MenuItem::with_id(app, "companion", "Companion tonen / verbergen (Ctrl+Alt+C)", true, None::<&str>),
+                    MenuItem::with_id(app, "pet", "Desktop pet tonen / verbergen", true, None::<&str>),
                     MenuItem::with_id(app, "dashboard", "Open dashboard", true, None::<&str>),
                     MenuItem::with_id(app, "quit", "Afsluiten", true, None::<&str>),
                 ) {
-                    if let Ok(menu) = Menu::with_items(app, &[&comp_i, &dash_i, &quit_i]) {
+                    if let Ok(menu) = Menu::with_items(app, &[&comp_i, &pet_i, &dash_i, &quit_i]) {
                         let mut builder = TrayIconBuilder::new()
                             .tooltip("The Council")
                             .menu(&menu)
                             .show_menu_on_left_click(false)
                             .on_menu_event(|app, event| match event.id.as_ref() {
                                 "companion" => { let _ = toggle_companion_impl(app); }
+                                "pet" => { let _ = toggle_pet_impl(app); }
                                 "dashboard" => { let _ = focus_main_impl(app); }
                                 "quit" => app.exit(0),
                                 _ => {}
@@ -187,29 +311,51 @@ pub fn run() {
 
                 use tauri_plugin_global_shortcut::{Code, GlobalShortcutExt, Modifiers, Shortcut, ShortcutState};
                 let companion_shortcut = Shortcut::new(Some(Modifiers::CONTROL | Modifiers::ALT), Code::KeyC);
+                // Spraak-cockpit: vanuit heel Windows opnemen starten/stoppen (PRO_ROADMAP A1).
+                let voice_shortcut = Shortcut::new(Some(Modifiers::CONTROL | Modifiers::SHIFT), Code::Space);
                 if app.handle().plugin(
                     tauri_plugin_global_shortcut::Builder::new()
                         .with_handler(move |app, shortcut, event| {
-                            if shortcut == &companion_shortcut && event.state() == ShortcutState::Pressed {
-                                let _ = toggle_companion_impl(app);
+                            if shortcut == &companion_shortcut {
+                                if event.state() == ShortcutState::Pressed {
+                                    let _ = toggle_companion_impl(app);
+                                }
+                            } else if VOICE_ACCELERATORS.iter().filter_map(|a| parse_voice_accelerator(a)).any(|s| s == *shortcut) {
+                                // Indrukken start de opname, loslaten stopt ze (push-to-talk).
+                                // De frontend luistert naar dit event.
+                                use tauri::Emitter;
+                                let action = if event.state() == ShortcutState::Pressed { "start" } else { "stop" };
+                                let _ = app.emit("voice-shortcut", serde_json::json!({ "action": action }));
+                                if action == "start" {
+                                    let _ = focus_main_impl(app);
+                                }
                             }
                         })
                         .build(),
                 ).is_ok() {
                     let _ = app.global_shortcut().register(companion_shortcut);
+                    let _ = app.global_shortcut().register(voice_shortcut);
                 }
             }
             Ok(())
         })
         .invoke_handler(tauri::generate_handler![ollama_list_models, ollama_chat, ollama_pull, open_project_window,
-            open_companion_window, toggle_companion_window, set_companion_always_on_top, focus_main_window, open_external,
+            open_companion_window, toggle_companion_window, set_companion_always_on_top,
+            open_pet_window, toggle_pet_window, set_voice_shortcut,
+            stt::stt_status, stt::stt_prepare, stt::stt_transcribe,
+            focus_main_window, open_external, sitrep::sitrep_fetch,
+            browser::browser_create, browser::browser_navigate, browser::browser_wait_load, browser::browser_snapshot,
+            browser::browser_click, browser::browser_type, browser::browser_press, browser::browser_submit,
+            browser::browser_back, browser::browser_forward, browser::browser_reload, browser::browser_geometry,
+            browser::browser_show, browser::browser_hide, browser::browser_close,
             load_app_state, save_app_state,
             providers::provider_list, providers::provider_save_key, providers::provider_delete_key,
             providers::cloud_list_models, providers::cloud_chat, providers::cli_status, providers::cli_chat,
+            providers::ai_tools_status, providers::ai_tool_update,
             library::library_root_path, library::library_list, library::library_import, library::library_read_text,
             library::library_trash, library::library_open_folder, library::claude_task,
-            updater::update_status, updater::update_save_token, updater::update_delete_token, updater::update_check, updater::update_install,
-            sync::sync_pull, sync::sync_push, sync::sync_knowledge,
+            updater::update_status, updater::update_save_token, updater::update_delete_token, updater::update_check, updater::update_install, updater::update_rollback,
+            sync::sync_pull, sync::sync_push, sync::sync_knowledge, sync::repo_github_readme, sync::repo_github_commits, sync::repo_github_prs,
             selfwork::self_status, selfwork::self_prepare, selfwork::self_work,
             task_registry::task_registry_pull, task_registry::task_registry_claim, task_registry::task_registry_update])
         .run(tauri::generate_context!())

@@ -2,22 +2,30 @@
 # Samenwerkingsbewaker: see AGENTS.md "Samenwerken zonder elkaar te breken".
 set -euo pipefail
 
-# area|path regex (extended). Keep in sync with the table in AGENTS.md.
-AREAS='updater|^(app/src-tauri/src/updater\.rs|\.github/workflows/release\.yml|app/src/updates-ui\.js|app/scripts/.*(sign|key).*)$
-sync|^(app/src-tauri/src/sync\.rs|app/src/sync\.js)$
-selfwork|^(app/src-tauri/src/selfwork\.rs|app/src/selfwork-ui\.js)$
-providers|^(app/src-tauri/src/providers\.rs|app/src/connections\.js)$
-council|^app/src/(council-round|council-chat|specialist-teams|observatory|recommendations)\.js$
-library|^(app/src-tauri/src/library\.rs|app/src/library\.js)$
-collaboration|^(app/src/(collaboration\.js|main\.js|style\.css)|app/src-tauri/src/(task_registry|lib)\.rs|app/tests/task-registry-ui\.test\.js|docs/COORDINATION_PROTOCOL\.md)$
-council-self|^docs/(COUNCIL_SELF_WORK\.md|council-selfwork-policy\.json)$
-rules|^(AGENTS\.md|AI_COLLABORATION_PROTOCOL\.md|AGENT_HANDOFF\.md|CHANGELOG\.md|\.github/workflows/(guard|windows-build)\.yml|scripts/guard-check\.sh)$'
+# Beschermde gebieden: één bron van waarheid in docs/claim-areas.json.
+# Pas gebieden alleen daar aan en werk daarna de tabel in AGENTS.md bij met
+# `node scripts/claim-areas.mjs --write` (pariteit: `--check` en scripts/guard-check.test.mjs).
+# Formaat per gebied: id<0x1f>patroon (extended regex)<0x1f>gedeeld (true/false).
+areas_file="docs/claim-areas.json"
+if [ ! -f "$areas_file" ]; then
+  echo "::error::$areas_file ontbreekt; beschermde gebieden niet te controleren."
+  exit 1
+fi
+if ! areas_json=$(jq -c '.gebieden | if type == "array" and length > 0 then . else error("leeg") end' "$areas_file" 2>/dev/null); then
+  echo "::error::$areas_file is geen geldige JSON met een niet-lege lijst 'gebieden'."
+  exit 1
+fi
+# Unit separator (0x1f) als scheidingsteken: @tsv zou backslashes in de patronen verdubbelen.
+# tr -d '\r': jq op Windows schrijft CRLF; de patronen en gebiedsnamen moeten geen \r bevatten.
+AREAS=$(printf '%s' "$areas_json" | jq -r '.[] | [.id, .patroon, (if .gedeeld == true then "true" else "false" end)] | join("\u001f")' | tr -d '\r')
+SHARED_AREAS=$(printf '%s' "$areas_json" | jq -r '.[] | select(.gedeeld == true) | .id' | tr -d '\r')
 
 changed=$(git diff --name-only "$BASE_SHA...$HEAD_SHA")
 claimed=$(printf '%s\n' "${PR_BODY:-}" | grep -ioE '^[[:space:]]*claim:[[:space:]]*[a-z-]+' | sed -E 's/.*:[[:space:]]*//' | tr 'A-Z' 'a-z' | sort -u || true)
 fail=0
 touched=""
-while IFS='|' read -r area regex; do
+while IFS=$'\x1f' read -r area regex _shared; do
+  [ -z "$area" ] && continue
   if printf '%s\n' "$changed" | grep -qE "$regex"; then
     touched="$touched $area"
     if ! printf '%s\n' "$claimed" | grep -qx "$area"; then
@@ -31,12 +39,19 @@ echo "Geclaimd: $(echo $claimed)"
 
 # Independent PRs may not claim the same area. A directly-dependent PR may
 # share the claim of its open parent (the current PR's base branch).
+# Gebieden met "gedeeld": true (CHANGELOG.md, AGENT_HANDOFF.md) zijn append-only:
+# elke PR hoort daar zijn eigen regel toe te voegen, dus meerdere open PR's mogen
+# ze tegelijk claimen.
 if [ -n "$claimed" ]; then
   others=$(gh api "repos/$REPO/pulls?state=open&per_page=100") || {
     echo "::error::Kan open PR-claims niet controleren; weigeren om zonder conflictcontrole door te gaan."
     exit 1
   }
   for area in $claimed; do
+    if printf '%s\n' "$SHARED_AREAS" | grep -qx "$area"; then
+      echo "Gebied '$area' is gedeeld: andere open PR's mogen het tegelijk claimen."
+      continue
+    fi
     clash=$(printf '%s' "$others" | jq -r \
       --argjson pr "$PR_NUMBER" \
       --arg area "$area" \
@@ -51,6 +66,37 @@ if [ -n "$claimed" ]; then
       fail=1
     fi
   done
+fi
+
+# Roadmap R2 (docs/specs/PRO_ROADMAP.md, docs/COUNCIL_SELF_WORK.md §3):
+# The Council werkt via een branch ai/council/<taak> (en tijdelijk de oude naam
+# council/<taak>). Zo'n PR mag NOOIT een verboden pad raken: de lijst staat in
+# docs/council-selfwork-policy.json en wordt hier uit dat bestand gelezen.
+head_ref="${PR_HEAD_REF:-}"
+if printf '%s\n' "$head_ref" | grep -qE '^(ai/)?council/'; then
+  policy="docs/council-selfwork-policy.json"
+  if [ ! -f "$policy" ]; then
+    echo "::error::The Council-PR (branch '$head_ref') maar $policy ontbreekt; verboden paden niet te controleren."
+    fail=1
+  else
+    forbidden=$(jq -r '.forbidden_paths[]' "$policy" | tr -d '\r')
+    while IFS= read -r path; do
+      [ -z "$path" ] && continue
+      blocked=""
+      while IFS= read -r fp; do
+        [ -z "$fp" ] && continue
+        case "$fp" in
+          */) case "$path" in "$fp"*) blocked="1" ;; esac ;;
+          *) if [ "$path" = "$fp" ]; then blocked="1"; fi ;;
+        esac
+        if [ -n "$blocked" ]; then break; fi
+      done <<< "$forbidden"
+      if [ -n "$blocked" ]; then
+        echo "::error::The Council (branch '$head_ref') wijzigt het verboden pad '$path'. Zie docs/COUNCIL_SELF_WORK.md §3; een mens of andere AI doet dit werk via de gewone route."
+        fail=1
+      fi
+    done <<< "$changed"
+  fi
 fi
 
 # One version line: versions are only set by release.yml.

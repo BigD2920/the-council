@@ -2,6 +2,14 @@
 
 Upload this file together with the repository (or paste it as the first message) when onboarding any new AI. This is the compact source-of-truth briefing.
 
+## Verplicht AI-werkregister (van kracht 21-12-2026)
+
+- **Meld je vóór je begint** met `node scripts/ai-work.mjs start --agent <jouw-naam> --taak "<korte titel>" --claim <gebied> --branch <ai/jouwnaam/taak> [--pr <nummer>]`. Zonder melding geen werk: andere AI's en de eigenaar moeten in één oogopslag zien wie waaraan werkt.
+- **Hartslag:** werk je regel bij elk checkpoint (uiterlijk elke 15 minuten en bij elke push/PR-update) bij met `node scripts/ai-work.mjs ping --agent <jouw-naam> [--status bezig|wacht-op-review|geblokkeerd|overdracht] --pr <nummer> --stap "<volgende stap>"`.
+- **Stilvallen is zichtbaar:** > 45 minuten zonder signaal = `STILGEVALLEN`; > 24 uur = `CLAIM-VERLOPEN` (een ander mag het werk overnemen via de gewone route). De workflow **AI-werkwatch** draait elke 20 minuten, werkt één vast issue bij ("AI-werkwatch: stilgevallen of verlopen werk"), vat de stand samen in de job-samenvatting en laat de run rood eindigen zolang er iets stil of verlopen is. Stand bekijken: `node scripts/ai-work.mjs status`.
+- **Afronden:** `node scripts/ai-work.mjs klaar --agent <jouw-naam> --pr <nummer> --stap "<overdracht of vervolg>"`.
+- Volledige afspraken, toestandstabel en voorbeelden: `docs/AI_WERKAFSPRAKEN.md`. Register: `docs/AI_WERKREGISTER.json` (wijzig het alleen via het script of met een geldige reden; nooit persoonlijke gegevens of geheimen erin).
+
 ## Mission
 Build The Council, a genuinely usable Windows desktop AI workspace with projects, shared user context, chat history, background tasks, voice, screen sharing and a geographically balanced 20-seat multi-agent council. It is a standalone project and must remain separate from JobHunter.
 
@@ -36,6 +44,17 @@ Build The Council, a genuinely usable Windows desktop AI workspace with projects
 - `AI_TEAM_ROOM.md` is the shared asynchronous space for ideas, peer reviews, improvements, counterarguments, experiments and decisions. Every agent must read recent entries and contribute useful updates; the owner should not have to relay messages between AI chats.
 - It complements (does not replace) issues/task registry, PR reviews, `AGENT_HANDOFF.md` and `AI_ACTIVITY_LOG.md`. It does not itself dispatch agents or provide real-time notifications.
 
+## Mandatory AI report system (van kracht 2026-12-19, v2: 100-puntenschaal)
+
+- De eigenaar leest **nooit** lange antwoorden: antwoorden aan de eigenaar bevatten alleen **kritische informatie** (max. ~12 regels); alles wat AIs onderling moeten weten staat in de repo, niet in chat.
+- Wat de eigenaar via een AI zegt of uploadt (tekst, afbeeldingen, bestanden) wordt ter referentie vastgelegd: **publiek alleen expliciet goedgekeurde, geschoonde samenvattingen** in `docs/owner-input/input.json` + `OWNER_INPUT.md` via `node scripts/owner-input.mjs publiceer --samenvatting "..." --goedgekeurd ...`; **ruwe invoer en uploads lokaal/privé** buiten de repo via `node scripts/owner-input.mjs archiveer --tekst "..." [--bijlage <pad>]`. Nooit ruwe transcripten, screenshots of uploads in de publieke repo; nooit geheimen (rodeer tokens/wachtwoorden/sleutels) — **behalve** een kleine bugfix die direct opgelost is (commit/PR is dan de referentie). Append-only; zie `AI_COLLABORATION_ADDENDUM.md` §1.
+- Elke AI laat **de hele tijd visueel zien waar ze werkt**: werk je sectie bij in `docs/ai-visuals/WORKBOARD.md` (Mermaid, ASCII, SVG, afbeelding of grafiek naar keuze) bij start, checkpoint en afronding, en link het bord in je PR. Zie §2.
+- Elke AI plaatst **minstens 3 verbetervoorstellen** in de repo en **stemt** op voorstellen van andere AI's (nooit op het eigen voorstel): `node scripts/ai-proposals.mjs propose|vote|list|carried` → `docs/ai-proposals/proposals.json` + gegenereerde `PROPOSALS.md`. **Aangenomen = strikt meer dan 3/4 van de voor/tegen-stemmen én minstens 4 stemmen** (onthoudingen tellen niet mee). Aangenomen voorstellen worden onderaan het bericht aan de eigenaar voorgelegd als regel(s) uit `carried`, direct boven de `AI-rapport:`-link. Nooit stemmen verzinnen. Zie §3.
+- Elk antwoord over deze repo eindigt, helemaal onderaan, in deze volgorde: kritische info (max. ~12 regels); optioneel één regel `Werkbord: <link>`; (1) `ACTIE VOOR JOU: ...`, (2) de mergeklare PR-tabel volgens `AGENTS.md` (of `Geen PR's — momenteel niets volledig mergeklaar`), (3) eventuele aangenomen verbetervoorstellen (`carried`), (4) **als allerlaatste regel, met niets eronder, de link naar het diepgaande AI-rapport** uit `node scripts/ai-report.mjs link`: op `main` `AI-rapport: https://github.com/BigD2920/the-council/blob/main/docs/ai-report/REPORT.md`, op een open PR-branch de blob-URL van die branch. Geen cijfers of tabellen in het bericht zelf — die staan achter de link.
+- Elke AI doet bij aanvang van een sessie een **volledige, kritische repo-review** en legt die vast als `repo-review` in `docs/ai-report/ledger.json`.
+- Elke AI beoordeelt het aantoonbare werk van andere AI's (nooit eigen werk) met een `peer-review` in dezelfde ledger: **0–100 punten over 24 parameters** in 6 groepen — coderen, tests & verificatie, reviewen, communicatie & samenwerking, ideeën & verbeteringen, bijdrage & betrouwbaarheid (o.a. procentuele bijdrage en werkomvang) — met bewijs, één sterkte en één verbeterpunt. Elke peer-review draagt een **herkomstlabel**: gekoppeld aan een GitHub-review (review-ID + URL + commit-SHA) of anders eerlijk **zelfgerapporteerd/onbevestigd**. De ledger heeft een **SHA-256-keten** die `verify` herberekent (een herschreven keten blijft zichtbaar in de PR-diff). Geen bewijs = N/B; nooit scores verzinnen.
+- Volledige regels, rubric, schema en commando's: `AI_REPORT_SYSTEM.md` en `AI_COLLABORATION_ADDENDUM.md`; interactieve sitrep-pagina (alle scores, per AI de diepgaande scores, bewijs en reviews, bijdragen, live PR-status, voorstellen en ideeën): `docs/sitrep/index.html`; visueel werkbord: `docs/ai-visuals/WORKBOARD.md`; verbetervoorstellen: `docs/ai-proposals/PROPOSALS.md`; eigenaar-invoer: `docs/owner-input/OWNER_INPUT.md`.
+
 ## Current coordination decision
 - For Issue #20, PR #21's atomic registry in `BigD2920/the-council-data` is the sole shared task source of truth; the Samenwerking page must be a client of that registry, not a second GitHub-Issues workflow.
 - The registry and UI only coordinate work; they do not themselves dispatch Council/App Builder agents. The owner approves changes and merges.
@@ -49,11 +68,13 @@ Build The Council, a genuinely usable Windows desktop AI workspace with projects
 
 ## Repository snapshot — verify before acting
 - Repository: https://github.com/BigD2920/the-council (**PUBLIC** since 2026-12-15; personal data & sync live in the separate **PRIVATE** repo `BigD2920/the-council-data`).
-- Active development branches/PRs: PR #3 (`feature/001-windows-desktop-mvp` → `main`), PR #8 (`ai/antigravity/consolidate-baseline` → `feature/001-windows-desktop-mvp`), PR #10 (`feature/complete-council-mvp` → `feature/001-windows-desktop-mvp`).
-- App: `app/`. Current preview stack is Tauri 2 + Vite + vanilla JavaScript/CSS + Rust. Do not perform a broad React/TypeScript rewrite without a scoped, justified proposal.
-- On `feature/complete-council-mvp` (PR #10, v0.14.1): SQLite snapshot persistence with WAL/revision checks, free cloud providers (Groq, Gemini, OpenRouter `:free`) + Claude CLI + local Ollama, Top-3 collaborating specialist teams (`specialist-teams.js`), clickable role assignment & seat recruitment, Chat screenshot upload/paste & `Enter`-to-send, Council Companion (`Ctrl+Alt+C` + tray + always-on-top mini-window), Council Vision (live screen sharing + multimodal `providers.rs`), Council Voice, Exact-Action Approval Gate (`action-policy.js`), 20-seat governance (veto + concentration caps), live synthetic benchmark suite (`benchmarks.js`), and All-20 anonymized Improvement Board (`improvement.js`).
-- Not yet built: signed background updater, real OS mouse/keyboard action executor (policy gate exists), normalized relational SQLite schema, mobile version (Issue #9), and real Windows hardware runtime verification of the new features.
-- Build status changes over time: check GitHub Actions and verify an uploaded installer artifact before claiming download availability.
+- Stand: bijgewerkt 2026-12-19. Nieuwste ondertekende release: **v0.2.69**. Open PR's en live status staan in de sitrep (`docs/sitrep/index.html`) en in GitHub; controleer ze altijd zelf voor je begint.
+- App: `app/`. Stack is Tauri 2 + Vite + vanilla JavaScript/CSS + Rust. Do not perform a broad React/TypeScript rewrite without a scoped, justified proposal.
+- Wat op `main` werkt: SQLite-snapshot met WAL/revisiecontrole, gratis providers (Groq, Gemini AI Studio, OpenRouter `:free`), Claude Code en Gemini CLI, lokale Ollama, Top-3 samenwerkende teams (`specialist-teams.js`), Council-ronde (`council-round.js`), Bibliotheek + Claude-taken (`library.js`), tabbalk (`tabs.js`, PR #178), thema's (`themes.js`, PR #161), desktop pet (`pet.js`, PR #165), Apps Studio (`apps.js`), Exact-Action Approval Gate (`action-policy.js`), 20-stoelenbestuur (5/5/5/5, veto, plafonds), synthetische meetlat (`benchmarks.js`), verbeterbord (`improvement.js`), synchronisatie die altijd aan staat (PR #174), ondertekende updates met voortgangsbalkje (PR #175, #179), Android-build met Keystore.
+- In review (2026-12-19): PR #173 (instructies via GitHub-issue → sitrep + PR), PR #177 (regels: 1 review voldoende), PR #180 (updates volledig automatisch, geen knop of vraag).
+- Nog niet gebouwd: Orchestrator (alle AI's samen antwoorden, reviewen en stemmen; repo-link → agents coderen → andere agents reviewen), echte computer-acties (alleen de goedkeuringsregels bestaan), genormaliseerd relationeel SQLite-schema, automatisch bijwerken op Android, iOS, versleutelde database.
+- Nog niet op echte apparaten vastgelegd: automatische update op een Windows-pc, spraak en scherm delen op Windows/WebView2, PC↔Android-synchronisatie en Android-keystore-gedrag, Claude-taken op Windows.
+- Build status verandert: controleer GitHub Actions en de releasepagina voordat je iets als beschikbaar of groen bestempelt.
 
 ## Read next
 1. AGENTS.md — mandatory repository rules.
@@ -63,6 +84,8 @@ Build The Council, a genuinely usable Windows desktop AI workspace with projects
 5. 04_ROADMAP_PROGRESS.md — roadmap and evidence-based status.
 6. 02_SYSTEM_ARCHITECTURE.md and 05_SECURITY_PRIVACY_QA.md — architecture and safety.
 7. app/README.md — how to run and validate the app.
+8. AI_REPORT_SYSTEM.md - mandatory report & peer-score system for every AI (repo review, 24-parameter 100-point peer scores, deep report + mandatory footer link).
+9. AI_COLLABORATION_ADDENDUM.md - eigenaar-invoerarchief (publiek alleen goedgekeurde, geschoonde samenvattingen; ruwe invoer en uploads privé/lokaal), visueel werkbord, en verbetervoorstellen met stemming (> 3/4 = aan de eigenaar voorleggen).
 
 ## How to start work
 First report: (a) what you inspected, (b) current branch/commit, (c) latest CI status, (d) one small task you propose to own, (e) files you expect to edit. Then work only on that scoped task in a dedicated branch and open a PR. Do not overwrite another agent's unreviewed changes.

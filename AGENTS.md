@@ -1,5 +1,7 @@
 # Instructions for every AI coding agent
 
+> **Eerst verplicht lezen: [`LEES_DIT_EERST.md`](LEES_DIT_EERST.md)**: de korte versie van alle regels, de vaste routine per sessie en de bouwvolgorde. Dit document blijft de volledige regels en de claimtabel bevatten.
+
 This is the repository-wide entry point for Claude, ChatGPT, GitHub Copilot, Cursor, local agents and human contributors.
 
 ## Samenwerken zonder elkaar te breken (verplicht, eerst lezen)
@@ -26,10 +28,14 @@ Meerdere AI's (Claude, ChatGPT, Copilot, Antigravity, lokale agents) werken tege
 | `library` | `app/src-tauri/src/library.rs`, `app/src/library.js` |
 | `memory` | `app/src/personal-memory.js`, `app/tests/personal-memory.test.js` |
 | `collaboration` | `app/src/collaboration.js`, `app/src-tauri/src/task_registry.rs`, `app/src-tauri/src/lib.rs`, `app/src/main.js`, `app/src/style.css`, `app/tests/task-registry-ui.test.js`, `docs/COORDINATION_PROTOCOL.md` |
-| `rules` | `AGENTS.md`, `AI_COLLABORATION_PROTOCOL.md`, `AGENT_HANDOFF.md`, `CHANGELOG.md`, `.github/workflows/guard.yml`, `.github/workflows/windows-build.yml`, `scripts/guard-check.sh` |
+| `rules` | `AGENTS.md`, `LEES_DIT_EERST.md`, `AI_COLLABORATION_PROTOCOL.md`, `.github/workflows/guard.yml`, `.github/workflows/windows-build.yml`, `.github/workflows/automerge.yml`, `scripts/guard-check.sh`, `scripts/guard-check.test.mjs`, `scripts/claim-areas.mjs`, `docs/claim-areas.json` |
+| `changelog` (gedeeld) | `CHANGELOG.md` (gedeeld: alleen je eigen regel bovenaan toevoegen) |
+| `handoff` (gedeeld) | `AGENT_HANDOFF.md` (gedeeld: alleen je eigen regel of sectie toevoegen) |
 | `council-self` | `docs/COUNCIL_SELF_WORK.md`, `docs/council-selfwork-policy.json` |
 
 De workflow `.github/workflows/guard.yml` (*Samenwerkingsbewaker*) controleert punten 3, 6 en "geen dubbele onafhankelijke claims" automatisch bij elke PR. Een PR die direct op de branch van haar open parent-PR is gebaseerd, mag bewust dezelfde area claimen; andere overlappende claims blijven geblokkeerd. Andere bestanden zijn vrij, maar kijk wel naar open PR's die dezelfde bestanden wijzigen.
+
+De gebieden, hun bestandspatronen en de vlag `gedeeld` staan in `docs/claim-areas.json`. `scripts/guard-check.sh` leest dat bestand en de tabel hierboven wordt eruit gegenereerd (`node scripts/claim-areas.mjs --write`; controle met `--check`, en `scripts/guard-check.test.mjs` bewaakt de pariteit). Twee gebieden zijn **gedeeld** (`changelog`, `handoff`): elke PR hoort `CHANGELOG.md` bij te werken en vaak ook `AGENT_HANDOFF.md`, dus meerdere open PR's mogen ze tegelijk claimen. Houd ze append-only (alleen je eigen regel of sectie toevoegen) en claim ze met `claim: changelog` respectievelijk `claim: handoff`. Wijzigingen aan `CHANGELOG.md` of `AGENT_HANDOFF.md` vallen daardoor niet meer onder `claim: rules`.
 
 **The Council zelf is ook een bijdrager.** De app mag aan haar eigen code werken via *Zelf verbeteren*, volgens exact deze checklist (eigen branch `ai/council/<taak>`; de runtime maakt nog `council/<taak>` tot roadmap R1 klaar is; claim, PR, bewaker groen, alleen de eigenaar merget). Bedoelingen, verboden paden (o.a. `updater.rs`, `secret_store.rs`, `selfwork.rs`, workflows, deze regels) en de zelfwerk-roadmap: `docs/COUNCIL_SELF_WORK.md`.
 
@@ -88,7 +94,7 @@ Gebruik minimaal deze kolommen:
 
 Regels voor opname:
 1. Controleer de open PR's en de nieuwste checks live bij elk inhoudelijk voortgangsantwoord; vertrouw nooit op een oude tabel, PR-beschrijving of eerder antwoord.
-2. Neem een PR alleen op als hij open en niet-draft is, alle vereiste checks op exact de huidige PR-head groen zijn, de Samenwerkingsbewaker groen is, de vereiste Windows-build groen is voor app-wijzigingen (en Android-build wanneer de wijziging die vereist), de onafhankelijke review is afgerond zonder openstaande blokkerende bevindingen, en er geen onopgeloste claim-, dependency-, conflict- of head-SHA-problemen zijn.
+2. Neem een PR alleen op als hij open en niet-draft is, alle vereiste checks op exact de huidige PR-head groen zijn, de Samenwerkingsbewaker groen is, de vereiste Windows-build groen is voor app-wijzigingen (en Android-build wanneer de wijziging die vereist), minstens 1 reviewer heeft goedgekeurd zonder openstaande blokkerende bevindingen, en er geen onopgeloste claim-, dependency-, conflict- of head-SHA-problemen zijn. Alle gepushte wijzigingen worden achteraf nog gereviewed voor verbeteringen.
 3. Vermeld concreet wat is getest: lokaal, CI, echte Windows-pc en/of echt Android-toestel. Zeg expliciet wanneer runtime-validatie ontbreekt; een groene build is geen bewijs van runtime-werking.
 4. Een ontbrekende, verouderde, lopende of niet aan de actuele head gekoppelde check betekent **niet mergeklaar**. Verzin nooit CI- of reviewstatus.
 5. Als geen enkele PR aan alle voorwaarden voldoet, toon dan toch de tabel met één rij: `Geen PR's — momenteel niets volledig mergeklaar`. Leg eventuele bijna-mergeklare PR's in de hoofdtekst uit, maar zet ze niet in de mergeklare tabel.

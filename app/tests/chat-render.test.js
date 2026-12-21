@@ -24,10 +24,36 @@ test("handles unclosed code fences and plain text",()=>{
  assert.match(renderMarkdown("```\n<svg>\n",esc),/<pre><code>&lt;svg&gt;/);
 });
 
+test("stopt een tabel bij een volgende lijst-, kop-, quote- of codelijn met een pijp",()=>{
+ const html=renderMarkdown("| Model | Score |\n| --- | ---: |\n| Claude | 95 |\n- punt | uitleg\n## Kop | met pijp\n> quote | met pijp\n```\ncode | met pijp\n```",esc);
+ assert.ok(html.includes("</tbody></table>\n<ul>\n<li>punt | uitleg</li>"),html);
+ assert.ok(html.includes("<h2>Kop | met pijp</h2>"),html);
+ assert.ok(html.includes("<blockquote>quote | met pijp</blockquote>"),html);
+ assert.ok(html.includes("<pre><code>code | met pijp</code></pre>"),html);
+ assert.ok(!html.includes("<td>punt | uitleg</td>"),html);
+});
+
 test("renders simple Markdown tables",()=>{
  const html=renderMarkdown("| Model | Score |\n| --- | ---: |\n| Claude | 95 |\n| Gemini | 91 |",esc);
  assert.ok(html.includes("<table><thead><tr><th>Model</th><th>Score</th></tr></thead><tbody>"));
  assert.ok(html.includes("<td>Claude</td><td>95</td>"));
+});
+
+test("geescapete pijp in een tabelcel blijft in dezelfde cel",()=>{
+ const html=renderMarkdown("| Expressie | Uitleg |\n| --- | --- |\n| a \\| b | of-expressie |\n| c | d \\| e |",esc);
+ assert.ok(html.includes("<tr><th>Expressie</th><th>Uitleg</th></tr>"),html);
+ assert.ok(html.includes("<td>a | b</td><td>of-expressie</td>"),html);
+ assert.ok(html.includes("<td>c</td><td>d | e</td>"),html);
+ assert.ok(!html.includes("<td>a \\</td>"),html);
+});
+
+test("telt backslashes: even aantal voor een pijp splitst de cel, oneven escapet",()=>{
+ const even = renderMarkdown("| A | B |\n| --- | --- |\n| x " + "\\\\" + "| y |",esc);
+ assert.ok(even.includes("<tr><th>A</th><th>B</th></tr>"),even);
+ assert.ok(even.includes("<td>x \\</td><td>y</td>"),even);
+
+ const odd = renderMarkdown("| A | B | C |\n| --- | --- | --- |\n| p " + "\\\\\\" + "| q | r |",esc);
+ assert.ok(odd.includes("<td>p \\| q</td><td>r</td>"),odd);
 });
 
 test("preserves inline code and snake_case identifiers without corrupting underscores or links",()=>{
