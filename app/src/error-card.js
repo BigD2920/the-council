@@ -3,6 +3,8 @@
 // details ingeklapt. Puur (geen DOM): de aanroeper geeft de al schoongemaakte
 // fouttekst en de escape-functie mee.
 
+import { esc as defaultEsc } from "./ui/components.js";
+
 export const ERROR_KINDS = [
   {
     id: "limiet",
@@ -59,10 +61,6 @@ export function errorKind(errorText) {
 export function describeTaskError(errorText) {
   const k = errorKind(errorText);
   return { kind: k.id, icon: k.icon, title: k.title, advice: k.advice };
-}
-
-function defaultEsc(s) {
-  return String(s ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 }
 
 /**

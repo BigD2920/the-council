@@ -3,6 +3,9 @@
 // Puur en testbaar. Updates draaien alleen als vaste, allowlisted opdracht na een klik;
 // nooit als vrije shell-opdracht uit modeltekst.
 
+import { esc as escapeHtml } from "./ui/components.js";
+export { escapeHtml };
+
 export const AGENT_CATALOG = [
   {
     id: "claude",
@@ -23,10 +26,6 @@ export const AGENT_CATALOG = [
 ];
 
 export const ALLOWED_UPDATE_COMMANDS = AGENT_CATALOG.map(agent => agent.updateCommand).filter(Boolean);
-
-export function escapeHtml(value) {
-  return String(value ?? "").replace(/[&<>"']/g, ch => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[ch]));
-}
 
 /** "v2.6.6" of "2.6.6 (build 1)" -> [2, 6, 6]; ongeldig -> null. */
 export function parseVersion(value) {
