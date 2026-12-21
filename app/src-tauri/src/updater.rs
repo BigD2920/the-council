@@ -639,9 +639,9 @@ mod tests {
         assert_eq!(pick_rollback_release(&releases, "0.2.21").map(|r| r.tag_name.as_str()), Some("v0.2.20"), "nieuwste stabiele versie onder de draaiende");
         assert_eq!(pick_rollback_release(&releases, "0.2.10").map(|r| r.tag_name.as_str()), Some("v0.2.9"), "numerieke vergelijking, niet tekstueel");
         assert_eq!(pick_rollback_release(&releases, "0.2.19").map(|r| r.tag_name.as_str()), Some("v0.2.18"), "de nieuwste versie zelf telt niet als terugrol");
-        assert_eq!(pick_rollback_release(&releases, "0.1.30"), None, "niets ouder dan de oudste release");
-        assert_eq!(pick_rollback_release(&releases, "onbekend"), None, "ongeldige huidige versie");
-        assert_eq!(pick_rollback_release(&[], "0.2.20"), None, "geen releases");
+        assert!(pick_rollback_release(&releases, "0.1.30").is_none(), "niets ouder dan de oudste release");
+        assert!(pick_rollback_release(&releases, "onbekend").is_none(), "ongeldige huidige versie");
+        assert!(pick_rollback_release(&[], "0.2.20").is_none(), "geen releases");
     }
 
     #[test]
@@ -658,6 +658,6 @@ mod tests {
             test_release("0.2.16"),
         ];
         assert_eq!(pick_rollback_release(&releases, "0.2.21").map(|r| r.tag_name.as_str()), Some("v0.2.18"));
-        assert_eq!(pick_rollback_release(&releases, "0.2.18"), None, "alleen ongeldige of nieuwere kandidaten over");
+        assert!(pick_rollback_release(&releases, "0.2.18").is_none(), "alleen ongeldige of nieuwere kandidaten over");
     }
 }
