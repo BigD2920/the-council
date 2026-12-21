@@ -7,6 +7,7 @@ import { renderMarkdown } from "./chat-render.js";
 import { clip } from "./council-round.js";
 import { makeAsk } from "./council-chat.js";
 import { ensureSpecialistTeams, runSpecialistCollaboration, entryId, entryLabel, SCREEN_INJECTION_GUARD, isVisionModel } from "./specialist-teams.js";
+import { WATCH_LIMITS, createWatchState, setWatchEnabled, decideScreenWatch, watchStatusText } from "./screen-watch.js";
 
 export { SCREEN_INJECTION_GUARD, isVisionModel };
 
@@ -108,6 +109,9 @@ export function createScreenRuntime() {
     error: "",
     collabResult: null,
     results: [],
+    watch: createWatchState(),
+    watchTimer: null,
+    watchNote: "",
   };
 }
 
@@ -124,6 +128,9 @@ export function stopScreenCapture(rt) {
   if (rt.stream) {
     try { rt.stream.getTracks().forEach(t => t.stop()); } catch { /* noop */ }
   }
+  if (rt.watchTimer) { clearInterval(rt.watchTimer); rt.watchTimer = null; }
+  rt.watch = setWatchEnabled(rt.watch, false);
+  rt.watchNote = "";
   rt.stream = null;
   rt.active = false;
   rt.paused = false;
@@ -169,6 +176,7 @@ function captureFrameFromVideo(video, rt) {
 }
 
 export function screenView({ data, rt, connectionRuntime, esc }) {
+  const watch = rt.watch || createWatchState();
   const models = availableVisionModels(connectionRuntime);
   const team = ensureSpecialistTeams(data).screen.filter(m => m.kind === "cloud");
   const validKeys = new Set(models.map(m => m.provider + "|" + m.model));
@@ -222,7 +230,9 @@ ${rt.error ? `<div class="conn-result err"><p>${esc(rt.error)}</p></div>` : ""}
     ${!rt.active && rt.lastFrameDataUrl ? `<button class="reject" id="screen-clear-frame">🗑️ Beeld wissen</button>` : ""}
     <label class="obs-check"><input type="checkbox" id="screen-redact-bottom" ${rt.redactBottom ? "checked" : ""}> Taakbalk onderaan afdekken (best-effort)</label>
     <label class="obs-check"><input type="checkbox" id="screen-redact-top" ${rt.redactTop ? "checked" : ""}> Titelbalk bovenaan afdekken</label>
+    ${rt.active ? `<label class="obs-check"><input type="checkbox" id="screen-watch-toggle" ${watch.enabled ? "checked" : ""}> 👁 Live meekijken (alleen bij schermverandering)</label>` : ""}
   </div>
+  ${rt.active ? `<small class="obs-muted">${esc(watchStatusText(watch, Date.now()))}${rt.watchNote ? " · " + esc(rt.watchNote) : ""} — geen opslag; elke analyse is één gratis-quota-aanroep per specialist.</small>` : ""}
   ${rt.active
     ? `<div class="screen-preview-wrap"><video id="screen-video" autoplay playsinline muted></video>${rt.lastFrameAt ? `<small class="obs-muted">Laatste momentopname: ${esc(rt.lastFrameAt)} · verandering t.o.v. vorige: ${Math.round(rt.lastDiff * 100)}%</small>` : ""}</div>`
     : rt.lastFrameDataUrl
@@ -262,6 +272,7 @@ export function bindScreenBanner({ rt, addLog, rerender }) {
 
 export function bindScreen({ getData, rt, connectionRuntime, invoke, activeProject, recordMetric, logMessage, addLog, rerender }) {
   const $ = s => document.querySelector(s);
+  if (!rt.watch) rt.watch = createWatchState();
   if (!connectionRuntime.loaded) refreshConnections(connectionRuntime, invoke).then(rerender);
   const video = $("#screen-video");
   if (video && rt.stream && video.srcObject !== rt.stream) {
@@ -382,15 +393,14 @@ export function bindScreen({ getData, rt, connectionRuntime, invoke, activeProje
     };
   }
 
-  const form = $("#screen-ask-form");
-  if (form) form.onsubmit = async e => {
-    e.preventDefault();
+  const runAnalysis = async ({ auto = false } = {}) => {
     if (rt.busy || !hasUsableScreenFrame(rt)) return;
     const frame = (rt.active && !rt.paused ? captureFrameFromVideo($("#screen-video"), rt) : null) || rt.lastFrameDataUrl;
     if (!frame) { rt.error = "Geen schermbeeld beschikbaar. Klik op Momentopname maken of upload/plak een screenshot."; rerender(); return; }
     if (!rt.selectedModels.length) { rt.error = "Kies 1 tot 3 vision-modellen."; rerender(); return; }
     const question = (rt.question || "").trim() || "Beschrijf wat je ziet en wat de beste volgende stap is.";
-    rt.busy = true; rt.error = ""; rt.collabResult = null; rt.progress = "Top-3 schermteam starten…";
+    rt.busy = true; rt.error = ""; rt.collabResult = null;
+    rt.progress = auto ? "Live meekijken: scherm veranderd — Top-3 starten…" : "Top-3 schermteam starten…";
     rerender();
     const specialists = rt.selectedModels.slice(0, 3).map(key => {
       const [provider, ...rest] = key.split("|");
@@ -399,6 +409,7 @@ export function bindScreen({ getData, rt, connectionRuntime, invoke, activeProje
     const extraCtx = [
       activeProject()?.name ? `Actief project: ${activeProject().name}` : "",
       (rt.redactBottom || rt.redactTop) ? "Sommige balken zijn best-effort afgedekt voor privacy." : "",
+      auto ? "Automatisch gestart doordat het scherm veranderde (live meekijken)." : "",
     ].filter(Boolean).join("\n");
     try {
       const res = await runSpecialistCollaboration({
@@ -416,9 +427,10 @@ export function bindScreen({ getData, rt, connectionRuntime, invoke, activeProje
       for (const a of res.answers) {
         recordMetric?.({ kind: "vision", provider: a.member.provider, model: a.member.model, ok: a.ok, ms: a.ms, error: a.error });
       }
-      logMessage("user", `[Schermvraag] ${question}`);
+      logMessage("user", auto ? `[Live meekijken] ${question}` : `[Schermvraag] ${question}`);
       logMessage("assistant", res.final);
-      addLog(`Council Vision Top-3: ${res.answers.filter(a => a.ok).length}/${res.answers.length} specialisten + foutencontrole`);
+      addLog(`${auto ? "Live meekijken" : "Council Vision Top-3"}: ${res.answers.filter(a => a.ok).length}/${res.answers.length} specialisten + foutencontrole`);
+      if (auto) rt.watchNote = `laatste analyse: ${new Date().toLocaleTimeString("nl-BE")}`;
     } catch (err) {
       rt.error = String(err?.message ?? err);
       addLog("Council Vision-analyse mislukt");
@@ -427,5 +439,38 @@ export function bindScreen({ getData, rt, connectionRuntime, invoke, activeProje
       rt.progress = "";
       rerender();
     }
+  };
+
+  if (rt.watchTimer) { clearInterval(rt.watchTimer); rt.watchTimer = null; }
+  const watchToggle = $("#screen-watch-toggle");
+  if (watchToggle) watchToggle.onchange = () => {
+    rt.watch = setWatchEnabled(rt.watch, watchToggle.checked);
+    rt.watchNote = rt.watch.enabled ? "alleen bij schermverandering" : "";
+    addLog?.(rt.watch.enabled ? "Live meekijken aan" : "Live meekijken uit");
+    rerender();
+  };
+  if (rt.watch?.enabled && rt.active && !rt.paused && !rt.busy) {
+    rt.watchTimer = setInterval(async () => {
+      if (!rt.watch?.enabled || !rt.active || rt.paused || rt.busy) return;
+      if (!captureFrameFromVideo($("#screen-video"), rt)) return;
+      const decision = decideScreenWatch(rt.watch, {
+        now: Date.now(),
+        diff: rt.lastDiff,
+        paused: rt.paused,
+        busy: rt.busy,
+        hasFrame: hasUsableScreenFrame(rt),
+      }, WATCH_LIMITS);
+      rt.watch = decision.state;
+      if (decision.action !== "analyze") return;
+      rt.watchNote = "scherm veranderd — analyse loopt";
+      addLog?.(`Live meekijken: scherm veranderd (${Math.round(rt.lastDiff * 100)}%), Top-3 analyseert`);
+      await runAnalysis({ auto: true });
+    }, WATCH_LIMITS.intervalMs);
+  }
+
+  const form = $("#screen-ask-form");
+  if (form) form.onsubmit = e => {
+    e.preventDefault();
+    runAnalysis();
   };
 }
