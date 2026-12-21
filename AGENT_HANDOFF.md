@@ -1,5 +1,14 @@
 # Latest handoff — continuity protocol work — 2026-12-15
 
+## Latest continuation checkpoint — 2026-12-21 (Kilo)
+
+- Issue #259 [PRIORITEIT 1] zelfverbetering: R1 staat al op main (`ai/council`-branches + verboden paden + Rust-tests, PR #302, gemerged).
+- Eén echte zelfwerk-PR geopend: #348 (branch `ai/kilo/selfwork-eerste-pr`), claim: selfwork + claim: changelog.
+- Wijziging: `app/src/selfwork-ui.js` — instructietekst `council/*` → `ai/council/*` (R1: nieuwe zelfwerk-branches zijn `ai/council/<taak>`; `council/*` alleen nog voor hervatting). `CHANGELOG.md` entry toegevoegd. `docs/COUNCIL_ACTIVITY_LOG.md` entry toegevoegd (R4, PR #348).
+- Syntax check: `node --check` OK. Rust/cargo niet lokaal beschikbaar; Rust-tests en Windows-build via CI.
+- PR #348 wacht op eigenaar-review/merge. Geen Rust-wijzigingen; geen verboden paden geraakt; geen versienummers of geheimen.
+- Volgende stap: eigenaar mergeert PR #348; daarna `docs/COUNCIL_ACTIVITY_LOG.md` bevestigen en issue #259 afronden.
+
 ## Latest continuation checkpoint — 2026-12-15 17:45 UTC
 
 - Active owner: ChatGPT; Antigravity is concurrently active on its own branches. No Antigravity branch or file was modified.
