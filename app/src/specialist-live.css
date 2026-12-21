@@ -1,0 +1,19 @@
+/* Parallelle visualisatie per specialist (P2-6). */
+
+.spec-live{display:flex;flex-direction:column;gap:8px;border:1px solid var(--line);border-radius:10px;padding:10px;background:var(--panel)}
+.spec-steps{display:flex;gap:6px;list-style:none;margin:0;padding:0;flex-wrap:wrap}
+.spec-step{display:flex;align-items:center;gap:5px;font-size:10px;color:var(--muted);border:1px solid var(--line);border-radius:20px;padding:3px 8px}
+.spec-step span{display:inline-grid;place-items:center;width:15px;height:15px;border-radius:50%;background:var(--panel-2);font-size:9px}
+.spec-step.active{color:var(--text);border-color:var(--accent)}
+.spec-step.active span{background:var(--accent);color:var(--accent-ink)}
+.spec-step.done{color:#8be3b0;border-color:#2f6a4b}
+.spec-lanes{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:8px}
+.spec-lane{--c:var(--muted);border:1px solid var(--line);border-left:4px solid var(--c);border-radius:9px;padding:8px 10px;background:var(--bg-2);min-width:0}
+.spec-lane-head{display:flex;align-items:center;gap:6px;flex-wrap:wrap}
+.spec-lane-head b{font-size:11px;overflow-wrap:anywhere}
+.spec-lane small{display:block;margin-top:3px;color:var(--c);font-size:10px}
+.spec-lane p{margin:4px 0 0;font-size:10px;line-height:1.45;color:var(--muted);overflow-wrap:anywhere}
+.spec-lane.spec-bezig{--c:var(--accent-soft)}
+.spec-lane.spec-bezig .act-dot{background:var(--accent);animation:actpulse 1s ease-in-out infinite}
+.spec-lane.spec-klaar{--c:#61d6a5}
+.spec-lane.spec-fout{--c:#e5a5aa}
