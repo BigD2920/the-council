@@ -20,6 +20,8 @@ import { activiteitView, bindActiviteit } from "./pages/activiteit.js";
 import { startNewChat, openSession, removeSession, sessionsFor } from "./chat-sessions.js";
 import "./chat-sessions.css";
 import { turnStatusView } from "./turn-status.js";
+import { matchCommands, clampIndex } from "./command-palette.js";
+import "./command-palette.css";
 import { getVersion } from "@tauri-apps/api/app";
 import { listen } from "@tauri-apps/api/event";
 import { IMPORT_KINDS, detectImportKind, parseImport, summarizeImport, applyChatImport, markdownForImport, kindForFile, mergeImportResults } from "./integrations.js";
@@ -110,6 +112,7 @@ let skinPickerGlobalBound=false;
 const importRuntime={text:"",fileName:"",kind:"auto",result:null};
 let stateRevision=0;
 let appVersion="";
+let paletteOpen = false, paletteQuery = "", paletteIndex = 0;
 let persistQueue=Promise.resolve();
 let persistenceEpoch=0;
 const save=()=>{
@@ -292,6 +295,55 @@ function thinkingView(esc){
     : `<div class="thinking-bar"><i></i></div>`}</details>`;
 }
 
+// Commandopalet (Ctrl+K): snel naar een pagina of actie.
+function paletteCommands() {
+  return [
+    ...TAB_PAGES.map(p => ({ id: "page-" + p, label: p, group: "Ga naar", page: p })),
+    { id: "new-tab", label: "Nieuwe tab", group: "Actie", action: () => newTab() },
+    { id: "pet", label: "Desktop pet aan of uit", group: "Actie", action: () => invoke("toggle_pet_window").catch(() => {}) },
+  ];
+}
+function paletteListHtml() {
+  const list = matchCommands(paletteCommands(), paletteQuery);
+  paletteIndex = clampIndex(paletteIndex, list.length);
+  return list.length
+    ? list.map((c, i) => `<li><button type="button" class="palette-item ${i === paletteIndex ? "sel" : ""}" data-palette-id="${esc(c.id)}"><span>${esc(c.label)}</span><small>${esc(c.group || "")}</small></button></li>`).join("")
+    : `<li class="palette-empty">Niets gevonden.</li>`;
+}
+function paletteView() {
+  return `<div class="palette-backdrop" id="palette-backdrop"><div class="palette" role="dialog" aria-modal="true" aria-label="Commandopalet"><input id="palette-input" class="palette-input" placeholder="Typ om te zoeken: pagina of actie…" value="${esc(paletteQuery)}" autocomplete="off" aria-label="Zoeken"><ul class="palette-list" id="palette-list">${paletteListHtml()}</ul><small class="palette-hint">↑↓ kiezen · Enter openen · Esc sluiten</small></div></div>`;
+}
+function runPaletteCommand(command) {
+  paletteOpen = false; paletteQuery = ""; paletteIndex = 0;
+  if (command?.page) page = command.page;
+  if (typeof command?.action === "function") command.action();
+  shell();
+}
+function bondPaletteItems() {
+  document.querySelectorAll("[data-palette-id]").forEach(b => b.onclick = () => {
+    const command = paletteCommands().find(c => c.id === b.dataset.paletteId);
+    if (command) runPaletteCommand(command);
+  });
+}
+function updatePaletteList() {
+  const ul = document.querySelector("#palette-list");
+  if (ul) { ul.innerHTML = paletteListHtml(); bondPaletteItems(); }
+}
+function installPaletteSneltoets() {
+  document.addEventListener("keydown", event => {
+    if ((event.ctrlKey || event.metaKey) && String(event.key).toLowerCase() === "k") {
+      event.preventDefault(); paletteOpen = !paletteOpen; paletteQuery = ""; paletteIndex = 0; shell();
+      if (paletteOpen) setTimeout(() => document.querySelector("#palette-input")?.focus(), 0);
+      return;
+    }
+    if (!paletteOpen) return;
+    const list = matchCommands(paletteCommands(), paletteQuery);
+    if (event.key === "Escape") { event.preventDefault(); paletteOpen = false; shell(); }
+    else if (event.key === "ArrowDown") { event.preventDefault(); paletteIndex = clampIndex(paletteIndex + 1, list.length); updatePaletteList(); }
+    else if (event.key === "ArrowUp") { event.preventDefault(); paletteIndex = clampIndex(paletteIndex - 1, list.length); updatePaletteList(); }
+    else if (event.key === "Enter") { event.preventDefault(); const command = list[paletteIndex]; if (command) runPaletteCommand(command); }
+  });
+}
 function shell(opts={}){
   applyTheme(data.preferences?.theme);
   applyStyle(data.preferences?.style);
@@ -325,7 +377,7 @@ function shell(opts={}){
   document.querySelector("#app").innerHTML=`<aside><div class="brand"><div class="logo">♛</div><div><b>THE COUNCIL</b><small>AI command workspace</small></div></div><nav class="side-nav"><div class="nav-section"><label>WERKRUIMTE</label>${[["Overzicht","▦"],["Sitrep","◫"],["Projecten","▣"],["Chat","▤"],["Voice","🎙"],["Bibliotheek","▥"],["Leercentrum","⌘"],["Apps","⊞"]].map(([x,ic])=>`<button data-page="${x}" class="${page===x?"sel":""}"><span class="nav-icon">${ic}</span>${x}</button>`).join("")}</div>${page==="Chat"?`<div class="nav-section"><label>CHATSESSIES</label>
 <button id="chat-new-session" class="nav-session-new">＋ Nieuwe chat</button>
 ${sessionsFor(data,data.activeProjectId).map(s=>`<div class="nav-session"><button data-session-open="${esc(s.id)}" title="${esc(s.title)}">${esc(s.title)}</button><button class="nav-session-del" data-session-del="${esc(s.id)}" title="Verwijderen" aria-label="Verwijder sessie">×</button></div>`).join("")||`<small class="nav-session-empty">Nog geen eerdere chats.</small>`}</div>`:""}
-  <div class="nav-section"><label>RAAD</label><button data-page="Raadsleden" class="${["Raadsleden","AI-verbindingen","Council-leden","Kandidaten","Verbeteringen","Samenwerking","Zelf verbeteren"].includes(page)?"sel":""}"><span class="nav-icon">♛</span>Raadsleden</button>${["Raadsleden","AI-verbindingen","Council-leden","Kandidaten","Samenwerking","Zelf verbeteren","Verbeteringen"].includes(page)?`<div class="nav-subgroup">${[["Council-leden","Leden & rollen"],["Kandidaten","Rekrutering"],["Samenwerking","Samenwerking"],["Zelf verbeteren","Zelf verbeteren"],["Verbeteringen","Voorstellen"],["AI-verbindingen","AI-verbindingen"]].map(([x,label])=>`<button data-page="${x}" class="${page===x?"sel":""}">${label}</button>`).join("")}</div>`:""}</div><div class="nav-section"><label>PERSOONLIJK</label><button data-page="Instellingen" class="${["Instellingen","Mijn geheugen","Mijn profiel"].includes(page)?"sel":""}"><span class="nav-icon">⚙</span>Instellingen</button>${["Instellingen","Mijn geheugen","Mijn profiel"].includes(page)?`<div class="nav-subgroup">${[["Mijn geheugen","Mijn geheugen"],["Mijn profiel","Mijn profiel"]].map(([x,label])=>`<button data-page="${x}" class="${page===x?"sel":""}">${label}</button>`).join("")}</div>`:""}</div></nav><div class="sidefoot"><span class="dot"></span> Lokale modus <small>VERSIE ${esc(updateRuntime.status?.current||"?")} · PREVIEW</small><a target="_blank" href="https://github.com/BigD2920/the-council">GitHub repository ↗</a></div></aside><main>${tabBarView()}${onboardingView(data,esc)}${screenCaptureBanner(screenRuntime,esc)}<header><div><small>PERSOONLIJKE AI-WERKRUIMTE</small><h1>${page}</h1></div><div class="header-actions">${appVersion?`<span class="pill version-pill" title="Geïnstalleerde versie van The Council">v${esc(appVersion)}</span>`:""}${updateRuntime.pendingUpdate?`<button class="pill-btn upd-ready" id="upd-install-header" title="Nieuwe versie ${esc(updateRuntime.pendingUpdate.latest)} installeren en herstarten">⬆ v${esc(updateRuntime.pendingUpdate.latest)} installeren</button>`:""}${workBusyView()}${updateProgressView(updateRuntime, esc)}<button class="pill-btn" id="open-companion" title="Open altijd-bovenop mini-venster (Ctrl+Alt+C)">📌 Companion</button><span class="pill"><i class="dot"></i> Offline-vriendelijk · ${data.projects.length} projecten</span></div></header><section id="view">${view()}</section></main>`;
+  <div class="nav-section"><label>RAAD</label><button data-page="Raadsleden" class="${["Raadsleden","AI-verbindingen","Council-leden","Kandidaten","Verbeteringen","Samenwerking","Zelf verbeteren"].includes(page)?"sel":""}"><span class="nav-icon">♛</span>Raadsleden</button>${["Raadsleden","AI-verbindingen","Council-leden","Kandidaten","Samenwerking","Zelf verbeteren","Verbeteringen"].includes(page)?`<div class="nav-subgroup">${[["Council-leden","Leden & rollen"],["Kandidaten","Rekrutering"],["Samenwerking","Samenwerking"],["Zelf verbeteren","Zelf verbeteren"],["Verbeteringen","Voorstellen"],["AI-verbindingen","AI-verbindingen"]].map(([x,label])=>`<button data-page="${x}" class="${page===x?"sel":""}">${label}</button>`).join("")}</div>`:""}</div><div class="nav-section"><label>PERSOONLIJK</label><button data-page="Instellingen" class="${["Instellingen","Mijn geheugen","Mijn profiel"].includes(page)?"sel":""}"><span class="nav-icon">⚙</span>Instellingen</button>${["Instellingen","Mijn geheugen","Mijn profiel"].includes(page)?`<div class="nav-subgroup">${[["Mijn geheugen","Mijn geheugen"],["Mijn profiel","Mijn profiel"]].map(([x,label])=>`<button data-page="${x}" class="${page===x?"sel":""}">${label}</button>`).join("")}</div>`:""}</div></nav><div class="sidefoot"><span class="dot"></span> Lokale modus <small>VERSIE ${esc(updateRuntime.status?.current||"?")} · PREVIEW</small><a target="_blank" href="https://github.com/BigD2920/the-council">GitHub repository ↗</a></div></aside><main>${paletteOpen?paletteView():""}${tabBarView()}${onboardingView(data,esc)}${screenCaptureBanner(screenRuntime,esc)}<header><div><small>PERSOONLIJKE AI-WERKRUIMTE</small><h1>${page}</h1></div><div class="header-actions">${appVersion?`<span class="pill version-pill" title="Geïnstalleerde versie van The Council">v${esc(appVersion)}</span>`:""}${updateRuntime.pendingUpdate?`<button class="pill-btn upd-ready" id="upd-install-header" title="Nieuwe versie ${esc(updateRuntime.pendingUpdate.latest)} installeren en herstarten">⬆ v${esc(updateRuntime.pendingUpdate.latest)} installeren</button>`:""}${workBusyView()}${updateProgressView(updateRuntime, esc)}<button class="pill-btn" id="open-companion" title="Open altijd-bovenop mini-venster (Ctrl+Alt+C)">📌 Companion</button><span class="pill"><i class="dot"></i> Offline-vriendelijk · ${data.projects.length} projecten</span></div></header><section id="view">${view()}</section></main>`;
   document.querySelectorAll("[data-page]").forEach(b=>b.onclick=()=>{page=b.dataset.page;shell()});
   bind();
   if(page==="Instellingen"){
@@ -432,6 +484,9 @@ document.querySelectorAll("[data-onboarding-finish],[data-onboarding-skip]").for
 document.querySelectorAll("[data-tab-activate]").forEach(b=>b.onclick=()=>activateTab(b.dataset.tabActivate));
 document.querySelectorAll("[data-tab-close]").forEach(b=>b.onclick=e=>{e.stopPropagation();closeTab(b.dataset.tabClose)});
 const tabNewBtn=document.querySelector("#tab-new");if(tabNewBtn)tabNewBtn.onclick=()=>newTab();
+const paletteInput=document.querySelector("#palette-input");if(paletteInput){paletteInput.oninput=()=>{paletteQuery=paletteInput.value;paletteIndex=0;updatePaletteList();};paletteInput.focus();}
+bondPaletteItems();
+const paletteBackdrop=document.querySelector("#palette-backdrop");if(paletteBackdrop)paletteBackdrop.onclick=e=>{if(e.target.id==="palette-backdrop"){paletteOpen=false;shell();}};
 const newSession=document.querySelector("#chat-new-session");if(newSession)newSession.onclick=()=>{startNewChat(data,data.activeProjectId);save();shell()};
 document.querySelectorAll("[data-session-open]").forEach(b=>b.onclick=()=>{openSession(data,b.dataset.sessionOpen,data.activeProjectId);save();shell()});
 document.querySelectorAll("[data-session-del]").forEach(b=>b.onclick=e=>{e.stopPropagation();removeSession(data,b.dataset.sessionDel);save();shell()});
@@ -620,6 +675,7 @@ getVersion().then(v=>{appVersion=v;const pill=document.querySelector(".version-p
 // Globale spraaktoets (Ctrl+Shift+Spatie): start of stop de spraakopname, waar je ook bent.
 if(!isCompanionMode&&!isPetMode)listen("voice-shortcut",event=>{const action=event.payload?.action;page="Chat";chatTool="voice";shell();if(action==="start")document.querySelector("#voice-start")?.click();else if(action==="stop")document.querySelector("#voice-stop")?.click();}).catch(()=>{});
 installFoutVanger();
+installPaletteSneltoets();
 bootstrapWorkspace();
 
 // Eén uitklapbare kiezer voor skins (volledige transformatie) en losse kleurthema's.

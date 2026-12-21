@@ -1,3 +1,8 @@
+## Unreleased - commandopalet (Ctrl+K)
+- Ctrl+K opent een commandopalet waarmee je met het toetsenbord naar elke pagina springt of een actie start (nieuwe tab, desktop pet aan/uit). Typ om te zoeken, ↑↓ om te kiezen, Enter om te openen, Esc om te sluiten.
+- Zoeken werkt op exacte naam, begin, gedeelte, meerdere woorden en initialen ("cl" → Council-leden).
+- Nieuw `app/src/command-palette.js` + `app/tests/command-palette.test.js` (6 tests) en `app/src/command-palette.css`; 527/527 app-tests en de build slagen.
+
 ## Unreleased - zichtbare fouten en diagnostiek
 - Onverwachte fouten (ook mislukte promises) verschijnen nu als een rode banner bovenaan met de melding, een knop **Kopieer diagnostiek** en **Herladen** - in plaats van een leeg scherm.
 - De diagnostiekbundel bevat versie, platform, browser, de laatste 15 logregels en je voorkeuren, en verbergt automatisch sleutels, tokens en wachtwoorden (`app/src/diagnostics.js`).
