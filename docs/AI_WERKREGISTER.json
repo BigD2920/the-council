@@ -1,6 +1,6 @@
 {
   "_doc": "AI-werkregister: bron van waarheid voor wie waaraan werkt. Beheer met node scripts/ai-work.mjs (start|ping|klaar). Zie docs/AI_WERKAFSPRAKEN.md. Alleen publieke repo-informatie; nooit persoonlijke gegevens of geheimen.",
-  "bijgewerkt": "2026-12-21T11:06:18.558Z",
+  "bijgewerkt": "2026-12-21T11:33:03.552Z",
   "werk": [
     {
       "agent": "opencode-v2",
@@ -61,6 +61,17 @@
       "laatsteSignaal": "2026-12-21T11:06:18.558Z",
       "volgendeStap": "Lokaal 45/45 tests groen; wacht op CI en review; alleen eigenaar merget.",
       "afgerond": "2026-12-21T11:06:18.558Z"
+    },
+    {
+      "agent": "opencode-v2",
+      "taak": "CI: npm audit op productie-dependencies (P0-1)",
+      "claim": "rules",
+      "branch": "ai/opencode-v2/ci-npm-audit",
+      "pr": null,
+      "status": "bezig",
+      "gestart": "2026-12-21T11:33:03.552Z",
+      "laatsteSignaal": "2026-12-21T11:33:03.552Z",
+      "volgendeStap": "Workflow aanpassen en PR openen"
     }
   ]
 }
