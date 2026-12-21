@@ -1,5 +1,5 @@
 ## Unreleased - Werkstatus bijgewerkt
-- `docs/IMPROVEMENT_PLAN.md`: statuskolom in lijn met de gemergde PR's (P0-1 #309, P0-3 #314, P0-5 #315, P1-4 #316, P2-7 #313); P2-5 deel 1 #311 en P2-6 PR #320 staan als open/gedeeltelijk, P0-2 wacht op het certificaat van de eigenaar.
+- `docs/IMPROVEMENT_PLAN.md`: statuskolom in lijn met de gemergde PR's (P0-1 #309, P0-3 #314, P0-5 #315, P1-4 #316, P2-5 #311 + #319, P2-7 #313); P2-6 staat als open PR #320, P0-2 wacht op het certificaat van de eigenaar.
 - `docs/TOP10_WERKORDERS.md`: voortgangstabel bijgewerkt (werkorder 1 deels via #300/#307, werkorder 6 deels via #318); de verouderde `rules`-deadlock-uitleg is vervangen door de gedeelde gebieden uit `docs/claim-areas.json`.
 
 ## Unreleased — één bron van waarheid voor claimgebieden

@@ -35,7 +35,7 @@ Alle stappen hieronder zijn concrete, uitvoerbare taken. Elke taak krijgt een ei
 | P2-2 | Zelfwerk via de raad (review door vrije leden vóór Claude Code) | `selfwork` | **gedaan** | `ai/kilo/selfwork/review-voor-agent` | `57d3768` |
 | P2-3 | Sync: 3-way conflict-ui + apparaatbeheer | `sync` | **gedaan** | `ai/kilo/sync/apparaatbeheer` | `0b38dc2` |
 | P2-4 | Bibliotheek: full-text search + mapimport | `library` | **gedaan** | `ai/kilo/library/mapimport` | `07052c4` |
-| P2-5 | Updates: release-notes + rollback-knop | `updater` | deel 1 **gedaan** (#311); deel 2 (terugrollen) in open PR #319 | `ai/opencode-v2/updates-notities` | #311 (3459019) |
+| P2-5 | Updates: release-notes + rollback-knop | `updater` | **gedaan** | `ai/opencode-v2/updates-notities`, `ai/opencode-v2/update-rollback` | #311 (3459019), #319 (ef4100c) |
 | P2-6 | Specialistenteams: parallel visualisatie per specialist | `specialist-teams` | open (PR #320, wacht op merge) | `ai/opencode-v2/specialist-visualisatie` | #320 |
 | P2-7 | Eigen kennisbestanden per project | `library` | **gedaan** | `ai/opencode-v2/kennis-per-project` | #313 (3d4a364) |
 
