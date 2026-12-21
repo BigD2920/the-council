@@ -1,5 +1,54 @@
 {
   "_doc": "AI-werkregister: bron van waarheid voor wie waaraan werkt. Beheer met node scripts/ai-work.mjs (start|ping|klaar). Zie docs/AI_WERKAFSPRAKEN.md. Alleen publieke repo-informatie; nooit persoonlijke gegevens of geheimen.",
-  "bijgewerkt": "2026-12-21T00:00:00.000Z",
-  "werk": []
+  "bijgewerkt": "2026-12-21T10:46:36.410Z",
+  "werk": [
+    {
+      "agent": "opencode-v2",
+      "taak": "Live meekijken bij schermdelen (opt-in, alleen bij schermverandering)",
+      "claim": "",
+      "branch": "ai/opencode-v2/scherm-meekijken",
+      "pr": 298,
+      "status": "klaar",
+      "gestart": "2026-12-21T10:46:35.954Z",
+      "laatsteSignaal": "2026-12-21T10:46:36.021Z",
+      "volgendeStap": "Lokaal 20/20 schermtests groen; wacht op CI en review; alleen eigenaar merget.",
+      "afgerond": "2026-12-21T10:46:36.021Z"
+    },
+    {
+      "agent": "opencode-v2",
+      "taak": "Zelfwerk-grens: verboden paden afdwingen en ai/council-branches",
+      "claim": "selfwork",
+      "branch": "ai/opencode-v2/selfwork-grens",
+      "pr": 299,
+      "status": "klaar",
+      "gestart": "2026-12-21T10:46:36.082Z",
+      "laatsteSignaal": "2026-12-21T10:46:36.150Z",
+      "volgendeStap": "Rust lokaal niet compileerbaar; CI moet compileren; alleen eigenaar merget.",
+      "afgerond": "2026-12-21T10:46:36.150Z"
+    },
+    {
+      "agent": "opencode-v2",
+      "taak": "Opgeheven GitHub Models-provider verwijderen",
+      "claim": "providers",
+      "branch": "ai/opencode-v2/providers-opruimen",
+      "pr": 300,
+      "status": "klaar",
+      "gestart": "2026-12-21T10:46:36.214Z",
+      "laatsteSignaal": "2026-12-21T10:46:36.277Z",
+      "volgendeStap": "Lokaal 72/72 JS-tests groen; Rust via CI; alleen eigenaar merget.",
+      "afgerond": "2026-12-21T10:46:36.277Z"
+    },
+    {
+      "agent": "opencode-v2",
+      "taak": "Declaratief pluginregister, manifestvalidator en voorbeeldplugin",
+      "claim": "",
+      "branch": "ai/opencode-v2/plugins",
+      "pr": 287,
+      "status": "klaar",
+      "gestart": "2026-12-21T10:46:36.347Z",
+      "laatsteSignaal": "2026-12-21T10:46:36.410Z",
+      "volgendeStap": "CI groen (build, build-android, guard, scripts); wacht op review; alleen eigenaar merget.",
+      "afgerond": "2026-12-21T10:46:36.410Z"
+    }
+  ]
 }
