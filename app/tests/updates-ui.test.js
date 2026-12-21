@@ -285,7 +285,59 @@ test("de updatebalk toont het echte downloadpercentage als de updater voortgang 
   assert.doesNotMatch(unknown, /width:/);
 });
 
-import { installPendingUpdate } from "../src/updates-ui.js";
+import { installPendingUpdate, confirmRollback, rollbackUpdate } from "../src/updates-ui.js";
+test("updatesCard toont de terugrolknop met uitleg, behalve waar de app niet zelf installeert", () => {
+  const esc = s => String(s).replace(/[&<>"']/g, ch => `&#${ch.charCodeAt(0)};`);
+  const rt = createUpdateRuntime();
+  rt.status = { current: "0.2.30", has_token: false, auth_kind: "none" };
+  const html = updatesCard({ preferences: {} }, rt, esc);
+  assert.match(html, /id="upd-rollback"/);
+  assert.match(html, /Terugrollen naar vorige versie/);
+  assert.match(html, /bevestiging/);
+  rt.status = { current: "0.2.30", has_token: false, auth_kind: "none", can_self_update: false };
+  assert.doesNotMatch(updatesCard({ preferences: {} }, rt, esc), /id="upd-rollback"/);
+  rt.status = { current: "0.2.30", has_token: false, auth_kind: "none" };
+  rt.message = "Terugrollen naar versie 0.2.29 wordt geïnstalleerd.";
+  assert.match(updatesCard({ preferences: {} }, rt, esc), /Terugrollen naar versie 0\.2\.29/);
+});
+
+test("confirmRollback rolt alleen terug na een expliciet ja", async () => {
+  assert.equal(await confirmRollback(async () => true), true);
+  assert.equal(await confirmRollback(async () => false), false);
+  assert.equal(await confirmRollback(async () => "ja"), false, "alleen echte bevestiging telt");
+  assert.equal(await confirmRollback(async () => { throw new Error("geen dialoog"); }), false);
+  assert.equal(await confirmRollback(null), false, "zonder dialoog geen terugrol");
+});
+
+test("rollbackUpdate vraagt bevestiging, roept update_rollback aan en vangt fouten op", async () => {
+  let gevraagd = 0;
+  const rt = createUpdateRuntime();
+  rt.pendingUpdate = { latest: "0.2.99" };
+  const calls = [];
+  const invoke = async cmd => { calls.push(cmd); return "Terugrollen naar versie 0.2.98 wordt geïnstalleerd."; };
+  const geannuleerd = await rollbackUpdate({ rt, invoke, confirmFn: async () => { gevraagd++; return false; }, rerender: () => {} });
+  assert.equal(geannuleerd.state, "cancelled");
+  assert.deepEqual(calls, [], "na annuleren wordt niets aangeroepen");
+  assert.equal(rt.installing, false);
+  assert.equal(rt.pendingUpdate.latest, "0.2.99");
+
+  let rerenders = 0;
+  const gestart = await rollbackUpdate({ rt, invoke, confirmFn: async () => { gevraagd++; return true; }, rerender: () => { rerenders++; } });
+  assert.equal(gevraagd, 2);
+  assert.deepEqual(calls, ["update_rollback"]);
+  assert.equal(gestart.state, "started");
+  assert.match(rt.message, /0\.2\.98/);
+  assert.equal(rt.pendingUpdate, null);
+  assert.equal(rt.installing, false);
+  assert.ok(rerenders >= 2);
+
+  const rt2 = createUpdateRuntime();
+  const fout = await rollbackUpdate({ rt: rt2, invoke: async () => { throw new Error("Geen eerdere versie gevonden"); }, confirmFn: async () => true, rerender: () => {} });
+  assert.equal(fout.state, "error");
+  assert.match(rt2.error, /Geen eerdere versie gevonden/);
+  assert.equal(rt2.installing, false);
+});
+
 test("installPendingUpdate installeert na bevestiging en vangt fouten op", async () => {
   const calls = [];
   const rt = createUpdateRuntime();
