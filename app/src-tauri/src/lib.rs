@@ -7,6 +7,7 @@ mod selfwork;
 mod task_registry;
 mod secret_store;
 mod sitrep;
+mod browser;
 
 #[cfg(desktop)]
 const COMPANION_LABEL: &str = "companion";
@@ -343,6 +344,10 @@ pub fn run() {
             open_pet_window, toggle_pet_window, set_voice_shortcut,
             stt::stt_status, stt::stt_prepare, stt::stt_transcribe,
             focus_main_window, open_external, sitrep::sitrep_fetch,
+            browser::browser_create, browser::browser_navigate, browser::browser_wait_load, browser::browser_snapshot,
+            browser::browser_click, browser::browser_type, browser::browser_press, browser::browser_submit,
+            browser::browser_back, browser::browser_forward, browser::browser_reload, browser::browser_geometry,
+            browser::browser_show, browser::browser_hide, browser::browser_close,
             load_app_state, save_app_state,
             providers::provider_list, providers::provider_save_key, providers::provider_delete_key,
             providers::cloud_list_models, providers::cloud_chat, providers::cli_status, providers::cli_chat,
@@ -350,7 +355,7 @@ pub fn run() {
             library::library_root_path, library::library_list, library::library_import, library::library_read_text,
             library::library_trash, library::library_open_folder, library::claude_task,
             updater::update_status, updater::update_save_token, updater::update_delete_token, updater::update_check, updater::update_install, updater::update_rollback,
-            sync::sync_pull, sync::sync_push, sync::sync_knowledge,
+            sync::sync_pull, sync::sync_push, sync::sync_knowledge, sync::repo_github_readme, sync::repo_github_commits, sync::repo_github_prs,
             selfwork::self_status, selfwork::self_prepare, selfwork::self_work,
             task_registry::task_registry_pull, task_registry::task_registry_claim, task_registry::task_registry_update])
         .run(tauri::generate_context!())

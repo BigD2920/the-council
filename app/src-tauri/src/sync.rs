@@ -491,6 +491,111 @@ pub async fn sync_knowledge() -> Result<Vec<KnowledgeFile>, String> {
     Ok(out)
 }
 
+/// Valideert een GitHub-owner/repo combinatie (alleen owner/repo patroon, geen paden).
+fn validate_repo_name(value: &str, label: &str) -> Result<(), String> {
+    let v = value.trim();
+    if v.is_empty() || v.len() > 200 || v.starts_with('/') || v.contains('\\') || v.contains("..") {
+        return Err(format!("Ongeldige {label}: {v}"));
+    }
+    let parts: Vec<&str> = v.split('/').collect();
+    if parts.len() != 2 || parts[0].is_empty() || parts[1].is_empty() {
+        return Err(format!("{label} moet owner/repo zijn, bv. eigenaar/repo (kreeg: {v})"));
+    }
+    for part in &parts {
+        if part.chars().any(|c| c.is_control() || c == '"' || c == '\'') {
+            return Err(format!("Ongeldige {label}: {v}"));
+        }
+    }
+    Ok(())
+}
+
+/// Valideert een map-pad binnen een repo (geen absolute paden, geen traversal).
+fn validate_repo_path(value: &str, label: &str) -> Result<(), String> {
+    let v = value.trim();
+    if v.is_empty() || v.len() > 300 || v.starts_with('/') || v.contains('\\') {
+        return Err(format!("Ongeldig {label}: {v}"));
+    }
+    for part in v.split('/') {
+        if part.is_empty() || part == "." || part == ".." {
+            return Err(format!("Ongeldig {label}: {v}"));
+        }
+    }
+    Ok(())
+}
+
+/// README.md inhoud van een map in een GitHub-repo (alleen lezen, bestaande aanmelding).
+/// Geeft lege string als de map of het README-bestand ontbreekt.
+#[tauri::command]
+pub async fn repo_github_readme(owner: String, repo: String, path: String) -> Result<String, String> {
+    validate_repo_name(&owner, "owner")?;
+    validate_repo_name(&repo, "repo")?;
+    validate_repo_path(&path, "map-pad")?;
+    let token = sync_token().await?;
+    let client = crate::updater::client()?;
+    let readme_path = if path.is_empty() { "README.md".to_string() } else { format!("{path}/README.md") };
+    let url = format!("https://api.github.com/repos/{owner}/{repo}/contents/{readme_path}");
+    let response = client.get(&url)
+        .bearer_auth(&token)
+        .header("Accept", "application/vnd.github.raw")
+        .send().await.map_err(|error| format!("Geen verbinding met GitHub: {error}"))?;
+    if response.status().as_u16() == 404 { return Ok(String::new()); }
+    if !response.status().is_success() { return Err(sync_status_message(response.status().as_u16())); }
+    let content = response.text().await.map_err(|error| format!("README lezen mislukt: {error}"))?;
+    Ok(content)
+}
+
+/// Laatste commits in een map van een GitHub-repo (alleen lezen).
+#[tauri::command]
+pub async fn repo_github_commits(owner: String, repo: String, path: String) -> Result<Vec<serde_json::Value>, String> {
+    validate_repo_name(&owner, "owner")?;
+    validate_repo_name(&repo, "repo")?;
+    validate_repo_path(&path, "map-pad")?;
+    let token = sync_token().await?;
+    let client = crate::updater::client()?;
+    let mut url = format!("https://api.github.com/repos/{owner}/{repo}/commits?per_page=5");
+    if !path.is_empty() { url.push_str(&format!("&path={path}")); }
+    let response = client.get(&url)
+        .bearer_auth(&token)
+        .header("Accept", "application/vnd.github+json")
+        .send().await.map_err(|error| format!("Geen verbinding met GitHub: {error}"))?;
+    if response.status().as_u16() == 404 { return Ok(vec![]); }
+    if !response.status().is_success() { return Err(sync_status_message(response.status().as_u16())); }
+    let commits: Vec<serde_json::Value> = response.json().await.map_err(|error| format!("Commits lezen mislukt: {error}"))?;
+    Ok(commits.into_iter().map(|c| {
+        serde_json::json!({
+            "sha": c.get("sha").and_then(|v| v.as_str()).unwrap_or(""),
+            "message": c.get("commit").and_then(|cm| cm.get("message")).and_then(|v| v.as_str()).unwrap_or(""),
+            "date": c.get("commit").and_then(|cm| cm.get("author")).and_then(|a| a.get("date")).and_then(|v| v.as_str()).unwrap_or(""),
+            "author": c.get("commit").and_then(|cm| cm.get("author")).and_then(|a| a.get("name")).and_then(|v| v.as_str()).unwrap_or(""),
+        })
+    }).collect())
+}
+
+/// Open pull requests van een GitHub-repo (alleen lezen).
+#[tauri::command]
+pub async fn repo_github_prs(owner: String, repo: String) -> Result<Vec<serde_json::Value>, String> {
+    validate_repo_name(&owner, "owner")?;
+    validate_repo_name(&repo, "repo")?;
+    let token = sync_token().await?;
+    let client = crate::updater::client()?;
+    let url = format!("https://api.github.com/repos/{owner}/{repo}/pulls?state=open&per_page=10");
+    let response = client.get(&url)
+        .bearer_auth(&token)
+        .header("Accept", "application/vnd.github+json")
+        .send().await.map_err(|error| format!("Geen verbinding met GitHub: {error}"))?;
+    if response.status().as_u16() == 404 { return Ok(vec![]); }
+    if !response.status().is_success() { return Err(sync_status_message(response.status().as_u16())); }
+    let prs: Vec<serde_json::Value> = response.json().await.map_err(|error| format!("PR's lezen mislukt: {error}"))?;
+    Ok(prs.into_iter().map(|p| {
+        serde_json::json!({
+            "number": p.get("number").and_then(|v| v.as_u64()).unwrap_or(0),
+            "title": p.get("title").and_then(|v| v.as_str()).unwrap_or(""),
+            "url": p.get("html_url").and_then(|v| v.as_str()).unwrap_or(""),
+            "state": p.get("state").and_then(|v| v.as_str()).unwrap_or("open"),
+        })
+    }).collect())
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;

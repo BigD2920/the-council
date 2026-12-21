@@ -141,6 +141,18 @@
       "gestart": "2026-12-21T13:46:13.416Z",
       "laatsteSignaal": "2026-12-21T13:46:13.416Z",
       "volgendeStap": "Groen op guard + scripts; main na #319 gemerged"
+    },
+    {
+      "agent": "code-agent",
+      "taak": "Losse chat met één Council-lid + ingebouwde browser (browser tools, toestemming/autonoom, stop, tests)",
+      "claim": "chat,css,changelog",
+      "branch": "ai/code/loose-chat-browser",
+      "pr": null,
+      "status": "klaar (lokaal, niet gemerged)",
+      "gestart": "2026-12-21T14:10:00.000Z",
+      "laatsteSignaal": "2026-12-21T14:40:00.000Z",
+      "volgendeStap": "502/502 tests en build groen; Rust niet lokaal gecompileerd (geen linker) — Windows-build/CI nodig; eigenaar beslist over branch/PR/merge",
+      "afgerond": null
     }
   ]
 }
