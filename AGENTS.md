@@ -13,7 +13,7 @@ Meerdere AI's (Claude, ChatGPT, Copilot, Antigravity, lokale agents) werken tege
 4. **Klein houden:** één taak per PR. Gedeelde bestanden (`app/src/main.js`, `app/src/style.css`, `app/src-tauri/src/lib.rs`) alleen met kleine, gerichte wijzigingen.
 5. **Nooit:** force-push, `git reset --hard` op een gedeelde branch, een andere AI's branch rebasen, eigen PR mergen, geheimen committen.
 6. **Eén versielijn:** versienummers zet alleen `.github/workflows/release.yml`. Verander `version` niet in `tauri.conf.json`, `package.json` of `Cargo.toml`.
-7. **Groen vóór merge:** *Samenwerkingsbewaker* moet groen zijn, en bij wijzigingen in `app/` ook *Windows desktop build*. Alleen de eigenaar merget.
+7. **Groen vóór merge:** *Samenwerkingsbewaker* moet groen zijn, en bij wijzigingen in `app/` ook *Windows desktop build*. Alleen de eigenaar merget; PR's met alleen documentatie merget de workflow *Automatisch mergen* namens hem (`LEES_DIT_EERST.md` §6). Een AI merget nooit zelf.
 8. **Updater en release extra voorzichtig:** wijzigingen aan het gebied `updater` mogen de geïnstalleerde app nooit afsluiten van updates (`BigD2920/the-council` is publiek voor gratis builds, terwijl `BigD2920/the-council-data` strikt privé blijft; de updater blijft de GitHub-sleutel van de eigenaar ondersteunen en verifieert Ed25519 + SHA-256). Beschrijf in de PR hoe een bestaande installatie naar deze versie én de volgende versie update.
 9. **Zeg de eigenaar altijd duidelijk wat hij moet doen.** De eigenaar volgt PR's niet zelf op. Eindig elk antwoord aan de eigenaar met één regel `ACTIE VOOR JOU:` gevolgd door precies wat er moet gebeuren ("merge PR #17", "niets, wacht op build", "beslis X"), of `ACTIE VOOR JOU: niets`. Zet dezelfde regel bovenaan je PR-beschrijving. Werkt een andere AI op dezelfde zaak, zeg dan welke PR eerst gemerged moet worden.
 10. **Afronden:** tests draaien en resultaten in de PR zetten; CHANGELOG.md bijwerken; open punten eerlijk vermelden.
@@ -42,10 +42,10 @@ De gebieden, hun bestandspatronen en de vlag `gedeeld` staan in `docs/claim-area
 **Wat dit niet kan afdwingen:** de bewaker ziet alleen PR's. Een AI die rechtstreeks naar `main` pusht of zonder PR werkt, wordt niet tegengehouden, tenzij `main` beschermd is (zie `docs/BRANCH_PROTECTION.md`). Twee AI's die tegelijk een gedeeld bestand zoals `main.js` wijzigen, kunnen nog een mergeconflict krijgen: los dat op door de nieuwste `main` in je eigen branch te mergen, nooit door andermans werk weg te gooien. Of de app echt werkt op Windows, bewijst geen enkele check.
 
 ## Before doing anything
-1. Read AI_CONTEXT_PACK.md first.
-2. Read AI_COLLABORATION_PROTOCOL.md and follow its branch, task, safety and reporting rules.
-3. Read USER_REQUIREMENTS_AND_DECISIONS.md for the user's actual requirements and approved decisions.
-4. Read AGENT_HANDOFF.md for implementation state and next engineering tasks.
+1. Read LEES_DIT_EERST.md first. It wins over this file when they differ. Take your task from issue #357.
+2. Read the documents below only when your task touches them: AI_CONTEXT_PACK.md (background), AI_COLLABORATION_PROTOCOL.md (handoff template, section 6A).
+3. Look up the owner's requirements and approved decisions in USER_REQUIREMENTS_AND_DECISIONS.md.
+4. Read the top section of AGENT_HANDOFF.md for the implementation state. It does not decide which task is next.
 5. Read the relevant architecture, security and app documentation before editing affected areas.
 6. Inspect the current branch, recent commits, open PRs and CI. Other agents may be working concurrently.
 
