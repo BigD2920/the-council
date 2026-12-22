@@ -1,3 +1,8 @@
+## Unreleased - Verbeteringen als eigen module
+- De Verbeteringen-pagina (Improvement Board) staat nu in `app/src/pages/verbeteringen.js` met `verbeteringenView` en `bindVerbeteringen`, volgens dezelfde view/bind-afspraak als de Activiteit-pagina. `main.js` verwijst er alleen nog naar.
+- De acties (goedkeuren, uitstellen, afwijzen, opschonen, alle afwijzen, PR-brief kopiëren) staan bij de pagina zelf; `decide` blijft uit `main.js` komen als callback.
+- Nieuw `app/tests/verbeteringen-page.test.js` (3 tests); 531/531 app-tests en de build slagen.
+
 ## Unreleased - regels spreken elkaar niet meer tegen
 - `LEES_DIT_EERST.md` §4 en `AGENTS.md`: issue #357 bepaalt welke taak je neemt, `LEES_DIT_EERST.md` gaat voor, en de uitzondering voor het automatisch mergen van documentatie staat nu ook in `AGENTS.md`.
 
