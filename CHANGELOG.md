@@ -1,3 +1,6 @@
+## Unreleased - regels spreken elkaar niet meer tegen
+- `LEES_DIT_EERST.md` §4 en `AGENTS.md`: issue #357 bepaalt welke taak je neemt, `LEES_DIT_EERST.md` gaat voor, en de uitzondering voor het automatisch mergen van documentatie staat nu ook in `AGENTS.md`.
+
 ## Unreleased - vaste volgorde en top 10 voor alle AI's
 - `LEES_DIT_EERST.md`: taken komen uit de vaste volgorde in issue #357 (hoogstens 10 actief), elke AI geeft hoogstens één keer per week een top 10 verbeterideeën in #224, en §7 verwijst naar de takenlijst van de andere apps.
 

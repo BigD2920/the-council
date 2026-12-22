@@ -3,7 +3,7 @@
 Dit is het **enige** document dat je vóór elke sessie helemaal moet lezen. Alle andere documenten lees je alleen als je aan dat onderwerp werkt (zie de naslagtabel onderaan).
 Bij tegenspraak geldt deze volgorde: wat de eigenaar zelf zegt → dit document → `AGENTS.md` → de rest.
 
-Laatst bijgewerkt: 21-12-2026, door Claude, met akkoord van de eigenaar.
+Laatst bijgewerkt: 22-12-2026, door Claude, met akkoord van de eigenaar.
 
 ---
 
@@ -39,13 +39,13 @@ Budget: **€0**. Geen betaalde diensten, en geen accounts of sleutels die de ei
 
 Is je quota bijna op? Doe dan alleen stap 1 en 2: die helpen het team het meest.
 
-## 4. Bouwvolgorde (prioriteit van de eigenaar)
+## 4. Bouwrichting (prioriteit van de eigenaar)
 
 Volledige uitleg met afvinkpunten en bronnen: [`docs/specs/PRO_ROADMAP.md`](docs/specs/PRO_ROADMAP.md).
 
-**Volgorde van 20-12 (besluit eigenaar):** eerst #259 (R1 + eerste echte zelfwerk-PR), dan de Studio-kit (#261), dan de spraak-cockpit, dan de rest. Op 20-12 zijn 25 PR's gemerged met bijna alleen UI-werk, terwijl stap 1 en 4 hieronder nog openstaan. Dat moet anders.
+**Welke taak je nu neemt, staat in issue #357.** De lijst hieronder is achtergrond: ze legt uit waar het naartoe gaat. Spreken ze elkaar tegen, dan geldt #357. Studio-kit (#261) is afgesloten. Op 20-12 zijn 25 PR's gemerged met bijna alleen UI-werk, terwijl stap 1 en 4 hieronder nog openstaan. Dat moet anders.
 
-0. **Spraak-cockpit (topprioriteit van de eigenaar, na #259 en #261).** De eigenaar praat, The Council voert uit na één bevestiging. Zie `docs/specs/PRO_ROADMAP.md`, "Prioriteit A".
+0. **Spraak-cockpit (wens van de eigenaar, na #259).** De eigenaar praat, The Council voert uit na één bevestiging. Zie `docs/specs/PRO_ROADMAP.md`, "Prioriteit A".
 1. **Regels afdwingen in code.** Selfwork maakt `ai/council/<taak>`-branches, verboden paden worden geweigerd, de fases liggen vast, er is een logboek, en de bewaker controleert het (R1/R2).
 2. **Een vaste testset (`bench/`) als meetlat** voor elke zelfwerk-PR.
 3. **Een verplichte Criticus** vóór elke PR. De Criticus is een ander model dan de Bouwer.
