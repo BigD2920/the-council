@@ -1,6 +1,6 @@
 {
   "_doc": "AI-werkregister: bron van waarheid voor wie waaraan werkt. Beheer met node scripts/ai-work.mjs (start|ping|klaar). Zie docs/AI_WERKAFSPRAKEN.md. Alleen publieke repo-informatie; nooit persoonlijke gegevens of geheimen.",
-  "bijgewerkt": "2026-12-23T23:40:43.144Z",
+  "bijgewerkt": "2026-12-23T23:50:21.982Z",
   "werk": [
     {
       "agent": "opencode-v2",
@@ -159,11 +159,11 @@
       "taak": "Score bestendigen (werkorder 8, stap 3): open/verlaten PR's straffen, diffgrootte wegen, reviewer-kruiscontrole, denktankpunten aftoppen",
       "claim": "changelog",
       "branch": "ai/opencode-v2/score-bestendig",
-      "pr": null,
-      "status": "bezig",
+      "pr": 380,
+      "status": "klaar",
       "gestart": "2026-12-23T23:40:43.144Z",
-      "laatsteSignaal": "2026-12-23T23:40:43.144Z",
-      "volgendeStap": "score + tests + sitrep herbouwen"
+      "laatsteSignaal": "2026-12-23T23:50:21.982Z",
+      "volgendeStap": "PR #380 geopend; 10/10 scoringtests + 123/123 scripttests groen, sitrep herbouwd"
     }
   ]
 }

@@ -21,7 +21,7 @@ Dit zijn de tien werkpakketten uit de grondige herziening (rapport: `the-council
 | 5 | UX-afwerking: inline fouten, toegankelijkheid, Ctrl+K, thema's, i18n | `collaboration` | M | OPEN | — |
 | 6 | Eén bron van waarheid voor claims, CHANGELOG-deadlock, docs consolideren | `rules` | S | DEELS — stappen 1–2 gedaan (#318); docs-consolidatie (stap 3) open | #318 |
 | 7 | Echte review en identiteit: bot per agent, CODEOWNERS, strengere regelset | `rules` (deels repo-instellingen) | M | OPEN | — |
-| 8 | Automerge en sitrep bestendig maken | `rules` | S/M | OPEN | — |
+| 8 | Automerge en sitrep bestendig maken | `rules` | S/M | **gedaan** - stap 1 #322 (automerge), stap 3 #380 (score); stap 2 via dagelijkse verse feiten in de Pages-workflow | #322, #380 |
 | 9 | Kwaliteitspoorten die niet te omzeilen zijn | `rules`, `providers` (tests), overig per bestand | M | OPEN | — |
 | 10 | Data, sync en distributie toekomstvast | `sync`, `selfwork`, `updater` | L | OPEN | — |
 
