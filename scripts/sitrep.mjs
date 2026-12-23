@@ -17,7 +17,7 @@ import { readFileSync, writeFileSync, existsSync, mkdirSync } from "node:fs";
 import { join, dirname, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { aggregate, loadLedger, loadContributors, GROUPS, PARAMETERS, today, weightedTotal } from "./ai-report.mjs";
-import { fairScores, denktankSummary, LAYER_WEIGHTS, DENKTANK_POINTS } from "./scoring.mjs";
+import { fairScores, denktankSummary, LAYER_WEIGHTS, DENKTANK_POINTS, DENKTANK_DAGCAP } from "./scoring.mjs";
 
 const HERE = dirname(fileURLToPath(import.meta.url));
 export const ROOT = join(HERE, "..");
@@ -248,6 +248,7 @@ export function buildSitrep({ ledger, contributors, proposals, data, facts = nul
     },
     denktank: {
       points: DENKTANK_POINTS,
+      cap: DENKTANK_DAGCAP,
       ideas: ideasList.slice(-200),
       summary: denktankSummary(ideasList, day, active),
     },

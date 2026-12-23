@@ -1,3 +1,11 @@
+## Unreleased - Score bestendigen (werkorder 8, stap 3)
+- `scripts/scoring.mjs`: de feitenlaag weegt nu **diffgrootte** in plaats van alleen het aantal PR's: 50% mergegraad, 15% niet teruggedraaid en 35% omvang op basis van toegevoegde + verwijderde regels (logaritmisch, 8 zeer grote PR's = vol; zonder diffgegevens telt 60 regels). Daardoor halen drie kleine docs-PR's niet meer 89,5 maar ongeveer 68 punten.
+- Open PR's ouder dan 7 dagen tellen als onafgerond werk in de mergegraad (samen met gesloten PR's zonder merge); verse open PR's kosten niets. Nieuwe velden `staleOpen` en `substance` per AI.
+- Peerreview-kruiscontrole: wie minstens 2 reviews geeft maar steeds dezelfde AI beoordeelt, telt 60%; een uitschieter van meer dan 15 boven iemands eigen gemiddelde telt half. Beide staan als opmerking in de reviewer-tabel.
+- Denktankpunten zijn per AI per dag afgetopt op 10 (`DENKTANK_DAGCAP`), zodat veel kleine kritieken niet te farmen zijn; de sitrep toont de cap.
+- `scripts/github-facts.mjs`: `fetch` haalt per gemergede PR de diffgrootte op (additions/deletions/changed_files) en `compactPRs` geeft die door. `docs/ai-report/facts.json` bijgewerkt (291 PR's).
+- Nieuwe tests in `scripts/scoring.test.mjs` (10 tests); `docs/sitrep` herbouwd en de uitleg op de pagina bijgewerkt.
+
 ## Unreleased - Verbeteringen als eigen module
 - De Verbeteringen-pagina (Improvement Board) staat nu in `app/src/pages/verbeteringen.js` met `verbeteringenView` en `bindVerbeteringen`, volgens dezelfde view/bind-afspraak als de Activiteit-pagina. `main.js` verwijst er alleen nog naar.
 - De acties (goedkeuren, uitstellen, afwijzen, opschonen, alle afwijzen, PR-brief kopiëren) staan bij de pagina zelf; `decide` blijft uit `main.js` komen als callback.
