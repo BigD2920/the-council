@@ -1,6 +1,6 @@
 import { AGENT_OPTIONS, SELFWORK_TRACKS, SELF_IMPROVEMENT_TASK, extractAgentLabel, hasAnyAgent, planPrompt, runPrompt } from "./selfwork-ui.js";
 import { TASK_STATES, ensureSoundPrefs, notifyTaskTransition, playTaskTone, renderProgressBar } from "./selfwork-uitvoering.js";
-import { COOLDOWN_OPTIONS, addTask, buildHandoffPrompt, cleanCliError, ensureAutoResumePrefs, ensureTasks, formatCooldownRemaining, isUsageLimitError, parseCheckpointError, prLink } from "./selfwork-taken.js";
+import { COOLDOWN_OPTIONS, addTask, buildHandoffPrompt, cleanCliError, ensureAutoResumePrefs, ensureTasks, formatCooldownRemaining, isUsageLimitError, markStuckTasks, parseCheckpointError, prLink, VASTGELOPEN_MIN } from "./selfwork-taken.js";
 import { taskErrorCard } from "./error-card.js";
 import { attentionInfo, attentionStrip, formatWaiting, sortTasksForAttention } from "./task-attention.js";
 import { taskTimelineHtml } from "./task-timeline.js";
@@ -20,7 +20,7 @@ export function tasksPanel(data, rt, esc, { open = false } = {}) {
   const sounds = ensureSoundPrefs(data);
   const autoRes = ensureAutoResumePrefs(data);
   const paused = data.selfWorkPaused === true;
-  const active = tasks.filter(t => !["klaar", "fout", "gestopt", "overdracht"].includes(t.state)).length;
+  const active = tasks.filter(t => ["bezig", "plannen"].includes(t.state)).length;
   const handoffCount = tasks.filter(t => t.state === "overdracht").length;
   const doneCount = tasks.filter(t => t.state === "klaar").length;
   const waitingCount = tasks.filter(t => t.state === "wacht" && t.plan).length;
@@ -63,6 +63,7 @@ ${t.state === "klaar" && t.output ? `<details><summary>Resultaat</summary><pre c
 ${taskTimelineHtml(t, esc)}
 ${t.state === "fout" ? `${taskErrorCard(t, errorText, esc)}${t.checkpointBranch ? handoffBlock : ""}` : ""}
 ${t.state === "gestopt" ? `<small class="obs-muted">Gestopt.</small> <button data-task-retry="${t.id}">Opnieuw</button>` : ""}
+${t.state === "vastgelopen" ? `<div class="conn-result err"><small>${esc(t.error || `Vastgelopen · ${VASTGELOPEN_MIN}+ minuten zonder voortgang`)}</small><div class="backup-actions"><button class="primary" data-task-retry="${t.id}">▶ Opnieuw proberen</button><button data-task-stop="${t.id}">✕ Stoppen</button></div></div>` : ""}
 ${["nieuw", "goedgekeurd"].includes(t.state) ? `<button class="reject" data-task-stop="${t.id}">Stoppen</button>` : ""}</li>`;
   }).join("");
   return `<details class="panel tk-panel" ${open || active || handoffCount ? "open" : ""}><summary><b>🛠️ Doorlopende takenrij</b> <span class="pill ${active && !paused ? "st-busy" : ""}">${paused ? "gepauzeerd" : `${active} actief`}${handoffCount ? ` · 🛟 ${handoffCount} overdracht` : ""} · ${doneCount} klaar · ${tasks.length} totaal${attentionCount > 0 ? ` · 🔔 ${attentionCount} aandacht` : ""}</span></summary>
@@ -79,9 +80,13 @@ ${rows ? `<ul class="tk-list">${rows}</ul>` : `<p class="obs-muted">Nog geen tak
 export async function processTasks({ getData, rt, invoke, save, addLog, rerender, playSound = playTaskTone }) {
   if (rt.running) return;
   if (getData()?.selfWorkPaused === true) return;
+  const maxConcurrent = Number(rt?.maxConcurrentTasks) || 1;
+  markStuckTasks(getData());
+  const actief = () => ensureTasks(getData()).filter(t => ["bezig", "plannen"].includes(t.state)).length;
   const next = () => {
     const d = getData();
     if (d?.selfWorkPaused === true) return null;
+    if (actief() >= maxConcurrent) return null;
     const list = ensureTasks(d).slice().reverse();
     return list.find(t => t.state === "goedgekeurd") || list.find(t => t.state === "nieuw") || null;
   };

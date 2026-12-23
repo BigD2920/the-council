@@ -157,6 +157,31 @@ export function approveAllPlannedTasks(data) {
 
 export const COOLDOWN_OPTIONS = [15, 30, 60];
 
+/* Een taak die langer dan VASTGELOPEN_MIN minuten niet vooruitgaat (starten, plannen of
+   wachten op goedkeuring), wordt gemarkeerd als vastgelopen. */
+export const VASTGELOPEN_MIN = 30;
+
+/** Markeert taken die te lang in een actieve/wachtende status zitten als vastgelopen.
+   Geeft het aantal aangepaste taken terug. */
+export function markStuckTasks(data, now = Date.now()) {
+  const tasks = ensureTasks(data);
+  const limit = now - VASTGELOPEN_MIN * 60_000;
+  let changed = 0;
+  for (const t of tasks) {
+    if (["vastgelopen", "klaar", "fout", "gestopt", "overdracht"].includes(t.state)) continue;
+    const started = Number(t.startedAt) || 0;
+    const waiting = Number(t.waitingSince) || 0;
+    const since = Math.max(started, waiting);
+    if (since > 0 && since < limit) {
+      t.state = "vastgelopen";
+      t.error = t.error || `Taak staat langer dan ${VASTGELOPEN_MIN} minuten zonder voortgang`;
+      t.finishedAt = Date.now();
+      changed++;
+    }
+  }
+  return changed;
+}
+
 /** Instellingen voor automatisch hervatten na usage-limiet afkoelperiode (standaard opt-in uit). */
 export function ensureAutoResumePrefs(data) {
   if (!data || typeof data !== "object") return { enabled: false, cooldownMin: 30, maxRetries: 3 };

@@ -1,3 +1,9 @@
+## Unreleased - takenrij start taken weer (issue #324)
+- `processTasks` pakt `goedgekeurd`/`nieuw` taken weer op (max 1 gelijktijdig); taken stapelen niet meer op in `nieuw`/`wacht` zonder dat er iets wordt uitgevoerd.
+- `markStuckTasks` markeert `bezig`/`plannen`/`wacht` taken ouder dan 30 minuten als `vastgelopen`; UI toont reden + Opnieuw/Stoppen-knoppen.
+- Actief-teller telt alleen `bezig`/`plannen` taken.
+- Nieuw `app/tests/selfwork-takenrij.test.js` (7 tests); 538/538 app-tests slagen.
+
 ## Unreleased - Verbeteringen als eigen module
 - De Verbeteringen-pagina (Improvement Board) staat nu in `app/src/pages/verbeteringen.js` met `verbeteringenView` en `bindVerbeteringen`, volgens dezelfde view/bind-afspraak als de Activiteit-pagina. `main.js` verwijst er alleen nog naar.
 - De acties (goedkeuren, uitstellen, afwijzen, opschonen, alle afwijzen, PR-brief kopiëren) staan bij de pagina zelf; `decide` blijft uit `main.js` komen als callback.

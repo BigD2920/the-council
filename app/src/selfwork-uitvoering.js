@@ -101,6 +101,8 @@ export function taskProgress(task) {
       return { step: 5, total, phaseLabel: "AI werkt aan code & tests…", indeterminate: true, tone: "busy", ariaText: `Stap 5 van ${total}: AI voert opdracht uit` };
     case "overdracht":
       return { step: 5, total, phaseLabel: "Checkpoint bewaard voor overdracht", indeterminate: false, tone: "ask", ariaText: `Stap 5 van ${total}: gepauzeerd, checkpoint bewaard` };
+    case "vastgelopen":
+      return { step: 5, total, phaseLabel: "Vastgelopen · 30+ min zonder voortgang", indeterminate: false, tone: "err", ariaText: `Stap 5 van ${total}: vastgelopen` };
     case "klaar":
       return { step: 7, total, phaseLabel: "Klaar · Pull Request open", indeterminate: false, tone: "done", ariaText: `Stap 7 van ${total}: klaar en pull request geopend` };
     case "fout": {
@@ -244,6 +246,7 @@ export const TASK_STATES = {
   nieuw: ["In de rij", "tk-wait"], plannen: ["Maakt plan…", "tk-busy"], wacht: ["Wacht op jouw goedkeuring", "tk-ask"],
   goedgekeurd: ["Goedgekeurd, in de rij", "tk-wait"], bezig: ["Werkt eraan…", "tk-busy"], klaar: ["Klaar · pull request", "tk-done"],
   overdracht: ["Gepauzeerd (limiet) · checkpoint bewaard", "tk-ask"],
+  vastgelopen: ["Vastgelopen · 30+ min zonder voortgang", "tk-err"],
   fout: ["Mislukt", "tk-err"], gestopt: ["Gestopt", "tk-wait"],
 };
 
