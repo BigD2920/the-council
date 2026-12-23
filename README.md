@@ -4,6 +4,8 @@
 
 A Windows-first personal AI workspace with a geographically balanced 20-seat AI council. This repository is the single source of truth for product requirements, architecture, decisions, code, tests and progress.
 
+**The Council is de hoofdrepo van de eigenaar.** De andere apps staan in een aparte privé-repo (zie `LEES_DIT_EERST.md` §7); wat alle apps delen, staat in [`studio-kit/`](studio-kit/README.md).
+
 ## Alleen de repo-link gekregen? Dit is je vaste werk
 
 Elke AI die deze repo-link krijgt, leest eerst `LEES_DIT_EERST.md`, dan `AGENTS.md`, `AI_CONTEXT_PACK.md` en de **instructies van de eigenaar** in [`docs/sitrep/data.json`](docs/sitrep/data.json) (veld `instructions`; ook te zien op de tab **Instructies** van de [sitrep-pagina](docs/sitrep/index.html)). Daarna doet ze altijd hetzelfde vaste werk, zonder dat de eigenaar iets hoeft uit te leggen:

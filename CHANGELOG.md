@@ -1,3 +1,7 @@
+## Unreleased - The Council is de hoofdrepo
+- Gedeelde onderdelen (updatecontrole, studiepakket, klein ⚙-menu) staan nu in `studio-kit/onderdelen/` en worden hier onderhouden. De apps zelf blijven in de privé-repo.
+- `LEES_DIT_EERST.md` §7 en `README.md` zeggen dat elke AI hier begint.
+
 ## Unreleased - Verbeteringen als eigen module
 - De Verbeteringen-pagina (Improvement Board) staat nu in `app/src/pages/verbeteringen.js` met `verbeteringenView` en `bindVerbeteringen`, volgens dezelfde view/bind-afspraak als de Activiteit-pagina. `main.js` verwijst er alleen nog naar.
 - De acties (goedkeuren, uitstellen, afwijzen, opschonen, alle afwijzen, PR-brief kopiëren) staan bij de pagina zelf; `decide` blijft uit `main.js` komen als callback.
