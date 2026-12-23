@@ -16,7 +16,7 @@ test("teller: alleen echt lopende taken zijn actief; de rest heet in de rij", ()
   ensureTasks(data); // eerst laden: herstel na herstart zet oude 'bezig'-taken terug in de rij
   data.selfTasks.push(...tasks.map((t, i) => ({ id: "t" + i, text: "x" + i, plan: "", output: "", error: "", at: "nu", ...t })));
   const html = tasksPanel(data, {}, esc, { open: true });
-  assert.match(html, /1 actief · 3 in de rij/);
+  assert.match(html, /1 bezig[^<]* · 3 in de rij/);
   assert.ok(!/37 actief/.test(html));
 });
 

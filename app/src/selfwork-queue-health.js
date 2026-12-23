@@ -106,3 +106,39 @@ export function queueStatusLine(blocker, counts) {
   if (counts.queued) return `⏳ ${counts.queued} in de rij, start zo.`;
   return "";
 }
+
+const plural = (n, one, many) => `${n} ${n === 1 ? one : many}`;
+
+/**
+ * Eén bron van waarheid voor wat de takenrij nu doet (issue #326). Teller, kopregel en tekst
+ * komen allemaal hieruit, dus ze kunnen elkaar niet meer tegenspreken.
+ * Geeft { headline, pill, parts, waiting, waitingTaskId, tone } terug. Alleen waarden > 0 staan in `parts`.
+ * `busyNames` (optioneel) is wie er werkt, bv. "Claude".
+ */
+export function summarizeQueue(tasks, { blocker = null, paused = false, busyNames = "" } = {}) {
+  const list = (Array.isArray(tasks) ? tasks : []).filter(t => t?.state !== "samengevoegd");
+  const c = queueCounts(list);
+  const waitingTasks = list.filter(t => t.state === "wacht" || t.state === "fout" || t.state === "overdracht");
+  const counts = {
+    bezig: c.active, rij: c.queued, vastgelopen: c.stuck, wacht: waitingTasks.length,
+    klaar: c.done, gestopt: list.filter(t => t.state === "gestopt").length,
+  };
+  const parts = [];
+  if (counts.bezig) parts.push(`${counts.bezig} bezig${busyNames ? ` (${busyNames})` : ""}`);
+  if (counts.rij) parts.push(`${counts.rij} in de rij`);
+  if (counts.vastgelopen) parts.push(plural(counts.vastgelopen, "vastgelopen", "vastgelopen"));
+  if (counts.wacht) parts.push(`${counts.wacht} wacht op jou`);
+  const base = { parts, counts, waiting: counts.wacht, waitingTaskId: waitingTasks[0]?.id || "", total: list.length };
+  if (!list.length) return { ...base, tone: "idle", headline: "Nog geen taken.", pill: "leeg" };
+  if (blocker) {
+    return { ...base, tone: "blocked", headline: `Niets bezig: ${blocker.message}`, pill: paused ? "gepauzeerd" : "geblokkeerd" };
+  }
+  if (paused) {
+    return { ...base, tone: "paused", headline: `Gepauzeerd${parts.length ? ` · ${parts.join(" · ")}` : ""}`, pill: "gepauzeerd" };
+  }
+  if (!parts.length) {
+    return { ...base, tone: "idle", headline: `Niets te doen${counts.klaar ? ` · ${counts.klaar} klaar` : ""}`, pill: counts.klaar ? `${counts.klaar} klaar` : "rustig" };
+  }
+  const tone = counts.vastgelopen ? "stuck" : counts.bezig ? "busy" : counts.wacht ? "ask" : "queued";
+  return { ...base, tone, headline: parts.join(" · "), pill: parts.join(" · ") };
+}

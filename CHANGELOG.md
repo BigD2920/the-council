@@ -1,4 +1,5 @@
 ## Unreleased - takenrij start of toont waarom niet (#324)
+- **Eén statusregel (#326):** de takenrij toont nu één zin uit één functie (`summarizeQueue`), bv. "1 bezig (Claude) · 12 in de rij · 2 vastgelopen · 1 wacht op jou", alleen waarden > 0, met knop naar de wachtende taak. De tegenstrijdige regels (aandachtstrook, "Niemand is nu bezig", "Bord: …") zijn vervangen. (antigravity)
 - **Dubbele taken (#325):** een taak met dezelfde genormaliseerde titel + spoor die nog niet klaar is wordt geen nieuwe taak ("Staat al in de rij"); bij het opstarten worden bestaande dubbelen samengevoegd (oudste blijft, rest krijgt status *Samengevoegd*, niets verwijderd); spoor-knoppen maken geen dubbele reeks meer. (antigravity)
 - De teller telt alleen echt lopende taken als "actief"; wachtende taken heten "in de rij". Een taak zonder voortgang gedurende 30 minuten wordt **Vastgelopen** (met reden en knoppen Opnieuw proberen / Stoppen).
 - De watchdog start wachtende taken zelf (elke 30 s), maakt een hangende "bezig"-vlag vrij na 30 min en toont anders een zichtbare reden met een knop (hervatten, vrijmaken of naar AI-verbindingen).

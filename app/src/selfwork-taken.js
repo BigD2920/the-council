@@ -378,6 +378,10 @@ export function bindTasks(ctx) {
   });
   document.querySelectorAll("[data-task-stop]").forEach(b => b.onclick = () => { const t = find(b.dataset.taskStop); if (t) { t.state = "gestopt"; t.finishedAt = Date.now(); t.retryAfter = 0; save(); rerender(); } });
   document.querySelectorAll("[data-task-unstick]").forEach(b => b.onclick = () => { const t = find(b.dataset.taskUnstick); if (t && retryStuckTask(t)) { getData().selfWorkPaused = false; rt.running = false; rt.runningSince = 0; save(); rerender(); processTasks(ctx); } });
+  document.querySelectorAll("[data-task-goto]").forEach(b => b.onclick = () => {
+    const row = document.getElementById("tk-row-" + b.dataset.taskGoto);
+    if (row) { row.scrollIntoView?.({ block: "center", behavior: "smooth" }); row.classList?.add("tk-flash"); }
+  });
   document.querySelectorAll("[data-task-fix]").forEach(b => b.onclick = () => {
     const fix = b.dataset.taskFix;
     if (fix === "resume" || fix === "reset") { getData().selfWorkPaused = false; if (fix === "reset") { rt.running = false; rt.runningSince = 0; } rt.blocker = null; save(); rerender(); processTasks(ctx); }

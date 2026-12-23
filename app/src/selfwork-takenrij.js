@@ -1,13 +1,12 @@
 import { AGENT_OPTIONS, SELFWORK_TRACKS, SELF_IMPROVEMENT_TASK, extractAgentLabel, hasAnyAgent, planPrompt, requireOwnerConfirmation, runPrompt } from "./selfwork-ui.js";
-import { markStuckTasks, queueBlocker, queueCounts, queueStatusLine } from "./selfwork-queue-health.js";
+import { markStuckTasks, queueBlocker, queueCounts, summarizeQueue } from "./selfwork-queue-health.js";
 import { TASK_STATES, ensureSoundPrefs, notifyTaskTransition, playTaskTone, renderProgressBar } from "./selfwork-uitvoering.js";
 import { COOLDOWN_OPTIONS, addTask, buildHandoffPrompt, cleanCliError, ensureAutoResumePrefs, ensureTasks, formatCooldownRemaining, isUsageLimitError, parseCheckpointError, prLink } from "./selfwork-taken.js";
 import { taskErrorCard } from "./error-card.js";
-import { attentionInfo, attentionStrip, formatWaiting, sortTasksForAttention } from "./task-attention.js";
+import { attentionInfo, formatWaiting, sortTasksForAttention } from "./task-attention.js";
 import { taskTimelineHtml } from "./task-timeline.js";
 import { maybeNotify, attentionTasks } from "./attention-notify.js";
 import { whoIsBusy, teamSummary } from "./team-view.js";
-import { boardSummary } from "./task-board.js";
 import { inputCardHtml, buildInputCard } from "./input-card.js";
 
 // De doorlopende takenrij: de takenlijst (tasksPanel), doorlopende verwerking (processTasks)
@@ -24,8 +23,12 @@ export function tasksPanel(data, rt, esc, { open = false } = {}) {
   const counts = queueCounts(tasks);
   const active = counts.active;
   const blocker = queueBlocker({ data, rt, status: rt?.lastStatus || null, hasAgent: rt?.lastStatus ? hasAnyAgent(rt.lastStatus) : true });
-  const statusLine = queueStatusLine(blocker, counts);
-  const blockerHtml = statusLine ? `<div class="conn-result ${blocker || counts.stuck ? "err" : "ok"}" id="tk-status-line"><p>${esc(statusLine)}</p>${blocker?.action?.label ? `<div class="backup-actions"><button class="primary" data-task-fix="${esc(blocker.action.id)}">${esc(blocker.action.label)}</button></div>` : ""}</div>` : "";
+  const busyNames = (() => { const t = whoIsBusy(tasks); return /^Niemand/.test(t) ? "" : t.replace(/ (is|zijn) bezig\.$/, ""); })();
+  const summary = summarizeQueue(tasks, { blocker, paused, busyNames });
+  const statusLine = summary.headline;
+  const gotoBtn = summary.waitingTaskId ? `<button data-task-goto="${esc(summary.waitingTaskId)}">Bekijk wat wacht</button>` : "";
+  const fixBtn = blocker?.action?.label ? `<button class="primary" data-task-fix="${esc(blocker.action.id)}">${esc(blocker.action.label)}</button>` : "";
+  const blockerHtml = `<div class="conn-result ${["blocked", "stuck"].includes(summary.tone) ? "err" : "ok"}" id="tk-status-line" data-tone="${summary.tone}"><p>${esc(statusLine)}</p>${fixBtn || gotoBtn ? `<div class="backup-actions">${fixBtn}${gotoBtn}</div>` : ""}</div>`;
   const handoffCount = tasks.filter(t => t.state === "overdracht").length;
   const doneCount = tasks.filter(t => t.state === "klaar").length;
   const waitingCount = tasks.filter(t => t.state === "wacht" && t.plan).length;
@@ -59,7 +62,7 @@ export function tasksPanel(data, rt, esc, { open = false } = {}) {
     const handoffBlock = (t.state === "overdracht" || t.checkpointBranch)
       ? `<div class="conn-result ok"><small>🛟 Werk niet verloren — bewaard voor overdracht${t.checkpointBranch ? ` op branch <code>${esc(t.checkpointBranch)}</code>` : ""}${t.checkpointCommit ? ` (commit <code>${esc(t.checkpointCommit)}</code>)` : ""}${t.changedFiles?.length ? ` · ${t.changedFiles.length} bestand(en)` : ""}${cooldownNote ? ` · 🔄 ${esc(cooldownNote)}` : ""}</small>${errorText ? `<p>${esc(errorText)}</p>` : ""}<div class="backup-actions"><button class="primary" data-task-resume="${t.id}">▶ Verderwerken vanaf checkpoint</button><button data-task-copy-handoff="${t.id}">📋 Kopieer overdrachtsprompt voor andere AI</button>${t.draftPr ? `<a class="obs-get-link" href="${esc(t.draftPr)}" target="_blank" rel="noopener noreferrer">Draft PR bekijken ↗</a>` : ""}</div><details><summary>Overdrachtsprompt bekijken (voor Antigravity / ChatGPT / Copilot / Gemini / andere pc)</summary><pre class="sw-pre">${esc(buildHandoffPrompt(t))}</pre></details></div>`
       : "";
-    return `<li class="tk ${cls}"><div class="tk-head"><i></i><b>${esc(t.text.split("\n")[0].slice(0, 120))}</b><span>${label}</span></div>
+    return `<li class="tk ${cls}" id="tk-row-${esc(t.id)}"><div class="tk-head"><i></i><b>${esc(t.text.split("\n")[0].slice(0, 120))}</b><span>${label}</span></div>
 ${renderProgressBar(t, esc)}
 <small class="obs-muted">${esc(t.at)}${waitNote ? ` · wacht al ${esc(waitNote)}` : ""}${t.track ? ` · spoor: ${esc(t.track)}` : ""}${pr ? ` · <a href="${esc(pr)}" target="_blank" rel="noopener noreferrer">${t.state === "overdracht" ? "draft PR ↗" : "pull request ↗"}</a>` : ""}</small>
 ${t.state === "wacht" ? `<details open><summary>Plan</summary><pre class="sw-pre">${esc(t.plan)}</pre></details><div class="backup-actions"><button class="primary" data-task-ok="${t.id}">✓ Goedkeuren en uitvoeren</button><button class="reject" data-task-stop="${t.id}">Niet doen</button></div>` : ""}
@@ -71,11 +74,9 @@ ${t.state === "gestopt" ? `<small class="obs-muted">Gestopt.</small> <button dat
 ${t.state === "vastgelopen" ? `<div class="conn-result err"><p>${esc(t.error || "Geen voortgang.")}</p><div class="backup-actions"><button class="primary" data-task-unstick="${t.id}">Opnieuw proberen</button><button class="reject" data-task-stop="${t.id}">Stoppen</button></div></div>` : ""}
 ${["nieuw", "goedgekeurd"].includes(t.state) ? `<button class="reject" data-task-stop="${t.id}">Stoppen</button>` : ""}</li>`;
   }).join("");
-  return `<details class="panel tk-panel" ${open || active || handoffCount ? "open" : ""}><summary><b>🛠️ Doorlopende takenrij</b> <span class="pill ${active && !paused ? "st-busy" : ""}">${paused ? "gepauzeerd" : `${active} actief${counts.queued ? ` · ${counts.queued} in de rij` : ""}`}${handoffCount ? ` · 🛟 ${handoffCount} overdracht` : ""} · ${doneCount} klaar · ${tasks.length} totaal${attentionCount > 0 ? ` · 🔔 ${attentionCount} aandacht` : ""}</span></summary>
+  return `<details class="panel tk-panel" ${open || active || handoffCount ? "open" : ""}><summary><b>🛠️ Doorlopende takenrij</b> <span class="pill ${active && !paused ? "st-busy" : ""}" data-queue-summary>${esc(summary.pill)}</span></summary>
 <p class="obs-muted">The Council werkt stap voor stap aan de repo; bij een limiet neemt de tweede AI over en blijft het werk bewaard.</p>
 ${blockerHtml}
-${attentionStrip(tasks, esc)}
-<p class="obs-muted" style="margin:4px 0;font-size:0.84rem">👥 ${esc(whoIsBusy(tasks))} · 📋 Bord: ${boardSummary(tasks).columns.map(c => `${c.label} ${c.count}`).join(", ")}</p>
 <div class="tk-start-grid"><button class="primary" id="tk-self-improve">🔎 Zoek zelf verbeterkansen</button>${primaryTracks}${waitingCount > 1 ? `<button class="primary" id="tk-approve-all">✓ Alle ${waitingCount} plannen goedkeuren</button>` : ""}<button id="tk-toggle-pause">${paused ? "▶ Hervat takenrij" : "⏸ Pauzeer takenrij"}</button></div>
 ${moreTracks ? `<details class="tk-more"><summary>Meer stappenplannen (${SELFWORK_TRACKS.length - 4})</summary><div class="tk-start-grid">${moreTracks}</div></details>` : ""}
 ${soundControls}
