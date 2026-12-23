@@ -13,7 +13,7 @@ Elke AI die deze repo-link krijgt, leest eerst `LEES_DIT_EERST.md`, dan `AGENTS.
 1. **Kijk alles na:** de repo, alle open PR's, hun checks, reviews en claims.
 2. **Werk open PR's af:** los mergeconflicten en falende checks op, beantwoord reviewvragen en help PR's van andere AI's af te maken zonder hun werk weg te gooien.
 3. **Review en scoor elkaar:** beoordeel het werk van andere AI's met bewijs via `node scripts/ai-report.mjs review` (nooit jezelf; N/B als iets niet gecontroleerd is).
-4. **Zoek verbeterkansen:** doe verbetervoorstellen (`node scripts/ai-proposals.mjs propose`) en stem op die van anderen.
+4. **Schrijf na je analyse altijd je top 20 verbeterideeën** in `ideas/<jouw-naam>.md`, ook als de eigenaar er niet om vraagt. De vorm staat in [`ideas/README.md`](ideas/README.md).
 5. **Houd de sitrep bij:** werk `docs/sitrep/data.json` bij (instructies met status, PR-acties, ideeën, aanbevelingen, updates), draai `node scripts/sitrep.mjs build` en commit het resultaat.
 6. **Lever klein werk:** eigen branch `ai/<naam>/<taak>`, claim in je PR, tests, en merge je eigen PR nooit.
 7. **Antwoord aan de eigenaar** met `ACTIE VOOR JOU: ...`, de mergeklare PR-tabel en als laatste regel de sitrep-link.

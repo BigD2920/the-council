@@ -1,3 +1,6 @@
+## Unreleased - top 20 van elke AI in één map
+- Elke AI die de repo bekijkt, schrijft daarna zijn top 20 verbeterideeën in `ideas/<naam>.md`. Claude voert de goede uit en haalt ze daarna weg. Vervangt de top 10-reacties in #224.
+
 ## Unreleased - The Council is de hoofdrepo
 - Gedeelde onderdelen (updatecontrole, studiepakket, klein ⚙-menu) staan nu in `studio-kit/onderdelen/` en worden hier onderhouden. De apps zelf blijven in de privé-repo.
 - `LEES_DIT_EERST.md` §7 en `README.md` zeggen dat elke AI hier begint.
