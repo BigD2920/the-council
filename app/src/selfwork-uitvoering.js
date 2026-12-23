@@ -244,7 +244,7 @@ export const TASK_STATES = {
   nieuw: ["In de rij", "tk-wait"], plannen: ["Maakt plan…", "tk-busy"], wacht: ["Wacht op jouw goedkeuring", "tk-ask"],
   goedgekeurd: ["Goedgekeurd, in de rij", "tk-wait"], bezig: ["Werkt eraan…", "tk-busy"], klaar: ["Klaar · pull request", "tk-done"],
   overdracht: ["Gepauzeerd (limiet) · checkpoint bewaard", "tk-ask"],
-  fout: ["Mislukt", "tk-err"], gestopt: ["Gestopt", "tk-wait"],
+  fout: ["Mislukt", "tk-err"], gestopt: ["Gestopt", "tk-wait"], vastgelopen: ["Vastgelopen · geen voortgang", "tk-err"],
 };
 
 export const USAGE_LIMIT_RE = /usage|rate[_ ]?limit|quota|\b429\b|limit reached|credit|overloaded|capacity|duurde langer dan|timed? ?out|try again later|exhausted|too many requests/i;

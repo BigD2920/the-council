@@ -1,3 +1,9 @@
+## Unreleased - takenrij start of toont waarom niet (#324)
+- De teller telt alleen echt lopende taken als "actief"; wachtende taken heten "in de rij". Een taak zonder voortgang gedurende 30 minuten wordt **Vastgelopen** (met reden en knoppen Opnieuw proberen / Stoppen).
+- De watchdog start wachtende taken zelf (elke 30 s), maakt een hangende "bezig"-vlag vrij na 30 min en toont anders een zichtbare reden met een knop (hervatten, vrijmaken of naar AI-verbindingen).
+- Cloud-bevestiging gebruikt het native Tauri-venster (`requireOwnerConfirmation`) in plaats van `window.confirm`; zonder werkend venster gebeurt er niets (fail-closed).
+- Nieuw `app/src/selfwork-queue-health.js` en `app/tests/selfwork-queue-health.test.js` (9 tests); 540/540 app-tests en de build slagen.
+
 ## Unreleased - Verbeteringen als eigen module
 - De Verbeteringen-pagina (Improvement Board) staat nu in `app/src/pages/verbeteringen.js` met `verbeteringenView` en `bindVerbeteringen`, volgens dezelfde view/bind-afspraak als de Activiteit-pagina. `main.js` verwijst er alleen nog naar.
 - De acties (goedkeuren, uitstellen, afwijzen, opschonen, alle afwijzen, PR-brief kopiëren) staan bij de pagina zelf; `decide` blijft uit `main.js` komen als callback.

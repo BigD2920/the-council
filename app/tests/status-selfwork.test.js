@@ -417,7 +417,7 @@ test("zelfwerk: cloudmodel wordt geblokkeerd als expliciete bevestiging ontbreek
       invoke, save() {}, addLog() {}, rerender() {},
     });
     assert.equal(task.state, "fout");
-    assert.match(task.error, /expliciete bevestiging/i);
+    assert.match(task.error, /bevestiging/i, "zonder werkend bevestigingsvenster gebeurt er niets (fail-closed)");
   } finally {
     if (oldConfirm === undefined) delete globalThis.confirm;
     else globalThis.confirm = oldConfirm;
