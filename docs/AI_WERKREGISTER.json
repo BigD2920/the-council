@@ -1,6 +1,6 @@
 {
   "_doc": "AI-werkregister: bron van waarheid voor wie waaraan werkt. Beheer met node scripts/ai-work.mjs (start|ping|klaar). Zie docs/AI_WERKAFSPRAKEN.md. Alleen publieke repo-informatie; nooit persoonlijke gegevens of geheimen.",
-  "bijgewerkt": "2026-12-21T13:46:13.416Z",
+  "bijgewerkt": "2026-12-24T00:02:13.870Z",
   "werk": [
     {
       "agent": "opencode-v2",
@@ -153,6 +153,17 @@
       "laatsteSignaal": "2026-12-21T14:40:00.000Z",
       "volgendeStap": "502/502 tests en build groen; Rust niet lokaal gecompileerd (geen linker) — Windows-build/CI nodig; eigenaar beslist over branch/PR/merge",
       "afgerond": null
+    },
+    {
+      "agent": "opencode-v2",
+      "taak": "UX toegankelijkheid (werkorder 5, stap 2): aria-current op navigatie, aria-live op voortgang/chat, focus-visible en reduced-motion volledig, IME-veilige Enter-helper",
+      "claim": "collaboration",
+      "branch": "ai/opencode-v2/ux-toegankelijk",
+      "pr": 383,
+      "status": "klaar",
+      "gestart": "2026-12-23T23:57:56.474Z",
+      "laatsteSignaal": "2026-12-24T00:02:13.870Z",
+      "volgendeStap": "PR #383 geopend; 8/8 a11y-tests + 539/539 app-tests + vite build groen; wacht op CI"
     }
   ]
 }
