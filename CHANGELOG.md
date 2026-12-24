@@ -1,3 +1,7 @@
+## Unreleased - Tests voor governance-ui (werkorder 9, stap 4, deel)
+- Nieuw `app/tests/governance-ui.test.js` (23 tests): de vier weergaven van `governance-ui.js` (`specialistTeamsView`, `governancePanelView`, `benchmarkPanelView`, `selfImproveView`), `seatProposalCheck` (eerste vrije zetel per blok, veto, bezette kandidaat, vol of vastgezet blok, en concentratielimieten pas bij `enforceCaps`) en de acties van `bindGovernanceControls` (handhaving aan/uit, limietvalidatie 0–5, aanbieder-veto opheffen, live raadsleden synchroniseren zonder duplicaten, zetel vrijmaken pas na bevestiging, zetelvoorstel eenmalig en alleen binnen het beleid) met een kleine nep-DOM.
+- Alleen een nieuw testbestand en docs; geen wijziging in `app/src`. 554/554 app-tests groen.
+
 ## Unreleased - Verbeteringen als eigen module
 - De Verbeteringen-pagina (Improvement Board) staat nu in `app/src/pages/verbeteringen.js` met `verbeteringenView` en `bindVerbeteringen`, volgens dezelfde view/bind-afspraak als de Activiteit-pagina. `main.js` verwijst er alleen nog naar.
 - De acties (goedkeuren, uitstellen, afwijzen, opschonen, alle afwijzen, PR-brief kopiëren) staan bij de pagina zelf; `decide` blijft uit `main.js` komen als callback.
