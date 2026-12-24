@@ -167,3 +167,15 @@ Append-only, sanitized project activity log. It is not a transcript of private u
 - Stand die nu beschreven is: release v0.2.69, gratis providers + Claude Code + Gemini CLI + Ollama, Council-ronde, Bibliotheek, tabbalk, thema's, desktop pet, Apps Studio, synchronisatie altijd aan (PR #174), ondertekende updates met voortgangsbalkje, automatische updates in review (PR #180), Android-build, Orchestrator nog niet gebouwd.
 - Bewust niet gewijzigd: `CHANGELOG.md` en `AGENT_HANDOFF.md` vallen onder gebied `rules`, dat open PR #177 claimt. Zij zijn nog verouderd en volgen na merge van #177. `docs/sitrep/data.json` en de gegenereerde sitrep zijn in deze PR ook niet gewijzigd; die bijwerking volgt in een aparte kleine PR.
 - Branch `ai/buffy/repo-bijwerken-volledig`, gestapeld op de branch van PR #173 (omdat README en sitrep daar al gewijzigd zijn). Geen code gewijzigd; scripttests en `node scripts/sitrep.mjs build` gedraaid.
+
+## 2026-12-24 — kilo — takenrij start taken weer (issue #324)
+
+- Issue / PR: issue #324, PR #382 (branch `ai/kilo/takenrij-start-of-reden`, base `main`, claim: changelog + handoff).
+- Status: PR #382 OPEN, MERGEABLE; guard, build (Windows) en build-android groen op SHA `d5fd6c7`; nog geen reviewer-approval (model mag eigen PR niet approveren).
+- Summary: `processTasks` pakt `goedgekeurd`/`nieuw` taken weer op (max 1 concurrent), zodat taken niet meer stapelen in `nieuw`/`wacht` zonder uitvoering. `markStuckTasks` (VASTGELOPEN_MIN=30) markeert `bezig`/`plannen`/`wacht` taken ouder dan 30 min als `vastgelopen`; UI toont reden + Opnieuw/Stoppen-knoppen. Actief-teller telt alleen `bezig`/`plannen`. `selfwork-uitvoering.js` voegt `vastgelopen` toe aan `TASK_STATES` + `taskProgress`.
+- Tests: `node --test tests/selfwork-takenrij.test.js` → 7/7 pass; `node --test tests` → 538/538 pass (0 fail, geen regressies).
+- Files: `app/src/selfwork-takenrij.js`, `app/src/selfwork-taken.js`, `app/src/selfwork-uitvoering.js`, `app/tests/selfwork-takenrij.test.js` (nieuw), `CHANGELOG.md`, `AGENT_HANDOFF.md`, `AI_ACTIVITY_LOG.md`.
+- Commit: `e9824b0` (fix) + `d5fd6c7` (handoff). Remote: `ai/kilo/takenrij-start-of-reden` @ `d5fd6c7ffddf3824a6d0eb3fb6cafc4c5e4ed284`.
+- CI: guard/build/build-android SUCCESS op head `d5fd6c7` (GitHub Actions).
+- Blockers/risks: geen reviewer-approval nog; #374 (antigravity) en #382 (kilo) lossen #324 beide op — eigenaar moet kiezen welke gemerged wordt. Rust/build en runtime Windows-validatie niet lokaal bewezen (via CI).
+- Next action + owner: eigenaar/reviewer approven PR #382 (of #374) en merge; daarna issue #324 afronden.
