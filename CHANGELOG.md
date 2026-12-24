@@ -30,6 +30,11 @@
 - Nieuw `app/tests/governance-ui.test.js` (23 tests): de vier weergaven van `governance-ui.js` (`specialistTeamsView`, `governancePanelView`, `benchmarkPanelView`, `selfImproveView`), `seatProposalCheck` (eerste vrije zetel per blok, veto, bezette kandidaat, vol of vastgezet blok, en concentratielimieten pas bij `enforceCaps`) en de acties van `bindGovernanceControls` (handhaving aan/uit, limietvalidatie 0–5, aanbieder-veto opheffen, live raadsleden synchroniseren zonder duplicaten, zetel vrijmaken pas na bevestiging, zetelvoorstel eenmalig en alleen binnen het beleid) met een kleine nep-DOM.
 - Alleen een nieuw testbestand en docs; geen wijziging in `app/src`. 554/554 app-tests groen.
 
+## Unreleased - Quota-regel in AI-verbindingen (werkorder 1, stap 3, deel)
+- `connectionsView` toont in de detailkaart van een gekoppelde cloudaanbieder de lokaal bijgehouden dagteller, bijv. `Groq: 12/100 over vandaag · reset 00:00`, met de waarschuwing `rust tot 12:10` bij een open circuit (429) en een `warn`-stijl bij een uitgeputte teller of open circuit. De regel verschijnt alleen als `data.quotaLedger` bestaat, zodat er nooit een teller van 0/100 staat voordat raadsrondes hem bijhouden.
+- `connectionsView(data, runtime, esc, now = Date.now())` heeft een optionele klok voor deterministische weergave; de quota-regel muteert de ledger niet. Lokale Ollama en aanbieders zonder sleutel krijgen geen teller.
+- Nieuw `app/tests/quota-connections.test.js` (6 tests); 537/537 app-tests en `vite build` groen. Nog niet aangesloten op raadsrondes: `council-chat.js`/`main.js` moeten de ledger doorgeven en bewaren.
+
 ## Unreleased - Verbeteringen als eigen module
 - De Verbeteringen-pagina (Improvement Board) staat nu in `app/src/pages/verbeteringen.js` met `verbeteringenView` en `bindVerbeteringen`, volgens dezelfde view/bind-afspraak als de Activiteit-pagina. `main.js` verwijst er alleen nog naar.
 - De acties (goedkeuren, uitstellen, afwijzen, opschonen, alle afwijzen, PR-brief kopiëren) staan bij de pagina zelf; `decide` blijft uit `main.js` komen als callback.

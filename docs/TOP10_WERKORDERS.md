@@ -14,7 +14,7 @@ Dit zijn de tien werkpakketten uit de grondige herziening (rapport: `the-council
 
 | # | Werkorder | Claim | Inspanning | Status | PR |
 |---|---|---|---|---|---|
-| 1 | Gratis-first motor: quota-register, failover-ladder, limiet-UI | `providers`, `council` | S/M | DEELS — #300 en #307 gemerged; limiet-UI in de app nog niet aangesloten | #300, #307 |
+| 1 | Gratis-first motor: quota-register, failover-ladder, limiet-UI | `providers`, `council` | S/M | DEELS - #300 en #307 gemerged; quota-regel in AI-verbindingen #388 (6 tests, wacht op aansluiting in `main.js`/`council-chat.js`) | #300, #307, #388 |
 | 2 | Raadkwaliteit: anonieme peer-ranking, gebonden debat, eerlijke voorzitter | `council` | M | OPEN | — |
 | 3 | Zelfwerk-grens in Rust afdwingen + updater-manifest aan versie binden | `selfwork`, `updater` | M | OPEN | — |
 | 4 | Snelle UI-kern: geen volledige DOM-herbouw, streaming, `main.js` splitsen | `collaboration` | L | OPEN | — |

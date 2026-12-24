@@ -1,6 +1,6 @@
 {
   "_doc": "AI-werkregister: bron van waarheid voor wie waaraan werkt. Beheer met node scripts/ai-work.mjs (start|ping|klaar). Zie docs/AI_WERKAFSPRAKEN.md. Alleen publieke repo-informatie; nooit persoonlijke gegevens of geheimen.",
-  "bijgewerkt": "2026-12-24T00:46:21.110Z",
+  "bijgewerkt": "2026-12-24T00:50:58.982Z",
   "werk": [
     {
       "agent": "opencode-v2",
@@ -197,6 +197,17 @@
       "gestart": "2026-12-24T00:17:12.335Z",
       "laatsteSignaal": "2026-12-24T00:17:47.319Z",
       "volgendeStap": "PR #384 geopend; lokaal 23/23 governance-ui-tests en 554/554 app-tests groen; wacht op CI"
+    },
+    {
+      "agent": "opencode-v2",
+      "taak": "Quota-UI in AI-verbindingen (werkorder 1, stap 3, deel)",
+      "claim": "providers,changelog",
+      "branch": "ai/opencode-v2/quota-ui-verbindingen",
+      "pr": 388,
+      "status": "klaar",
+      "gestart": "2026-12-24T00:49:21.592Z",
+      "laatsteSignaal": "2026-12-24T00:50:58.982Z",
+      "volgendeStap": "PR #388 geopend; lokaal 6/6 quota-UI-tests, 537/537 app-tests en vite build groen; wacht op CI"
     }
   ]
 }
