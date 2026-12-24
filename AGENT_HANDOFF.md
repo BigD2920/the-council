@@ -195,3 +195,11 @@ You are joining an existing project. Do not treat it as a blank-slate idea. Foll
 
 ## Suggested next milestone
 Make the desktop shell reproducibly build and run on Windows. Then implement the native companion window and secure local settings. Do not begin with twenty remote model integrations: first build provider-neutral contracts, permission grants, cost guardrails, health checks and a local-model path.
+
+---
+
+## 2026-12-24 — Kilo — #356 via PR #386 (antigravity); kilo #389 gesloten als duplicate
+
+- Issue #356 (stabiel/test update kanaal) is geïmplementeerd en GROEN in PR #386 (antigravity, branch ai/antigravity/stabiel-en-testkanaal, head 204f88e): guard, build en build-android groen, MERGEABLE/CLEAN, 6 bestanden (release.yml, updater.rs, updates-ui.js, promote-stable-release.mjs, release-channel.test.js, CHANGELOG.md). Aanbevolen te mergen voor #356 (eigenaar-approval nog nodig).
+- Kilo PR #389 (zelfde #356, eigen implementatie: pick_update/Channel, kanaal-selector, release-gate, 4 kanaal_* Rust-tests, is_newer-opschoning) is als REDUNDANT DUPLICATE gesloten (de guard blokkeerde het claim updater omdat #386 het gebied al claimt). Branch/commits bewaard voor referentie/porteer bij voorkeur voor #386.
+- Vervolg bij schrijven (2026-12-24 ~13:00 UTC): #386 onafhankelijk doorgeleegd (reviewcomment gepost, CI groen, alleen dry-run-first kanttekening). #373 (council, head 3ded96a) onafhankelijk doorleegd en review gepost: code schoon en getest, maar `build` + `build-android` FAILURE op head — los die vóór merge. Geen vrije taak: #330/#359 rules (#370/#375), #333/#332 council (#373), #341 selfwork+collaboration (#376/#377 + #383).
