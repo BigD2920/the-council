@@ -2,6 +2,7 @@ import { jargonText } from "./jargon.js";
 import { recommend, recommendedSet, UPDATED } from "./recommendations.js";
 import { BENCHMARK_TASKS, benchmarkTargets, modelKey, scoreAnswer, summarizeModel, rankModels, bestModelFor } from "./benchmark-run.js";
 import { ensureCouncilPrefs, addMember, removeMember, MAX_MEMBERS } from "./council-round.js";
+import { formatProviderQuota, quotaSnapshot } from "./quota-ledger.js";
 // AI-verbindingen (stap 1): gratis cloud-AI's met eigen sleutel en programma's op de pc.
 // Sleutels gaan rechtstreeks naar Windows Referentiebeheer via Rust en komen nooit in `data`.
 
@@ -172,7 +173,7 @@ function resultBlock(esc, result) {
   return `<div class="conn-result ${result.ok ? "ok" : "err"}"><small>${result.ok ? "Antwoord" : "Fout"}${result.ms ? " · " + (result.ms / 1000).toFixed(1) + " s" : ""}</small><p>${esc(result.text)}</p></div>`;
 }
 
-export function connectionsView(data, runtime, esc) {
+export function connectionsView(data, runtime, esc, now = Date.now()) {
   ensureConnectionPrefs(data);
   if (!runtime.loaded) return `<div class="panel">Verbindingen worden gecontroleerd…</div>`;
   const health = summarizeConnectionHealth(data, runtime);
@@ -186,7 +187,7 @@ export function connectionsView(data, runtime, esc) {
   return `<div class="intro"><div><h2>AI-verbindingen</h2><p>Voeg een AI toe in één beweging. Kies hieronder een AI, plak eventueel je sleutel en klik op Toevoegen: The Council bewaart de sleutel veilig, laadt de modellen, test de verbinding en zet het beste model meteen in je raad.</p></div><div class="conn-row"><button class="primary" id="conn-add-ai">＋ AI toevoegen</button><button class="primary" id="conn-test-all" ${batchBusy || !hasAnyKey ? "disabled" : ""}>${batchBusy ? "Alle AI's testen…" : "⚡ Test alles"}</button><button id="conn-refresh" ${batchBusy ? "disabled" : ""}>Opnieuw controleren</button></div></div>${runtime.loadError ? `<div class="conn-result err"><small>Controle onvolledig</small><p>${esc(runtime.loadError)}. Klik op Opnieuw controleren. Je bewaarde sleutels staan in Windows Referentiebeheer en blijven bewaard.</p></div>` : ""}
 ${runtime.batchSummary ? resultBlock(esc, runtime.batchSummary) : ""}
 <div class="panel conn-privacy"><b>Status & Privacy</b><p>${health.connectedProviders} verbonden aanbieder(s) · ${health.totalModels} geladen bruikbare modellen · ${esc(cliNote)}.</p><small>Wat je naar een cloud-AI stuurt, gaat naar die aanbieder. Sleutels worden alleen op dit apparaat bewaard (Windows Referentiebeheer / keystore), niet in de database, sync of logboeken.</small></div>
-${consoleView(data, runtime, esc)}
+${consoleView(data, runtime, esc, now)}
 ${ownBenchmarkView(data, runtime, esc)}
 ${aiUpdatesView(runtime.aiUpdates, esc)}
 ${membersView(data, runtime, esc, health)}
@@ -213,7 +214,7 @@ function aiRow({ key, label, sub, ok, selected, esc }) {
 </button>`;
 }
 
-function consoleView(data, runtime, esc) {
+function consoleView(data, runtime, esc, now = Date.now()) {
   const prefs = ensureCouncilPrefs(data);
   const keys = [...CLOUD_PROVIDERS.map(p => p.id), ...CLI_TOOLS.map(t => "cli-" + t.id)];
   if (!keys.includes(runtime.aiSelected)) {
@@ -241,13 +242,22 @@ function consoleView(data, runtime, esc) {
     detail = cliDetail(tool, runtime, esc);
   } else {
     const provider = CLOUD_PROVIDERS.find(x => x.id === sel) || CLOUD_PROVIDERS[0];
-    detail = provider.local ? localDetail(provider, data, runtime, esc) : cloudDetail(provider, data, runtime, esc);
+    detail = provider.local ? localDetail(provider, data, runtime, esc) : cloudDetail(provider, data, runtime, esc, now);
   }
   return `<h3 class="conn-section">AI toevoegen of beheren</h3><p class="cov-note">Kies links een AI. Sleutels gaan naar Windows Referentiebeheer en blijven op dit apparaat; modellen en leden beheer je rechts.</p>
 <div class="ai-console"><div class="ai-console-list">${rows}</div><div class="ai-console-detail">${detail}</div></div>`;
 }
 
-function cloudDetail(p, data, runtime, esc) {
+// Lokale quota-regel (werkorder 1, stap 3): alleen tonen als de app een quota-ledger bewaart,
+// zodat er nooit een teller van 0/100 verschijnt voordat raadsrondes hem bijhouden.
+function quotaLine(provider, data, now, esc) {
+  const ledger = data?.quotaLedger;
+  if (!ledger || typeof ledger !== "object") return "";
+  const warn = quotaSnapshot(ledger, provider, now).blocked ? " warn" : "";
+  return `<p class="ai-quota${warn}" data-quota="${esc(provider)}"><small>${esc(formatProviderQuota(provider, ledger, now))}</small></p>`;
+}
+
+function cloudDetail(p, data, runtime, esc, now = Date.now()) {
   const status = runtime.providers.find(s => s.id === p.id);
   const hasKey = !!status?.has_key;
   const models = runtime.models[p.id] || [];
@@ -268,6 +278,7 @@ function cloudDetail(p, data, runtime, esc) {
 <div class="ai-key-input"><span class="ai-key-icon" aria-hidden="true">⚿</span><input type="password" autocomplete="off" spellcheck="false" id="key-${p.id}" placeholder="${hasKey ? "Nieuwe sleutel plakken om te vervangen" : "Plak hier je API-sleutel"}"><button type="button" class="ai-key-eye" data-key-toggle="${p.id}" aria-label="Toon of verberg de sleutel" aria-pressed="false">Toon</button></div>
 <div class="ai-key-foot"><input id="model-manual-${p.id}" value="${esc(connPrefs[p.id].model)}" placeholder="Model-ID (optioneel: ${esc(p.preferred[0] || "automatisch")})" autocomplete="off" spellcheck="false">${hasKey ? `<button class="reject" data-key-delete="${p.id}" ${busy ? "disabled" : ""}>Verwijderen</button>` : ""}</div>
 <small>De sleutel wordt alleen op dit apparaat bewaard, nooit in de database of sync.</small></div>
+${hasKey ? quotaLine(p.id, data, now, esc) : ""}
 ${hasKey ? `<div class="ai-step"><b>2 · Model kiezen en testen</b><div class="conn-row"><select data-model-select="${p.id}" ${models.length ? "" : "disabled"}>${models.length ? models.map(m => `<option value="${esc(m)}" ${connPrefs[p.id].model === m ? "selected" : ""}>${stars.has(p.id + "|" + m) ? "★ " : ""}${esc(m)}${measured[modelKey(p.id, m)] ? ` · ${measured[modelKey(p.id, m)].score}/100 gemeten` : ""}</option>`).join("") : `<option>${connPrefs[p.id].model ? esc(connPrefs[p.id].model) : "Nog geen modellen geladen"}</option>`}</select><button data-models="${p.id}" ${busy ? "disabled" : ""}>${models.length ? "Vernieuwen" : "Modellen laden"}</button><button class="primary" data-cloud-test="${p.id}" ${busy || !connPrefs[p.id].model ? "disabled" : ""}>${busy ? "Bezig…" : "Test"}</button><button data-add-member="${p.id}" ${busy || !connPrefs[p.id].model ? "disabled" : ""}>＋ Aan raad</button></div>${modelList}</div>` : ""}
 ${resultBlock(esc, runtime.results[p.id])}`;
 }
