@@ -79,9 +79,49 @@ export function buildHandoffPrompt(task) {
 // opnieuw in de wachtrij zetten of hun zichtbare activiteit terugdraaien.
 export const recoveredTaskStores = new WeakSet();
 
+/** Genormaliseerde sleutel: kleine letters, witruimte samengevouwen. */
+export function normalizeTaskText(text) {
+  return String(text || "").toLowerCase().replace(/\s+/g, " ").trim();
+}
+
+const CLOSED_TASK_STATES = new Set(["klaar", "gestopt", "fout", "samengevoegd"]);
+
+/** Zoekt een nog niet afgeronde taak met dezelfde genormaliseerde titel + spoor. */
+export function findOpenDuplicate(tasks, text, track = "") {
+  const key = normalizeTaskText(text);
+  const tr = String(track || "");
+  return (tasks || []).find(t => !CLOSED_TASK_STATES.has(t.state) && String(t.track || "") === tr && normalizeTaskText(t.text) === key) || null;
+}
+
+/**
+ * Voegt dubbele openstaande taken samen: de oudste blijft, de rest wordt "samengevoegd"
+ * (blijft bewaard, verwijst naar de bewaarde taak). Geeft het aantal samengevoegde taken terug.
+ */
+export function mergeDuplicateTasks(tasks) {
+  const list = Array.isArray(tasks) ? tasks : [];
+  // Nieuwste staat vooraan (unshift), dus de oudste is de laatste in de lijst.
+  const keep = new Map();
+  let merged = 0;
+  for (let i = list.length - 1; i >= 0; i--) {
+    const t = list[i];
+    if (CLOSED_TASK_STATES.has(t.state) || !normalizeTaskText(t.text)) continue;
+    const k = String(t.track || "") + "\u0000" + normalizeTaskText(t.text);
+    const first = keep.get(k);
+    if (!first) { keep.set(k, t); continue; }
+    if (t.state === "bezig") continue; // nooit een lopende taak wegzetten
+    t.mergedInto = first.id;
+    t.state = "samengevoegd";
+    t.finishedAt = Date.now();
+    merged++;
+  }
+  return merged;
+}
+
 export function ensureTasks(data) {
   if (!Array.isArray(data.selfTasks)) data.selfTasks = [];
   if (!recoveredTaskStores.has(data)) {
+    for (const t of data.selfTasks) if (t.state === "bezig") t.state = "goedgekeurd";
+    data.selfTasksMerged = (Number(data.selfTasksMerged) || 0) + mergeDuplicateTasks(data.selfTasks);
     for (const t of data.selfTasks) {
       if (t.state === "plannen") t.state = "nieuw";
       else if (t.state === "bezig") t.state = "goedgekeurd";
@@ -104,6 +144,8 @@ let taskSeq = 0;
 export function addTask(data, text, { track = "" } = {}) {
   const tasks = ensureTasks(data);
   const clean = String(text).trim().slice(0, 8000);
+  const dup = findOpenDuplicate(tasks, clean, track);
+  if (dup) { dup.duplicateHits = (dup.duplicateHits || 0) + 1; return dup; }
   const t = {
     id: "t" + Date.now().toString(36) + (taskSeq++).toString(36),
     text: clean,
@@ -133,15 +175,15 @@ export function enqueueTrack(data, trackId) {
   const track = SELFWORK_TRACKS.find(t => t.id === trackId);
   if (!track) return { added: 0, track: null };
   const tasks = ensureTasks(data);
-  const existing = new Set(tasks.filter(t => t.state !== "gestopt").map(t => t.text));
   let added = 0;
+  let skipped = 0;
   // Voeg in volgorde toe zodat stap 1 als eerste wordt uitgevoerd (processTasks neemt oudste eerst via reverse()).
   for (const step of track.steps) {
-    if (existing.has(step)) continue;
+    if (findOpenDuplicate(tasks, step, track.id)) { skipped++; continue; }
     addTask(data, step, { track: track.id });
     added++;
   }
-  return { added, track };
+  return { added, skipped, track };
 }
 
 /** Keurt alle taken met een klaarstaand plan in één keer goed voor doorlopende uitvoering. */
@@ -283,17 +325,18 @@ export function bindTasks(ctx) {
   if (arMin) arMin.onchange = () => { ensureAutoResumePrefs(getData()).cooldownMin = Number(arMin.value) || 30; save(); rerender(); };
 
   document.querySelectorAll("[data-task-track]").forEach(b => b.onclick = () => {
-    const { added, track } = enqueueTrack(getData(), b.dataset.taskTrack);
-    if (track) addLog?.(`Ontwikkelspoor toegevoegd: ${track.label} (${added} nieuwe stappen)`);
+    const { added, skipped, track } = enqueueTrack(getData(), b.dataset.taskTrack);
+    if (track) addLog?.(added ? `Ontwikkelspoor toegevoegd: ${track.label} (${added} nieuwe stappen${skipped ? `, ${skipped} stonden al in de rij` : ""})` : `Staat al in de rij: ${track.label}`);
     getData().selfWorkPaused = false;
     save(); rerender(); processTasks(ctx);
   });
   const discover = document.querySelector("#tk-self-improve");
   if (discover) discover.onclick = () => {
     if (rt?.running) return;
-    enqueueSelfImprovementProposal(getData());
+    const before = ensureTasks(getData()).length;
+    const task = enqueueSelfImprovementProposal(getData());
     getData().selfWorkPaused = false;
-    addLog?.("Zelfverbeteringsvoorstel toegevoegd aan de goedkeuringswachtrij");
+    addLog?.(ensureTasks(getData()).length === before && task ? "Staat al in de rij: zelfverbeteringsvoorstel" : "Zelfverbeteringsvoorstel toegevoegd aan de goedkeuringswachtrij");
     save(); rerender(); processTasks(ctx);
   };
   const approveAll = document.querySelector("#tk-approve-all");

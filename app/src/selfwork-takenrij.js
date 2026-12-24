@@ -49,7 +49,7 @@ export function tasksPanel(data, rt, esc, { open = false } = {}) {
   <label style="display:inline-flex;align-items:center;gap:4px"><input type="checkbox" id="tk-autoresume-enabled" ${autoRes.enabled ? "checked" : ""}> 🔄 Automatisch hervatten na limiet</label>
   <label style="display:inline-flex;align-items:center;gap:4px">Wachttijd: <select id="tk-autoresume-min">${COOLDOWN_OPTIONS.map(m => `<option value="${m}" ${autoRes.cooldownMin === m ? "selected" : ""}>${m} min</option>`).join("")}</select></label>
 </div></details>`;
-  const rows = sortTasksForAttention(tasks).slice(0, 15).map(t => {
+  const rows = sortTasksForAttention(tasks.filter(t => t.state !== "samengevoegd")).slice(0, 15).map(t => {
     const [label, cls] = TASK_STATES[t.state] || TASK_STATES.nieuw;
     const att = attentionInfo(t);
     const waitNote = att && att.since ? formatWaiting(att.since) : "";
