@@ -4,6 +4,7 @@ import { messagesForProject } from "./project-chat.js";
 import { chatModeBar, councilDetails, councilStatus } from "./council-chat.js";
 import { ensureCouncilPrefs } from "./council-round.js";
 import { chatQueueView } from "./chat-queue.js";
+import { isSubmitEnter } from "./a11y.js";
 
 export const COMPANION_QUICK_PROMPTS = [
   { id: "summarize", label: "⚡ Samenvatten", text: "Vat dit kort en duidelijk in maximaal 5 punten samen:\n" },
@@ -41,7 +42,7 @@ export function companionView({ data, rt, esc, chatBusy, chatQueue, privacyHint 
     <span class="pill">${prefs.chatMode === "council" ? `${prefs.councilMembers.length} leden${prefs.claudeRole !== "uit" ? " + Claude" : ""}` : (data.preferences.localModel || "Lokaal")}</span>
   </div>
   ${live}
-  <div class="comp-history" id="chat-history" style="position:relative">
+  <div class="comp-history" id="chat-history" role="log" aria-live="polite" aria-label="Gesprek" style="position:relative">
     ${projectChat.length
       ? projectChat.map((m, idx) => `<article class="chat-msg ${m.role === "user" ? "user" : m.role === "assistant" ? "assistant" : "system"}"><small>${m.role === "user" ? "Jij" : m.role === "assistant" ? "The Council" : "Status"} · ${esc(m.at || "")}${m.role === "assistant" ? ` <button type="button" class="link-btn" data-comp-copy="${idx}" title="Antwoord kopiëren">${rt.copiedMsg === m ? "✓ Gekopieerd" : "📋 Kopieer"}</button>` : ""}</small><div class="message-body">${m.role === "assistant" ? renderMarkdown(m.text, esc) : esc(m.text)}</div>${councilDetails(m, esc, !!data.preferences?.showSteps)}</article>`).join("")
       : `<div class="comp-empty"><p>Stel snel een vraag zonder Alt+Tab. Antwoorden worden bewaard bij dit project.</p></div>`}
@@ -123,7 +124,7 @@ export function bindCompanion({ getData, rt, invoke, save, addLog, rerender }) {
   });
   const input = $("#chat-input");
   if (input) input.onkeydown = e => {
-    if (e.key === "Enter" && !e.shiftKey && !e.isComposing) {
+    if (isSubmitEnter(e)) {
       e.preventDefault();
       document.querySelector("#chat-form")?.requestSubmit();
     }

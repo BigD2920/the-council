@@ -1,5 +1,8 @@
 # Changelog Studio-kit
 
+## Losse onderdelen (2026-12-23)
+- `update-check`, `studiepakket` en `gear-menu` staan nu in `onderdelen/` en worden hier onderhouden. De kit zelf is niet gewijzigd.
+
 ## 1.2.0 (2026-12-20)
 - Eén uitklapbare kiezer "Uiterlijk" (skins + losse kleurthema's), hover = meteen voorbeeld.
 - Stijlen zijn nu skins: ze veranderen kleuren, lettertype en hoeken van de hele app.

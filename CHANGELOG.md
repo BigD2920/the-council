@@ -1,9 +1,19 @@
 ## Unreleased - top 20 van elke AI in één map
 - Elke AI die de repo bekijkt, schrijft daarna zijn top 20 verbeterideeën in `ideas/<naam>.md`. Claude voert de goede uit en haalt ze daarna weg. Vervangt de top 10-reacties in #224.
 
-## Unreleased - The Council is de hoofdrepo
-- Gedeelde onderdelen (updatecontrole, studiepakket, klein ⚙-menu) staan nu in `studio-kit/onderdelen/` en worden hier onderhouden. De apps zelf blijven in de privé-repo.
-- `LEES_DIT_EERST.md` §7 en `README.md` zeggen dat elke AI hier begint.
+## Unreleased - ontbrekende imports in main.js
+- `councilStatus`, `linkProjectToRepo` en `unlinkProjectFromRepo` werden in `main.js` gebruikt maar niet geïmporteerd. Daardoor liep Chat vast zodra een antwoord bezig was, en deden de knoppen om een repo te koppelen of te ontkoppelen niets.
+- Nieuw `app/tests/main-imports.test.js` bewaakt deze drie.
+
+## Unreleased - takenrij en opstarten hersteld (ontbrekende import)
+- `app/src/selfwork-taken.js` gebruikte `processTasks` en `enqueueSelfImprovementProposal` zonder ze te importeren. Daardoor stopte elke knop van de takenrij met "processTasks is not defined", startte de watchdog nooit, en werd bij het opstarten alles overgeslagen wat daarna kwam: de takenrij, het desktop-huisdier en de controle op updates en synchronisatie.
+- Nieuw `app/tests/selfwork-watchdog-start.test.js`: roept de watchdog aan zoals `main.js` dat doet.
+
+## Unreleased - Toegankelijkheid en toetsenbord (werkorder 5, stap 2)
+- `app/src/a11y.js`: één IME-veilige Enter-helper (`isSubmitEnter`, `isImeComposing`; herkent `isComposing` én `keyCode`/`which` 229) en `ariaCurrent`. Gebruikt in `main.js` (chat en commandopalet), `companion.js`, `screen.js`, `voice.js` en `library.js` (zoekveld); de losse `isComposing`-checks zijn daar weg.
+- `app/src/main.js`: de zijbalk markeert het actieve menu-item met `aria-current="page"`; het gesprek (`role="log"`), de werkbalk-status en de denkstatus zijn `aria-live="polite"`-regio's. `companion.js` doet hetzelfde op zijn gesprekslijst.
+- `app/src/style.css`: globale `:focus-visible`-rand voor knoppen, links en invoervelden; de skin-kiezer verbergt focus niet meer. `prefers-reduced-motion` stopt nu alle animaties (ook `.act-dot`, `.tk-busy i`, `.pet-dot.busy` en de specialist-lane) en transitions.
+- Nieuw `app/tests/a11y.test.js` (8 tests); 539/539 app-tests en `vite build` groen.
 
 ## Unreleased - Verbeteringen als eigen module
 - De Verbeteringen-pagina (Improvement Board) staat nu in `app/src/pages/verbeteringen.js` met `verbeteringenView` en `bindVerbeteringen`, volgens dezelfde view/bind-afspraak als de Activiteit-pagina. `main.js` verwijst er alleen nog naar.
