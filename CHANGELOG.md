@@ -61,6 +61,10 @@
 - Nieuw `app/src/pages/duo.js` + `app/src/duo.css`: beide sessies naast elkaar, met voortgang, gebruikte AI's en een regel die zegt of je tekst je pc verlaat.
 - Een antwoord zonder duidelijk oordeel telt nooit als goedkeuring, en een AI kan zijn eigen werk niet controleren.
 
+## Unreleased - Stabiel kanaal en testkanaal (#356)
+- **Updatekanalen:** merges op `main` maken voortaan altijd een ondertekende testversie (prerelease). Een stabiele release verschijnt alleen nog handmatig (`release.yml` → `promote-stable`) via `app/scripts/promote-stable-release.mjs`, hoogstens één keer per week en alleen als de verplichte releasechecks en ondertekende bestanden kloppen.
+- **Updater & UI:** `update_check` en `update_install` ondersteunen optioneel `channel` (`stable` standaard of `test`). *Stabiel* negeert testversies, *Test* ziet beide, en lagere of gelijke versies worden nooit aangeboden. Ed25519-handtekening, SHA-256, databaseback-up en terugrol blijven ongewijzigd. (antigravity)
+
 ## Unreleased - Verbeteringen als eigen module
 - De Verbeteringen-pagina (Improvement Board) staat nu in `app/src/pages/verbeteringen.js` met `verbeteringenView` en `bindVerbeteringen`, volgens dezelfde view/bind-afspraak als de Activiteit-pagina. `main.js` verwijst er alleen nog naar.
 - De acties (goedkeuren, uitstellen, afwijzen, opschonen, alle afwijzen, PR-brief kopiëren) staan bij de pagina zelf; `decide` blijft uit `main.js` komen als callback.

@@ -39,9 +39,11 @@ pub struct UpdateInfo {
     pub latest: String,
     pub available: bool,
     pub notes: String,
+    pub channel: String,
+    pub prerelease: bool,
 }
 
-#[derive(Deserialize)]
+#[derive(Deserialize, Clone)]
 struct Release {
     tag_name: String,
     #[serde(default)]
@@ -60,6 +62,48 @@ struct Asset {
     name: String,
     #[serde(default)]
     size: u64,
+}
+
+/// Updatekanaal: `Stable` (standaard, alleen definitieve releases) of `Test` (ziet beide).
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum UpdateChannel {
+    Stable,
+    Test,
+}
+
+impl UpdateChannel {
+    pub fn as_str(&self) -> &'static str {
+        match self {
+            UpdateChannel::Stable => "stable",
+            UpdateChannel::Test => "test",
+        }
+    }
+}
+
+pub fn parse_channel(input: Option<&str>) -> UpdateChannel {
+    match input.map(|value| value.trim().to_ascii_lowercase()).as_deref() {
+        Some("test") => UpdateChannel::Test,
+        _ => UpdateChannel::Stable,
+    }
+}
+
+/// Kiest de hoogste geldige release voor het gekozen kanaal.
+/// Concepten en ongeldige tags worden altijd overgeslagen; `Stable` slaat ook testversies over.
+fn pick_latest_release<'a>(releases: &'a [Release], channel: UpdateChannel) -> Option<&'a Release> {
+    releases
+        .iter()
+        .filter(|release| !release.draft && valid_release_tag(&release.tag_name))
+        .filter(|release| channel == UpdateChannel::Test || !release.prerelease)
+        .filter_map(|release| parse_version(&release.tag_name).map(|version| (version, release)))
+        .max_by(|left, right| left.0.cmp(&right.0))
+        .map(|(_, release)| release)
+}
+
+/// Geeft alleen een updatekandidaat terug als die strikt nieuwer is dan `current`.
+#[cfg_attr(not(test), allow(dead_code))]
+fn pick_available_update<'a>(releases: &'a [Release], current: &str, channel: UpdateChannel) -> Option<&'a Release> {
+    let candidate = pick_latest_release(releases, channel)?;
+    is_newer(&candidate.tag_name, current).then_some(candidate)
 }
 
 pub fn validate_token(token: &str) -> Result<String, String> {
@@ -312,10 +356,22 @@ async fn latest_release() -> Result<Release, String> {
             .unwrap_or_else(|| status_message(response.status().as_u16())));
     }
     let release = response.json::<Release>().await.map_err(|error| format!("Onverwacht antwoord van GitHub: {error}"))?;
-    if !valid_release_tag(&release.tag_name) {
-        return Err("GitHub-release heeft een ongeldig versienummer; update geweigerd.".into());
+    if release.draft || release.prerelease || !valid_release_tag(&release.tag_name) {
+        return Err("GitHub-release is geen geldige stabiele versie; update geweigerd.".into());
     }
     Ok(release)
+}
+
+async fn latest_release_for_channel(channel: UpdateChannel) -> Result<Release, String> {
+    match channel {
+        UpdateChannel::Stable => latest_release().await,
+        UpdateChannel::Test => {
+            let releases = list_releases().await?;
+            pick_latest_release(&releases, UpdateChannel::Test)
+                .cloned()
+                .ok_or_else(|| "Er is nog geen release beschikbaar op het testkanaal.".to_string())
+        }
+    }
 }
 
 #[derive(Clone, serde::Serialize)]
@@ -411,14 +467,17 @@ pub fn update_delete_token() -> Result<(), String> {
 }
 
 #[tauri::command]
-pub async fn update_check(app: tauri::AppHandle) -> Result<UpdateInfo, String> {
-    let release = latest_release().await?;
+pub async fn update_check(app: tauri::AppHandle, channel: Option<String>) -> Result<UpdateInfo, String> {
+    let ch = parse_channel(channel.as_deref());
+    let release = latest_release_for_channel(ch).await?;
     let current = current_version(&app);
     Ok(UpdateInfo {
         available: is_newer(&release.tag_name, &current),
         latest: release.tag_name.trim_start_matches('v').to_string(),
         notes: release.body.unwrap_or_default().chars().take(2000).collect(),
         current,
+        channel: ch.as_str().to_string(),
+        prerelease: release.prerelease,
     })
 }
 
@@ -504,8 +563,9 @@ async fn install_release(app: &tauri::AppHandle, release: &Release, backup_label
 }
 
 #[tauri::command]
-pub async fn update_install(app: tauri::AppHandle) -> Result<String, String> {
-    let release = latest_release().await?;
+pub async fn update_install(app: tauri::AppHandle, channel: Option<String>) -> Result<String, String> {
+    let ch = parse_channel(channel.as_deref());
+    let release = latest_release_for_channel(ch).await?;
     let current = current_version(&app);
     if !is_newer(&release.tag_name, &current) {
         return Ok(format!("Je hebt al de nieuwste versie ({current})."));
@@ -659,5 +719,71 @@ mod tests {
         ];
         assert_eq!(pick_rollback_release(&releases, "0.2.21").map(|r| r.tag_name.as_str()), Some("v0.2.18"));
         assert!(pick_rollback_release(&releases, "0.2.18").is_none(), "alleen ongeldige of nieuwere kandidaten over");
+    }
+
+    #[test]
+    fn kanaal_standaard_stabiel_en_herkent_test() {
+        assert_eq!(parse_channel(None), UpdateChannel::Stable);
+        assert_eq!(parse_channel(Some("")), UpdateChannel::Stable);
+        assert_eq!(parse_channel(Some("stable")), UpdateChannel::Stable);
+        assert_eq!(parse_channel(Some("  STABLE  ")), UpdateChannel::Stable);
+        assert_eq!(parse_channel(Some("onbekend")), UpdateChannel::Stable);
+        assert_eq!(parse_channel(Some("test")), UpdateChannel::Test);
+        assert_eq!(parse_channel(Some("  Test ")), UpdateChannel::Test);
+        assert_eq!(UpdateChannel::Stable.as_str(), "stable");
+        assert_eq!(UpdateChannel::Test.as_str(), "test");
+    }
+
+    #[test]
+    fn kanaal_stabiel_negeert_testversies() {
+        let mut preview = test_release("v0.2.150");
+        preview.prerelease = true;
+        let mut draft = test_release("v0.2.160");
+        draft.draft = true;
+        let releases = vec![test_release("v0.2.139"), preview, draft, test_release("v0.2.140")];
+        assert_eq!(
+            pick_latest_release(&releases, UpdateChannel::Stable).map(|r| r.tag_name.as_str()),
+            Some("v0.2.140"),
+        );
+        assert_eq!(
+            pick_available_update(&releases, "0.2.139", UpdateChannel::Stable).map(|r| r.tag_name.as_str()),
+            Some("v0.2.140"),
+        );
+        assert!(
+            pick_available_update(&releases, "0.2.140", UpdateChannel::Stable).is_none(),
+            "op stabiel mag v0.2.150-prerelease niet als update worden aangeboden",
+        );
+    }
+
+    #[test]
+    fn kanaal_test_ziet_stabiel_en_testversies_en_negeert_drafts() {
+        let mut preview = test_release("v0.2.150");
+        preview.prerelease = true;
+        let mut draft = test_release("v0.2.199");
+        draft.draft = true;
+        let invalid = test_release("v0.2.200-../../evil");
+        let with_newer_preview = vec![test_release("v0.2.140"), preview.clone(), draft.clone(), invalid];
+        assert_eq!(
+            pick_latest_release(&with_newer_preview, UpdateChannel::Test).map(|r| r.tag_name.as_str()),
+            Some("v0.2.150"),
+        );
+        let with_newer_stable = vec![preview, test_release("v0.2.155"), draft];
+        assert_eq!(
+            pick_latest_release(&with_newer_stable, UpdateChannel::Test).map(|r| r.tag_name.as_str()),
+            Some("v0.2.155"),
+        );
+    }
+
+    #[test]
+    fn lagere_of_gelijke_versie_wordt_nooit_aangeboden() {
+        let mut preview = test_release("v0.2.150");
+        preview.prerelease = true;
+        let releases = vec![test_release("v0.2.140"), preview];
+        assert!(pick_available_update(&releases, "0.2.150", UpdateChannel::Stable).is_none(), "van hogere testversie nooit terug naar lagere stabiele versie");
+        assert!(pick_available_update(&releases, "0.2.150", UpdateChannel::Test).is_none());
+        assert!(pick_available_update(&releases, "0.2.151", UpdateChannel::Test).is_none());
+        assert!(pick_available_update(&releases, "0.2.151", UpdateChannel::Stable).is_none());
+        assert!(pick_available_update(&[], "0.2.1", UpdateChannel::Test).is_none());
+        assert!(pick_available_update(&releases, "onbekend", UpdateChannel::Stable).is_none());
     }
 }
