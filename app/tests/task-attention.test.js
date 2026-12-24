@@ -75,8 +75,9 @@ test("de takenrij toont de strook en zet de taak die op jou wacht bovenaan", () 
     ],
   };
   const html = tasksPanel(data, {}, esc);
-  assert.match(html, /data-attention="nodig"/);
-  assert.match(html, /1 taak wacht op jou/);
+  assert.match(html, /data-tone="ask"/);
+  assert.match(html, /1 wacht op jou/);
+  assert.match(html, /data-task-goto="t-fout"/);
   assert.ok(html.indexOf("Mislukte taak") < html.indexOf("Lopende taak"), "de mislukte taak staat voor de lopende taak");
   assert.ok(html.indexOf("Lopende taak") < html.indexOf("Klare taak"), "de lopende taak staat voor de klare taak");
 });
