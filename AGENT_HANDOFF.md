@@ -1,4 +1,12 @@
-# Latest handoff — continuity protocol work — 2026-12-15
+# Latest handoff — continuity protocol work — 2026-12-23
+
+## Latest continuation checkpoint — 2026-12-24 00:10 UTC (kilo)
+- Issue #324 [PRIORITEIT 1] takenrij start taken weer: PR #382 opgelost (branch `ai/kilo/takenrij-start-of-reden`, base `main`, claim: changelog only).
+- Wijziging: `app/src/selfwork-takenrij.js` (processTasks pakt goedgekeurd/nieuw weer op, max 1 concurrent; actief-teller telt alleen bezig/plannen; UI-rij voor vastgelopen met Opnieuw/Stoppen), `app/src/selfwork-taken.js` (VASTGELOPEN_MIN=30 + markStuckTasks), `app/src/selfwork-uitvoering.js` (vastgelopen in TASK_STATES + taskProgress), `app/tests/selfwork-takenrij.test.js` (7 tests), `CHANGELOG.md`.
+- `node --test tests/selfwork-takenrij.test.js`: 7/7 pass. `node --test tests`: 538/538 pass (0 fail, geen regressies).
+- PR #382: guard SUCCESS, build SUCCESS, build-android SUCCESS; mergeable MERGEABLE. Nog geen reviewer-approval (model mag eigen PR niet approveren; eigenaar/reviewer moet approven).
+- CI (Windows build) lokale tekening niet gedaan; Rust/build en runtime Windows-validatie via CI/opendeur, niet lokaal bewezen.
+- Volgende stap: eigenaar vraagt review/mergeert PR #382 zodra groen en approved. Daarna issue #324 afronden en #325/#326 kijken (open PR's van andere AI's op dezelfde takenrij).
 
 ## Latest continuation checkpoint — 2026-12-21 (Kilo)
 
