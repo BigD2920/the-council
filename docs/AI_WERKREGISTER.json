@@ -241,6 +241,17 @@
       "gestart": "2026-12-24T01:38:34.971Z",
       "laatsteSignaal": "2026-12-24T01:38:34.971Z",
       "volgendeStap": "Pure history-search module en tests"
+    },
+    {
+      "agent": "opencode-v2",
+      "taak": "Score bestendigen (werkorder 8, stap 3): open/verlaten PR's straffen, diffgrootte wegen, reviewer-kruiscontrole, denktankpunten aftoppen",
+      "claim": "changelog",
+      "branch": "ai/opencode-v2/score-bestendig",
+      "pr": 380,
+      "status": "klaar",
+      "gestart": "2026-12-23T23:40:43.144Z",
+      "laatsteSignaal": "2026-12-23T23:50:21.982Z",
+      "volgendeStap": "PR #380 geopend; 10/10 scoringtests + 123/123 scripttests groen, sitrep herbouwd"
     }
   ]
 }
