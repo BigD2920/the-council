@@ -1,3 +1,7 @@
+## Unreleased - takenrij en opstarten hersteld (ontbrekende import)
+- `app/src/selfwork-taken.js` gebruikte `processTasks` en `enqueueSelfImprovementProposal` zonder ze te importeren. Daardoor stopte elke knop van de takenrij met "processTasks is not defined", startte de watchdog nooit, en werd bij het opstarten alles overgeslagen wat daarna kwam: de takenrij, het desktop-huisdier en de controle op updates en synchronisatie.
+- Nieuw `app/tests/selfwork-watchdog-start.test.js`: roept de watchdog aan zoals `main.js` dat doet.
+
 ## Unreleased - Verbeteringen als eigen module
 - De Verbeteringen-pagina (Improvement Board) staat nu in `app/src/pages/verbeteringen.js` met `verbeteringenView` en `bindVerbeteringen`, volgens dezelfde view/bind-afspraak als de Activiteit-pagina. `main.js` verwijst er alleen nog naar.
 - De acties (goedkeuren, uitstellen, afwijzen, opschonen, alle afwijzen, PR-brief kopiëren) staan bij de pagina zelf; `decide` blijft uit `main.js` komen als callback.
