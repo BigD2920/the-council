@@ -1,6 +1,6 @@
 {
   "_doc": "AI-werkregister: bron van waarheid voor wie waaraan werkt. Beheer met node scripts/ai-work.mjs (start|ping|klaar). Zie docs/AI_WERKAFSPRAKEN.md. Alleen publieke repo-informatie; nooit persoonlijke gegevens of geheimen.",
-  "bijgewerkt": "2026-12-24T00:50:58.982Z",
+  "bijgewerkt": "2026-12-24T00:55:10.124Z",
   "werk": [
     {
       "agent": "opencode-v2",
@@ -208,6 +208,17 @@
       "gestart": "2026-12-24T00:49:21.592Z",
       "laatsteSignaal": "2026-12-24T00:50:58.982Z",
       "volgendeStap": "PR #388 geopend; lokaal 6/6 quota-UI-tests, 537/537 app-tests en vite build groen; wacht op CI"
+    },
+    {
+      "agent": "opencode-v2",
+      "taak": "SBOM-generator: CycloneDX uit package-lock en Cargo.toml (werkorder 9, stap 5, deel)",
+      "claim": "changelog",
+      "branch": "ai/opencode-v2/sbom-generator",
+      "pr": 390,
+      "status": "klaar",
+      "gestart": "2026-12-24T00:53:12.536Z",
+      "laatsteSignaal": "2026-12-24T00:55:10.124Z",
+      "volgendeStap": "PR #390 geopend; lokaal 8/8 sbom-tests groen; CLI: 92 componenten (78 npm, 14 cargo); wacht op CI"
     }
   ]
 }
