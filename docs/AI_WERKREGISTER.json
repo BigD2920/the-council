@@ -1,6 +1,6 @@
 {
   "_doc": "AI-werkregister: bron van waarheid voor wie waaraan werkt. Beheer met node scripts/ai-work.mjs (start|ping|klaar). Zie docs/AI_WERKAFSPRAKEN.md. Alleen publieke repo-informatie; nooit persoonlijke gegevens of geheimen.",
-  "bijgewerkt": "2026-12-21T13:46:13.416Z",
+  "bijgewerkt": "2026-12-24T00:29:17.959Z",
   "werk": [
     {
       "agent": "opencode-v2",
@@ -153,6 +153,17 @@
       "laatsteSignaal": "2026-12-21T14:40:00.000Z",
       "volgendeStap": "502/502 tests en build groen; Rust niet lokaal gecompileerd (geen linker) — Windows-build/CI nodig; eigenaar beslist over branch/PR/merge",
       "afgerond": null
+    },
+    {
+      "agent": "opencode-v2",
+      "taak": "Sync-outbox: ULID, vector clock en last-write-wins (werkorder 10, stap 2, deel)",
+      "claim": "sync,changelog",
+      "branch": "ai/opencode-v2/sync-outbox",
+      "pr": null,
+      "status": "bezig",
+      "gestart": "2026-12-24T00:29:17.959Z",
+      "laatsteSignaal": "2026-12-24T00:29:17.959Z",
+      "volgendeStap": "Pure module en tests schrijven"
     }
   ]
 }

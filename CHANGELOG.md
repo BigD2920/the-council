@@ -1,3 +1,9 @@
+## Unreleased - Sync-outbox: ULID's, vector clocks en last-write-wins (werkorder 10, stap 2, deel)
+- Nieuw `app/src/sync-outbox.js`: een pure, afhankelijkheidsvrije bouwsteen voor offline-vriendelijke sync. `createUlidFactory` levert strikt oplopende ULID's (48 bits tijd + 80 bits willekeur, ook binnen dezelfde milliseconde en bij een teruglopende klok); `isUlid`/`decodeUlidTime` controleren en lezen ze.
+- Vector clocks: `clockIncrement`, `clockMerge` en `clockCompare` (`equal`/`before`/`after`/`concurrent`), zonder de invoer te muteren en met gesorteerde sleutels.
+- Outbox met `createOutbox`, `stageChange`, `pendingRecords`, `exportChanges`, `acknowledge`, `receiveChanges` en `materialize`: elke wijziging krijgt een ULID, vector clock en tijdstempel; een tweede wijziging voor hetzelfde item vervangt de pending versie; een ack haalt alleen de wachtrij leeg; binnengekomen wijzigingen worden gevalideerd en via een vaste totale orde samengevoegd (causaal nieuwer wint; bij gelijktijdigheid tijdstempel, dan actor, dan tombstone, dan ULID), zodat elk apparaat dezelfde winnaar kiest. Tombstones overleven een JSON-round-trip en verwijderde items verdwijnen uit `materialize`.
+- Nieuw `app/tests/sync-outbox.test.js` (17 tests); 548/548 app-tests en `vite build` groen. `sync.js`/`syncNow` zijn nog niet aangesloten: de bestaande snapshot-sync blijft ongewijzigd.
+
 ## Unreleased - Verbeteringen als eigen module
 - De Verbeteringen-pagina (Improvement Board) staat nu in `app/src/pages/verbeteringen.js` met `verbeteringenView` en `bindVerbeteringen`, volgens dezelfde view/bind-afspraak als de Activiteit-pagina. `main.js` verwijst er alleen nog naar.
 - De acties (goedkeuren, uitstellen, afwijzen, opschonen, alle afwijzen, PR-brief kopiëren) staan bij de pagina zelf; `decide` blijft uit `main.js` komen als callback.
