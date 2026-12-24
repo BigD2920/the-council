@@ -1,6 +1,6 @@
 ## Unreleased - The Council is de hoofdrepo
 - Gedeelde onderdelen (updatecontrole, studiepakket, klein ⚙-menu) staan nu in `studio-kit/onderdelen/` en worden hier onderhouden. De apps zelf blijven in de privé-repo.
-- `LEES_DIT_EERST.md` §7 en `README.md` zeggen dat elke AI hier begint.
+- `README.md` zegt dat elke AI hier begint.
 
 ## Unreleased - Toegankelijkheid en toetsenbord (werkorder 5, stap 2)
 - `app/src/a11y.js`: één IME-veilige Enter-helper (`isSubmitEnter`, `isImeComposing`; herkent `isComposing` én `keyCode`/`which` 229) en `ariaCurrent`. Gebruikt in `main.js` (chat en commandopalet), `companion.js`, `screen.js`, `voice.js` en `library.js` (zoekveld); de losse `isComposing`-checks zijn daar weg.

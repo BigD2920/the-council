@@ -3,7 +3,7 @@
 Dit is het **enige** document dat je vóór elke sessie helemaal moet lezen. Alle andere documenten lees je alleen als je aan dat onderwerp werkt (zie de naslagtabel onderaan).
 Bij tegenspraak geldt deze volgorde: wat de eigenaar zelf zegt → dit document → `AGENTS.md` → de rest.
 
-Laatst bijgewerkt: 23-12-2026, door Claude, met akkoord van de eigenaar.
+Laatst bijgewerkt: 22-12-2026, door Claude, met akkoord van de eigenaar.
 
 ---
 
@@ -80,12 +80,11 @@ Code, workflows, scripts en regels merget de eigenaar nog altijd zelf. Wil je da
 
 ## 7. De andere apps van de eigenaar (StudyBuddy, SneakPeak, Webshop Projectplanner, TeamPulse, JobHunter)
 
-- **The Council is de hoofdrepo** (besluit eigenaar 23-12-2026): elke AI begint hier. Gedeelde onderdelen voor alle apps staan in `studio-kit/` en worden **hier** aangepast.
-- De apps zelf staan **niet** in deze repo, maar samen in de **privé**-repo van de eigenaar (`ai-software-studio`, één map per app onder `apps/`). In The Council zie je ze bij **Apps**; de knop **💬 Chat** opent een project dat de README van die map als context gebruikt.
+- Ze staan **niet** in deze repo, maar samen in de **privé**-repo van de eigenaar (`ai-software-studio`, één map per app onder `apps/`). In The Council zie je ze bij **Apps**; de knop **💬 Chat** opent een project dat de README van die map als context gebruikt.
 - Wil je aan zo'n app werken? Werk dan **in die privé-repo**, niet hier. Lees daar eerst `AGENTS.md`: dat zegt hoe je een app wijzigt **zonder dat ze stopt met werken** op de pc's en gsm waar ze al geïnstalleerd is.
 - **Taken en top 10-lijsten per app** staan daar ook: begin bij de issue `[START HIER]`, daarna `PLANNING.md`. Er staan ook hulptaken in waarvoor je andere toegang nodig hebt.
 - Heb je geen toegang tot die repo? Zeg het de eigenaar (`ACTIE VOOR JOU: geef <AI> leestoegang tot ai-software-studio`). Raad niet wat erin staat.
-- **Kopieer niets** uit die privé-repo naar deze publieke repo: geen code, teksten, namen, werkdocumenten of persoonsgegevens. Hier staan alleen de appnaam, de link en de mapnaam (`app/src/apps.js`), en de gedeelde onderdelen in `studio-kit/onderdelen/`. Een nieuw onderdeel verhuist alleen met akkoord van de eigenaar en na controle op privégegevens.
+- **Kopieer niets** uit die privé-repo naar deze publieke repo: geen code, teksten, namen, werkdocumenten of persoonsgegevens. Hier staan alleen de appnaam, de link en de mapnaam (`app/src/apps.js`).
 
 ## Naslag: lees dit alleen als je eraan werkt
 
