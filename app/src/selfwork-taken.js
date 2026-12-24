@@ -259,7 +259,7 @@ export function startTaskWatchdog(ctx, { every = 30_000, setTimer = globalThis.s
     const stuck = markStuckTasks(ensureTasks(getData()));
     if (isRunningFlagStale(rt)) {
       rt.running = false; rt.runningSince = 0;
-      addLog?.("Takenrij vrijgemaakt: een eerdere taak hing al meer dan 30 minuten");
+      addLog?.("Takenrij vrijgemaakt: een eerdere taak hing al meer dan 50 minuten");
     }
     if (stuck.length) { addLog?.(`${stuck.length} taak/taken vastgelopen (geen voortgang)`); save(); rerender(); }
     if (rt.running) return;

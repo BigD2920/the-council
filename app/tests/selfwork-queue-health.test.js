@@ -20,7 +20,7 @@ test("teller: alleen echt lopende taken zijn actief; de rest heet in de rij", ()
   assert.ok(!/37 actief/.test(html));
 });
 
-test("na 30 minuten zonder voortgang wordt een lopende taak Vastgelopen, met reden en knoppen", () => {
+test("na 50 minuten zonder voortgang wordt een lopende taak Vastgelopen, met reden en knoppen", () => {
   const now = 10_000_000;
   const stale = { id: "a", text: "oud", state: "plannen", startedAt: now - STUCK_AFTER_MS - 1000 };
   const fresh = { id: "b", text: "nieuw", state: "bezig", startedAt: now - 5 * 60_000 };
@@ -29,7 +29,7 @@ test("na 30 minuten zonder voortgang wordt een lopende taak Vastgelopen, met red
   const changed = markStuckTasks([stale, fresh, progressed, queued], now);
   assert.deepEqual(changed.map(t => t.id), ["a"]);
   assert.equal(stale.state, "vastgelopen");
-  assert.match(stale.error, /Geen voortgang gedurende 30 minuten/);
+  assert.match(stale.error, /Geen voortgang gedurende 50 minuten/);
   assert.equal(fresh.state, "bezig");
   assert.equal(progressed.state, "bezig", "een taak die voortgang meldt is niet vastgelopen");
   assert.equal(queued.state, "nieuw");

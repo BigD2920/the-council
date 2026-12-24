@@ -85,3 +85,13 @@ test("capabilitySummary toont open verzoeken", () => {
   assert.equal(sum.openRequests.length, 1);
   assert.equal(sum.agents.length, 1);
 });
+
+test("een afgewezen verzoek is gesloten en kan niet alsnog goedgekeurd worden", () => {
+  const s = registerAgent(emptyCapabilityState(), "a", "Verkenner");
+  const { state: s2, request } = requestCapability(s, "a", "shell:run");
+  const { state: s3 } = denyRequest(s2, request.id, { reason: "nee" });
+  assert.equal(s3.requests[0].status, "denied");
+  const again = approveRequest(s3, request.id);
+  assert.equal(again.approved, false);
+  assert.equal(hasCapability(again.state, "a", "shell:run"), false);
+});

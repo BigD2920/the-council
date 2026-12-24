@@ -105,6 +105,7 @@ export async function processTasks({ getData, rt, invoke, save, addLog, rerender
       t.state = planning ? "plannen" : "bezig";
       if (!t.startedAt) t.startedAt = Date.now();
       t.progressAt = Date.now();
+      rt.runningSince = t.progressAt; // per taak, zodat een lange rij niet als hangend geldt
       t.finishedAt = 0;
       t.updatedAt = new Date().toLocaleTimeString("nl-BE", { hour: "2-digit", minute: "2-digit" });
       save(); rerender();

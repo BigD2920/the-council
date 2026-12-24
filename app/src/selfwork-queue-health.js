@@ -1,8 +1,11 @@
 // Gezondheid van de takenrij (issue #324): eerlijke tellers, "Vastgelopen"-detectie en een zichtbare
 // reden wanneer de rij niet start. Alleen pure functies: geen DOM, geen invoke, volledig testbaar.
 
-/** Een taak die zo lang niet vooruitgaat, heet Vastgelopen. */
-export const STUCK_AFTER_MS = 30 * 60_000;
+/**
+ * Een taak die zo lang niet vooruitgaat, heet Vastgelopen. Bewust langer dan RUN_TIMEOUT (45 min) in
+ * selfwork.rs: anders start de rij een tweede taak terwijl de eerste nog in dezelfde kloon werkt.
+ */
+export const STUCK_AFTER_MS = 50 * 60_000;
 /** Een taak in de rij moet binnen deze tijd starten, of er moet een zichtbare reden staan. */
 export const START_WITHIN_MS = 5 * 60_000;
 export const DEFAULT_MAX_ACTIVE = 1;
@@ -83,7 +86,7 @@ export function queueBlocker({ data, rt, status = null, hasAgent = false, now = 
   const tasks = Array.isArray(data?.selfTasks) ? data.selfTasks : [];
   if (!tasks.some(isQueued)) return null;
   if (isRunningFlagStale(rt, now)) {
-    return { code: "stale-run", message: "Een eerdere taak hangt al meer dan 30 minuten en houdt de rij vast.", action: { id: "reset", label: "Vrijmaken en opnieuw starten" } };
+    return { code: "stale-run", message: "Een eerdere taak hangt al meer dan 50 minuten en houdt de rij vast.", action: { id: "reset", label: "Vrijmaken en opnieuw starten" } };
   }
   if (rt?.running) return null;
   if (data?.selfWorkPaused === true) {

@@ -96,7 +96,10 @@ export function denyRequest(state, requestId, { by = "owner", reason = "" } = {}
   const s = clone(state);
   const req = s.requests.find(r => r.id === requestId);
   if (!req || req.status !== "open") return { state: s, denied: false };
-  return s;
+  req.status = "denied";
+  req.deniedBy = by;
+  req.denyReason = reason;
+  return { state: s, denied: true };
 }
 
 export function propagateCapability(state, cap, { by = "owner", reason = "" } = {}) {
