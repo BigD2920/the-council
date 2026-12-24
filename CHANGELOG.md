@@ -1,3 +1,9 @@
+## Unreleased - stabiel vs test kanaal in updates (issue #356)
+- `.github/workflows/release.yml`: push naar main publiceert een testversie (pre-release); een stabiele versie alleen via handmatige start, hoogstens 1x per week (7 dagen na de laatste stabiele), met de eerste versie als bootstrap. De ondertekening en het herstelpunt blijven werken.
+- `app/src-tauri/src/updater.rs`: nieuw `Channel` (Stabiel/Test) en `pick_update`; `update_check`/`update_install` accepteren een kanaal. Stabiel ziet alleen stabiele releases, Test ziet ook testversies; nooit een lagere versie dan de draaiende. Concepten en ongeldige tags blijven overslaan.
+- `app/src/updates-ui.js`: kanaalselectie (Stabiel/Test) in de updatekaart, opgeslagen in localStorage en doorgegeven aan de Rust-commands.
+- Nieuwe Rust-tests voor de kanaallogica; 22/22 JS-update-tests groen.
+
 ## Unreleased - Verbeteringen als eigen module
 - De Verbeteringen-pagina (Improvement Board) staat nu in `app/src/pages/verbeteringen.js` met `verbeteringenView` en `bindVerbeteringen`, volgens dezelfde view/bind-afspraak als de Activiteit-pagina. `main.js` verwijst er alleen nog naar.
 - De acties (goedkeuren, uitstellen, afwijzen, opschonen, alle afwijzen, PR-brief kopiëren) staan bij de pagina zelf; `decide` blijft uit `main.js` komen als callback.

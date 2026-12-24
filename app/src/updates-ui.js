@@ -59,6 +59,18 @@ export function autoUpdateAllowed(env) {
   return !(e && e.DEV === true);
 }
 
+const UPDATE_CHANNEL_KEY = "the-council-update-channel";
+
+/** "stable" (standaard) of "test". In node-tests is localStorage afwezig → "stable". */
+export function getUpdateChannel() {
+  try { return localStorage.getItem(UPDATE_CHANNEL_KEY) === "test" ? "test" : "stable"; } catch { return "stable"; }
+}
+export function setUpdateChannel(channel) {
+  const value = channel === "test" ? "test" : "stable";
+  try { localStorage.setItem(UPDATE_CHANNEL_KEY, value); } catch { /* geen localStorage (tests/webbrowser) */ }
+  return value;
+}
+
 /**
  * Automatische updatecontrole: kijkt of er een nieuwe versie is en zet die klaar.
  * Installeert NOOIT zelf: de eigenaar bevestigt eerst met de knop in Instellingen.
@@ -66,14 +78,14 @@ export function autoUpdateAllowed(env) {
  * eerst een back-up.
  * Geeft { state: "current" | "available" | "busy" | "error", ... } terug.
  */
-export async function autoUpdateOnce({ invoke, rt, onChange = () => {}, addLog = () => {}, allowed = autoUpdateAllowed() }) {
+export async function autoUpdateOnce({ invoke, rt, onChange = () => {}, addLog = () => {}, allowed = autoUpdateAllowed(), channel = getUpdateChannel() }) {
   if (!allowed) return { state: "disabled" };
   if (rt.checking || rt.installing) return { state: "busy" };
   rt.checking = true; rt.startedAt = Date.now(); rt.download = null; rt.error = "";
   onChange();
   let result;
   try {
-    const info = await invoke("update_check");
+    const info = await invoke("update_check", { channel });
     if (!info?.available) {
       rt.pendingUpdate = null;
       rt.latestChecked = info?.current ?? "";
@@ -110,11 +122,11 @@ export async function confirmInstall(info, confirmFn = tauriConfirm) {
 }
 
 /** Installeert de gedetecteerde update nadat de eigenaar het bevestigt (knop rechtsboven of in Instellingen). */
-export async function installPendingUpdate({ rt, invoke, rerender }) {
+export async function installPendingUpdate({ rt, invoke, rerender, channel = getUpdateChannel() }) {
   if (!rt || rt.installing) return;
   rt.installing = true; rt.startedAt = Date.now(); rt.download = null; rt.error = "";
   rerender?.();
-  try { rt.message = await invoke("update_install"); rt.pendingUpdate = null; }
+  try { rt.message = await invoke("update_install", { channel }); rt.pendingUpdate = null; }
   catch (e) { rt.error = String(e?.message ?? e); }
   rt.installing = false; rerender?.();
 }
@@ -239,6 +251,7 @@ export function formatReleaseNotes(notes, maxChars = MAX_RELEASE_NOTES_CHARS, ma
 export function updatesCard(data, rt, esc) {
   const s = ensureSyncPrefs(data);
   const st = rt.status;
+  const channel = getUpdateChannel();
   const releaseNotes = rt.pendingUpdate ? formatReleaseNotes(rt.pendingUpdate.notes) : "";
   const auth = authSummary(st);
   const login = rt.login;
@@ -250,6 +263,7 @@ export function updatesCard(data, rt, esc) {
   return `<div class="panel upd-card">
   <div class="paneltitle"><h3>🔄 Updates en synchronisatie</h3><span class="pill ${auth.ok ? "conn-ok" : ""}">${st ? `Versie ${esc(st.current)} · ${esc(auth.label)}` : "…"}</span></div>
   <small class="upd-version-line">${st?.current ? `Geïnstalleerd: v${esc(st.current)}` : "Versie wordt geladen…"}${rt.pendingUpdate ? ` · nieuwste beschikbaar: v${esc(rt.pendingUpdate.latest)}` : rt.latestChecked ? " · je hebt de nieuwste versie" : ""}</small>
+  <div class="conn-row"><label>Updatekanaal: <select id="upd-channel"><option value="stable" ${channel === "stable" ? "selected" : ""}>Stabiel (standaard)</option><option value="test" ${channel === "test" ? "selected" : ""}>Test (ook testversies)</option></select></label><small>Stabiel ziet alleen stabiele releases; Test ziet ook testversies. Nooit een lagere versie.</small></div>
   <p><b>Updates worden vanzelf gedetecteerd.</b> The Council controleert op de achtergrond (kort na het starten en daarna regelmatig) op een nieuwe, cryptografisch ondertekende Windows-release. Installeren gebeurt pas nadat jij het bevestigt; daarna controleert de app de Ed25519-handtekening én de SHA-256-controlegetallen en maakt eerst een databaseback-up.</p>
   ${rt.pendingUpdate ? `<div class="conn-result ok"><p><b>Nieuwe versie ${esc(rt.pendingUpdate.latest)} is beschikbaar.</b> Je hebt ${esc(rt.pendingUpdate.current || st?.current || "?")}. De app installeert alleen als jij het bevestigt.</p><div class="conn-row"><button class="primary" id="upd-install-pending" ${rt.installing ? "disabled" : ""}>${rt.installing ? "Installeren…" : "Installeren en herstarten"}</button><button id="upd-dismiss-pending">Later</button></div>${releaseNotes ? `<details class="upd-help" open><summary>Wat is er nieuw in v${esc(rt.pendingUpdate.latest)}?</summary><p style="white-space:pre-line;margin:6px 0 0">${esc(releaseNotes)}</p></details>` : ""}</div>` : ""}
   ${st?.can_self_update === false ? "" : `<div class="conn-row"><button id="upd-rollback" ${rt.installing ? "disabled" : ""}>${rt.installing ? "Bezig…" : "Terugrollen naar vorige versie"}</button><small>Alleen als een nieuwe versie problemen geeft: de app haalt de vorige ondertekende release op, controleert handtekening en SHA-256, maakt een back-up en installeert die pas na jouw bevestiging.</small></div>`}
@@ -331,6 +345,13 @@ export function bindUpdates({ getData, rt, invoke, save, addLog, rerender }) {
   if (rollback) rollback.onclick = () => rollbackUpdate({ rt, invoke, rerender });
   const dismissPending = $("#upd-dismiss-pending");
   if (dismissPending) dismissPending.onclick = () => { rt.pendingUpdate = null; rerender(); };
+  const channelSel = $("#upd-channel");
+  if (channelSel) channelSel.onchange = async () => {
+    const ch = setUpdateChannel(channelSel.value);
+    rt.channel = ch;
+    rerender();
+    await autoUpdateOnce({ invoke, rt, addLog, onChange: rerender, channel: ch });
+  };
   const now = $("#sync-now");
   if (now) now.onclick = () => runSync({ getData, rt, invoke, save, addLog, rerender });
   const checkConflicts = $("#sync-check-conflicts");

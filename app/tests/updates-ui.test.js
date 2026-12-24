@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { runDeviceLogin, formatUserCode, authSummary, updatesCard, createUpdateRuntime, DEVICE_LOGIN_URL, autoUpdateOnce, autoUpdateAllowed, startupUpdatesAndSync, UPDATE_START_DELAY_MS, UPDATE_CHECK_INTERVAL_MS, UPDATE_RETRY_DELAY_MS, confirmInstall } from "../src/updates-ui.js";
+import { runDeviceLogin, formatUserCode, authSummary, updatesCard, createUpdateRuntime, DEVICE_LOGIN_URL, autoUpdateOnce, autoUpdateAllowed, startupUpdatesAndSync, UPDATE_START_DELAY_MS, UPDATE_CHECK_INTERVAL_MS, UPDATE_RETRY_DELAY_MS, confirmInstall, getUpdateChannel } from "../src/updates-ui.js";
 
 const START = { device_code: "3584d83530557fdd1f46af8289938c8ef79f9dc5", user_code: "WDJB-MJHT", verification_uri: "https://github.com/login/device", expires_in: 900, interval: 5 };
 
@@ -120,6 +120,28 @@ test("automatische update detecteert een nieuwe versie en wacht op bevestiging",
   assert.equal(rt.installing, false);
   assert.ok(changes >= 2);
   assert.match(logs.join("\n"), /0\.2\.99/);
+});
+
+test("updatekanaal wordt doorgegeven aan update_check en update_install", async () => {
+  const calls = [];
+  const invoke = async (cmd, args) => {
+    calls.push([cmd, args]);
+    if (cmd === "update_check") return { current: "0.2.1", latest: "0.2.99-test", available: true, notes: "" };
+    if (cmd === "update_install") return "ok";
+    throw new Error("onverwacht commando: " + cmd);
+  };
+  const rt = createUpdateRuntime();
+  const r = await autoUpdateOnce({ invoke, rt, addLog: () => {}, channel: "test" });
+  assert.equal(r.state, "available");
+  assert.deepEqual(calls[0], ["update_check", { channel: "test" }]);
+  const rt2 = createUpdateRuntime();
+  rt2.pendingUpdate = { latest: "0.2.99-test" };
+  await installPendingUpdate({ rt: rt2, invoke: async (cmd, args) => { calls.push([cmd, args]); return "ok"; }, rerender: () => {}, channel: "test" });
+  assert.deepEqual(calls[1], ["update_install", { channel: "test" }]);
+});
+
+test("standaardkanaal is stabiel", () => {
+  assert.equal(getUpdateChannel(), "stable");
 });
 
 test("automatische update doet niets als de app al de nieuwste versie heeft", async () => {

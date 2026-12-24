@@ -103,19 +103,44 @@ jobs:
           if gh release view v0.2.1 --repo "${{ github.repository }}" >/dev/null 2>&1; then
             gh release edit v0.2.1 --prerelease --repo "${{ github.repository }}"
           fi
-      - name: Publish signed bootstrap or stable release
+      - name: Gate (test op push, stabiel bij handmatige start max 1 per week, eerste versie bootstrap)
+        id: gate
         env:
           GH_TOKEN: ${{ github.token }}
-          UPDATE_BOOTSTRAP_APPROVED: ${{ vars.UPDATE_BOOTSTRAP_APPROVED }}
+        run: |
+          set -euo pipefail
+          LAST_STABLE=$(gh api "repos/${{ github.repository }}/releases?per_page=100" \
+            --jq '[.[] | select(.prerelease == false and .draft == false) | .published_at] | first // empty')
+          if [ -z "$LAST_STABLE" ]; then
+            echo "mode=stable" >> "$GITHUB_OUTPUT"
+            echo "Bootstrap: er is nog geen stabiele release; eerste versie stabiel publiceren."
+            exit 0
+          fi
+          if [ "${{ github.event_name }}" = "workflow_dispatch" ]; then
+            AGE_DAYS=$(( ( $(date -u +%s) - $(date -u -d "$LAST_STABLE" +%s) ) / 86400 ))
+            if [ "$AGE_DAYS" -lt 7 ]; then
+              echo "::error::Vorige stabiele versie is ${AGE_DAYS} dag(en) oud; minstens 7 dagen moeten verlopen vóór de volgende stabiele versie (max 1x per week). Probeer later opnieuw."
+              exit 1
+            fi
+            echo "mode=stable" >> "$GITHUB_OUTPUT"
+            echo "Handmatige start: stabiele versie publiceren (weekly-venster ok)."
+            exit 0
+          fi
+          echo "mode=test" >> "$GITHUB_OUTPUT"
+          echo "Push naar main: testversie (pre-release) publiceren."
+      - name: Publish release (test of stable)
+        if: steps.gate.outputs.mode == 'stable' || steps.gate.outputs.mode == 'test'
+        env:
+          GH_TOKEN: ${{ github.token }}
         run: |
           TAG="v0.2.${{ github.run_number }}"
           EXTRA=()
-          if [ "$UPDATE_BOOTSTRAP_APPROVED" != "true" ]; then
+          if [ "${{ steps.gate.outputs.mode }}" = "test" ]; then
             EXTRA+=(--prerelease)
           fi
           gh release create "$TAG" release-files/* \
             --repo "${{ github.repository }}" \
             --target "${{ github.sha }}" \
             --title "The Council $TAG" \
-            --notes "Signed automatic build of main (${{ github.sha }}). See CHANGELOG.md." \
+            --notes "Signed build (${{ github.sha }}), kanaal: ${{ steps.gate.outputs.mode }}. See CHANGELOG.md." \
             "${EXTRA[@]}"
