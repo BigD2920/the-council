@@ -1,6 +1,6 @@
 {
   "_doc": "AI-werkregister: bron van waarheid voor wie waaraan werkt. Beheer met node scripts/ai-work.mjs (start|ping|klaar). Zie docs/AI_WERKAFSPRAKEN.md. Alleen publieke repo-informatie; nooit persoonlijke gegevens of geheimen.",
-  "bijgewerkt": "2026-12-24T00:43:54.979Z",
+  "bijgewerkt": "2026-12-24T00:46:21.110Z",
   "werk": [
     {
       "agent": "opencode-v2",
@@ -159,11 +159,11 @@
       "taak": "i18n-module: nl standaard/fallback en en optioneel (werkorder 5, stap 5, deel)",
       "claim": "changelog",
       "branch": "ai/opencode-v2/i18n-module",
-      "pr": null,
-      "status": "bezig",
+      "pr": 387,
+      "status": "klaar",
       "gestart": "2026-12-24T00:43:54.979Z",
-      "laatsteSignaal": "2026-12-24T00:43:54.979Z",
-      "volgendeStap": "Pure module en tests schrijven"
+      "laatsteSignaal": "2026-12-24T00:46:21.110Z",
+      "volgendeStap": "PR #387 geopend; lokaal 12/12 i18n-tests, 543/543 app-tests en vite build groen; wacht op CI"
     }
   ]
 }

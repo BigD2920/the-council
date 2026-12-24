@@ -18,7 +18,7 @@ Dit zijn de tien werkpakketten uit de grondige herziening (rapport: `the-council
 | 2 | Raadkwaliteit: anonieme peer-ranking, gebonden debat, eerlijke voorzitter | `council` | M | OPEN | — |
 | 3 | Zelfwerk-grens in Rust afdwingen + updater-manifest aan versie binden | `selfwork`, `updater` | M | OPEN | — |
 | 4 | Snelle UI-kern: geen volledige DOM-herbouw, streaming, `main.js` splitsen | `collaboration` | L | OPEN | — |
-| 5 | UX-afwerking: inline fouten, toegankelijkheid, Ctrl+K, thema's, i18n | `collaboration` | M | OPEN | — |
+| 5 | UX-afwerking: inline fouten, toegankelijkheid, Ctrl+K, thema's, i18n | `collaboration` | M | DEELS - toegankelijkheid #383 (groen, wacht op merge) en i18n-module #387 (49 sleutels nl/en, 12 tests); inline fouten, Ctrl+K, thema's en koppeling in `main.js` nog open | #383, #387 |
 | 6 | Eén bron van waarheid voor claims, CHANGELOG-deadlock, docs consolideren | `rules` | S | DEELS — stappen 1–2 gedaan (#318); docs-consolidatie (stap 3) open | #318 |
 | 7 | Echte review en identiteit: bot per agent, CODEOWNERS, strengere regelset | `rules` (deels repo-instellingen) | M | OPEN | — |
 | 8 | Automerge en sitrep bestendig maken | `rules` | S/M | OPEN | — |
