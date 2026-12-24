@@ -1,6 +1,8 @@
 // Bibliotheek (stap 3): bestanden per project en algemeen, tags, zoeken, context voor de raad,
 // en Claude-opdrachten in de map met plan → goedkeuring → uitvoeren.
 
+import { isSubmitEnter } from "./a11y.js";
+
 export const MAX_UPLOAD_BYTES = 25 * 1024 * 1024;
 export const MAX_CONTEXT_FILES = 5;
 export const MAX_CONTEXT_CHARS = 7000;
@@ -368,7 +370,7 @@ export function bindLibrary({ getData, rt, invoke, save, addLog, rerender }) {
   };
   if (contentInput) {
     contentInput.oninput = () => { rt.contentQuery = contentInput.value; };
-    contentInput.onkeydown = e => { if (e.key === "Enter" && !e.isComposing) { e.preventDefault(); runContentSearch(); } };
+    contentInput.onkeydown = e => { if (isSubmitEnter(e, { allowShift: true })) { e.preventDefault(); runContentSearch(); } };
   }
   if (contentBtn) contentBtn.onclick = () => runContentSearch();
   all("[data-lib-meta]").forEach(b => b.onclick = () => {

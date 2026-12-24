@@ -4,6 +4,7 @@
 // spreektempo, auto-voorlezen, microfoonkeuze, mute, live transcript). Microfoon blijft strikt UIT tot klik.
 import { ensureCouncilPrefs } from "./council-round.js";
 import { renderMarkdown } from "./chat-render.js";
+import { isSubmitEnter } from "./a11y.js";
 import { makeAsk } from "./council-chat.js";
 import { refreshConnections } from "./connections.js";
 import { ensureSpecialistTeams, runSpecialistCollaboration, entryLabel, SLOT_ROLES } from "./specialist-teams.js";
@@ -790,7 +791,7 @@ export function bindVoice({ getData, rt, connectionRuntime, invoke, askAssistant
   if (draft) {
     draft.oninput = () => { rt.draftText = draft.value; };
     draft.onkeydown = e => {
-      if (e.key === "Enter" && !e.shiftKey && !e.isComposing) {
+      if (isSubmitEnter(e)) {
         e.preventDefault();
         $("#voice-text-form")?.requestSubmit();
       }

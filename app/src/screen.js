@@ -3,6 +3,7 @@
 // die elkaar constant controleren op fouten en verbeteren.
 // Scherminhoud wordt NOOIT opgeslagen in SQLite of op schijf zonder expliciete keuze.
 import { CLOUD_PROVIDERS, refreshConnections } from "./connections.js";
+import { isSubmitEnter } from "./a11y.js";
 import { renderMarkdown } from "./chat-render.js";
 import { clip } from "./council-round.js";
 import { makeAsk } from "./council-chat.js";
@@ -386,7 +387,7 @@ export function bindScreen({ getData, rt, connectionRuntime, invoke, activeProje
       }
     };
     qInput.onkeydown = e => {
-      if (e.key === "Enter" && !e.shiftKey && !e.isComposing) {
+      if (isSubmitEnter(e)) {
         e.preventDefault();
         $("#screen-ask-form")?.requestSubmit();
       }

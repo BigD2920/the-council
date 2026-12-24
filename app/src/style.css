@@ -872,7 +872,7 @@ body.pet-body{background:transparent;min-width:0;overflow:hidden}
 .skin-list[hidden]{display:none}
 .skin-group{font-size:9px;letter-spacing:1.5px;color:var(--muted);text-transform:uppercase;padding:8px 8px 4px}
 .skin-option{display:flex!important;align-items:center;gap:10px;background:none!important;color:var(--text)!important;border:0!important;padding:7px 8px!important;font-weight:normal!important;text-align:left;border-radius:8px}
-.skin-option:hover,.skin-option:focus-visible{background:color-mix(in srgb,var(--accent) 16%,transparent)!important;outline:none}
+.skin-option:hover,.skin-option:focus-visible{background:color-mix(in srgb,var(--accent) 16%,transparent)!important;outline:2px solid var(--accent)!important;outline-offset:-2px}
 .skin-option.sel{box-shadow:inset 3px 0 0 var(--accent)}
 .skin-option b{font-size:11px;font-weight:500;color:var(--text)}
 
@@ -943,3 +943,11 @@ body.pet-body{background:transparent;min-width:0;overflow:hidden}
 .browser-footnote{margin:0;color:var(--muted);font-size:10px;line-height:1.6}
 .browser-error{min-height:1.4em;color:#ff9c9c;font-size:11px;white-space:pre-wrap}
 @media (max-width:1050px){.loose-has-browser .loose-chat-grid{flex-direction:column}.loose-has-browser .loose-chat-main .chat-shell{height:min(42vh,420px)!important}}
+
+/* Toegankelijkheid (werkorder 5, stap 2): zichtbare toetsenbordfocus en minder beweging. */
+:where(button,a,input,textarea,select,summary,[tabindex]):focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+@media (prefers-reduced-motion:reduce){
+  *,*::before,*::after{animation-duration:.001ms!important;animation-iteration-count:1!important;transition-duration:.001ms!important;scroll-behavior:auto!important}
+  .st-busy .act-dot,.st-critic .act-dot,.st-chair .act-dot,.tk-busy i,.pet-dot.busy,.spec-lane.spec-bezig .act-dot,.pet-orb i,.upd-progress-bar i,.seat-dots i,.seat-track i,.upd-ready,.work-busy-bar i,.thinking-dot,.thinking-bar i{animation:none!important}
+  .upd-progress-bar i{width:100%;opacity:.7}
+}
