@@ -1,6 +1,6 @@
 {
   "_doc": "AI-werkregister: bron van waarheid voor wie waaraan werkt. Beheer met node scripts/ai-work.mjs (start|ping|klaar). Zie docs/AI_WERKAFSPRAKEN.md. Alleen publieke repo-informatie; nooit persoonlijke gegevens of geheimen.",
-  "bijgewerkt": "2026-12-21T13:46:13.416Z",
+  "bijgewerkt": "2026-12-24T01:38:34.971Z",
   "werk": [
     {
       "agent": "opencode-v2",
@@ -153,6 +153,17 @@
       "laatsteSignaal": "2026-12-21T14:40:00.000Z",
       "volgendeStap": "502/502 tests en build groen; Rust niet lokaal gecompileerd (geen linker) — Windows-build/CI nodig; eigenaar beslist over branch/PR/merge",
       "afgerond": null
+    },
+    {
+      "agent": "opencode-v2",
+      "taak": "Geschiedenis zoeken: index, full-text zoekopdracht, snippets en filters (nieuwe werkorder 9, stap 1-4, deel)",
+      "claim": "changelog",
+      "branch": "ai/opencode-v2/geschiedenis-zoeken",
+      "pr": null,
+      "status": "bezig",
+      "gestart": "2026-12-24T01:38:34.971Z",
+      "laatsteSignaal": "2026-12-24T01:38:34.971Z",
+      "volgendeStap": "Pure history-search module en tests"
     }
   ]
 }
