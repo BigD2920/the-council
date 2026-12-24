@@ -22,7 +22,7 @@ Dit zijn tien ideeën die **nog nergens op een plan staan** (niet in het stappen
 | 6 | Kosten- en token-dashboard (tracking, geen uitgaven) | `providers`, `observatory` | S/M | DEELS - #392 pure token-teller `cost-tracker.js` (stappen 1, 2, 4; 13 tests); UI-dashboard in `observatory.js` en aansluiting op de raad nog open | #392 |
 | 7 | Back-up en herstel (export/import) | `sync`, `selfwork` | M | OPEN | — |
 | 8 | Geplande/herhalende taken | `selfwork`, `collaboration` | M | OPEN | — |
-| 9 | Zoeken in geschiedenis | `collaboration` | M | OPEN | — |
+| 9 | Zoeken in geschiedenis | `collaboration` | M | DEELS - #395 pure zoekmodule `history-search.js` (stappen 1-4: index over chat/sessies/taken/artefacten, full-text zoeken, snippets, type/datum/projectfilters; 14 tests); zoek-UI in `main.js`/`style.css` nog open | #395 |
 | 10 | Mobiele companion / push-notificaties (gratis) | `selfwork`, `collaboration` | L | OPEN | — |
 
 ## Werkorder 1 — Eval-harness met golden set en LLM-as-judge
