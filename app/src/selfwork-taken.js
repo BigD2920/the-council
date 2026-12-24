@@ -1,5 +1,6 @@
-import { SELFWORK_TRACKS } from "./selfwork-ui.js";
+import { SELFWORK_TRACKS, hasAnyAgent } from "./selfwork-ui.js";
 import { enqueueSelfImprovementProposal, processTasks } from "./selfwork-takenrij.js";
+import { isQueued, isRunningFlagStale, markStuckTasks, queueBlocker, retryStuckTask } from "./selfwork-queue-health.js";
 import { ANSI_LEFTOVER_RE, CLI_NOISE_INLINE, CLI_NOISE_RE, GEMINI_UNTRUSTED_MESSAGE, GEMINI_UNTRUSTED_RE, USAGE_LIMIT_RE, ensureSoundPrefs, playTaskTone } from "./selfwork-uitvoering.js";
 
 // Schone CLI-foutmeldingen, checkpoint-herstel, wachtrij-helpers (auto-hervatten) en het
@@ -212,13 +213,41 @@ export function startTaskWatchdog(ctx, { every = 30_000, setTimer = globalThis.s
   const { getData, rt, save, addLog, rerender } = ctx;
   if (!rt || rt.watchdogTimer || typeof setTimer !== "function") return false;
   rt.watchdogTimer = setTimer(() => {
+    // Gezondheidscontrole eerst: een hangende taak of "bezig"-vlag mag de rij nooit eeuwig vasthouden (#324).
+    const stuck = markStuckTasks(ensureTasks(getData()));
+    if (isRunningFlagStale(rt)) {
+      rt.running = false; rt.runningSince = 0;
+      addLog?.("Takenrij vrijgemaakt: een eerdere taak hing al meer dan 30 minuten");
+    }
+    if (stuck.length) { addLog?.(`${stuck.length} taak/taken vastgelopen (geen voortgang)`); save(); rerender(); }
     if (rt.running) return;
     const due = pickDueAutoResumeTask(getData());
-    if (!due) return;
-    addLog?.(`Watchdog hervat taak automatisch vanaf checkpoint na afkoelperiode (poging ${due.autoRetryCount})`);
-    save(); rerender(); run(ctx);
+    if (due) {
+      addLog?.(`Watchdog hervat taak automatisch vanaf checkpoint na afkoelperiode (poging ${due.autoRetryCount})`);
+      save(); rerender(); run(ctx);
+      return;
+    }
+    if (ctx.invoke) queueTick(ctx, { run }).catch(() => {});
   }, every);
   return true;
+}
+
+/**
+ * Start wachtende taken zelf (binnen één watchdog-ronde) of laat zien waarom dat niet kan.
+ * Zo blijft een taak nooit stil 60 uur in "Wachtrij" staan (#324).
+ */
+export async function queueTick(ctx, { run = processTasks } = {}) {
+  const { getData, rt, invoke, rerender } = ctx;
+  const data = getData();
+  if (!ensureTasks(data).some(isQueued)) { if (rt.blocker) { rt.blocker = null; rerender(); } return "leeg"; }
+  try { rt.lastStatus = await invoke("self_status"); } catch { /* status blijft onbekend; start gewoon proberen */ }
+  const blocker = queueBlocker({ data, rt, status: rt.lastStatus || null, hasAgent: rt.lastStatus ? hasAnyAgent(rt.lastStatus) : true });
+  const before = rt.blocker?.code || "";
+  rt.blocker = blocker;
+  if (blocker) { if ((blocker.code || "") !== before) rerender(); return blocker.code; }
+  if (before) rerender();
+  run(ctx);
+  return "gestart";
 }
 
 export function bindTasks(ctx) {
@@ -306,6 +335,12 @@ export function bindTasks(ctx) {
     }
   });
   document.querySelectorAll("[data-task-stop]").forEach(b => b.onclick = () => { const t = find(b.dataset.taskStop); if (t) { t.state = "gestopt"; t.finishedAt = Date.now(); t.retryAfter = 0; save(); rerender(); } });
+  document.querySelectorAll("[data-task-unstick]").forEach(b => b.onclick = () => { const t = find(b.dataset.taskUnstick); if (t && retryStuckTask(t)) { getData().selfWorkPaused = false; rt.running = false; rt.runningSince = 0; save(); rerender(); processTasks(ctx); } });
+  document.querySelectorAll("[data-task-fix]").forEach(b => b.onclick = () => {
+    const fix = b.dataset.taskFix;
+    if (fix === "resume" || fix === "reset") { getData().selfWorkPaused = false; if (fix === "reset") { rt.running = false; rt.runningSince = 0; } rt.blocker = null; save(); rerender(); processTasks(ctx); }
+    else if (fix === "connections") { rt.message = "Open AI-verbindingen en koppel een gratis AI; de takenrij start dan vanzelf."; rerender(); }
+  });
   document.querySelectorAll("[data-task-retry]").forEach(b => b.onclick = () => { const t = find(b.dataset.taskRetry); if (t) { t.state = t.plan ? "goedgekeurd" : "nieuw"; t.error = ""; t.retryAfter = 0; getData().selfWorkPaused = false; save(); rerender(); processTasks(ctx); } });
   processTasks(ctx);
 }
