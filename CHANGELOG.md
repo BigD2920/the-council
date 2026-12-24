@@ -53,6 +53,9 @@
 - Filters: `types` (`"chat"`, `"taak"`, `"artefact"`, lijst of `"alle"`), inclusieve datumgrenzen `from`/`to` als `JJJJ-MM-DD`, ISO-datum, `Date` of epoch-ms (op lokale kalenderdag; documenten zonder tijdstip vallen af bij een datumfilter), en `projectId`. Paginering met `limit` (standaard 50, max 500), `offset` en `total`.
 - `parseHistoryTime` leest nummers, `Date`, ISO en de Nederlandse chatnotatie (`"24/12/2026, 09:15:00"`). Nieuw `app/tests/history-search.test.js` (14 tests, inclusief 1.500 berichten in één index); 545/545 app-tests en `vite build` groen. Nog niet aangesloten op de UI (`main.js`/`style.css` vallen onder `collaboration`, geclaimd door #383).
 
+## Unreleased - Betrouwbare 20-zetel motor voor gratis limieten (#333, deel 1)
+- Nieuw `app/src/council-resilience.js` + `app/tests/council-resilience.test.js` (puur, los van `council-round.js` i.v.m. `claim: council` op #373): getrapte ronde (5 zetels met alle 4 regio-blokken → 20 bij onenigheid of verzoek), `ProviderRateLimiter` (RPM/RPD/gelijktijdigheid + halvering na 429), rol-bewuste failover met badge `vervangen`, per-fase timeouts en quota-meters gekoppeld aan `quota-ledger.js`. (antigravity)
+
 ## Unreleased - Verbeteringen als eigen module
 - De Verbeteringen-pagina (Improvement Board) staat nu in `app/src/pages/verbeteringen.js` met `verbeteringenView` en `bindVerbeteringen`, volgens dezelfde view/bind-afspraak als de Activiteit-pagina. `main.js` verwijst er alleen nog naar.
 - De acties (goedkeuren, uitstellen, afwijzen, opschonen, alle afwijzen, PR-brief kopiëren) staan bij de pagina zelf; `decide` blijft uit `main.js` komen als callback.
