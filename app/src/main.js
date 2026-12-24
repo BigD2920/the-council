@@ -6,7 +6,7 @@ import { invoke } from "@tauri-apps/api/core";
 import { validateSeatLayout, ensureGovernance, isCandidateVetoed, checkCandidatePolicy } from "./roster-policy.js";
 import { THEMES, STYLES, normalizeTheme, normalizeStyle, applyTheme, applyStyle } from "./themes.js";
 import { connectionsView, bindConnections, createRuntime } from "./connections.js";
-import { chatModeBar, councilDetails, councilSubmit, activityPanel } from "./council-chat.js";
+import { chatModeBar, councilDetails, councilStatus, councilSubmit, activityPanel } from "./council-chat.js";
 import { syncDevicesPanel } from "./sync-ui.js";
 import { syncNow } from "./sync.js";
 import { ensureCouncilPrefs } from "./council-round.js";
@@ -30,7 +30,7 @@ import { IMPORT_KINDS, detectImportKind, parseImport, summarizeImport, applyChat
 import { libraryView, bindLibrary, createLibraryRuntime } from "./library.js";
 import { observatoryView, bindObservatory, maybeAutoManage } from "./observatory.js";
 import { appsView, bindApps } from "./apps.js";
-import { ensureRepoLinks, getRepoContext, repoLinkPanel, bindRepoLink } from "./repo-link.js";
+import { ensureRepoLinks, getRepoContext, linkProjectToRepo, repoLinkPanel, bindRepoLink, unlinkProjectFromRepo } from "./repo-link.js";
 import { statusPanel } from "./status-ui.js";
 import { createSelfRuntime, selfWorkCard, bindSelfWork, tasksPanel, bindTasks, addTask, processTasks, startTaskWatchdog } from "./selfwork-ui.js";
 import { createUpdateRuntime, updatesCard, bindUpdates, startupUpdatesAndSync, updateProgressView, installPendingUpdate } from "./updates-ui.js";
