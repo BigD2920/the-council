@@ -1,3 +1,8 @@
+## Unreleased - SBOM-generator: CycloneDX uit package-lock en Cargo.toml (werkorder 9, stap 5, deel)
+- Nieuw `scripts/sbom.mjs`: pure, dependency-vrije generator voor een CycloneDX 1.5-SBOM. `parsePackageLock` leest alle npm-pakketten uit `app/package-lock.json` (naam, versie, dev/optional, licentie, herkomst), `parseCargoToml` de directe Rust-afhankelijkheden uit `app/src-tauri/Cargo.toml` (runtime/build/dev en doelgroep-varianten, ontdubbeld), `purlFor` maakt `pkg:npm/...`- en `pkg:cargo/...`-PURL's, en `buildSbom` levert een gesorteerd, ontdubbeld document met `metadata.tool`, applicatiecomponent en per component een licentie of dev-/kind-eigenschap. `summarizeSbom` telt per ecosysteem.
+- CLI: `node scripts/sbom.mjs` schrijft standaard `docs/sbom.cdx.json` (`--out` kiest een ander pad, `--stdout` print JSON, `--timestamp` maakt de uitvoer reproduceerbaar). Op de huidige repo: **92 componenten (78 npm, 14 cargo)**.
+- Nieuw `scripts/sbom.test.mjs` (8 tests) en opgenomen in de Scripttests-workflow (`.github/workflows/scripts-tests.yml`), zodat CI de generator test. Nog niet aangesloten op `release.yml` (geclaimd door #386/#389) en `Cargo.lock` ontbreekt nog, dus alleen directe Rust-afhankelijkheden.
+
 ## Unreleased - Verbeteringen als eigen module
 - De Verbeteringen-pagina (Improvement Board) staat nu in `app/src/pages/verbeteringen.js` met `verbeteringenView` en `bindVerbeteringen`, volgens dezelfde view/bind-afspraak als de Activiteit-pagina. `main.js` verwijst er alleen nog naar.
 - De acties (goedkeuren, uitstellen, afwijzen, opschonen, alle afwijzen, PR-brief kopiëren) staan bij de pagina zelf; `decide` blijft uit `main.js` komen als callback.
