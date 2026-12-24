@@ -23,7 +23,7 @@ Dit zijn de tien werkpakketten uit de grondige herziening (rapport: `the-council
 | 7 | Echte review en identiteit: bot per agent, CODEOWNERS, strengere regelset | `rules` (deels repo-instellingen) | M | OPEN | — |
 | 8 | Automerge en sitrep bestendig maken | `rules` | S/M | OPEN | — |
 | 9 | Kwaliteitspoorten die niet te omzeilen zijn | `rules`, `providers` (tests), overig per bestand | M | OPEN | — |
-| 10 | Data, sync en distributie toekomstvast | `sync`, `selfwork`, `updater` | L | OPEN | — |
+| 10 | Data, sync en distributie toekomstvast | `sync`, `selfwork`, `updater` | L | DEELS - pure sync-outbox met ULID's, vector clocks en LWW + 17 tests #385; nog open: SQLite-migraties, outbox aansluiten op `syncNow`, `selfwork.rs` splitsen, Windows-signing | #385 |
 
 ## Werkorder 1 — Gratis-first motor: quota-register, failover-ladder en eerlijke limiet-UI
 
