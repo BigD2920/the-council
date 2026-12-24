@@ -186,6 +186,17 @@
       "gestart": "2026-12-24T00:43:54.979Z",
       "laatsteSignaal": "2026-12-24T00:46:21.110Z",
       "volgendeStap": "PR #387 geopend; lokaal 12/12 i18n-tests, 543/543 app-tests en vite build groen; wacht op CI"
+    },
+    {
+      "agent": "opencode-v2",
+      "taak": "Tests voor governance-ui (werkorder 9, stap 4, deel): views, zetelvoorstelcontrole en bind-acties",
+      "claim": "changelog",
+      "branch": "ai/opencode-v2/governance-tests",
+      "pr": 384,
+      "status": "klaar",
+      "gestart": "2026-12-24T00:17:12.335Z",
+      "laatsteSignaal": "2026-12-24T00:17:47.319Z",
+      "volgendeStap": "PR #384 geopend; lokaal 23/23 governance-ui-tests en 554/554 app-tests groen; wacht op CI"
     }
   ]
 }
