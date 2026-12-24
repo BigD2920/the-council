@@ -21,6 +21,11 @@
 - Outbox met `createOutbox`, `stageChange`, `pendingRecords`, `exportChanges`, `acknowledge`, `receiveChanges` en `materialize`: elke wijziging krijgt een ULID, vector clock en tijdstempel; een tweede wijziging voor hetzelfde item vervangt de pending versie; een ack haalt alleen de wachtrij leeg; binnengekomen wijzigingen worden gevalideerd en via een vaste totale orde samengevoegd (causaal nieuwer wint; bij gelijktijdigheid tijdstempel, dan actor, dan tombstone, dan ULID), zodat elk apparaat dezelfde winnaar kiest. Tombstones overleven een JSON-round-trip en verwijderde items verdwijnen uit `materialize`.
 - Nieuw `app/tests/sync-outbox.test.js` (17 tests); 548/548 app-tests en `vite build` groen. `sync.js`/`syncNow` zijn nog niet aangesloten: de bestaande snapshot-sync blijft ongewijzigd.
 
+## Unreleased - i18n-module: Nederlands als standaard en fallback, Engels optioneel (werkorder 5, stap 5, deel)
+- Nieuw `app/src/i18n.js` (pure module, geen DOM of opslag): `normalizeLocale` herkent `nl`, `nl-BE`, `en`, `en-US` en valt bij een onbekende of lege taal terug op Nederlands; `translate(locale, key, vars)` en `createTranslator(locale)` vullen `{variabelen}` in en vallen terug van de gekozen taal op Nederlands en anders op de sleutel zelf; `localeFromPreferences` leest `preferences.language`; `localeTag` geeft `nl-BE` of `en-GB` voor datumopmaak.
+- Ingebouwde catalogus met 49 sleutels in `nl` en `en` (navigatiegroepen, subnavigatie, alle 19 pagina's uit `TAB_PAGES`, knoppen en status). Pagina's houden hun Nederlandse naam als stabiele id; `pageLabel`/`subLabel` vertalen alleen het zichtbare label.
+- Nieuw `app/tests/i18n.test.js` (12 tests). Nog niet aangesloten in `main.js` (wacht op #383): de UI blijft voorlopig eentalig Nederlands.
+
 ## Unreleased - Verbeteringen als eigen module
 - De Verbeteringen-pagina (Improvement Board) staat nu in `app/src/pages/verbeteringen.js` met `verbeteringenView` en `bindVerbeteringen`, volgens dezelfde view/bind-afspraak als de Activiteit-pagina. `main.js` verwijst er alleen nog naar.
 - De acties (goedkeuren, uitstellen, afwijzen, opschonen, alle afwijzen, PR-brief kopiëren) staan bij de pagina zelf; `decide` blijft uit `main.js` komen als callback.
