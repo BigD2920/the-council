@@ -167,3 +167,13 @@ Append-only, sanitized project activity log. It is not a transcript of private u
 - Stand die nu beschreven is: release v0.2.69, gratis providers + Claude Code + Gemini CLI + Ollama, Council-ronde, Bibliotheek, tabbalk, thema's, desktop pet, Apps Studio, synchronisatie altijd aan (PR #174), ondertekende updates met voortgangsbalkje, automatische updates in review (PR #180), Android-build, Orchestrator nog niet gebouwd.
 - Bewust niet gewijzigd: `CHANGELOG.md` en `AGENT_HANDOFF.md` vallen onder gebied `rules`, dat open PR #177 claimt. Zij zijn nog verouderd en volgen na merge van #177. `docs/sitrep/data.json` en de gegenereerde sitrep zijn in deze PR ook niet gewijzigd; die bijwerking volgt in een aparte kleine PR.
 - Branch `ai/buffy/repo-bijwerken-volledig`, gestapeld op de branch van PR #173 (omdat README en sitrep daar al gewijzigd zijn). Geen code gewijzigd; scripttests en `node scripts/sitrep.mjs build` gedraaid.
+
+## 2026-12-24 — Kilo — PR #389 — stabiel/test update kanaal (issue #356)
+
+- `app/src-tauri/src/updater.rs`: pure `pick_update(releases, channel, current)` + `Channel` (Stabiel default / Test). Stabiel verbergt pre-releases en drafts; Test ziet ook pre-releases; beide nemen alleen `version > current` en overslaan ongeldige tags. `update_check`/`update_install` geven het kanaal door; "geen nieuwe versie voor dit kanaal" → `available:false`. Releases via `list_releases(per_page=100)`. Oude `/releases/latest`-logica en overbodige `is_newer` verwijderd. 4 nieuwe Rust-tests (`kanaal_*`).
+- `app/src/updates-ui.js`: kanaal-selector (Stabiel standaard / Test) in localStorage (`the-council-update-channel`), doorgegeven aan `update_check`/`update_install`; `autoUpdateOnce`/`installPendingUpdate` respecteren het kanaal.
+- `app/tests/updates-ui.test.js`: 2 nieuwe tests (kanaal wordt doorgegeven; standaard = stabiel).
+- `app/.github/workflows/release.yml`: push→prerelease (test); stable alleen handmatige dispatch, max 1×/week (min. 7 dagen na laatste stable), van een groene build; zonder laatste stable = bootstrap-stable.
+- Tests: `cargo test` 70/70 (incl. 4 `kanaal_*` + bestaande terugrol/version); `node --test tests` 533/533. Enige warning: pre-existing dead code `selfwork.rs:466` (niet deze PR). `release.yml` door handmatige lezing gevalideerd (geen YAML-parser lokaal); CI valideert.
+- Niet gedaan: echte Windows-pc-validatie van de kanaal-overgang en de release-gate (vereist echte build/release).
+- PR #389 (branch `ai/kilo/testen-kanaal`), claim: updater + changelog + handoff. Niet gstacked op #382/#374.

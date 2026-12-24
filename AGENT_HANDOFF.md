@@ -195,3 +195,13 @@ You are joining an existing project. Do not treat it as a blank-slate idea. Foll
 
 ## Suggested next milestone
 Make the desktop shell reproducibly build and run on Windows. Then implement the native companion window and secure local settings. Do not begin with twenty remote model integrations: first build provider-neutral contracts, permission grants, cost guardrails, health checks and a local-model path.
+
+---
+
+## 2026-12-24 — Kilo — #356 stabiel/test update kanaal (PR #389)
+
+- Branch `ai/kilo/testen-kanaal`, PR #389 (claim: updater + changelog + handoff), base main. Feature commit `6df3ec9`.
+- Wat: push→GitHub prerelease (testkanaal); stable alleen via handmatige workflow-dispatch, max 1×/week (min. 7 dagen na laatste stable), van een groene build. Rust: pure `pick_update(releases, channel, current)` + `Channel` (Stabiel default / Test); stabiel verbergt pre-releases, beide kanaalen bieden nooit een lagere versie, drafts/ongeldige tags overgeslagen; `update_check`/`update_install` geven het kanaal door; `list_releases(per_page=100)`. Oude `/releases/latest`-logica en overbodige `is_newer` verwijderd. UI: kanaal-selector (Stabiel standaard / Test) in localStorage, doorgegeven aan de update-commands.
+- Tests lokaal: `cargo test` 70/70 (incl. 4 `kanaal_*` + bestaande terugrol/version); `node --test tests` 533/533. Enige warning: pre-existing dead code `selfwork.rs:466` (niet deze PR).
+- Niet gevalideerd: echte Windows-pc-kanaal-overgang en de release-gate (vereist echte build/release); `release.yml` door handmatige lezing gecontroleerd (geen YAML-parser lokaal); CI valideert.
+- Vervolg: eigenaar review/approve/merge PR #389 bij groen CI/guard (ik merge niet). Let op #382/#374 lossen ook #324 op — kies er één. Daarna #333/#332 (council, door #373) of #341/#359 volgens de rij.
