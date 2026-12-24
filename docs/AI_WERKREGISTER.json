@@ -1,6 +1,6 @@
 {
   "_doc": "AI-werkregister: bron van waarheid voor wie waaraan werkt. Beheer met node scripts/ai-work.mjs (start|ping|klaar). Zie docs/AI_WERKAFSPRAKEN.md. Alleen publieke repo-informatie; nooit persoonlijke gegevens of geheimen.",
-  "bijgewerkt": "2026-12-24T00:55:10.124Z",
+  "bijgewerkt": "2026-12-24T01:07:58.840Z",
   "werk": [
     {
       "agent": "opencode-v2",
@@ -219,6 +219,17 @@
       "gestart": "2026-12-24T00:53:12.536Z",
       "laatsteSignaal": "2026-12-24T00:55:10.124Z",
       "volgendeStap": "PR #390 geopend; lokaal 8/8 sbom-tests groen; CLI: 92 componenten (78 npm, 14 cargo); wacht op CI"
+    },
+    {
+      "agent": "opencode-v2",
+      "taak": "Kosten- en token-teller: ledger, aggregatie en budgetwaarschuwing (nieuwe werkorder 6, stap 1/2/4, deel)",
+      "claim": "changelog",
+      "branch": "ai/opencode-v2/kosten-tracker",
+      "pr": 392,
+      "status": "klaar",
+      "gestart": "2026-12-24T01:04:36.372Z",
+      "laatsteSignaal": "2026-12-24T01:07:58.840Z",
+      "volgendeStap": "PR #392 geopend; lokaal 13/13 cost-tracker-tests, 544/544 app-tests en vite build groen; wacht op CI"
     }
   ]
 }
