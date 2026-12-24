@@ -1,6 +1,6 @@
 {
   "_doc": "AI-werkregister: bron van waarheid voor wie waaraan werkt. Beheer met node scripts/ai-work.mjs (start|ping|klaar). Zie docs/AI_WERKAFSPRAKEN.md. Alleen publieke repo-informatie; nooit persoonlijke gegevens of geheimen.",
-  "bijgewerkt": "2026-12-24T00:02:13.870Z",
+  "bijgewerkt": "2026-12-24T01:38:34.971Z",
   "werk": [
     {
       "agent": "opencode-v2",
@@ -164,6 +164,94 @@
       "gestart": "2026-12-23T23:57:56.474Z",
       "laatsteSignaal": "2026-12-24T00:02:13.870Z",
       "volgendeStap": "PR #383 geopend; 8/8 a11y-tests + 539/539 app-tests + vite build groen; wacht op CI"
+    },
+    {
+      "agent": "opencode-v2",
+      "taak": "Sync-outbox: ULID, vector clock en last-write-wins (werkorder 10, stap 2, deel)",
+      "claim": "sync,changelog",
+      "branch": "ai/opencode-v2/sync-outbox",
+      "pr": 385,
+      "status": "klaar",
+      "gestart": "2026-12-24T00:29:17.959Z",
+      "laatsteSignaal": "2026-12-24T00:31:42.354Z",
+      "volgendeStap": "PR #385 geopend; lokaal 17/17 outbox-tests, 548/548 app-tests en vite build groen; wacht op CI"
+    },
+    {
+      "agent": "opencode-v2",
+      "taak": "i18n-module: nl standaard/fallback en en optioneel (werkorder 5, stap 5, deel)",
+      "claim": "changelog",
+      "branch": "ai/opencode-v2/i18n-module",
+      "pr": 387,
+      "status": "klaar",
+      "gestart": "2026-12-24T00:43:54.979Z",
+      "laatsteSignaal": "2026-12-24T00:46:21.110Z",
+      "volgendeStap": "PR #387 geopend; lokaal 12/12 i18n-tests, 543/543 app-tests en vite build groen; wacht op CI"
+    },
+    {
+      "agent": "opencode-v2",
+      "taak": "Tests voor governance-ui (werkorder 9, stap 4, deel): views, zetelvoorstelcontrole en bind-acties",
+      "claim": "changelog",
+      "branch": "ai/opencode-v2/governance-tests",
+      "pr": 384,
+      "status": "klaar",
+      "gestart": "2026-12-24T00:17:12.335Z",
+      "laatsteSignaal": "2026-12-24T00:17:47.319Z",
+      "volgendeStap": "PR #384 geopend; lokaal 23/23 governance-ui-tests en 554/554 app-tests groen; wacht op CI"
+    },
+    {
+      "agent": "opencode-v2",
+      "taak": "Quota-UI in AI-verbindingen (werkorder 1, stap 3, deel)",
+      "claim": "providers,changelog",
+      "branch": "ai/opencode-v2/quota-ui-verbindingen",
+      "pr": 388,
+      "status": "klaar",
+      "gestart": "2026-12-24T00:49:21.592Z",
+      "laatsteSignaal": "2026-12-24T00:50:58.982Z",
+      "volgendeStap": "PR #388 geopend; lokaal 6/6 quota-UI-tests, 537/537 app-tests en vite build groen; wacht op CI"
+    },
+    {
+      "agent": "opencode-v2",
+      "taak": "SBOM-generator: CycloneDX uit package-lock en Cargo.toml (werkorder 9, stap 5, deel)",
+      "claim": "changelog",
+      "branch": "ai/opencode-v2/sbom-generator",
+      "pr": 390,
+      "status": "klaar",
+      "gestart": "2026-12-24T00:53:12.536Z",
+      "laatsteSignaal": "2026-12-24T00:55:10.124Z",
+      "volgendeStap": "PR #390 geopend; lokaal 8/8 sbom-tests groen; CLI: 92 componenten (78 npm, 14 cargo); wacht op CI"
+    },
+    {
+      "agent": "opencode-v2",
+      "taak": "Kosten- en token-teller: ledger, aggregatie en budgetwaarschuwing (nieuwe werkorder 6, stap 1/2/4, deel)",
+      "claim": "changelog",
+      "branch": "ai/opencode-v2/kosten-tracker",
+      "pr": 392,
+      "status": "klaar",
+      "gestart": "2026-12-24T01:04:36.372Z",
+      "laatsteSignaal": "2026-12-24T01:07:58.840Z",
+      "volgendeStap": "PR #392 geopend; lokaal 13/13 cost-tracker-tests, 544/544 app-tests en vite build groen; wacht op CI"
+    },
+    {
+      "agent": "opencode-v2",
+      "taak": "Geschiedenis zoeken: index, full-text zoekopdracht, snippets en filters (nieuwe werkorder 9, stap 1-4, deel)",
+      "claim": "changelog",
+      "branch": "ai/opencode-v2/geschiedenis-zoeken",
+      "pr": null,
+      "status": "bezig",
+      "gestart": "2026-12-24T01:38:34.971Z",
+      "laatsteSignaal": "2026-12-24T01:38:34.971Z",
+      "volgendeStap": "Pure history-search module en tests"
+    },
+    {
+      "agent": "opencode-v2",
+      "taak": "Score bestendigen (werkorder 8, stap 3): open/verlaten PR's straffen, diffgrootte wegen, reviewer-kruiscontrole, denktankpunten aftoppen",
+      "claim": "changelog",
+      "branch": "ai/opencode-v2/score-bestendig",
+      "pr": 380,
+      "status": "klaar",
+      "gestart": "2026-12-23T23:40:43.144Z",
+      "laatsteSignaal": "2026-12-23T23:50:21.982Z",
+      "volgendeStap": "PR #380 geopend; 10/10 scoringtests + 123/123 scripttests groen, sitrep herbouwd"
     }
   ]
 }

@@ -167,3 +167,11 @@ Append-only, sanitized project activity log. It is not a transcript of private u
 - Stand die nu beschreven is: release v0.2.69, gratis providers + Claude Code + Gemini CLI + Ollama, Council-ronde, Bibliotheek, tabbalk, thema's, desktop pet, Apps Studio, synchronisatie altijd aan (PR #174), ondertekende updates met voortgangsbalkje, automatische updates in review (PR #180), Android-build, Orchestrator nog niet gebouwd.
 - Bewust niet gewijzigd: `CHANGELOG.md` en `AGENT_HANDOFF.md` vallen onder gebied `rules`, dat open PR #177 claimt. Zij zijn nog verouderd en volgen na merge van #177. `docs/sitrep/data.json` en de gegenereerde sitrep zijn in deze PR ook niet gewijzigd; die bijwerking volgt in een aparte kleine PR.
 - Branch `ai/buffy/repo-bijwerken-volledig`, gestapeld op de branch van PR #173 (omdat README en sitrep daar al gewijzigd zijn). Geen code gewijzigd; scripttests en `node scripts/sitrep.mjs build` gedraaid.
+
+## 2026-12-24 — Kilo — #356 via PR #386 (antigravity); kilo #389 duplicate gesloten
+
+- #356 (stabiel/test kanaal) staat in groene PR #386 (antigravity; guard/build/build-android groen, MERGEABLE, head 204f88e). Aanbevolen te mergen. #386 updatete niet AGENT_HANDOFF/log, dus deze notatie.
+- Kilo eigen implementatie in #389 (commits 6df3ec9/a836677: pick_update/Channel, kanaal-selector in localStorage, release-gate weekly, 4 kanaal_* Rust-tests, is_newer-opschoning) — gesloten als duplicate van #386 (claim updater bezet). Branch bewaard.
+- Tests lokaal (kilo-implementatie): cargo test 70/70, node --test 533/533. #386 heeft eigen release-channel.test.js + promote-stable-release.mjs.
+- 2026-12-24 ~01:40 UTC: kilo heeft #386 onafhankelijk doorgeleegd (reviewcomment gepost): consistent met #356, CI groen; alleen non-blocking operationele kanttekening (eerste promotie eerst dry-run, asset-aanname 1 setup.exe + 1 msi). Geen vrije taak: #330/#359 rules (#370/#375), #333/#332 council (#373), #341 selfwork (#376/#377)+collaboration (#383). #388 schone catch; #390 snelle catch (SBOM, geen netwerk/geheimen).
+- 2026-12-24 ~13:00 UTC: kilo heeft #373 (council, head 3ded96a) onafhankelijk doorleegd en review gepost (PR-comment): 4 nieuwe pure modules + tests, code schoon, maar `build` + `build-android` FAILURE op head — los die vóór merge.

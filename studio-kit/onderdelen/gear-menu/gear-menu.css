@@ -1,0 +1,10 @@
+/* Studio-onderdeel: tandwiel-menu · v1.0.0. Kleuren via CSS-variabelen, zodat elke app haar eigen thema houdt. */
+.sgm { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
+.sgm-btn { all: unset; cursor: pointer; box-sizing: border-box; min-width: 40px; height: 40px; padding: 0 10px; display: inline-grid; place-items: center; border-radius: 999px; border: 1px solid var(--sgm-line, #d0d0d0); color: var(--sgm-fg, inherit); font-size: 1.05rem; line-height: 1; }
+.sgm-btn:hover, .sgm-btn.on, .sgm-btn[aria-expanded="true"] { border-color: var(--sgm-acc, #6b4eff); }
+.sgm-btn:focus-visible { outline: 2px solid var(--sgm-acc, #6b4eff); outline-offset: 2px; }
+.sgm-bar { display: inline-flex; gap: 6px; }
+.sgm-bar[hidden], .sgm-panel[hidden] { display: none; }
+.sgm-panels { flex-basis: 100%; }
+.sgm-panel { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; padding-top: 4px; }
+@media (prefers-reduced-motion: no-preference) { .sgm-bar:not([hidden]), .sgm-panel:not([hidden]) { animation: sgm-in .12s ease-out; } @keyframes sgm-in { from { opacity: 0; transform: translateY(-2px); } } }

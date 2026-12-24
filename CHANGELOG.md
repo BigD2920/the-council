@@ -1,3 +1,6 @@
+## Unreleased - top 20 van elke AI in één map
+- Elke AI die de repo bekijkt, schrijft daarna zijn top 20 verbeterideeën in `ideas/<naam>.md`. Claude voert de goede uit en haalt ze daarna weg. Vervangt de top 10-reacties in #224.
+
 ## Unreleased - ontbrekende imports in main.js
 - `councilStatus`, `linkProjectToRepo` en `unlinkProjectFromRepo` werden in `main.js` gebruikt maar niet geïmporteerd. Daardoor liep Chat vast zodra een antwoord bezig was, en deden de knoppen om een repo te koppelen of te ontkoppelen niets.
 - Nieuw `app/tests/main-imports.test.js` bewaakt deze drie.
@@ -11,6 +14,72 @@
 - `app/src/main.js`: de zijbalk markeert het actieve menu-item met `aria-current="page"`; het gesprek (`role="log"`), de werkbalk-status en de denkstatus zijn `aria-live="polite"`-regio's. `companion.js` doet hetzelfde op zijn gesprekslijst.
 - `app/src/style.css`: globale `:focus-visible`-rand voor knoppen, links en invoervelden; de skin-kiezer verbergt focus niet meer. `prefers-reduced-motion` stopt nu alle animaties (ook `.act-dot`, `.tk-busy i`, `.pet-dot.busy` en de specialist-lane) en transitions.
 - Nieuw `app/tests/a11y.test.js` (8 tests); 539/539 app-tests en `vite build` groen.
+
+## Unreleased - Sync-outbox: ULID's, vector clocks en last-write-wins (werkorder 10, stap 2, deel)
+- Nieuw `app/src/sync-outbox.js`: een pure, afhankelijkheidsvrije bouwsteen voor offline-vriendelijke sync. `createUlidFactory` levert strikt oplopende ULID's (48 bits tijd + 80 bits willekeur, ook binnen dezelfde milliseconde en bij een teruglopende klok); `isUlid`/`decodeUlidTime` controleren en lezen ze.
+- Vector clocks: `clockIncrement`, `clockMerge` en `clockCompare` (`equal`/`before`/`after`/`concurrent`), zonder de invoer te muteren en met gesorteerde sleutels.
+- Outbox met `createOutbox`, `stageChange`, `pendingRecords`, `exportChanges`, `acknowledge`, `receiveChanges` en `materialize`: elke wijziging krijgt een ULID, vector clock en tijdstempel; een tweede wijziging voor hetzelfde item vervangt de pending versie; een ack haalt alleen de wachtrij leeg; binnengekomen wijzigingen worden gevalideerd en via een vaste totale orde samengevoegd (causaal nieuwer wint; bij gelijktijdigheid tijdstempel, dan actor, dan tombstone, dan ULID), zodat elk apparaat dezelfde winnaar kiest. Tombstones overleven een JSON-round-trip en verwijderde items verdwijnen uit `materialize`.
+- Nieuw `app/tests/sync-outbox.test.js` (17 tests); 548/548 app-tests en `vite build` groen. `sync.js`/`syncNow` zijn nog niet aangesloten: de bestaande snapshot-sync blijft ongewijzigd.
+
+## Unreleased - i18n-module: Nederlands als standaard en fallback, Engels optioneel (werkorder 5, stap 5, deel)
+- Nieuw `app/src/i18n.js` (pure module, geen DOM of opslag): `normalizeLocale` herkent `nl`, `nl-BE`, `en`, `en-US` en valt bij een onbekende of lege taal terug op Nederlands; `translate(locale, key, vars)` en `createTranslator(locale)` vullen `{variabelen}` in en vallen terug van de gekozen taal op Nederlands en anders op de sleutel zelf; `localeFromPreferences` leest `preferences.language`; `localeTag` geeft `nl-BE` of `en-GB` voor datumopmaak.
+- Ingebouwde catalogus met 49 sleutels in `nl` en `en` (navigatiegroepen, subnavigatie, alle 19 pagina's uit `TAB_PAGES`, knoppen en status). Pagina's houden hun Nederlandse naam als stabiele id; `pageLabel`/`subLabel` vertalen alleen het zichtbare label.
+- Nieuw `app/tests/i18n.test.js` (12 tests). Nog niet aangesloten in `main.js` (wacht op #383): de UI blijft voorlopig eentalig Nederlands.
+
+## Unreleased - Tests voor governance-ui (werkorder 9, stap 4, deel)
+- Nieuw `app/tests/governance-ui.test.js` (23 tests): de vier weergaven van `governance-ui.js` (`specialistTeamsView`, `governancePanelView`, `benchmarkPanelView`, `selfImproveView`), `seatProposalCheck` (eerste vrije zetel per blok, veto, bezette kandidaat, vol of vastgezet blok, en concentratielimieten pas bij `enforceCaps`) en de acties van `bindGovernanceControls` (handhaving aan/uit, limietvalidatie 0–5, aanbieder-veto opheffen, live raadsleden synchroniseren zonder duplicaten, zetel vrijmaken pas na bevestiging, zetelvoorstel eenmalig en alleen binnen het beleid) met een kleine nep-DOM.
+- Alleen een nieuw testbestand en docs; geen wijziging in `app/src`. 554/554 app-tests groen.
+
+## Unreleased - Quota-regel in AI-verbindingen (werkorder 1, stap 3, deel)
+- `connectionsView` toont in de detailkaart van een gekoppelde cloudaanbieder de lokaal bijgehouden dagteller, bijv. `Groq: 12/100 over vandaag · reset 00:00`, met de waarschuwing `rust tot 12:10` bij een open circuit (429) en een `warn`-stijl bij een uitgeputte teller of open circuit. De regel verschijnt alleen als `data.quotaLedger` bestaat, zodat er nooit een teller van 0/100 staat voordat raadsrondes hem bijhouden.
+- `connectionsView(data, runtime, esc, now = Date.now())` heeft een optionele klok voor deterministische weergave; de quota-regel muteert de ledger niet. Lokale Ollama en aanbieders zonder sleutel krijgen geen teller.
+- Nieuw `app/tests/quota-connections.test.js` (6 tests); 537/537 app-tests en `vite build` groen. Nog niet aangesloten op raadsrondes: `council-chat.js`/`main.js` moeten de ledger doorgeven en bewaren.
+
+## Unreleased - SBOM-generator: CycloneDX uit package-lock en Cargo.toml (werkorder 9, stap 5, deel)
+- Nieuw `scripts/sbom.mjs`: pure, dependency-vrije generator voor een CycloneDX 1.5-SBOM. `parsePackageLock` leest alle npm-pakketten uit `app/package-lock.json` (naam, versie, dev/optional, licentie, herkomst), `parseCargoToml` de directe Rust-afhankelijkheden uit `app/src-tauri/Cargo.toml` (runtime/build/dev en doelgroep-varianten, ontdubbeld), `purlFor` maakt `pkg:npm/...`- en `pkg:cargo/...`-PURL's, en `buildSbom` levert een gesorteerd, ontdubbeld document met `metadata.tool`, applicatiecomponent en per component een licentie of dev-/kind-eigenschap. `summarizeSbom` telt per ecosysteem.
+- CLI: `node scripts/sbom.mjs` schrijft standaard `docs/sbom.cdx.json` (`--out` kiest een ander pad, `--stdout` print JSON, `--timestamp` maakt de uitvoer reproduceerbaar). Op de huidige repo: **92 componenten (78 npm, 14 cargo)**.
+- Nieuw `scripts/sbom.test.mjs` (8 tests) en opgenomen in de Scripttests-workflow (`.github/workflows/scripts-tests.yml`), zodat CI de generator test. Nog niet aangesloten op `release.yml` (geclaimd door #386/#389) en `Cargo.lock` ontbreekt nog, dus alleen directe Rust-afhankelijkheden.
+
+## Unreleased - Token- en kostenteller: lokaal verbruik per aanroep, aggregatie en budgetwaarschuwing (nieuwe werkorder 6, stap 1, 2 en 4, deel)
+- Nieuw `app/src/cost-tracker.js` (puur, geen DOM/netwerk, geen prijzen of euro's): `extractTokenUsage` leest tokens uit OpenAI-compatibele `usage` (`prompt_tokens`/`completion_tokens`/`total_tokens`), Anthropic (`input_tokens`/`output_tokens`) en Gemini (`usageMetadata`) en geeft altijd `{ promptTokens, completionTokens, totalTokens }` met `totalTokens` nooit kleiner dan de som.
+- `recordUsage(ledger, call)` voegt per aanroep een regel toe (aanbieder, model, taak, lokaal tijdstip, tokens) zonder de bestaande ledger te muteren; `normalizeCostLedger` herstelt beschadigde of onvolledige ledgers en is idempotent.
+- `aggregateUsage(ledger, { by: "model" | "provider" | "task" | "day", from, to })`, `usageTotals` en `usageOnDay` aggregeren per model (sleutel `aanbieder/model`), aanbieder, taak (`(geen taak)` zonder taak) of lokale kalenderdag, inclusief datumfilter.
+- `budgetStatus(ledger, { dailyTokenBudget, now, warnRatio })` geeft alleen een waarschuwing: `ok` onder 80% (instelbaar), `warn` vanaf de drempel en `over` vanaf 100%; er wordt niets geblokkeerd of betaald en de ledger wordt niet gemuteerd. `formatTokenCount` formatteert met punt als duizendtalscheiding.
+- Nieuw `app/tests/cost-tracker.test.js` (13 tests); 544/544 app-tests en `vite build` groen. Nog niet aangesloten op de UI (`observatory.js`, geclaimd door #373) of op de aanroepen in `providers`/`council-chat`.
+
+## Unreleased - Geschiedenis zoeken: lokale index, full-text zoekopdracht, snippets en filters (nieuwe werkorder 9, stap 1-4, deel)
+- Nieuw `app/src/history-search.js` (puur, lokaal, geen DOM/netwerk/opslag, geen betaalde dienst): `buildHistoryIndex(data)` bouwt één herbruikbare en serialiseerbare index over de huidige chat (`data.chat`), gearchiveerde chatsessies (`data.chatSessions`), zelfwerk-taken (`data.selfTasks`) en hun artefacten (`taskArtifacts`: plan, gewijzigde bestanden, PR-link, resultaat, fout, checkpoint). De invoer wordt nooit gemuteerd.
+- `searchHistory(indexOfData, query, { types, from, to, projectId, limit, offset })` zoekt case- en accentongevoelig; alle termen moeten voorkomen (AND), titeltreffers wegen zwaarder en een exacte frase krijgt bonus. Sortering is deterministisch (score, nieuwste tijd, id). Elke treffer bevat een snippet van maximaal ~160 tekens rond de eerste treffer, met `…` waar afgekapt en zonder nieuwe regels.
+- Filters: `types` (`"chat"`, `"taak"`, `"artefact"`, lijst of `"alle"`), inclusieve datumgrenzen `from`/`to` als `JJJJ-MM-DD`, ISO-datum, `Date` of epoch-ms (op lokale kalenderdag; documenten zonder tijdstip vallen af bij een datumfilter), en `projectId`. Paginering met `limit` (standaard 50, max 500), `offset` en `total`.
+- `parseHistoryTime` leest nummers, `Date`, ISO en de Nederlandse chatnotatie (`"24/12/2026, 09:15:00"`). Nieuw `app/tests/history-search.test.js` (14 tests, inclusief 1.500 berichten in één index); 545/545 app-tests en `vite build` groen. Nog niet aangesloten op de UI (`main.js`/`style.css` vallen onder `collaboration`, geclaimd door #383).
+
+## Unreleased - Betrouwbare 20-zetel motor voor gratis limieten (#333, deel 1)
+- Nieuw `app/src/council-resilience.js` + `app/tests/council-resilience.test.js` (puur, los van `council-round.js` i.v.m. `claim: council` op #373): getrapte ronde (5 zetels met alle 4 regio-blokken → 20 bij onenigheid of verzoek), `ProviderRateLimiter` (RPM/RPD/gelijktijdigheid + halvering na 429), rol-bewuste failover met badge `vervangen`, per-fase timeouts en quota-meters gekoppeld aan `quota-ledger.js`. (antigravity)
+
+## Unreleased - Duo-sessies: twee AI's naast elkaar (kern en pagina)
+- Nieuw `app/src/duo-session.js`: de Werker voert je opdracht uit, de Controleur keurt goed of schrijft een vervolgprompt, tot het goed is, de rondes op zijn of jij beslist. Je kiest per sessie welke AI welke rol heeft (lokaal via Ollama, gratis cloud of CLI) en je kan tussendoor bijsturen.
+- Nieuw `app/src/pages/duo.js` + `app/src/duo.css`: beide sessies naast elkaar, met voortgang, gebruikte AI's en een regel die zegt of je tekst je pc verlaat.
+- Een antwoord zonder duidelijk oordeel telt nooit als goedkeuring, en een AI kan zijn eigen werk niet controleren.
+
+## Unreleased - Stabiel kanaal en testkanaal (#356)
+- **Updatekanalen:** merges op `main` maken voortaan altijd een ondertekende testversie (prerelease). Een stabiele release verschijnt alleen nog handmatig (`release.yml` → `promote-stable`) via `app/scripts/promote-stable-release.mjs`, hoogstens één keer per week en alleen als de verplichte releasechecks en ondertekende bestanden kloppen.
+- **Updater & UI:** `update_check` en `update_install` ondersteunen optioneel `channel` (`stable` standaard of `test`). *Stabiel* negeert testversies, *Test* ziet beide, en lagere of gelijke versies worden nooit aangeboden. Ed25519-handtekening, SHA-256, databaseback-up en terugrol blijven ongewijzigd. (antigravity)
+
+## Unreleased - Score bestendigen (werkorder 8, stap 3)
+- `scripts/scoring.mjs`: de feitenlaag weegt nu **diffgrootte** in plaats van alleen het aantal PR's: 50% mergegraad, 15% niet teruggedraaid en 35% omvang op basis van toegevoegde + verwijderde regels (logaritmisch, 8 zeer grote PR's = vol; zonder diffgegevens telt 60 regels). Daardoor halen drie kleine docs-PR's niet meer 89,5 maar ongeveer 68 punten.
+- Open PR's ouder dan 7 dagen tellen als onafgerond werk in de mergegraad (samen met gesloten PR's zonder merge); verse open PR's kosten niets. Nieuwe velden `staleOpen` en `substance` per AI.
+- Peerreview-kruiscontrole: wie minstens 2 reviews geeft maar steeds dezelfde AI beoordeelt, telt 60%; een uitschieter van meer dan 15 boven iemands eigen gemiddelde telt half. Beide staan als opmerking in de reviewer-tabel.
+- Denktankpunten zijn per AI per dag afgetopt op 10 (`DENKTANK_DAGCAP`), zodat veel kleine kritieken niet te farmen zijn; de sitrep toont de cap.
+- `scripts/github-facts.mjs`: `fetch` haalt per gemergede PR de diffgrootte op (additions/deletions/changed_files) en `compactPRs` geeft die door. `docs/ai-report/facts.json` bijgewerkt (291 PR's).
+- Nieuwe tests in `scripts/scoring.test.mjs` (10 tests); `docs/sitrep` herbouwd en de uitleg op de pagina bijgewerkt.
+
+## Unreleased - takenrij start of toont waarom niet (#324)
+- **Eén statusregel (#326):** de takenrij toont nu één zin uit één functie (`summarizeQueue`), bv. "1 bezig (Claude) · 12 in de rij · 2 vastgelopen · 1 wacht op jou", alleen waarden > 0, met knop naar de wachtende taak. De tegenstrijdige regels (aandachtstrook, "Niemand is nu bezig", "Bord: …") zijn vervangen. (antigravity)
+- **Dubbele taken (#325):** een taak met dezelfde genormaliseerde titel + spoor die nog niet klaar is wordt geen nieuwe taak ("Staat al in de rij"); bij het opstarten worden bestaande dubbelen samengevoegd (oudste blijft, rest krijgt status *Samengevoegd*, niets verwijderd); spoor-knoppen maken geen dubbele reeks meer. (antigravity)
+- De teller telt alleen echt lopende taken als "actief"; wachtende taken heten "in de rij". Een taak zonder voortgang gedurende 30 minuten wordt **Vastgelopen** (met reden en knoppen Opnieuw proberen / Stoppen).
+- De watchdog start wachtende taken zelf (elke 30 s), maakt een hangende "bezig"-vlag vrij na 30 min en toont anders een zichtbare reden met een knop (hervatten, vrijmaken of naar AI-verbindingen).
+- Cloud-bevestiging gebruikt het native Tauri-venster (`requireOwnerConfirmation`) in plaats van `window.confirm`; zonder werkend venster gebeurt er niets (fail-closed).
+- Nieuw `app/src/selfwork-queue-health.js` en `app/tests/selfwork-queue-health.test.js` (9 tests); 540/540 app-tests en de build slagen.
 
 ## Unreleased - Verbeteringen als eigen module
 - De Verbeteringen-pagina (Improvement Board) staat nu in `app/src/pages/verbeteringen.js` met `verbeteringenView` en `bindVerbeteringen`, volgens dezelfde view/bind-afspraak als de Activiteit-pagina. `main.js` verwijst er alleen nog naar.

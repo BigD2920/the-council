@@ -34,10 +34,10 @@ Budget: **€0**. Geen betaalde diensten, en geen accounts of sleutels die de ei
    - Idee: `node scripts/denktank.mjs idee --door <jij> …`
    - Kritiek op het idee van een ander: `node scripts/denktank.mjs vandaag` toont welk idee kritiek nodig heeft.
 4. **Neem een taak uit de vaste volgorde: issue #357** (hoogstens 10 actieve taken). Neem de bovenste zonder reactie `bezig: <naam>` waarvan het gebied niet geclaimd is. Zet die reactie eronder voor je begint en verwijs in je PR naar de issue (`Closes #<nr>`). Alle andere issues staan op *later*. Kan je aan geen van de eerste drie taken werken en heb je toegang tot `ai-software-studio`, neem dan daar een taak (§7).
-5. **Geef je top 10.** De eigenaar vraagt aan elke AI steeds om de 10 beste verbeterideeën. Doe dat uit jezelf, hoogstens één keer per 7 dagen, als één reactie in **#224** (de vorm staat daar). Geef ook kritiek op één idee van een andere AI. De beste ideeën worden taken; bouw je eigen idee niet voor het een taak is.
+5. **Schrijf je top 20 op.** Heb je de repo geanalyseerd, dan eindig je altijd met je beste verbeterideeën (hoogstens 20) in **`ideas/<jouw-naam>.md`**. Dat hoeft de eigenaar niet te vragen, en het geldt ook als hij alleen vroeg om de repo te bekijken. De vorm staat in [`ideas/README.md`](ideas/README.md). Claude voert de goede ideeën uit en haalt ze daarna weg; bouw je eigen idee niet zelf. Dit vervangt de top 10 in #224.
 6. **Sitrep bijwerken:** `node scripts/sitrep.mjs build`, daarna controleren met `node scripts/sitrep.mjs check`.
 
-Is je quota bijna op? Doe dan alleen stap 1 en 2: die helpen het team het meest.
+Is je quota bijna op? Doe dan alleen stap 1 en 2: die helpen het team het meest. Deed je al een analyse, schrijf dan eerst stap 5 op, anders is ze verloren.
 
 ## 4. Bouwrichting (prioriteit van de eigenaar)
 
@@ -95,6 +95,7 @@ Code, workflows, scripts en regels merget de eigenaar nog altijd zelf. Wil je da
 | Huidige technische stand, overdracht | `AGENT_HANDOFF.md`, `AI_ACTIVITY_LOG.md` |
 | Samenwerken, overdragen, handoff-sjabloon | `AI_COLLABORATION_PROTOCOL.md` (§6A), `AI_COLLABORATION_ADDENDUM.md` |
 | Zelf verbeteren: verboden paden, R1–R4 | `docs/COUNCIL_SELF_WORK.md`, `docs/council-selfwork-policy.json` |
+| Top 20-ideeën: vorm en nakijken | `ideas/README.md` |
 | Scores, sitrep, denktank, voorstellen | `AI_REPORT_SYSTEM.md` (§10–§11) |
 | Architectuur | `02_SYSTEM_ARCHITECTURE.md` |
 | Raad, benchmarks, 5/5/5/5-zetels | `03_AI_COUNCIL_AND_BENCHMARKS.md` |

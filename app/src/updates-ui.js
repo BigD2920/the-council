@@ -5,9 +5,25 @@ import { normalizeDevices, deviceAge, conflictLabel, platformIcon } from "./sync
 
 export const TOKEN_HELP_URL = "https://github.com/settings/personal-access-tokens/new";
 export const DATA_REPO_NEW_URL = "https://github.com/new?name=the-council-data&visibility=private";
+export const UPDATE_CHANNELS = ["stable", "test"];
+
+/** Alleen "test" schakelt het testkanaal in; alles anders valt veilig terug op "stable". */
+export function normalizeUpdateChannel(channel) {
+  return String(channel || "").trim().toLowerCase() === "test" ? "test" : "stable";
+}
+
+/** Leest het gekozen updatekanaal uit de opgeslagen voorkeuren (standaard: Stabiel). */
+export function getUpdateChannel(data) {
+  return normalizeUpdateChannel(data?.preferences?.updateChannel);
+}
+
+/** Leesbare Nederlandse naam van een updatekanaal. */
+export function updateChannelLabel(channel) {
+  return normalizeUpdateChannel(channel) === "test" ? "Test" : "Stabiel";
+}
 
 export function createUpdateRuntime() {
-  return { status: null, checking: false, installing: false, startedAt: 0, message: "", error: "", syncing: false, syncMessage: "", login: null, conflicts: null, conflictBusy: false };
+  return { status: null, checking: false, installing: false, startedAt: 0, message: "", error: "", syncing: false, syncMessage: "", login: null, conflicts: null, conflictBusy: false, channel: "stable" };
 }
 
 /** Klein voortgangsbalkje rechtsboven zolang een update wordt gecontroleerd, gedownload of geïnstalleerd. */
@@ -66,23 +82,31 @@ export function autoUpdateAllowed(env) {
  * eerst een back-up.
  * Geeft { state: "current" | "available" | "busy" | "error", ... } terug.
  */
-export async function autoUpdateOnce({ invoke, rt, onChange = () => {}, addLog = () => {}, allowed = autoUpdateAllowed() }) {
+export async function autoUpdateOnce({ invoke, rt, onChange = () => {}, addLog = () => {}, allowed = autoUpdateAllowed(), channel }) {
   if (!allowed) return { state: "disabled" };
   if (rt.checking || rt.installing) return { state: "busy" };
+  const ch = normalizeUpdateChannel(channel ?? rt.channel);
+  rt.channel = ch;
   rt.checking = true; rt.startedAt = Date.now(); rt.download = null; rt.error = "";
   onChange();
   let result;
   try {
-    const info = await invoke("update_check");
+    const info = await invoke("update_check", { channel: ch });
     if (!info?.available) {
       rt.pendingUpdate = null;
       rt.latestChecked = info?.current ?? "";
       result = { state: "current", current: info?.current ?? "" };
     } else {
       rt.latestChecked = "";
-      rt.pendingUpdate = { latest: info.latest ?? "", current: info.current ?? "", notes: String(info.notes ?? "").slice(0, 2000) };
-      result = { state: "available", latest: rt.pendingUpdate.latest };
-      addLog(`Nieuwe versie ${result.latest || "?"} gevonden; installeren wacht op jouw bevestiging.`);
+      rt.pendingUpdate = {
+        latest: info.latest ?? "",
+        current: info.current ?? "",
+        notes: String(info.notes ?? "").slice(0, 2000),
+        channel: normalizeUpdateChannel(info.channel ?? ch),
+        prerelease: Boolean(info.prerelease),
+      };
+      result = { state: "available", latest: rt.pendingUpdate.latest, channel: rt.pendingUpdate.channel, prerelease: rt.pendingUpdate.prerelease };
+      addLog(`Nieuwe ${rt.pendingUpdate.prerelease ? "testversie" : "versie"} ${result.latest || "?"} gevonden (${updateChannelLabel(rt.pendingUpdate.channel)}); installeren wacht op jouw bevestiging.`);
     }
   } catch (e) {
     result = { state: "error", error: String(e?.message ?? e) };
@@ -112,9 +136,10 @@ export async function confirmInstall(info, confirmFn = tauriConfirm) {
 /** Installeert de gedetecteerde update nadat de eigenaar het bevestigt (knop rechtsboven of in Instellingen). */
 export async function installPendingUpdate({ rt, invoke, rerender }) {
   if (!rt || rt.installing) return;
+  const ch = normalizeUpdateChannel(rt.pendingUpdate?.channel ?? rt.channel);
   rt.installing = true; rt.startedAt = Date.now(); rt.download = null; rt.error = "";
   rerender?.();
-  try { rt.message = await invoke("update_install"); rt.pendingUpdate = null; }
+  try { rt.message = await invoke("update_install", { channel: ch }); rt.pendingUpdate = null; }
   catch (e) { rt.error = String(e?.message ?? e); }
   rt.installing = false; rerender?.();
 }
@@ -239,6 +264,7 @@ export function formatReleaseNotes(notes, maxChars = MAX_RELEASE_NOTES_CHARS, ma
 export function updatesCard(data, rt, esc) {
   const s = ensureSyncPrefs(data);
   const st = rt.status;
+  const channel = getUpdateChannel(data);
   const releaseNotes = rt.pendingUpdate ? formatReleaseNotes(rt.pendingUpdate.notes) : "";
   const auth = authSummary(st);
   const login = rt.login;
@@ -249,9 +275,10 @@ export function updatesCard(data, rt, esc) {
     : login?.phase === "done" ? `<div class="conn-result ok"><p>✅ Aangemeld. Synchronisatie staat aan; je chats, taken, projecten en Council zijn op al je apparaten gelijk.</p></div>` : "";
   return `<div class="panel upd-card">
   <div class="paneltitle"><h3>🔄 Updates en synchronisatie</h3><span class="pill ${auth.ok ? "conn-ok" : ""}">${st ? `Versie ${esc(st.current)} · ${esc(auth.label)}` : "…"}</span></div>
-  <small class="upd-version-line">${st?.current ? `Geïnstalleerd: v${esc(st.current)}` : "Versie wordt geladen…"}${rt.pendingUpdate ? ` · nieuwste beschikbaar: v${esc(rt.pendingUpdate.latest)}` : rt.latestChecked ? " · je hebt de nieuwste versie" : ""}</small>
+  <small class="upd-version-line">${st?.current ? `Geïnstalleerd: v${esc(st.current)}` : "Versie wordt geladen…"} · kanaal: ${esc(updateChannelLabel(channel))}${rt.pendingUpdate ? ` · nieuwste beschikbaar: v${esc(rt.pendingUpdate.latest)}${rt.pendingUpdate.prerelease ? " (testversie)" : ""}` : rt.latestChecked ? " · je hebt de nieuwste versie" : ""}</small>
   <p><b>Updates worden vanzelf gedetecteerd.</b> The Council controleert op de achtergrond (kort na het starten en daarna regelmatig) op een nieuwe, cryptografisch ondertekende Windows-release. Installeren gebeurt pas nadat jij het bevestigt; daarna controleert de app de Ed25519-handtekening én de SHA-256-controlegetallen en maakt eerst een databaseback-up.</p>
-  ${rt.pendingUpdate ? `<div class="conn-result ok"><p><b>Nieuwe versie ${esc(rt.pendingUpdate.latest)} is beschikbaar.</b> Je hebt ${esc(rt.pendingUpdate.current || st?.current || "?")}. De app installeert alleen als jij het bevestigt.</p><div class="conn-row"><button class="primary" id="upd-install-pending" ${rt.installing ? "disabled" : ""}>${rt.installing ? "Installeren…" : "Installeren en herstarten"}</button><button id="upd-dismiss-pending">Later</button></div>${releaseNotes ? `<details class="upd-help" open><summary>Wat is er nieuw in v${esc(rt.pendingUpdate.latest)}?</summary><p style="white-space:pre-line;margin:6px 0 0">${esc(releaseNotes)}</p></details>` : ""}</div>` : ""}
+  <div class="conn-row"><label for="upd-channel"><b>Updatekanaal</b></label><select id="upd-channel"><option value="stable" ${channel === "stable" ? "selected" : ""}>Stabiel (standaard · hoogstens 1× per week)</option><option value="test" ${channel === "test" ? "selected" : ""}>Test (elke merge op main)</option></select><small>${channel === "test" ? "Je ontvangt ook testversies (prereleases). Lagere versies worden nooit aangeboden." : "Je ontvangt alleen geteste, stabiele releases (hoogstens 1× per week)."}</small></div>
+  ${rt.pendingUpdate ? `<div class="conn-result ok"><p><b>Nieuwe ${rt.pendingUpdate.prerelease ? "testversie" : "versie"} ${esc(rt.pendingUpdate.latest)} is beschikbaar.</b> Je hebt ${esc(rt.pendingUpdate.current || st?.current || "?")}. De app installeert alleen als jij het bevestigt.</p><div class="conn-row"><button class="primary" id="upd-install-pending" ${rt.installing ? "disabled" : ""}>${rt.installing ? "Installeren…" : "Installeren en herstarten"}</button><button id="upd-dismiss-pending">Later</button></div>${releaseNotes ? `<details class="upd-help" open><summary>Wat is er nieuw in v${esc(rt.pendingUpdate.latest)}?</summary><p style="white-space:pre-line;margin:6px 0 0">${esc(releaseNotes)}</p></details>` : ""}</div>` : ""}
   ${st?.can_self_update === false ? "" : `<div class="conn-row"><button id="upd-rollback" ${rt.installing ? "disabled" : ""}>${rt.installing ? "Bezig…" : "Terugrollen naar vorige versie"}</button><small>Alleen als een nieuwe versie problemen geeft: de app haalt de vorige ondertekende release op, controleert handtekening en SHA-256, maakt een back-up en installeert die pas na jouw bevestiging.</small></div>`}
   <p><b>Synchroniseren zonder sleutels:</b> klik één keer op <i>Aanmelden met GitHub</i> op elk apparaat (pc, laptop, gsm). Je krijgt een korte code, bevestigt die op github.com en klaar. Je pc hoeft niet aan te staan: elk apparaat praat rechtstreeks met je privé-repo <b>the-council-data</b>. Op de gsm kunnen minder lokale modellen beschikbaar zijn, maar je chats, taken, projecten en Council zijn hetzelfde.</p>
   <div class="conn-row"><button class="primary" id="upd-login" ${login?.phase === "waiting" ? "disabled" : ""}>${st?.auth_kind === "app" ? "Opnieuw aanmelden met GitHub" : "Aanmelden met GitHub"}</button><button id="upd-delete" ${st?.has_token ? "" : "disabled"}>Afmelden</button></div>
@@ -331,6 +358,22 @@ export function bindUpdates({ getData, rt, invoke, save, addLog, rerender }) {
   if (rollback) rollback.onclick = () => rollbackUpdate({ rt, invoke, rerender });
   const dismissPending = $("#upd-dismiss-pending");
   if (dismissPending) dismissPending.onclick = () => { rt.pendingUpdate = null; rerender(); };
+  const channelSelect = $("#upd-channel");
+  if (channelSelect) channelSelect.onchange = () => {
+    const data = getData();
+    if (!data.preferences || typeof data.preferences !== "object") data.preferences = {};
+    const next = normalizeUpdateChannel(channelSelect.value);
+    data.preferences.updateChannel = next;
+    rt.channel = next;
+    rt.pendingUpdate = null;
+    rt.latestChecked = "";
+    save();
+    addLog(`Updatekanaal ingesteld op ${updateChannelLabel(next)}`);
+    rerender();
+    if (autoUpdateAllowed() && rt.status?.can_self_update !== false) {
+      autoUpdateOnce({ invoke, rt, onChange: rerender, addLog, channel: next });
+    }
+  };
   const now = $("#sync-now");
   if (now) now.onclick = () => runSync({ getData, rt, invoke, save, addLog, rerender });
   const checkConflicts = $("#sync-check-conflicts");
@@ -368,6 +411,7 @@ export async function runSync({ getData, rt, invoke, save, addLog, rerender }) {
  * De downloadvoortgang wordt vanaf de start gevolgd, ook als de instellingenpagina niet open is.
  */
 export async function startupUpdatesAndSync({ getData, rt, invoke, save, addLog, rerender, setBanner, timers = { setTimeout: (fn, ms) => setTimeout(fn, ms), setInterval: (fn, ms) => setInterval(fn, ms) } }) {
+  rt.channel = getUpdateChannel(getData());
   await refreshUpdateStatus(rt, invoke);
   listenUpdateProgress(rt);
   rerender();
@@ -375,10 +419,11 @@ export async function startupUpdatesAndSync({ getData, rt, invoke, save, addLog,
   const canAutoUpdate = autoUpdateAllowed() && rt.status?.can_self_update !== false;
   let retryTimer = null;
   const autoTick = async () => {
+    const channel = getUpdateChannel(getData());
     let result;
-    try { result = await autoUpdateOnce({ invoke, rt, onChange: rerender, addLog }); }
+    try { result = await autoUpdateOnce({ invoke, rt, onChange: rerender, addLog, channel }); }
     catch (e) { result = { state: "error", error: String(e?.message ?? e) }; addLog("Automatische update mislukt: " + result.error); }
-    if (result?.state === "available") setBanner?.(`Nieuwe versie ${result.latest} is beschikbaar. Ga naar Instellingen → Updates en synchronisatie om te installeren.`);
+    if (result?.state === "available") setBanner?.(`Nieuwe ${result.prerelease ? "testversie" : "versie"} ${result.latest} is beschikbaar. Ga naar Instellingen → Updates en synchronisatie om te installeren.`);
     // Tijdelijke fout: niet 6 uur wachten maar over 15 minuten opnieuw proberen.
     if (result?.state === "error" && canAutoUpdate) {
       if (retryTimer !== null && typeof timers.clearTimeout === "function") timers.clearTimeout(retryTimer);

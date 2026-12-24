@@ -1,12 +1,12 @@
-import { AGENT_OPTIONS, SELFWORK_TRACKS, SELF_IMPROVEMENT_TASK, extractAgentLabel, hasAnyAgent, planPrompt, runPrompt } from "./selfwork-ui.js";
+import { AGENT_OPTIONS, SELFWORK_TRACKS, SELF_IMPROVEMENT_TASK, extractAgentLabel, hasAnyAgent, planPrompt, requireOwnerConfirmation, runPrompt } from "./selfwork-ui.js";
+import { markStuckTasks, queueBlocker, queueCounts, summarizeQueue } from "./selfwork-queue-health.js";
 import { TASK_STATES, ensureSoundPrefs, notifyTaskTransition, playTaskTone, renderProgressBar } from "./selfwork-uitvoering.js";
 import { COOLDOWN_OPTIONS, addTask, buildHandoffPrompt, cleanCliError, ensureAutoResumePrefs, ensureTasks, formatCooldownRemaining, isUsageLimitError, parseCheckpointError, prLink } from "./selfwork-taken.js";
 import { taskErrorCard } from "./error-card.js";
-import { attentionInfo, attentionStrip, formatWaiting, sortTasksForAttention } from "./task-attention.js";
+import { attentionInfo, formatWaiting, sortTasksForAttention } from "./task-attention.js";
 import { taskTimelineHtml } from "./task-timeline.js";
 import { maybeNotify, attentionTasks } from "./attention-notify.js";
 import { whoIsBusy, teamSummary } from "./team-view.js";
-import { boardSummary } from "./task-board.js";
 import { inputCardHtml, buildInputCard } from "./input-card.js";
 
 // De doorlopende takenrij: de takenlijst (tasksPanel), doorlopende verwerking (processTasks)
@@ -20,7 +20,15 @@ export function tasksPanel(data, rt, esc, { open = false } = {}) {
   const sounds = ensureSoundPrefs(data);
   const autoRes = ensureAutoResumePrefs(data);
   const paused = data.selfWorkPaused === true;
-  const active = tasks.filter(t => !["klaar", "fout", "gestopt", "overdracht"].includes(t.state)).length;
+  const counts = queueCounts(tasks);
+  const active = counts.active;
+  const blocker = queueBlocker({ data, rt, status: rt?.lastStatus || null, hasAgent: rt?.lastStatus ? hasAnyAgent(rt.lastStatus) : true });
+  const busyNames = (() => { const t = whoIsBusy(tasks); return /^Niemand/.test(t) ? "" : t.replace(/ (is|zijn) bezig\.$/, ""); })();
+  const summary = summarizeQueue(tasks, { blocker, paused, busyNames });
+  const statusLine = summary.headline;
+  const gotoBtn = summary.waitingTaskId ? `<button data-task-goto="${esc(summary.waitingTaskId)}">Bekijk wat wacht</button>` : "";
+  const fixBtn = blocker?.action?.label ? `<button class="primary" data-task-fix="${esc(blocker.action.id)}">${esc(blocker.action.label)}</button>` : "";
+  const blockerHtml = `<div class="conn-result ${["blocked", "stuck"].includes(summary.tone) ? "err" : "ok"}" id="tk-status-line" data-tone="${summary.tone}"><p>${esc(statusLine)}</p>${fixBtn || gotoBtn ? `<div class="backup-actions">${fixBtn}${gotoBtn}</div>` : ""}</div>`;
   const handoffCount = tasks.filter(t => t.state === "overdracht").length;
   const doneCount = tasks.filter(t => t.state === "klaar").length;
   const waitingCount = tasks.filter(t => t.state === "wacht" && t.plan).length;
@@ -44,7 +52,7 @@ export function tasksPanel(data, rt, esc, { open = false } = {}) {
   <label style="display:inline-flex;align-items:center;gap:4px"><input type="checkbox" id="tk-autoresume-enabled" ${autoRes.enabled ? "checked" : ""}> 🔄 Automatisch hervatten na limiet</label>
   <label style="display:inline-flex;align-items:center;gap:4px">Wachttijd: <select id="tk-autoresume-min">${COOLDOWN_OPTIONS.map(m => `<option value="${m}" ${autoRes.cooldownMin === m ? "selected" : ""}>${m} min</option>`).join("")}</select></label>
 </div></details>`;
-  const rows = sortTasksForAttention(tasks).slice(0, 15).map(t => {
+  const rows = sortTasksForAttention(tasks.filter(t => t.state !== "samengevoegd")).slice(0, 15).map(t => {
     const [label, cls] = TASK_STATES[t.state] || TASK_STATES.nieuw;
     const att = attentionInfo(t);
     const waitNote = att && att.since ? formatWaiting(att.since) : "";
@@ -54,7 +62,7 @@ export function tasksPanel(data, rt, esc, { open = false } = {}) {
     const handoffBlock = (t.state === "overdracht" || t.checkpointBranch)
       ? `<div class="conn-result ok"><small>🛟 Werk niet verloren — bewaard voor overdracht${t.checkpointBranch ? ` op branch <code>${esc(t.checkpointBranch)}</code>` : ""}${t.checkpointCommit ? ` (commit <code>${esc(t.checkpointCommit)}</code>)` : ""}${t.changedFiles?.length ? ` · ${t.changedFiles.length} bestand(en)` : ""}${cooldownNote ? ` · 🔄 ${esc(cooldownNote)}` : ""}</small>${errorText ? `<p>${esc(errorText)}</p>` : ""}<div class="backup-actions"><button class="primary" data-task-resume="${t.id}">▶ Verderwerken vanaf checkpoint</button><button data-task-copy-handoff="${t.id}">📋 Kopieer overdrachtsprompt voor andere AI</button>${t.draftPr ? `<a class="obs-get-link" href="${esc(t.draftPr)}" target="_blank" rel="noopener noreferrer">Draft PR bekijken ↗</a>` : ""}</div><details><summary>Overdrachtsprompt bekijken (voor Antigravity / ChatGPT / Copilot / Gemini / andere pc)</summary><pre class="sw-pre">${esc(buildHandoffPrompt(t))}</pre></details></div>`
       : "";
-    return `<li class="tk ${cls}"><div class="tk-head"><i></i><b>${esc(t.text.split("\n")[0].slice(0, 120))}</b><span>${label}</span></div>
+    return `<li class="tk ${cls}" id="tk-row-${esc(t.id)}"><div class="tk-head"><i></i><b>${esc(t.text.split("\n")[0].slice(0, 120))}</b><span>${label}</span></div>
 ${renderProgressBar(t, esc)}
 <small class="obs-muted">${esc(t.at)}${waitNote ? ` · wacht al ${esc(waitNote)}` : ""}${t.track ? ` · spoor: ${esc(t.track)}` : ""}${pr ? ` · <a href="${esc(pr)}" target="_blank" rel="noopener noreferrer">${t.state === "overdracht" ? "draft PR ↗" : "pull request ↗"}</a>` : ""}</small>
 ${t.state === "wacht" ? `<details open><summary>Plan</summary><pre class="sw-pre">${esc(t.plan)}</pre></details><div class="backup-actions"><button class="primary" data-task-ok="${t.id}">✓ Goedkeuren en uitvoeren</button><button class="reject" data-task-stop="${t.id}">Niet doen</button></div>` : ""}
@@ -63,12 +71,12 @@ ${t.state === "klaar" && t.output ? `<details><summary>Resultaat</summary><pre c
 ${taskTimelineHtml(t, esc)}
 ${t.state === "fout" ? `${taskErrorCard(t, errorText, esc)}${t.checkpointBranch ? handoffBlock : ""}` : ""}
 ${t.state === "gestopt" ? `<small class="obs-muted">Gestopt.</small> <button data-task-retry="${t.id}">Opnieuw</button>` : ""}
+${t.state === "vastgelopen" ? `<div class="conn-result err"><p>${esc(t.error || "Geen voortgang.")}</p><div class="backup-actions"><button class="primary" data-task-unstick="${t.id}">Opnieuw proberen</button><button class="reject" data-task-stop="${t.id}">Stoppen</button></div></div>` : ""}
 ${["nieuw", "goedgekeurd"].includes(t.state) ? `<button class="reject" data-task-stop="${t.id}">Stoppen</button>` : ""}</li>`;
   }).join("");
-  return `<details class="panel tk-panel" ${open || active || handoffCount ? "open" : ""}><summary><b>🛠️ Doorlopende takenrij</b> <span class="pill ${active && !paused ? "st-busy" : ""}">${paused ? "gepauzeerd" : `${active} actief`}${handoffCount ? ` · 🛟 ${handoffCount} overdracht` : ""} · ${doneCount} klaar · ${tasks.length} totaal${attentionCount > 0 ? ` · 🔔 ${attentionCount} aandacht` : ""}</span></summary>
+  return `<details class="panel tk-panel" ${open || active || handoffCount ? "open" : ""}><summary><b>🛠️ Doorlopende takenrij</b> <span class="pill ${active && !paused ? "st-busy" : ""}" data-queue-summary>${esc(summary.pill)}</span></summary>
 <p class="obs-muted">The Council werkt stap voor stap aan de repo; bij een limiet neemt de tweede AI over en blijft het werk bewaard.</p>
-${attentionStrip(tasks, esc)}
-<p class="obs-muted" style="margin:4px 0;font-size:0.84rem">👥 ${esc(whoIsBusy(tasks))} · 📋 Bord: ${boardSummary(tasks).columns.map(c => `${c.label} ${c.count}`).join(", ")}</p>
+${blockerHtml}
 <div class="tk-start-grid"><button class="primary" id="tk-self-improve">🔎 Zoek zelf verbeterkansen</button>${primaryTracks}${waitingCount > 1 ? `<button class="primary" id="tk-approve-all">✓ Alle ${waitingCount} plannen goedkeuren</button>` : ""}<button id="tk-toggle-pause">${paused ? "▶ Hervat takenrij" : "⏸ Pauzeer takenrij"}</button></div>
 ${moreTracks ? `<details class="tk-more"><summary>Meer stappenplannen (${SELFWORK_TRACKS.length - 4})</summary><div class="tk-start-grid">${moreTracks}</div></details>` : ""}
 ${soundControls}
@@ -76,9 +84,10 @@ ${rows ? `<ul class="tk-list">${rows}</ul>` : `<p class="obs-muted">Nog geen tak
 }
 
 /** Werkt de takenrij doorlopend af op de achtergrond (multi-AI, eerlijke voortgang, optionele geluiden en WIP-checkpoints). */
-export async function processTasks({ getData, rt, invoke, save, addLog, rerender, playSound = playTaskTone }) {
+export async function processTasks({ getData, rt, invoke, save, addLog, rerender, playSound = playTaskTone, confirmFn }) {
   if (rt.running) return;
   if (getData()?.selfWorkPaused === true) return;
+  markStuckTasks(ensureTasks(getData()));
   const next = () => {
     const d = getData();
     if (d?.selfWorkPaused === true) return null;
@@ -88,17 +97,21 @@ export async function processTasks({ getData, rt, invoke, save, addLog, rerender
   let t = next();
   if (!t) return;
   rt.running = true;
+  rt.runningSince = Date.now();
   try {
     while (t) {
       const planning = t.state === "nieuw";
       const dataRef = getData();
       t.state = planning ? "plannen" : "bezig";
       if (!t.startedAt) t.startedAt = Date.now();
+      t.progressAt = Date.now();
+      rt.runningSince = t.progressAt; // per taak, zodat een lange rij niet als hangend geldt
       t.finishedAt = 0;
       t.updatedAt = new Date().toLocaleTimeString("nl-BE", { hour: "2-digit", minute: "2-digit" });
       save(); rerender();
       try {
         const st = await invoke("self_status");
+        rt.lastStatus = st;
         const cloudChoice = planning ? String(rt?.preferredCloud || "") : (t.cloudProvider && t.cloudModel ? `${t.cloudProvider}|${t.cloudModel}` : "");
         const cloudParts = cloudChoice ? cloudChoice.split("|") : [];
         const cloudProvider = cloudParts[0] || "";
@@ -107,8 +120,7 @@ export async function processTasks({ getData, rt, invoke, save, addLog, rerender
         if (!st?.git || (!hasAnyAgent(st) && !cloudReady)) throw new Error("Git of een gekozen lokale/cloud-AI ontbreekt. Kies een model bij Zelf verbeteren.");
         if (planning && cloudReady) {
           if (cloudProvider !== "ollama") {
-            if (typeof globalThis.confirm !== "function") throw new Error("Cloud-uitvoering geblokkeerd: expliciete bevestiging is niet beschikbaar.");
-            if (!globalThis.confirm("Het gekozen cloudmodel ontvangt de opdracht en geselecteerde repo-context voor een read-only voorstel. Controleer dat het account gratis (€0) is. Er is geen betaalde fallback. Doorgaan?")) {
+            if (!await requireOwnerConfirmation("Het gekozen cloudmodel ontvangt de opdracht en geselecteerde repo-context voor een read-only voorstel. Controleer dat het account gratis (€0) is. Er is geen betaalde fallback. Doorgaan?", confirmFn)) {
               t.state = "nieuw"; dataRef.selfWorkPaused = true; save(); rerender(); return;
             }
           }
@@ -116,8 +128,7 @@ export async function processTasks({ getData, rt, invoke, save, addLog, rerender
           t.cloudModel = cloudModel;
         }
         if (!planning && t.cloudProvider && t.cloudModel && t.cloudProvider !== "ollama") {
-          if (typeof globalThis.confirm !== "function") throw new Error("Cloud-uitvoering geblokkeerd: expliciete bevestiging is niet beschikbaar.");
-          if (!globalThis.confirm("Het goedgekeurde voorstel wordt uitgevoerd door het gekozen cloudmodel. Maximaal vier goedgekeurde bestanden en repo-context worden gedeeld. Controleer dat het account gratis (€0) is. Doorgaan?")) {
+          if (!await requireOwnerConfirmation("Het goedgekeurde voorstel wordt uitgevoerd door het gekozen cloudmodel. Maximaal vier goedgekeurde bestanden en repo-context worden gedeeld. Controleer dat het account gratis (€0) is. Doorgaan?", confirmFn)) {
             t.state = "goedgekeurd"; dataRef.selfWorkPaused = true; save(); rerender(); return;
           }
         }
@@ -195,5 +206,5 @@ export async function processTasks({ getData, rt, invoke, save, addLog, rerender
       save(); rerender();
       t = next();
     }
-  } finally { rt.running = false; }
+  } finally { rt.running = false; rt.runningSince = 0; }
 }

@@ -15,6 +15,7 @@ const CATEGORY_BY_STATE = {
   goedgekeurd: "queued",
   klaar: "done",
   gestopt: "stopped",
+  samengevoegd: "stopped",
 };
 const CATEGORY_RANK = { attention: 0, running: 1, queued: 2, done: 3, stopped: 4 };
 

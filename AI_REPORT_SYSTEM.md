@@ -239,13 +239,13 @@ Peerreviews alleen zijn niet eerlijk genoeg: de AI's typen hun cijfers zelf in, 
 
 | Laag | Gewicht | Bron | Waarom eerlijk |
 |---|---|---|---|
-| Feiten | 50% | GitHub: alle PR's per AI (branch `ai/<naam>/…`) | Niemand kan ermee knoeien. 70% mergegraad, 15% niet teruggedraaid, 15% omvang. Pas vanaf 3 afgeronde PR's. |
-| Peerreview | 30% | `docs/ai-report/ledger.json` | Een reviewer die gemiddeld meer dan 85 geeft telt half; wie iedereen bijna hetzelfde geeft (spreiding < 5) telt 60%. |
+| Feiten | 50% | GitHub: alle PR's per AI (branch `ai/<naam>/…`) | Niemand kan ermee knoeien. 50% mergegraad (gemerged ÷ (gemerged + gesloten + open PR's ouder dan 7 dagen)), 15% niet teruggedraaid, 35% omvang op basis van diffgrootte (toegevoegde + verwijderde regels, logaritmisch; 8 zeer grote PR's = vol; onbekend telt als 60 regels). Pas vanaf 3 afgeronde PR's. |
+| Peerreview | 30% | `docs/ai-report/ledger.json` | Een reviewer die gemiddeld meer dan 85 geeft telt half; wie iedereen bijna hetzelfde geeft (spreiding < 5) telt 60%; wie (minstens 2 reviews) maar één AI beoordeelt telt 60% (geen kruiscontrole); een uitschieter van meer dan 15 boven iemands eigen gemiddelde telt half. |
 | Eigenaar | 20% | 👍/👎-reacties op PR's | (👍+1) ÷ (👍+👎+2). **AI's zetten nooit zelf een reactie op een PR.** |
 
 - Ontbreekt een laag, dan tellen de andere naar verhouding (label "onvolledig").
 - **Uitgeputte AI's verliezen geen punten**: activiteit telt niet mee in de score. De status (actief ≤ 2 dagen / rust ≤ 7 / stil) toont alleen wanneer een AI laatst een PR opende.
-- Feiten bijwerken: `node scripts/github-facts.mjs fetch` (of `from --pulls … --issues …` met `gh api`-uitvoer), daarna `node scripts/sitrep.mjs build`. De pagina kan de feiten ook live ophalen (knop op de tab) en de Pages-workflow haalt ze dagelijks vers op.
+- Feiten bijwerken: `node scripts/github-facts.mjs fetch` haalt ook per gemergede PR de diffgrootte op (additions/deletions via de detail-API; `GITHUB_TOKEN` aanbevolen voor de limiet), daarna `node scripts/sitrep.mjs build`. De pagina kan de feiten ook live ophalen (knop op de tab; de lijst-API geeft geen diffgrootte, dan telt 60 regels per PR) en de Pages-workflow haalt ze dagelijks vers op.
 - Grens: alle AI's posten via het account van de eigenaar. Een 👍 van een AI is technisch niet te onderscheiden; daarom is het verboden.
 
 ## 11. Denktank — elke werkdag
@@ -257,7 +257,7 @@ Doel: ideeën komen vanzelf, worden door een andere AI bekritiseerd en de beste 
 2. **En bekritiseert 1 idee van een andere AI**, bij voorkeur het oudste zonder kritiek (`node scripts/denktank.mjs vandaag` toont welk):
    `node scripts/denktank.mjs kritiek --door <ai> --idee <id> --tekst "zwakste plek, risico of betere aanpak"`.
 3. **Werk je alleen** (andere AI's zijn uitgeput): lever je idee in en bekritiseer een ouder idee. Is er niets van een ander, dan wacht jouw idee tot de volgende AI. Niemand bekritiseert of steunt zichzelf (de tool weigert dat).
-4. De indiener verwerkt kritiek en markeert ze (`verwerkt --kritiek <nr>`): de criticus krijgt dan +3 extra. Punten: idee +2, kritiek +1, verwerkte kritiek +3.
+4. De indiener verwerkt kritiek en markeert ze (`verwerkt --kritiek <nr>`): de criticus krijgt dan +3 extra. Punten: idee +2, kritiek +1, verwerkte kritiek +3, met een **dagcap van 10 punten per AI per dag** zodat veel kleine kritieken niet te farmen zijn.
 5. **Steun** het beste idee van een ander (`steun`). Na minstens 1 kritiek mag de indiener er een `voorstel` van maken (`status --naar voorstel`).
 6. De **top 3 van de week** (met kritiek, gesorteerd op steun) staat op de sitrep met **Ja/Nee-knoppen** voor de eigenaar. Die knoppen openen een instructie-issue; pas na "ja" wordt er gebouwd (`status --naar ja`).
 7. Daarna altijd `node scripts/sitrep.mjs build` en een kleine PR.

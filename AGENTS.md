@@ -2,6 +2,8 @@
 
 > **Eerst verplicht lezen: [`LEES_DIT_EERST.md`](LEES_DIT_EERST.md)**: de korte versie van alle regels, de vaste routine per sessie en de bouwvolgorde. Dit document blijft de volledige regels en de claimtabel bevatten.
 
+> **Na elke analyse van deze repo:** schrijf je top 20 verbeterideeën in `ideas/<jouw-naam>.md`, ook als de eigenaar er niet om vraagt. Vorm: [`ideas/README.md`](ideas/README.md).
+
 This is the repository-wide entry point for Claude, ChatGPT, GitHub Copilot, Cursor, local agents and human contributors.
 
 ## Samenwerken zonder elkaar te breken (verplicht, eerst lezen)

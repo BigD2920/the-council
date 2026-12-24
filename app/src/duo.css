@@ -1,0 +1,48 @@
+/* Duo-pagina: twee sessies naast elkaar op een breed scherm (2026-12-24). */
+#view:has(.duo-root){width:min(1800px,100%)}
+.duo-root{display:flex;flex-direction:column;gap:14px}
+.duo-root .intro{margin:0}
+.duo-root .btn{border:1px solid var(--line);border-radius:7px;background:var(--panel-2);color:var(--text);padding:9px 14px;font-size:12px;cursor:pointer}
+.duo-root .btn.primary{background:var(--accent);border-color:var(--accent);color:var(--accent-ink);font-weight:bold}
+.duo-root .btn.reject{background:#382a30;color:#e5a5aa}
+.duo-root textarea,.duo-root input:not([type=checkbox]),.duo-root select{background:var(--bg-2);color:var(--text);border:1px solid var(--line);border-radius:8px;padding:10px 12px;font:inherit;font-size:13px;width:100%;min-width:0}
+.duo-tabs{display:flex;gap:8px;overflow-x:auto;margin:0}
+.duo-tabs button{flex:0 0 auto;max-width:240px;border:1px solid var(--line);background:var(--panel);padding:8px 12px}
+.duo-tabs button.sel{border-color:var(--accent)}
+.duo-tabs b,.duo-tabs small{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.duo-tabs small{color:var(--muted);margin-top:3px}
+.duo-form,.duo-next{display:flex;flex-direction:column;gap:10px}
+.duo-picks{display:flex;gap:12px;align-items:flex-end;flex-wrap:wrap}
+.duo-pick{flex:1 1 220px;display:flex;flex-direction:column;gap:5px}
+.duo-root .duo-pick span,.duo-next span,.duo-auto{font-size:12px;color:var(--muted);letter-spacing:0}
+.duo-auto{display:flex;align-items:center;gap:6px;padding-bottom:10px}
+.duo-title{display:flex;justify-content:space-between;align-items:flex-start;gap:16px}
+.duo-title h3{margin:0 0 4px;font-size:16px}
+.duo-title p{margin:0;color:var(--muted);font-size:13px;white-space:pre-wrap;max-height:60px;overflow:auto}
+.duo-title .pill{flex-shrink:0}
+.duo-error{margin:0;color:#e5a5aa;font-size:13px}
+.duo-grid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr) 220px;gap:14px}
+.duo-pane{background:var(--panel);border:1px solid var(--line);border-radius:11px;display:flex;flex-direction:column;height:min(56vh,640px);min-height:300px;min-width:0}
+.duo-pane.duo-active{border-color:var(--accent)}
+.duo-pane>header{height:auto;padding:12px 14px;border-bottom:1px solid var(--line);display:flex;justify-content:space-between;align-items:center;gap:10px}
+.duo-pane>header b,.duo-pane>header small{display:block}
+.duo-pane>header small{letter-spacing:0;font-size:11px;margin-top:3px}
+.duo-log{flex:1;overflow:auto;padding:14px;display:flex;flex-direction:column;gap:14px}
+.duo-log .muted-text{color:var(--muted);font-size:13px;margin:0}
+.duo-msg header{height:auto;padding:0;border:0;display:flex;justify-content:flex-start;gap:8px;margin-bottom:5px}
+.duo-msg header small{letter-spacing:0;font-size:11px}
+.duo-msg .pill{padding:2px 8px}
+.duo-msg>div{white-space:pre-wrap;overflow-wrap:anywhere;font-size:13px;line-height:1.55}
+.duo-you{background:var(--panel-2);border-radius:8px;padding:10px 12px}
+.duo-root aside.duo-progress{width:auto;height:auto;min-height:0;max-height:none;position:static;overflow:visible;align-self:start;padding:0;border:0;background:none;display:block;font-size:12px;color:var(--muted)}
+.duo-progress h3{font-size:12px;color:var(--text);margin:0 0 10px}
+.duo-progress ol,.duo-progress ul{list-style:none;margin:0 0 18px;padding:0;display:grid;gap:10px;overflow-wrap:anywhere}
+.duo-progress ol li{position:relative;padding-left:20px}
+.duo-progress ol li::before{content:"";position:absolute;left:2px;top:4px;width:7px;height:7px;border-radius:50%;border:1px solid var(--muted)}
+.duo-progress .duo-done::before{background:#61d6a5;border-color:#61d6a5}
+.duo-progress .duo-busy{color:var(--text)}
+.duo-progress .duo-busy::before{background:var(--accent);border-color:var(--accent)}
+.duo-steer{display:flex;gap:10px}
+.duo-steer .btn{flex-shrink:0}
+@media (max-width:1250px){.duo-grid{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}.duo-root aside.duo-progress{grid-column:1/-1}}
+@media (max-width:760px){.duo-grid{grid-template-columns:minmax(0,1fr)}.duo-steer{flex-wrap:wrap}}

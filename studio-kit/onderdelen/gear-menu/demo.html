@@ -1,0 +1,12 @@
+<!doctype html><html lang="nl-BE"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Tandwiel-menu · demo</title>
+<link rel="stylesheet" href="gear-menu.css"><style>body{font:16px/1.5 system-ui;margin:24px}</style></head><body>
+<h1>Tandwiel-menu</h1><p>Tik op ⚙, dan op ⏱ of 🎵.</p><div id="spot"></div>
+<script src="gear-menu.js"></script>
+<script>
+const txt = (t) => { const s = document.createElement('span'); s.textContent = t; return s; };
+const menu = StudioGearMenu.create({ items: [
+  { id: 'timer', icon: '⏱', label: 'Timer', build: () => txt('Hier komen de timer-opties.') },
+  { id: 'sound', icon: '🎵', label: 'Achtergrondgeluid', build: () => txt('Hier komen de geluidsopties.') },
+] });
+document.getElementById('spot').appendChild(menu.el);
+</script></body></html>

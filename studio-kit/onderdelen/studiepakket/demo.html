@@ -1,0 +1,21 @@
+<!doctype html><html lang="nl-BE"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Studiepakket demo</title>
+<link rel="stylesheet" href="studiepakket.css">
+<style>body{font-family:system-ui,sans-serif;margin:0;padding:16px;display:grid;gap:24px}section{border:1px solid #ddd;border-radius:12px;padding:12px}</style>
+</head><body>
+<section id="exp"><h2>Export (zoals SneakPeak of de planner)</h2></section>
+<section id="imp"><h2>Import (zoals StudyBuddy)</h2></section>
+<script src="studiepakket.js"></script>
+<script>
+  window.DEMO_ITEMS = [
+    { soort: 'les', id: '2026-12-08_webtech', titel: 'Flexbox en grid', vak: 'Webtechnologie', datum: '2026-12-08T09:00:00.000Z',
+      samenvatting: '## Kern\n- **Flexbox** is voor één richting\n- `display: grid` voor twee richtingen\n\n```css\n.rij { display: flex; gap: 8px; }\n```\n<img src=x onerror="window.__xss=1">',
+      markeringen: [{ tijd: 754, tekst: 'examenvraag!' }], notities: 'Herhalen voor het labo.' },
+    { soort: 'deadline', id: 'd7', titel: 'Dynamische content', datum: '2026-12-20', label: 'Finale deadline', verplicht: true, link: 'https://example.org/d7' },
+    { soort: 'deadline', id: 'd5', titel: 'Winkelmandje', datum: '2026-11-29', label: 'Feedbackdeadline 2' },
+  ];
+  document.getElementById('exp').appendChild(StudioPakket.exportPaneel({ bron: { app: 'Demo', versie: '1.0.0' }, items: () => window.DEMO_ITEMS, bestandsnaam: 'demo' }));
+  window.IMP = StudioPakket.importPaneel({ opslag: StudioPakket.opslag({ sleutel: 'demo' }) });
+  document.getElementById('imp').appendChild(window.IMP);
+</script>
+</body></html>
