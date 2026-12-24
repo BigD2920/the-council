@@ -1,3 +1,10 @@
+## Unreleased - Token- en kostenteller: lokaal verbruik per aanroep, aggregatie en budgetwaarschuwing (nieuwe werkorder 6, stap 1, 2 en 4, deel)
+- Nieuw `app/src/cost-tracker.js` (puur, geen DOM/netwerk, geen prijzen of euro's): `extractTokenUsage` leest tokens uit OpenAI-compatibele `usage` (`prompt_tokens`/`completion_tokens`/`total_tokens`), Anthropic (`input_tokens`/`output_tokens`) en Gemini (`usageMetadata`) en geeft altijd `{ promptTokens, completionTokens, totalTokens }` met `totalTokens` nooit kleiner dan de som.
+- `recordUsage(ledger, call)` voegt per aanroep een regel toe (aanbieder, model, taak, lokaal tijdstip, tokens) zonder de bestaande ledger te muteren; `normalizeCostLedger` herstelt beschadigde of onvolledige ledgers en is idempotent.
+- `aggregateUsage(ledger, { by: "model" | "provider" | "task" | "day", from, to })`, `usageTotals` en `usageOnDay` aggregeren per model (sleutel `aanbieder/model`), aanbieder, taak (`(geen taak)` zonder taak) of lokale kalenderdag, inclusief datumfilter.
+- `budgetStatus(ledger, { dailyTokenBudget, now, warnRatio })` geeft alleen een waarschuwing: `ok` onder 80% (instelbaar), `warn` vanaf de drempel en `over` vanaf 100%; er wordt niets geblokkeerd of betaald en de ledger wordt niet gemuteerd. `formatTokenCount` formatteert met punt als duizendtalscheiding.
+- Nieuw `app/tests/cost-tracker.test.js` (13 tests); 544/544 app-tests en `vite build` groen. Nog niet aangesloten op de UI (`observatory.js`, geclaimd door #373) of op de aanroepen in `providers`/`council-chat`.
+
 ## Unreleased - Verbeteringen als eigen module
 - De Verbeteringen-pagina (Improvement Board) staat nu in `app/src/pages/verbeteringen.js` met `verbeteringenView` en `bindVerbeteringen`, volgens dezelfde view/bind-afspraak als de Activiteit-pagina. `main.js` verwijst er alleen nog naar.
 - De acties (goedkeuren, uitstellen, afwijzen, opschonen, alle afwijzen, PR-brief kopiëren) staan bij de pagina zelf; `decide` blijft uit `main.js` komen als callback.
