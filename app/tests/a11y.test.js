@@ -59,7 +59,7 @@ test("chat- en voortgangsgebieden zijn live regio's voor schermlezers", () => {
 });
 
 test("elke Enter-afhandeling gebruikt de IME-veilige helper", () => {
-  for (const file of ["main.js", "companion.js", "screen.js", "voice.js"]) {
+  for (const file of ["main.js", "companion.js", "screen.js", "voice.js", "library.js"]) {
     const tekst = src(file);
     assert.match(tekst, /import \{[^}]*isSubmitEnter[^}]*\} from "\.\/a11y\.js"/, `${file} importeert de helper`);
     assert.match(tekst, /isSubmitEnter\(/, `${file} gebruikt de helper`);
@@ -68,6 +68,7 @@ test("elke Enter-afhandeling gebruikt de IME-veilige helper", () => {
   }
   assert.match(src("main.js"), /isSubmitEnter\(event, \{ allowShift: true \}\)/, "commandopalet accepteert Shift+Enter");
   assert.match(src("main.js"), /if\(isSubmitEnter\(e\)\)\{e\.preventDefault\(\);chatForm\?\.requestSubmit\(\);\}/, "chat verstuurt met de helper");
+  assert.match(src("library.js"), /isSubmitEnter\(e, \{ allowShift: true \}\)/, "bibliotheekzoekveld accepteert Shift+Enter");
 });
 
 test("reduced-motion dekt alle animaties en toetsenbordfocus blijft zichtbaar", () => {

@@ -1,5 +1,5 @@
 ## Unreleased - Toegankelijkheid en toetsenbord (werkorder 5, stap 2)
-- `app/src/a11y.js`: één IME-veilige Enter-helper (`isSubmitEnter`, `isImeComposing`; herkent `isComposing` én `keyCode`/`which` 229) en `ariaCurrent`. Gebruikt in `main.js` (chat en commandopalet), `companion.js`, `screen.js` en `voice.js`; de losse `isComposing`-checks zijn daar weg.
+- `app/src/a11y.js`: één IME-veilige Enter-helper (`isSubmitEnter`, `isImeComposing`; herkent `isComposing` én `keyCode`/`which` 229) en `ariaCurrent`. Gebruikt in `main.js` (chat en commandopalet), `companion.js`, `screen.js`, `voice.js` en `library.js` (zoekveld); de losse `isComposing`-checks zijn daar weg.
 - `app/src/main.js`: de zijbalk markeert het actieve menu-item met `aria-current="page"`; het gesprek (`role="log"`), de werkbalk-status en de denkstatus zijn `aria-live="polite"`-regio's. `companion.js` doet hetzelfde op zijn gesprekslijst.
 - `app/src/style.css`: globale `:focus-visible`-rand voor knoppen, links en invoervelden; de skin-kiezer verbergt focus niet meer. `prefers-reduced-motion` stopt nu alle animaties (ook `.act-dot`, `.tk-busy i`, `.pet-dot.busy` en de specialist-lane) en transitions.
 - Nieuw `app/tests/a11y.test.js` (8 tests); 539/539 app-tests en `vite build` groen.
