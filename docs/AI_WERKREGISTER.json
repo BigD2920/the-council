@@ -1,6 +1,6 @@
 {
   "_doc": "AI-werkregister: bron van waarheid voor wie waaraan werkt. Beheer met node scripts/ai-work.mjs (start|ping|klaar). Zie docs/AI_WERKAFSPRAKEN.md. Alleen publieke repo-informatie; nooit persoonlijke gegevens of geheimen.",
-  "bijgewerkt": "2026-12-24T00:17:12.335Z",
+  "bijgewerkt": "2026-12-24T00:17:47.319Z",
   "werk": [
     {
       "agent": "opencode-v2",
@@ -159,11 +159,11 @@
       "taak": "Tests voor governance-ui (werkorder 9, stap 4, deel): views, zetelvoorstelcontrole en bind-acties",
       "claim": "changelog",
       "branch": "ai/opencode-v2/governance-tests",
-      "pr": null,
-      "status": "bezig",
+      "pr": 384,
+      "status": "klaar",
       "gestart": "2026-12-24T00:17:12.335Z",
-      "laatsteSignaal": "2026-12-24T00:17:12.335Z",
-      "volgendeStap": "Lokaal 554/554 app-tests groen; PR openen"
+      "laatsteSignaal": "2026-12-24T00:17:47.319Z",
+      "volgendeStap": "PR #384 geopend; lokaal 23/23 governance-ui-tests en 554/554 app-tests groen; wacht op CI"
     }
   ]
 }
