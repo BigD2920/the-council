@@ -1,6 +1,6 @@
 {
   "_doc": "AI-werkregister: bron van waarheid voor wie waaraan werkt. Beheer met node scripts/ai-work.mjs (start|ping|klaar). Zie docs/AI_WERKAFSPRAKEN.md. Alleen publieke repo-informatie; nooit persoonlijke gegevens of geheimen.",
-  "bijgewerkt": "2026-12-24T00:29:17.959Z",
+  "bijgewerkt": "2026-12-24T00:31:42.354Z",
   "werk": [
     {
       "agent": "opencode-v2",
@@ -159,11 +159,11 @@
       "taak": "Sync-outbox: ULID, vector clock en last-write-wins (werkorder 10, stap 2, deel)",
       "claim": "sync,changelog",
       "branch": "ai/opencode-v2/sync-outbox",
-      "pr": null,
-      "status": "bezig",
+      "pr": 385,
+      "status": "klaar",
       "gestart": "2026-12-24T00:29:17.959Z",
-      "laatsteSignaal": "2026-12-24T00:29:17.959Z",
-      "volgendeStap": "Pure module en tests schrijven"
+      "laatsteSignaal": "2026-12-24T00:31:42.354Z",
+      "volgendeStap": "PR #385 geopend; lokaal 17/17 outbox-tests, 548/548 app-tests en vite build groen; wacht op CI"
     }
   ]
 }
