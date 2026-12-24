@@ -1,4 +1,5 @@
 import { SELFWORK_TRACKS } from "./selfwork-ui.js";
+import { enqueueSelfImprovementProposal, processTasks } from "./selfwork-takenrij.js";
 import { ANSI_LEFTOVER_RE, CLI_NOISE_INLINE, CLI_NOISE_RE, GEMINI_UNTRUSTED_MESSAGE, GEMINI_UNTRUSTED_RE, USAGE_LIMIT_RE, ensureSoundPrefs, playTaskTone } from "./selfwork-uitvoering.js";
 
 // Schone CLI-foutmeldingen, checkpoint-herstel, wachtrij-helpers (auto-hervatten) en het
