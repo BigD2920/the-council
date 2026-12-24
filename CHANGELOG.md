@@ -1,3 +1,7 @@
+## Unreleased - ontbrekende imports in main.js
+- `councilStatus`, `linkProjectToRepo` en `unlinkProjectFromRepo` werden in `main.js` gebruikt maar niet geïmporteerd. Daardoor liep Chat vast zodra een antwoord bezig was, en deden de knoppen om een repo te koppelen of te ontkoppelen niets.
+- Nieuw `app/tests/main-imports.test.js` bewaakt deze drie.
+
 ## Unreleased - Toegankelijkheid en toetsenbord (werkorder 5, stap 2)
 - `app/src/a11y.js`: één IME-veilige Enter-helper (`isSubmitEnter`, `isImeComposing`; herkent `isComposing` én `keyCode`/`which` 229) en `ariaCurrent`. Gebruikt in `main.js` (chat en commandopalet), `companion.js`, `screen.js`, `voice.js` en `library.js` (zoekveld); de losse `isComposing`-checks zijn daar weg.
 - `app/src/main.js`: de zijbalk markeert het actieve menu-item met `aria-current="page"`; het gesprek (`role="log"`), de werkbalk-status en de denkstatus zijn `aria-live="polite"`-regio's. `companion.js` doet hetzelfde op zijn gesprekslijst.
