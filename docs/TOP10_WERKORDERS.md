@@ -22,7 +22,7 @@ Dit zijn de tien werkpakketten uit de grondige herziening (rapport: `the-council
 | 6 | Eén bron van waarheid voor claims, CHANGELOG-deadlock, docs consolideren | `rules` | S | DEELS — stappen 1–2 gedaan (#318); docs-consolidatie (stap 3) open | #318 |
 | 7 | Echte review en identiteit: bot per agent, CODEOWNERS, strengere regelset | `rules` (deels repo-instellingen) | M | OPEN | — |
 | 8 | Automerge en sitrep bestendig maken | `rules` | S/M | OPEN | — |
-| 9 | Kwaliteitspoorten die niet te omzeilen zijn | `rules`, `providers` (tests), overig per bestand | M | DEELS - tests voor `governance-ui` #384 (23 tests: views, zetelvoorstelcontrole, bind-acties); mutatiegate, esc-consolidatie, clippy/fmt, `npm ci`, DOM-smoke, selfwork-tests en Scorecard nog open | #384 |
+| 9 | Kwaliteitspoorten die niet te omzeilen zijn | `rules`, `providers` (tests), overig per bestand | M | DEELS - #384 governance-ui-tests (23 tests: views, zetelvoorstelcontrole, bind-acties), #390 SBOM-generator (CycloneDX 1.5, 8 tests, in Scripttests-workflow); nog open: mutatiegate, esc-consolidatie, clippy/fmt, `Cargo.lock`, `npm ci`, DOM-smoke, selfwork-tests en Scorecard | #384, #390 |
 | 10 | Data, sync en distributie toekomstvast | `sync`, `selfwork`, `updater` | L | OPEN | — |
 
 ## Werkorder 1 — Gratis-first motor: quota-register, failover-ladder en eerlijke limiet-UI
