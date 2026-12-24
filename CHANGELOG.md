@@ -1,3 +1,6 @@
+## Unreleased - Betrouwbare 20-zetel motor voor gratis limieten (#333, deel 1)
+- Nieuw `app/src/council-resilience.js` + `app/tests/council-resilience.test.js` (puur, los van `council-round.js` i.v.m. `claim: council` op #373): getrapte ronde (5 zetels met alle 4 regio-blokken → 20 bij onenigheid of verzoek), `ProviderRateLimiter` (RPM/RPD/gelijktijdigheid + halvering na 429), rol-bewuste failover met badge `vervangen`, per-fase timeouts en quota-meters gekoppeld aan `quota-ledger.js`. (antigravity)
+
 ## Unreleased - Verbeteringen als eigen module
 - De Verbeteringen-pagina (Improvement Board) staat nu in `app/src/pages/verbeteringen.js` met `verbeteringenView` en `bindVerbeteringen`, volgens dezelfde view/bind-afspraak als de Activiteit-pagina. `main.js` verwijst er alleen nog naar.
 - De acties (goedkeuren, uitstellen, afwijzen, opschonen, alle afwijzen, PR-brief kopiëren) staan bij de pagina zelf; `decide` blijft uit `main.js` komen als callback.
