@@ -1,0 +1,29 @@
+<!doctype html><html lang="nl-BE"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Versie en updates · demo</title>
+<link rel="stylesheet" href="../gear-menu/gear-menu.css"><link rel="stylesheet" href="update-check.css">
+<style>body{font:16px/1.5 system-ui;margin:0}main{padding:16px 24px}</style></head><body>
+<main><h1>Versie en updates</h1><p>Tik op ⚙ en dan op 🔄. Parameters: <code>?v=1.1.0&amp;db=1.2.0</code> (db = hoogste versie op een ander toestel; <code>db=geen</code> = zonder db).</p><div id="spot"></div></main>
+<script src="../gear-menu/gear-menu.js"></script><script src="update-check.js"></script>
+<script>
+// Nep-db voor de demo en de test: één document, bewaard in localStorage zodat herladen het behoudt.
+const q = new URLSearchParams(location.search);
+function nepDb() {
+  const K = 'nepdb'; const subs = [];
+  if (q.has('db') && q.get('db') !== 'geen' && !sessionStorage.getItem('nepdb-gezet')) { localStorage.setItem(K, JSON.stringify({ hoogste: q.get('db') })); sessionStorage.setItem('nepdb-gezet', '1'); }
+  const lees = () => { try { return JSON.parse(localStorage.getItem(K)); } catch (e) { return null; } };
+  const snap = () => { const d = lees(); return { exists: !!d, data: () => d }; };
+  window.nepDbZet = (d) => { localStorage.setItem(K, JSON.stringify(d)); subs.forEach((f) => f(snap())); };
+  window.nepDbSchrijf = [];
+  return { doc: () => ({ get: async () => snap(), set: async (d) => { window.nepDbSchrijf.push(d); localStorage.setItem(K, JSON.stringify(d)); }, onSnapshot: (f) => { subs.push(f); } }) };
+}
+window.herladen = Number(sessionStorage.getItem('herladen') || 0);
+const upd = StudioUpdate.create({
+  app: 'Demo', versie: q.get('v') || '1.1.0', datum: '2026-12-08', sleutel: 'demo',
+  nieuw: ['Versie en updates in het tandwiel.', 'Melding als er een nieuwere versie is.'],
+  db: q.get('db') === 'geen' ? null : Promise.resolve(nepDb()),
+  herlaad: () => { sessionStorage.setItem('herladen', String(window.herladen + 1)); location.reload(); },
+});
+const menu = StudioGearMenu.create({ items: [{ id: 'update', icon: '🔄', label: 'Versie en updates', build: upd.paneel }] });
+upd.opMelding = () => menu.open('update');
+document.getElementById('spot').appendChild(menu.el);
+window.upd = upd;
+</script></body></html>

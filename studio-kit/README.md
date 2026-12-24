@@ -31,5 +31,7 @@ node scripts/studio-kit-check.mjs pad/naar/app.html   # checklist uit STANDAARD.
 node --test scripts/studio-kit.test.mjs                # thema's gelijk aan The Council, demo slaagt
 ```
 
+Losse onderdelen (updatecontrole, studiepakket, klein ⚙-menu): zie [`onderdelen/`](onderdelen/README.md).
+
 Bestanden: `studio-kit.js`, `studio-kit.css`, `studio-kit-loader.js`, `demo.html`, `VERSION`, `CHANGELOG.md`, `STANDAARD.md`.
 Thema's wijzigen? Pas `app/src/themes.js` aan én `studio-kit.js`; de test bewaakt dat ze gelijk blijven.

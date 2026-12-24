@@ -1,0 +1,21 @@
+/* Studio-onderdeel: versie en updates · v1.0.0. Kleuren via --sup-acc, --sup-line, --sup-bg, --sup-warn zodat elke app haar thema houdt. */
+.sup-paneel { display: grid; gap: 8px; padding: 8px 2px; max-width: 34rem; font-size: .95rem; line-height: 1.45; }
+.sup-kop b { font-weight: 700; }
+.sup-dim { opacity: .75; }
+.sup-klein { font-size: .85rem; margin: 0; }
+.sup-status { margin: 0; }
+.sup-let-op { color: var(--sup-warn, #a5430f); font-weight: 600; }
+.sup-knop { font: inherit; cursor: pointer; justify-self: start; min-height: 40px; padding: 6px 14px; border-radius: 999px; border: 1px solid var(--sup-acc, #1f5fae); background: var(--sup-acc, #1f5fae); color: var(--sup-acc-ink, #fff); font-weight: 600; }
+.sup-knop:focus-visible, .sup-x:focus-visible, .sup-nieuw summary:focus-visible { outline: 2px solid var(--sup-acc, #1f5fae); outline-offset: 2px; }
+.sup-nieuw summary { cursor: pointer; font-weight: 600; min-height: 32px; }
+.sup-nieuw ul { margin: 4px 0 0; padding-left: 1.2em; }
+.sup-nieuw li { margin: 2px 0; overflow-wrap: anywhere; }
+.sup-balk { position: sticky; top: 0; z-index: 50; display: flex; flex-wrap: nowrap; align-items: center; gap: 8px 12px; padding: 8px max(12px, env(safe-area-inset-left, 0px)); background: var(--sup-bg, #e3ecf8); color: var(--sup-ink, inherit); border-bottom: 1px solid var(--sup-line, #d9dcd3); font-size: .95rem; }
+.sup-balk[hidden] { display: none; }
+.sup-balk.sup-let-op { background: var(--sup-warn-bg, #fbe3d6); }
+.sup-balk-t { flex: 1 1 auto; min-width: 0; overflow-wrap: anywhere; }
+.sup-balk .sup-knop, .sup-x { flex: none; }
+.sup-balk .sup-knop { min-height: 36px; padding: 4px 12px; }
+.sup-balk .sup-knop[hidden] { display: none; }
+.sup-x { all: unset; cursor: pointer; display: inline-grid; place-items: center; width: 40px; height: 40px; border-radius: 50%; }
+.sup-install { margin-top: 10px; display: grid; gap: 6px; justify-items: start; }
