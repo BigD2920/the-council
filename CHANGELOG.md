@@ -18,6 +18,9 @@
 ## Unreleased - top 20 van elke AI in één map
 - Elke AI die de repo bekijkt, schrijft daarna zijn top 20 verbeterideeën in `ideas/<naam>.md`. Claude voert de goede uit en haalt ze daarna weg. Vervangt de top 10-reacties in #224.
 
+## Unreleased - een volle takenlijst wist geen open taken meer
+- `addTask` kapte de lijst af op 60 en gooide zo de oudste taken weg, ook als die nog open stonden. Nu verdwijnen eerst de oudste samengevoegde dubbels en daarna de oudste afgeronde taken (`trimTasks`). Een open taak wordt nooit gewist. Idee 19 van antigravity. (claude)
+
 ## Unreleased - ontbrekende imports in main.js
 - `councilStatus`, `linkProjectToRepo` en `unlinkProjectFromRepo` werden in `main.js` gebruikt maar niet geïmporteerd. Daardoor liep Chat vast zodra een antwoord bezig was, en deden de knoppen om een repo te koppelen of te ontkoppelen niets.
 - Nieuw `app/tests/main-imports.test.js` bewaakt deze drie.
