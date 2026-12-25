@@ -23,6 +23,9 @@ jobs:
       - name: Controleer productie-dependencies (npm audit)
         working-directory: app
         run: npm audit --omit=dev --audit-level=high
+      - name: Lint ontbrekende imports (ESLint no-undef)
+        working-directory: app
+        run: npm run lint
       - name: Test roster invariants
         working-directory: app
         run: npm test

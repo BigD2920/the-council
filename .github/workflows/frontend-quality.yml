@@ -1,0 +1,41 @@
+name: Frontend kwaliteit (ESLint + rooktest)
+# Controleert op ontbrekende imports (ESLint no-undef), unit-tests, Vite-build en opent
+# daarna de gebouwde app in headless Chromium met een nagebootste Tauri-backend (#401).
+on:
+  pull_request:
+    paths: ["app/**", ".github/workflows/frontend-quality.yml"]
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: frontend-quality-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+jobs:
+  frontend-quality:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Install dependencies
+        working-directory: app
+        run: npm install
+      - name: Lint ontbrekende imports (ESLint no-undef)
+        working-directory: app
+        run: npm run lint
+      - name: JavaScript tests
+        working-directory: app
+        run: npm test
+      - name: Build frontend
+        working-directory: app
+        run: npm run build
+      - name: Ensure Chromium is available
+        working-directory: app
+        run: |
+          if [ ! -x /usr/bin/google-chrome ] && [ ! -x /usr/bin/chromium ] && [ ! -x /usr/bin/chromium-browser ]; then
+            npx playwright-core install chromium --with-deps
+          fi
+      - name: Browser smoke test (mock Tauri)
+        working-directory: app
+        run: npm run smoke

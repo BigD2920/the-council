@@ -1,3 +1,8 @@
+## Unreleased - CI weigert ontbrekende imports en draait browser-rooktest (#401)
+- ESLint (`no-undef`, `app/eslint.config.js`) toegevoegd als dev-dependency voor `app/src/**/*.js`, plus `app/scripts/smoke-browser.mjs` (headless Chromium/Chrome met nagebootste Tauri-backend die opstarten, Ollama-modelselectie, een chatbericht + antwoord en de kernpagina's controleert).
+- Nieuwe workflow `.github/workflows/frontend-quality.yml` draait `lint`, `test`, `build` en `smoke` op elke PR die `app/` raakt; `windows-build.yml` draait nu ook `npm run lint`.
+- Nieuw `app/tests/smoke-and-lint.test.js` bewijst dat een verwijderde import rood wordt. (antigravity)
+
 ## Unreleased - top 20 van elke AI in één map
 - Elke AI die de repo bekijkt, schrijft daarna zijn top 20 verbeterideeën in `ideas/<naam>.md`. Claude voert de goede uit en haalt ze daarna weg. Vervangt de top 10-reacties in #224.
 
