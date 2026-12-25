@@ -159,6 +159,8 @@ export function parseRateLimitHeaders(headers, now = Date.now()) {
  * - 429/limiet/quota (of remaining=0 in de headers): circuit gaat direct open voor Retry-After of 15 min.
  * - 3 fouten na elkaar (netwerk/5xx/4xx): circuit open voor 15 min.
  * - een geslaagde aanroep sluit het circuit en zet de foutteller terug op nul.
+ * - `outcome.startedAt` (optioneel): een aanroep die al liep vóór de limiet openging, bewijst niet
+ *   dat de limiet voorbij is. Zo'n late "gelukt" laat een open rate-limit-circuit staan.
  */
 export function recordQuota(ledger, provider, now = Date.now(), outcome = {}) {
   const id = String(provider || "").trim();
@@ -186,11 +188,16 @@ export function recordQuota(ledger, provider, now = Date.now(), outcome = {}) {
     /429|rate.?limit|limiet|quota|too many/i.test(error);
   const previousFails = Number(circuits[id]?.failures) || 0;
   if (ok && !isRateLimit) {
-    delete circuits[id];
+    const open = circuits[id];
+    const startedAt = Number(outcome.startedAt);
+    const startedBeforeLimit = open?.reason === "rate-limit" && open.openUntil > now &&
+      Number.isFinite(open.openedAt) && Number.isFinite(startedAt) && startedAt < open.openedAt;
+    if (!startedBeforeLimit) delete circuits[id];
   } else if (isRateLimit) {
     const cooldown = parsed.retryAfterMs ?? RATE_LIMIT_COOLDOWN_MS;
     circuits[id] = {
       failures: previousFails + 1,
+      openedAt: now,
       openUntil: now + Math.max(cooldown, 0),
       reason: "rate-limit",
     };

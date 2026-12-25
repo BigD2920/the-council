@@ -18,6 +18,10 @@
 - `app/src/selfwork-taken.js` gebruikte `processTasks` en `enqueueSelfImprovementProposal` zonder ze te importeren. Daardoor stopte elke knop van de takenrij met "processTasks is not defined", startte de watchdog nooit, en werd bij het opstarten alles overgeslagen wat daarna kwam: de takenrij, het desktop-huisdier en de controle op updates en synchronisatie.
 - Nieuw `app/tests/selfwork-watchdog-start.test.js`: roept de watchdog aan zoals `main.js` dat doet.
 
+## Unreleased - een late "gelukt" heft een gratis limiet niet meer op
+- Liepen twee aanroepen tegelijk bij dezelfde aanbieder en kreeg er één een limiet (429), dan sloot de andere, die nog lukte, die limiet meteen weer. De raad bleef dan een aanbieder bestoken die moest rusten. `recordQuota` kijkt nu wanneer een aanroep startte (`startedAt`), en `runCouncilRound` geeft dat door.
+- De raadsronde gebruikt nu de echte tijd per aanroep in plaats van de starttijd van de ronde. Idee 17 van antigravity. (claude)
+
 ## Unreleased - Toegankelijkheid en toetsenbord (werkorder 5, stap 2)
 - `app/src/a11y.js`: één IME-veilige Enter-helper (`isSubmitEnter`, `isImeComposing`; herkent `isComposing` én `keyCode`/`which` 229) en `ariaCurrent`. Gebruikt in `main.js` (chat en commandopalet), `companion.js`, `screen.js`, `voice.js` en `library.js` (zoekveld); de losse `isComposing`-checks zijn daar weg.
 - `app/src/main.js`: de zijbalk markeert het actieve menu-item met `aria-current="page"`; het gesprek (`role="log"`), de werkbalk-status en de denkstatus zijn `aria-live="polite"`-regio's. `companion.js` doet hetzelfde op zijn gesprekslijst.

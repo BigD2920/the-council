@@ -241,15 +241,16 @@ export function quotaOutcome(answer) {
  * bijgewerkt en de invallers volgen de gratis-first ladder (open circuit of daglimiet = achteraan).
  * Geeft { final, chair, answers, critique, critic, notes, quota } terug; gooit alleen als niemand geldig kon antwoorden.
  */
-export async function runCouncilRound({ question, context = "", history = [], members, claudeChair = null, allowChairFallback = false, benchPool = [], ask, onProgress = () => {}, onActivity = () => {}, parallel = 3, quotaLedger = null, now = Date.now() }) {
+export async function runCouncilRound({ question, context = "", history = [], members, claudeChair = null, allowChairFallback = false, benchPool = [], ask, onProgress = () => {}, onActivity = () => {}, parallel = 3, quotaLedger = null, now = Date.now }) {
   const act = (m, state, text) => { try { onActivity(memberLabel(m), state, text, m.bloc || ""); } catch { /* weergave mag de ronde nooit breken */ } };
   const secs = ms => (ms / 1000).toFixed(1) + " s";
   const stamp = () => (typeof now === "function" ? now() : now);
   let ledger = quotaLedger ? rollLedger(quotaLedger, stamp()) : null;
   const callAsk = async (m, messages) => {
+    const startedAt = stamp();
     const r = await timedValidated(() => ask(m, messages), question);
     if (ledger && m?.kind === "cloud" && m.provider) {
-      ledger = recordQuota(ledger, m.provider, stamp(), quotaOutcome(r));
+      ledger = recordQuota(ledger, m.provider, stamp(), { ...quotaOutcome(r), startedAt });
     }
     return r;
   };

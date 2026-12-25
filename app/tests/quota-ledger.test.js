@@ -217,3 +217,14 @@ test("UI-regel toont gebruik, limiet, reset en ruststatus", () => {
   );
   assert.equal(formatProviderQuota("onbekend", ledger, NOW), "onbekend: lokaal en onbeperkt · geen daglimiet");
 });
+
+test("alleen een aanroep die na de limiet startte, sluit het rate-limit-circuit", () => {
+  const t0 = new Date(2026, 11, 25, 12, 0, 0).getTime();
+  const open = recordQuota(createQuotaLedger(t0), "groq", t0 + 100, { ok: false, status: 429, startedAt: t0 });
+  const laat = recordQuota(open, "groq", t0 + 500, { ok: true, status: 200, startedAt: t0 + 50 });
+  assert.ok(laat.circuits.groq.openUntil > t0 + 500, "eerder gestarte aanroep laat de limiet staan");
+  const nieuw = recordQuota(open, "groq", t0 + 900, { ok: true, status: 200, startedAt: t0 + 800 });
+  assert.equal(nieuw.circuits.groq, undefined, "later gestarte aanroep sluit het circuit");
+  const zonder = recordQuota(open, "groq", t0 + 900, { ok: true, status: 200 });
+  assert.equal(zonder.circuits.groq, undefined, "zonder startedAt blijft het oude gedrag");
+});
