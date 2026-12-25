@@ -1,3 +1,7 @@
+## Unreleased - welke lokale modellen passen op deze pc (#404, deel 1)
+- Nieuw `app/src/local-advice.js`: deelt lokale modellen in als *past goed*, *kan traag zijn*, *past niet* of *onbekend*, en stelt een Werker en Controleur van verschillende makers voor. Nog niet gekoppeld aan een scherm.
+- Nieuw `app/tests/local-advice.test.js` met 8 tests.
+
 ## Unreleased - top 20 van elke AI in één map
 - Elke AI die de repo bekijkt, schrijft daarna zijn top 20 verbeterideeën in `ideas/<naam>.md`. Claude voert de goede uit en haalt ze daarna weg. Vervangt de top 10-reacties in #224.
 
