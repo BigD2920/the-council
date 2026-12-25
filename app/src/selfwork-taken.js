@@ -139,6 +139,23 @@ export function ensureTasks(data) {
   return data.selfTasks;
 }
 
+export const MAX_TASKS = 60;
+
+/**
+ * Houdt de takenlijst op `max` zonder open werk te verliezen. Eerst verdwijnen de oudste
+ * samengevoegde dubbels, dan de oudste afgeronde taken. Een open taak wordt nooit gewist,
+ * ook niet als de lijst daardoor langer blijft dan `max`.
+ */
+export function trimTasks(tasks, max = MAX_TASKS) {
+  const removeOldest = canGo => {
+    // Nieuwste staat vooraan, dus de oudste is de laatste in de lijst.
+    for (let i = tasks.length - 1; i >= 0 && tasks.length > max; i--) if (canGo(tasks[i])) tasks.splice(i, 1);
+  };
+  removeOldest(t => t.state === "samengevoegd");
+  removeOldest(t => CLOSED_TASK_STATES.has(t.state));
+  return tasks;
+}
+
 let taskSeq = 0;
 
 export function addTask(data, text, { track = "" } = {}) {
@@ -166,7 +183,7 @@ export function addTask(data, text, { track = "" } = {}) {
     at: new Date().toLocaleString("nl-BE"),
   };
   tasks.unshift(t);
-  if (tasks.length > 60) tasks.length = 60;
+  trimTasks(tasks);
   return t;
 }
 
