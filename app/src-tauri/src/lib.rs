@@ -8,6 +8,7 @@ mod task_registry;
 mod secret_store;
 mod sitrep;
 mod browser;
+mod ollama_setup;
 
 #[cfg(desktop)]
 const COMPANION_LABEL: &str = "companion";
@@ -339,7 +340,9 @@ pub fn run() {
             }
             Ok(())
         })
-        .invoke_handler(tauri::generate_handler![ollama_list_models, ollama_chat, ollama_pull, open_project_window,
+        .invoke_handler(tauri::generate_handler![ollama_list_models, ollama_chat, ollama_pull,
+            ollama_setup::ollama_status, ollama_setup::ollama_install, ollama_setup::ollama_start,
+            open_project_window,
             open_companion_window, toggle_companion_window, set_companion_always_on_top,
             open_pet_window, toggle_pet_window, set_voice_shortcut,
             stt::stt_status, stt::stt_prepare, stt::stt_transcribe,

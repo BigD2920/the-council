@@ -48,6 +48,17 @@ export function createMockTauriDispatcher() {
           storedStateJson = String(args?.stateJson ?? "{}");
           revision += 1;
           return revision;
+        case "ollama_status":
+          return {
+            state: "running",
+            installed: true,
+            running: true,
+            can_auto_install: false,
+            winget_available: false,
+            winget_id: "Ollama.Ollama",
+            download_url: "https://ollama.com/download/windows",
+            size_note: "ca. 0,7–1 GB download · minstens 4 GB vrije schijfruimte nodig",
+          };
         case "ollama_list_models":
           return [{ name: "rooktest-model", parameter_size: "7B", size: 4_200_000_000 }];
         case "ollama_chat":
@@ -155,6 +166,17 @@ function installBrowserTauriMock() {
           storedStateJson = String(args?.stateJson ?? "{}");
           revision += 1;
           return revision;
+        case "ollama_status":
+          return {
+            state: "running",
+            installed: true,
+            running: true,
+            can_auto_install: false,
+            winget_available: false,
+            winget_id: "Ollama.Ollama",
+            download_url: "https://ollama.com/download/windows",
+            size_note: "ca. 0,7–1 GB download · minstens 4 GB vrije schijfruimte nodig",
+          };
         case "ollama_list_models":
           return [{ name: "rooktest-model", parameter_size: "7B", size: 4_200_000_000 }];
         case "ollama_chat":

@@ -1,3 +1,8 @@
+## Unreleased - Ollama installeren en starten vanuit de app (#402)
+- Nieuw `app/src-tauri/src/ollama_setup.rs` (geregistreerd in `lib.rs`): herkent *niet geïnstalleerd*, *niet actief* en *actief*, installeert op Windows via winget (`Ollama.Ollama`) met vaste argumenten en zonder vrije invoer, start `ollama serve` met vaste argumenten, en verwijst bij ontbrekend winget of fout altijd naar `https://ollama.com/download/windows`.
+- `app/src/connections.js`: toont per toestand de grootte-indicatie + knop *Installeren* (pas na expliciete bevestiging, fail-closed), knop *Starten* of de lokale modellenlijst.
+- Nieuwe tests: 3 Rust-tests in `ollama_setup::tests` en 4 JS-tests in `app/tests/ollama-setup.test.js`. (antigravity)
+
 ## Unreleased - welke lokale modellen passen op deze pc (#404, deel 1)
 - Nieuw `app/src/local-advice.js`: deelt lokale modellen in als *past goed*, *kan traag zijn*, *past niet* of *onbekend*, en stelt een Werker en Controleur van verschillende makers voor. Nog niet gekoppeld aan een scherm.
 - Nieuw `app/tests/local-advice.test.js` met 8 tests.
