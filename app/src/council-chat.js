@@ -7,6 +7,8 @@ import { devTeamFor, DEV_ROLES, ensureApps } from "./apps.js";
 import { knowledgeContext, memoryConsentFor, rememberFromMessage } from "./personal-memory.js";
 import { SPECIALIST_ROLES, ensureSpecialistTeams, runSpecialistCollaboration, entryLabel, SCREEN_INJECTION_GUARD, isVisionModel, specialistRunView } from "./specialist-teams.js";
 
+import { progressPanel as sharedProgressPanel } from "./ui/progress.js";
+
 export const councilStatus = { text: "", members: [], timeline: [], running: false, specialistRun: null };
 
 export const ACTIVITY_STATES = {
@@ -34,11 +36,14 @@ export function activityPanel(esc) {
     return `<div class="act-member ${st.cls}"><div><i class="act-dot"></i><b>${esc(m.label)}</b></div><small>${esc(st.label)}${m.bloc ? " · " + esc(m.bloc) : ""}</small><p>${esc(m.text)}</p></div>`;
   }).join("");
   const timeline = s.timeline.slice(0, 12).map(t => `<li class="${(ACTIVITY_STATES[t.state] || ACTIVITY_STATES.wacht).cls}"><small>${esc(t.at)}</small> <b>${esc(t.label.split(" · ")[0])}</b>: ${esc(t.text)}</li>`).join("");
+  const steps = s.members.map(m => ({ label: m.label.split(" · ")[0], state: m.state === "klaar" ? "klaar" : m.state === "fout" ? "fout" : m.state === "bezig" ? "bezig" : "wacht" }));
+  const used = [...new Set(s.members.map(m => m.label.split(" · ")[0]))];
   return `<aside class="act-panel"><div class="conn-head"><b>Live activiteit</b><span class="pill ${s.running ? "st-busy" : "st-done"}">${s.running ? "● Bezig" : "Rust"}</span></div>
 ${s.text ? `<p class="act-phase">${esc(s.text)}</p>` : ""}
 ${s.specialistRun ? specialistRunView(s.specialistRun, esc) : ""}
 ${cards || `<p class="act-empty">Stel een vraag in Council-ronde. Hier zie je dan per AI wat die doet.</p>`}
-${timeline ? `<h4>Tijdlijn</h4><ol class="act-timeline">${timeline}</ol>` : ""}</aside>`;
+${timeline ? `<h4>Tijdlijn</h4><ol class="act-timeline">${timeline}</ol>` : ""}
+${sharedProgressPanel({ steps, used, title: "Stappen", usedTitle: "Gebruikt in deze sessie", footer: "" })}</aside>`;
 }
 
 export function makeAsk(invoke) {

@@ -52,9 +52,11 @@ function pane(role, member, log, active, empty) {
   return `<section class="duo-pane ${active ? "duo-active" : ""}" aria-label="${esc(role)}"><header><div><b>${esc(member.label)}</b><small>${esc(role)} · ${esc(place(member))}</small></div>${active ? pill("Bezig", "info") : ""}</header><div class="duo-log">${log.map(message).join("") || `<p class="muted-text">${esc(empty)}</p>`}</div></section>`;
 }
 
+import { progressPanel as sharedProgressPanel } from "../ui/progress.js";
+
 export function progressPanel(duo) {
   const used = [...new Set([duo.worker.label, duo.reviewer.label])];
-  return `<aside class="duo-progress"><h3>Voortgang</h3><ol>${duoSteps(duo).map(s => `<li class="duo-${s.state}">${esc(s.label)}</li>`).join("")}</ol><h3>Gebruikt in deze sessie</h3><ul>${used.map(u => `<li>${esc(u)}</li>`).join("")}</ul><p>${esc(privacyLine(duo))}</p></aside>`;
+  return sharedProgressPanel({ steps: duoSteps(duo), used, footer: privacyLine(duo), title: "Voortgang", usedTitle: "Gebruikt in deze sessie" });
 }
 
 function swapOptions(duo, members) {
