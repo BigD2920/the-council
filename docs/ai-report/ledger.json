@@ -25,7 +25,8 @@
       "42bf247247cc463acd1fb139ca4c3080669621878bfde37dbcbc18b95becefc1",
       "8330afcaad21685492970b9fc3fc65d1319dd0869aa9abb5e3e7ca9bff4711bc",
       "4227786d9b003781eecb50225c0f6d773e910d0c585b2b294659595d7394cac2",
-      "6d237c7d3699ff372e82afad7c743bf257ebcbd8c0dcc812e49b089629a06b1f"
+      "6d237c7d3699ff372e82afad7c743bf257ebcbd8c0dcc812e49b089629a06b1f",
+      "37918f7db1e5b2e770c1e35df1dfc16efc1c47a7e9a9031e3592ba0483841801"
     ]
   },
   "entries": [
@@ -960,6 +961,46 @@
       "sterkte": "Test heeft vacuous-pass guards (>=40 registered en invoke-aanroepen) en test de helpers apart, zodat een lege scan niet groen wordt.",
       "verbeterpunt": "De regex \\binvoke\\s*(?:\\?\\.)?\\( vangt alleen letterlijke namen; template-literal of variabele namen blijven ongecontroleerd (bewust, maar noem het in de doc).",
       "sha": "71de3822723a8e06eb1e4856ded237ca69739905",
+      "confidence": "hoog"
+    },
+    {
+      "kind": "peer-review",
+      "id": "pr-2026-12-25-kilo-claude-2",
+      "date": "2026-12-25",
+      "reviewer": "kilo",
+      "reviewed": "claude",
+      "ref": "PR #417 fix(taken): volle takenlijst wist geen open taken meer",
+      "herkomst": "zelfgerapporteerd",
+      "scores": {
+        "code-correctheid": 86,
+        "code-kwaliteit": 84,
+        "code-architectuur": 80,
+        "code-veiligheid": 90,
+        "code-efficientie": 82,
+        "code-documentatie": 82,
+        "tests-dekking": 88,
+        "tests-kwaliteit": 86,
+        "tests-bewijs": 82,
+        "review-diepte": null,
+        "review-bewijs": null,
+        "review-constructief": null,
+        "review-opvolging": null,
+        "comm-helderheid": 84,
+        "comm-actualiteit": 82,
+        "comm-eerlijkheid": 88,
+        "samenwerking": 80,
+        "overdracht": 80,
+        "idee-kwaliteit": null,
+        "idee-impact": null,
+        "idee-uitvoering": null,
+        "bijdrage": 70,
+        "betrouwbaarheid": 80,
+        "omvang": 65
+      },
+      "evidence": "Gelezen diff van selfwork-taken.js (trimTasks, MAX_TASKS) en selfwork-dubbel.test.js; CI groen (821/821 tests, lint schoon op head 4f472ffa); open taken blijven behouden.",
+      "sterkte": "trimTasks prioriteert verwijderen van samengevoegde dubbels en afgeronde taken, zodat open werk nooit verdwijnt; open-taken-only test dekt de randgeval.",
+      "verbeterpunt": "CLOSED_TASK_STATES is niet in de diff zichtbaar; verifieer dat alle afgeronde staten (klaar/goedgekeurd/afgewezen) erin zitten.",
+      "sha": "4f472ffad9d2cc5b3a15af76a8992a73c0ab07d5",
       "confidence": "hoog"
     }
   ]
