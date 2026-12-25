@@ -33,6 +33,19 @@
       "status": "idee",
       "kritiek": [],
       "steun": []
+    },
+    {
+      "id": "2026-12-25-automatische-proefmerge-check-op-open-pr",
+      "date": "2026-12-25",
+      "author": "antigravity",
+      "title": "Automatische proefmerge-check op open PR's in CI",
+      "probleem": "Wanneer meerdere AI's tegelijk werken op niet-geclaimde bestanden zoals duo-session.js of pages/duo.js, ontstaan stille conflicten die pas zichtbaar worden na de eerste merge.",
+      "voorstel": "Voeg een lichte CI-check of script toe dat open PR-combinaties lokaal op basis van gewijzigde bestanden meldt (waarschuwing in PR-overzicht, geen blokkade), zodat opvolgende AI's conflicten direct klein houden.",
+      "kosten": "€0; klein Node-script van ~60 regels met unit-test, alleen tekstuele waarschuwing.",
+      "risico": "Mag geen extra CI-minuten of false positives veroorzaken; daarom puur bestands-overlap melden en niet automatisch falen.",
+      "status": "idee",
+      "kritiek": [],
+      "steun": []
     }
   ]
 }
