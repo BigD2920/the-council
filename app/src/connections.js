@@ -31,6 +31,7 @@ export async function confirmOllamaInstall(status, confirmFn = tauriConfirm) {
 
 export async function refreshOllamaStatus(runtime, invoke, ms = 4000) {
   runtime.ollamaStatusChecking = true;
+  runtime.ollamaStatusFailed = false;
   try {
     const status = await withTimeout(Promise.resolve().then(() => invoke("ollama_status")), ms, "Ollama-status");
     if (status && typeof status === "object") {
@@ -49,10 +50,14 @@ export async function refreshOllamaStatus(runtime, invoke, ms = 4000) {
       }
       return status;
     }
+    runtime.ollamaStatus = null;
+    runtime.ollamaStatusFailed = true;
   } catch {
     runtime.ollamaStatus = null;
+    runtime.ollamaStatusFailed = true;
   } finally {
     runtime.ollamaStatusChecking = false;
+    runtime.ollamaStatusChecked = true;
   }
   return runtime.ollamaStatus || null;
 }
@@ -232,6 +237,7 @@ export function looksLikeKey(key) {
 export function createRuntime() {
   return {
     loaded: false, providers: [], cli: [], models: {}, loadedProviders: {}, results: {}, busy: {}, batchSummary: null,
+    ollamaStatus: null, ollamaStatusChecking: false, ollamaStatusChecked: false, ollamaStatusFailed: false,
     bench: { running: false, done: 0, total: 0, message: "" },
     aiUpdates: { loaded: false, checking: false, busy: false, running: "", items: [], error: "", summary: "", progress: { done: 0, total: 0 } },
   };
@@ -724,6 +730,8 @@ export async function refreshConnections(runtime, invoke, ms = 8000) {
     runtime.models.ollama = names;
     runtime.ollamaRunning = true;
     runtime.ollamaStatus = { state: "running", installed: true, running: true, can_auto_install: false, winget_available: false, winget_id: OLLAMA_WINGET_ID, download_url: OLLAMA_DOWNLOAD_URL, size_note: OLLAMA_SIZE_NOTE };
+    runtime.ollamaStatusChecked = true;
+    runtime.ollamaStatusFailed = false;
     runtime.providers = [...runtime.providers.filter(p => p.id !== "ollama"), { id: "ollama", label: "Ollama (lokaal)", has_key: names.length > 0 }];
   } catch {
     runtime.ollamaRunning = false;
@@ -894,7 +902,7 @@ export function bindConnections({ getData, runtime, invoke, save, addLog, rerend
   if (!aiUpdates.loaded && !aiUpdates.checking && !aiUpdates.busy) {
     refreshAiTools(runtime, invoke).then(() => rerender?.());
   }
-  if (!runtime.ollamaRunning && !runtime.ollamaStatus && !runtime.ollamaStatusChecking) {
+  if (!runtime.ollamaRunning && !runtime.ollamaStatus && !runtime.ollamaStatusChecked && !runtime.ollamaStatusFailed && !runtime.ollamaStatusChecking) {
     refreshOllamaStatus(runtime, invoke).then(() => rerender?.());
   }
   const prefsNow = () => ensureConnectionPrefs(getData());
@@ -904,7 +912,13 @@ export function bindConnections({ getData, runtime, invoke, save, addLog, rerend
     try { await task(); } finally { runtime.busy[busyKey] = false; rerender(); }
   };
   const refresh = $("#conn-refresh");
-  if (refresh) refresh.onclick = () => { runtime.loaded = false; rerender(); };
+  if (refresh) refresh.onclick = () => {
+    runtime.loaded = false;
+    runtime.ollamaStatus = null;
+    runtime.ollamaStatusChecked = false;
+    runtime.ollamaStatusFailed = false;
+    rerender();
+  };
 
   all("[data-ai-select]").forEach(b => b.onclick = () => { runtime.aiSelected = b.dataset.aiSelect; rerender(); });
 
@@ -942,7 +956,13 @@ export function bindConnections({ getData, runtime, invoke, save, addLog, rerend
     b.textContent = ok ? "Gekopieerd" : "Kopieer: " + cmd;
   });
 
-  all("[data-ollama-scan]").forEach(b => b.onclick = () => { runtime.loaded = false; runtime.ollamaStatus = null; rerender(); });
+  all("[data-ollama-scan]").forEach(b => b.onclick = () => {
+    runtime.loaded = false;
+    runtime.ollamaStatus = null;
+    runtime.ollamaStatusChecked = false;
+    runtime.ollamaStatusFailed = false;
+    rerender();
+  });
   all("[data-ollama-install]").forEach(b => b.onclick = () => installOllamaAction({ runtime, invoke, addLog, rerender }));
   all("[data-ollama-start]").forEach(b => b.onclick = () => startOllamaAction({ runtime, invoke, addLog, rerender }));
 
