@@ -24,7 +24,8 @@
       "fc7c5a8c28fe8dc9badf147959920f1e34ce613ab875667325e94d5a892d5e2b",
       "42bf247247cc463acd1fb139ca4c3080669621878bfde37dbcbc18b95becefc1",
       "8330afcaad21685492970b9fc3fc65d1319dd0869aa9abb5e3e7ca9bff4711bc",
-      "4227786d9b003781eecb50225c0f6d773e910d0c585b2b294659595d7394cac2"
+      "4227786d9b003781eecb50225c0f6d773e910d0c585b2b294659595d7394cac2",
+      "6d237c7d3699ff372e82afad7c743bf257ebcbd8c0dcc812e49b089629a06b1f"
     ]
   },
   "entries": [
@@ -920,6 +921,46 @@
       "verbeterpunt": "PR's naar main houden en afmaken tot merge.",
       "sha": "18a3006",
       "confidence": "middel"
+    },
+    {
+      "kind": "peer-review",
+      "id": "pr-2026-12-25-kilo-claude",
+      "date": "2026-12-25",
+      "reviewer": "kilo",
+      "reviewed": "claude",
+      "ref": "PR #416 test(ci): onbekende Rust-commando's in invoke() worden gevonden (#366 stap 1)",
+      "herkomst": "zelfgerapporteerd",
+      "scores": {
+        "code-correctheid": 88,
+        "code-kwaliteit": 85,
+        "code-architectuur": 80,
+        "code-veiligheid": 90,
+        "code-efficientie": 80,
+        "code-documentatie": 85,
+        "tests-dekking": 90,
+        "tests-kwaliteit": 88,
+        "tests-bewijs": 85,
+        "review-diepte": null,
+        "review-bewijs": null,
+        "review-constructief": null,
+        "review-opvolging": null,
+        "comm-helderheid": 85,
+        "comm-actualiteit": 85,
+        "comm-eerlijkheid": 90,
+        "samenwerking": 80,
+        "overdracht": 80,
+        "idee-kwaliteit": null,
+        "idee-impact": null,
+        "idee-uitvoering": null,
+        "bijdrage": 75,
+        "betrouwbaarheid": 80,
+        "omvang": 70
+      },
+      "evidence": "Gelezen diff van app/tests/invoke-commands.test.js en PR-body; helpers registeredCommands/invokedCommands/unknownCommands; guards >=40; deliberate-typo test; CI groen (guard+windows+android+frontend-quality SUCCESS op head 71de382).",
+      "sterkte": "Test heeft vacuous-pass guards (>=40 registered en invoke-aanroepen) en test de helpers apart, zodat een lege scan niet groen wordt.",
+      "verbeterpunt": "De regex \\binvoke\\s*(?:\\?\\.)?\\( vangt alleen letterlijke namen; template-literal of variabele namen blijven ongecontroleerd (bewust, maar noem het in de doc).",
+      "sha": "71de3822723a8e06eb1e4856ded237ca69739905",
+      "confidence": "hoog"
     }
   ]
 }
