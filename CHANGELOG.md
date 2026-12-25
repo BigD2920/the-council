@@ -2,6 +2,9 @@
 - Nieuw `app/src/local-advice.js`: deelt lokale modellen in als *past goed*, *kan traag zijn*, *past niet* of *onbekend*, en stelt een Werker en Controleur van verschillende makers voor. Nog niet gekoppeld aan een scherm.
 - Nieuw `app/tests/local-advice.test.js` met 8 tests.
 
+## Unreleased - tests vinden onbekende Rust-commando's (#366, stap 1)
+- Nieuw `app/tests/invoke-commands.test.js`: vergelijkt elke letterlijke `invoke("naam")` in `app/src` met `generate_handler![...]` in Rust en noemt bestand en regel bij een typfout. Draait mee met `npm test`, dus ook in CI. (claude)
+
 ## Unreleased - CI weigert ontbrekende imports en draait browser-rooktest (#401)
 - ESLint (`no-undef`, `app/eslint.config.js`) toegevoegd als dev-dependency voor `app/src/**/*.js`, plus `app/scripts/smoke-browser.mjs` (headless Chromium/Chrome met nagebootste Tauri-backend die opstarten, Ollama-modelselectie, een chatbericht + antwoord en de kernpagina's controleert).
 - Nieuwe workflow `.github/workflows/frontend-quality.yml` draait `lint`, `test`, `build` en `smoke` op elke PR die `app/` raakt; `windows-build.yml` draait nu ook `npm run lint`.
