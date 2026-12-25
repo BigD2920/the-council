@@ -3,6 +3,7 @@ import assert from "node:assert/strict";
 import {
   OLLAMA_DOWNLOAD_URL,
   OLLAMA_WINGET_ID,
+  bindConnections,
   connectionsView,
   createRuntime,
   ollamaSetupState,
@@ -150,4 +151,57 @@ test("startOllamaAction start een gestopte Ollama en laadt modellen", async () =
   assert.equal(resErr.state, "error");
   assert.equal(rtErr.results.ollama.ok, false);
   assert.match(rtErr.results.ollama.text, /Kon Ollama niet starten/);
+});
+
+test("mislukte ollama_status herhaalt niet eindeloos bij rerender, wel na klik op Opnieuw zoeken", async () => {
+  const prevDoc = globalThis.document;
+  const scanBtn = { onclick: null };
+  globalThis.document = {
+    querySelector: () => null,
+    querySelectorAll: sel => (sel === "[data-ollama-scan]" ? [scanBtn] : []),
+  };
+  try {
+    const rt = createRuntime();
+    rt.loaded = true;
+    rt.aiUpdates.loaded = true;
+    rt.ollamaRunning = false;
+    let statusCalls = 0;
+    let rerenders = 0;
+    const invoke = async cmd => {
+      if (cmd === "ollama_status") {
+        statusCalls++;
+        throw new Error("ollama_status tijdelijk onbereikbaar");
+      }
+      if (cmd === "provider_list" || cmd === "cli_status") return [];
+      if (cmd === "ollama_list_models") throw new Error("niet actief");
+      return null;
+    };
+    const data = { preferences: {} };
+    const rerender = () => {
+      rerenders++;
+      if (rerenders > 10) throw new Error("eindeloze rerender-lus gedetecteerd");
+      bindConnections({ getData: () => data, runtime: rt, invoke, save: () => {}, addLog: () => {}, rerender });
+    };
+
+    bindConnections({ getData: () => data, runtime: rt, invoke, save: () => {}, addLog: () => {}, rerender });
+    await new Promise(r => setTimeout(r, 30));
+
+    assert.equal(statusCalls, 1, "mislukte ollama_status mag slechts één keer automatisch lopen");
+    assert.equal(rt.ollamaStatusFailed, true);
+    assert.equal(rt.ollamaStatusChecked, true);
+
+    // Extra rerender mag geen nieuwe controle starten.
+    rerender();
+    await new Promise(r => setTimeout(r, 30));
+    assert.equal(statusCalls, 1, "extra rerender mag geen herhaling starten na mislukte controle");
+
+    // Klik op Opnieuw zoeken start wél precies één nieuwe poging.
+    assert.equal(typeof scanBtn.onclick, "function");
+    scanBtn.onclick();
+    await new Promise(r => setTimeout(r, 30));
+    assert.equal(statusCalls, 2, "Opnieuw zoeken moet precies één nieuwe statuscontrole starten");
+  } finally {
+    if (prevDoc === undefined) delete globalThis.document;
+    else globalThis.document = prevDoc;
+  }
 });

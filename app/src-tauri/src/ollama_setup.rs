@@ -190,12 +190,102 @@ fn spawn_ollama_detached(binary: &Path) -> Result<(), String> {
         .map_err(|error| format!("Ollama kon niet worden gestart: {error}"))
 }
 
+const PIPE_TAIL_MAX_BYTES: usize = 8 * 1024;
+
+fn read_pipe_tail<R: std::io::Read>(mut reader: R, max_bytes: usize) -> String {
+    let mut buf = [0u8; 4096];
+    let mut tail: Vec<u8> = Vec::new();
+    while let Ok(n) = reader.read(&mut buf) {
+        if n == 0 {
+            break;
+        }
+        tail.extend_from_slice(&buf[..n]);
+        if tail.len() > max_bytes {
+            let excess = tail.len() - max_bytes;
+            tail.drain(..excess);
+        }
+    }
+    String::from_utf8_lossy(&tail).into_owned()
+}
+
+pub(crate) fn last_output_detail(stdout: &str, stderr: &str, code: Option<i32>) -> String {
+    let pick_last = |text: &str| -> Option<String> {
+        text.split(['\n', '\r'])
+            .rev()
+            .map(str::trim)
+            .find(|line| !line.is_empty())
+            .map(ToString::to_string)
+    };
+    let detail = pick_last(stderr)
+        .or_else(|| pick_last(stdout))
+        .unwrap_or_else(|| {
+            format!(
+                "exitcode {}",
+                code.map(|c| c.to_string()).unwrap_or_else(|| "onbekend".into())
+            )
+        });
+    detail.chars().take(200).collect()
+}
+
+/// Wacht op een child-proces terwijl stdout en stderr continu in aparte threads
+/// worden uitgelezen (begrensd op de laatste bytes), zodat een volle pipebuffer
+/// (zoals bij winget-voortgang) de installatie nooit kan laten vastlopen.
+pub(crate) fn run_child_with_timeout(
+    mut child: std::process::Child,
+    timeout: Duration,
+    timeout_detail: &str,
+) -> Result<(std::process::ExitStatus, String, String), String> {
+    let stdout_handle = child
+        .stdout
+        .take()
+        .map(|out| std::thread::spawn(move || read_pipe_tail(out, PIPE_TAIL_MAX_BYTES)));
+    let stderr_handle = child
+        .stderr
+        .take()
+        .map(|err| std::thread::spawn(move || read_pipe_tail(err, PIPE_TAIL_MAX_BYTES)));
+
+    let start = std::time::Instant::now();
+    let status = loop {
+        match child.try_wait() {
+            Ok(Some(status)) => break Ok(status),
+            Ok(None) => {
+                if start.elapsed() >= timeout {
+                    let _ = child.kill();
+                    let _ = child.wait();
+                    break Err(install_failed_error(timeout_detail));
+                }
+                std::thread::sleep(Duration::from_millis(50));
+            }
+            Err(error) => {
+                let _ = child.kill();
+                let _ = child.wait();
+                break Err(install_failed_error(&error.to_string()));
+            }
+        }
+    };
+
+    let out = stdout_handle
+        .and_then(|handle| handle.join().ok())
+        .unwrap_or_default();
+    let err = stderr_handle
+        .and_then(|handle| handle.join().ok())
+        .unwrap_or_default();
+
+    status.map(|st| (st, out, err))
+}
+
+async fn async_sleep(duration: Duration) {
+    let _ = tauri::async_runtime::spawn_blocking(move || std::thread::sleep(duration)).await;
+}
+
 async fn wait_until_reachable(attempts: usize, step_ms: u64) -> bool {
-    for _ in 0..attempts {
+    for attempt in 0..attempts {
         if is_ollama_reachable().await {
             return true;
         }
-        std::thread::sleep(Duration::from_millis(step_ms));
+        if attempt + 1 < attempts {
+            async_sleep(Duration::from_millis(step_ms)).await;
+        }
     }
     false
 }
@@ -243,10 +333,9 @@ pub async fn ollama_install() -> Result<OllamaStatus, String> {
     {
         let winget = find_winget_binary().ok_or_else(winget_missing_error)?;
         let install_result = tauri::async_runtime::spawn_blocking(move || -> Result<(), String> {
-            use std::io::Read;
             use std::os::windows::process::CommandExt;
 
-            let mut child = Command::new(winget)
+            let child = Command::new(winget)
                 .args(WINGET_INSTALL_ARGS)
                 .stdin(Stdio::null())
                 .stdout(Stdio::piped())
@@ -255,42 +344,17 @@ pub async fn ollama_install() -> Result<OllamaStatus, String> {
                 .spawn()
                 .map_err(|error| install_failed_error(&error.to_string()))?;
 
-            let start = std::time::Instant::now();
-            let status = loop {
-                match child.try_wait() {
-                    Ok(Some(status)) => break status,
-                    Ok(None) => {
-                        if start.elapsed() >= INSTALL_TIMEOUT {
-                            let _ = child.kill();
-                            let _ = child.wait();
-                            return Err(install_failed_error("de installatie duurde langer dan 10 minuten"));
-                        }
-                        std::thread::sleep(Duration::from_millis(500));
-                    }
-                    Err(error) => return Err(install_failed_error(&error.to_string())),
-                }
-            };
+            let (status, out, err) = run_child_with_timeout(
+                child,
+                INSTALL_TIMEOUT,
+                "de installatie duurde langer dan 10 minuten",
+            )?;
 
             if status.success() {
                 return Ok(());
             }
 
-            let mut out = String::new();
-            let mut err = String::new();
-            if let Some(mut stdout) = child.stdout.take() {
-                let _ = stdout.read_to_string(&mut out);
-            }
-            if let Some(mut stderr) = child.stderr.take() {
-                let _ = stderr.read_to_string(&mut err);
-            }
-            let detail = if !err.trim().is_empty() {
-                err.lines().last().unwrap_or("").trim().to_string()
-            } else if !out.trim().is_empty() {
-                out.lines().last().unwrap_or("").trim().to_string()
-            } else {
-                format!("exitcode {}", status.code().map(|c| c.to_string()).unwrap_or_else(|| "onbekend".into()))
-            };
-            let short: String = detail.chars().take(200).collect();
+            let short = last_output_detail(&out, &err, status.code());
             Err(install_failed_error(&short))
         })
         .await
@@ -356,5 +420,43 @@ mod tests {
         let detail_fail = install_failed_error("exitcode 1");
         assert!(detail_fail.contains("exitcode 1"));
         assert!(detail_fail.contains(OLLAMA_DOWNLOAD_URL));
+    }
+
+    #[test]
+    fn proces_met_meer_dan_200kb_uitvoer_loopt_niet_vast_en_bewaart_staart() {
+        #[cfg(unix)]
+        let child = Command::new("sh")
+            .args([
+                "-c",
+                "awk 'BEGIN { s=sprintf(\"%1024s\", \"\"); gsub(/ /, \"A\", s); for(i=0;i<260;i++){ print s; print s > \"/dev/stderr\" } print \"laatste-stdout-regel\"; print \"laatste-stderr-regel\" > \"/dev/stderr\" }'",
+            ])
+            .stdin(Stdio::null())
+            .stdout(Stdio::piped())
+            .stderr(Stdio::piped())
+            .spawn()
+            .expect("testproces starten op Unix");
+
+        #[cfg(windows)]
+        let child = Command::new("powershell")
+            .args([
+                "-NoProfile",
+                "-Command",
+                "$s = 'A' * 260000; [Console]::Out.WriteLine($s); [Console]::Out.WriteLine('laatste-stdout-regel'); [Console]::Error.WriteLine($s); [Console]::Error.WriteLine('laatste-stderr-regel')",
+            ])
+            .stdin(Stdio::null())
+            .stdout(Stdio::piped())
+            .stderr(Stdio::piped())
+            .spawn()
+            .expect("testproces starten op Windows");
+
+        let (status, out, err) =
+            run_child_with_timeout(child, Duration::from_secs(15), "timeout in pipe-test")
+                .expect("proces met >200 KB uitvoer mag niet vastlopen");
+
+        assert!(status.success(), "testproces moet slagen");
+        assert!(out.len() <= PIPE_TAIL_MAX_BYTES, "stdout-staart moet begrensd zijn");
+        assert!(err.len() <= PIPE_TAIL_MAX_BYTES, "stderr-staart moet begrensd zijn");
+        assert_eq!(last_output_detail(&out, "", status.code()), "laatste-stdout-regel");
+        assert_eq!(last_output_detail(&out, &err, status.code()), "laatste-stderr-regel");
     }
 }
