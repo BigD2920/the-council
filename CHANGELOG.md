@@ -8,9 +8,17 @@
 - `app/src/connections.js`: toont per toestand de grootte-indicatie + knop *Installeren* (pas na expliciete bevestiging, fail-closed), knop *Starten* of de lokale modellenlijst.
 - Nieuwe tests: 3 Rust-tests in `ollama_setup::tests` en 4 JS-tests in `app/tests/ollama-setup.test.js`. (antigravity)
 
+## Unreleased - meerdere Duo-sessies met lokale wachtrij, AI-wissel en verwijderen (#406)
+- Nieuw `app/src/duo-queue.js`: FIFO-wachtrij met standaard hoogstens één lokale Ollama-aanroep tegelijk terwijl cloud-AI's parallel mogen lopen; annuleren haalt een wachtende sessie direct uit de rij.
+- `app/src/duo-session.js` en `app/src/pages/duo.js`: nieuwe status *Wacht op beurt* (`wacht_op_beurt`), tijdens pauze Werker of Controleur wisselen met behoud van gesprek (`swapDuoMember`, nooit dezelfde AI in beide rollen) en sessies verwijderen (`removeDuo`, ook direct uit de wachtrij).
+- Nieuw `app/tests/duo-queue.test.js` met 6 tests. (antigravity)
+
 ## Unreleased - welke lokale modellen passen op deze pc (#404, deel 1)
 - Nieuw `app/src/local-advice.js`: deelt lokale modellen in als *past goed*, *kan traag zijn*, *past niet* of *onbekend*, en stelt een Werker en Controleur van verschillende makers voor. Nog niet gekoppeld aan een scherm.
 - Nieuw `app/tests/local-advice.test.js` met 8 tests.
+
+## Unreleased - tests vinden onbekende Rust-commando's (#366, stap 1)
+- Nieuw `app/tests/invoke-commands.test.js`: vergelijkt elke letterlijke `invoke("naam")` in `app/src` met `generate_handler![...]` in Rust en noemt bestand en regel bij een typfout. Draait mee met `npm test`, dus ook in CI. (claude)
 
 ## Unreleased - CI weigert ontbrekende imports en draait browser-rooktest (#401)
 - ESLint (`no-undef`, `app/eslint.config.js`) toegevoegd als dev-dependency voor `app/src/**/*.js`, plus `app/scripts/smoke-browser.mjs` (headless Chromium/Chrome met nagebootste Tauri-backend die opstarten, Ollama-modelselectie, een chatbericht + antwoord en de kernpagina's controleert).
@@ -20,6 +28,9 @@
 ## Unreleased - top 20 van elke AI in één map
 - Elke AI die de repo bekijkt, schrijft daarna zijn top 20 verbeterideeën in `ideas/<naam>.md`. Claude voert de goede uit en haalt ze daarna weg. Vervangt de top 10-reacties in #224.
 
+## Unreleased - een volle takenlijst wist geen open taken meer
+- `addTask` kapte de lijst af op 60 en gooide zo de oudste taken weg, ook als die nog open stonden. Nu verdwijnen eerst de oudste samengevoegde dubbels en daarna de oudste afgeronde taken (`trimTasks`). Een open taak wordt nooit gewist. Idee 19 van antigravity. (claude)
+
 ## Unreleased - ontbrekende imports in main.js
 - `councilStatus`, `linkProjectToRepo` en `unlinkProjectFromRepo` werden in `main.js` gebruikt maar niet geïmporteerd. Daardoor liep Chat vast zodra een antwoord bezig was, en deden de knoppen om een repo te koppelen of te ontkoppelen niets.
 - Nieuw `app/tests/main-imports.test.js` bewaakt deze drie.
@@ -27,6 +38,10 @@
 ## Unreleased - takenrij en opstarten hersteld (ontbrekende import)
 - `app/src/selfwork-taken.js` gebruikte `processTasks` en `enqueueSelfImprovementProposal` zonder ze te importeren. Daardoor stopte elke knop van de takenrij met "processTasks is not defined", startte de watchdog nooit, en werd bij het opstarten alles overgeslagen wat daarna kwam: de takenrij, het desktop-huisdier en de controle op updates en synchronisatie.
 - Nieuw `app/tests/selfwork-watchdog-start.test.js`: roept de watchdog aan zoals `main.js` dat doet.
+
+## Unreleased - een late "gelukt" heft een gratis limiet niet meer op
+- Liepen twee aanroepen tegelijk bij dezelfde aanbieder en kreeg er één een limiet (429), dan sloot de andere, die nog lukte, die limiet meteen weer. De raad bleef dan een aanbieder bestoken die moest rusten. `recordQuota` kijkt nu wanneer een aanroep startte (`startedAt`), en `runCouncilRound` geeft dat door.
+- De raadsronde gebruikt nu de echte tijd per aanroep in plaats van de starttijd van de ronde. Idee 17 van antigravity. (claude)
 
 ## Unreleased - Toegankelijkheid en toetsenbord (werkorder 5, stap 2)
 - `app/src/a11y.js`: één IME-veilige Enter-helper (`isSubmitEnter`, `isImeComposing`; herkent `isComposing` én `keyCode`/`which` 229) en `ariaCurrent`. Gebruikt in `main.js` (chat en commandopalet), `companion.js`, `screen.js`, `voice.js` en `library.js` (zoekveld); de losse `isComposing`-checks zijn daar weg.

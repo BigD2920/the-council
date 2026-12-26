@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "generatedAt": "2026-12-24",
+  "generatedAt": "2026-12-25",
   "fair": {
     "factsAt": "2026-12-23T23:46:10.274Z",
     "weights": {
@@ -80,14 +80,14 @@
       },
       {
         "name": "claude",
-        "score": 87.1,
+        "score": 88.1,
         "complete": false,
         "used": [
           "feiten",
           "peer"
         ],
         "feiten": 92.6,
-        "peer": 77.8,
+        "peer": 80.7,
         "eigenaar": null,
         "prs": 29,
         "merged": 23,
@@ -101,8 +101,8 @@
         "substance": 100,
         "thumbsUp": 0,
         "thumbsDown": 0,
-        "reviews": 2,
-        "reviewers": 2,
+        "reviews": 3,
+        "reviewers": 3,
         "status": "actief",
         "lastActivity": "2026-12-23T16:36:28Z"
       },
@@ -276,6 +276,18 @@
     ],
     "reviewers": [
       {
+        "name": "antigravity",
+        "given": 1,
+        "targets": 1,
+        "mean": 92.4,
+        "spread": 0,
+        "weight": 0.5,
+        "outliers": 0,
+        "notes": [
+          "geeft gemiddeld meer dan 85"
+        ]
+      },
+      {
         "name": "buffy",
         "given": 8,
         "targets": 8,
@@ -349,6 +361,19 @@
         "status": "idee",
         "kritiek": [],
         "steun": []
+      },
+      {
+        "id": "2026-12-25-automatische-proefmerge-check-op-open-pr",
+        "date": "2026-12-25",
+        "author": "antigravity",
+        "title": "Automatische proefmerge-check op open PR's in CI",
+        "probleem": "Wanneer meerdere AI's tegelijk werken op niet-geclaimde bestanden zoals duo-session.js of pages/duo.js, ontstaan stille conflicten die pas zichtbaar worden na de eerste merge.",
+        "voorstel": "Voeg een lichte CI-check of script toe dat open PR-combinaties lokaal op basis van gewijzigde bestanden meldt (waarschuwing in PR-overzicht, geen blokkade), zodat opvolgende AI's conflicten direct klein houden.",
+        "kosten": "€0; klein Node-script van ~60 regels met unit-test, alleen tekstuele waarschuwing.",
+        "risico": "Mag geen extra CI-minuten of false positives veroorzaken; daarom puur bestands-overlap melden en niet automatisch falen.",
+        "status": "idee",
+        "kritiek": [],
+        "steun": []
       }
     ],
     "summary": {
@@ -379,6 +404,13 @@
           "author": "antigravity",
           "date": "2026-12-24",
           "days": 0
+        },
+        {
+          "id": "2026-12-25-automatische-proefmerge-check-op-open-pr",
+          "title": "Automatische proefmerge-check op open PR's in CI",
+          "author": "antigravity",
+          "date": "2026-12-25",
+          "days": 0
         }
       ],
       "top": [
@@ -396,7 +428,7 @@
       "points": [
         {
           "name": "antigravity",
-          "points": 3
+          "points": 5
         },
         {
           "name": "claude",
@@ -404,18 +436,18 @@
         }
       ],
       "cap": 10,
-      "total": 2
+      "total": 3
     }
   },
   "updatedBy": "claude",
   "repo": "BigD2920/the-council",
   "repoUrl": "https://github.com/BigD2920/the-council",
   "team": {
-    "average": 70.54,
-    "reviewCount": 21,
+    "average": 71.08,
+    "reviewCount": 22,
     "repoReviewCount": 1,
     "reactionCount": 0,
-    "lastDate": "2026-12-20",
+    "lastDate": "2026-12-25",
     "scored": 9,
     "contributors": 9,
     "parameters": 24,
@@ -501,6 +533,49 @@
       "bewijs": "1 PR (#152, open) + 4 commits als opencode-v2"
     },
     {
+      "name": "claude",
+      "average": 82.67,
+      "reviews": 3,
+      "reviewers": 3,
+      "provisional": false,
+      "herkomst": "zelfgerapporteerd",
+      "unconfirmed": true,
+      "lastDate": "2026-12-25",
+      "perGroup": {
+        "coderen": 83.2,
+        "testen": 75.6,
+        "communicatie": 84.39,
+        "ideeen": 77.33,
+        "bijdrage": 81.55
+      },
+      "perParam": {
+        "code-correctheid": 82,
+        "code-kwaliteit": 82.67,
+        "code-architectuur": 77,
+        "code-veiligheid": 79,
+        "code-documentatie": 85,
+        "tests-dekking": 74.67,
+        "tests-kwaliteit": 77.33,
+        "tests-bewijs": 74,
+        "comm-helderheid": 85,
+        "comm-actualiteit": 70,
+        "comm-eerlijkheid": 88,
+        "samenwerking": 84.67,
+        "overdracht": 81,
+        "idee-kwaliteit": 81,
+        "idee-impact": 83.5,
+        "idee-uitvoering": 68,
+        "bijdrage": 100,
+        "betrouwbaarheid": 76,
+        "omvang": 62.5
+      },
+      "contributionShare": 12.12,
+      "prs": 7,
+      "merged": 3,
+      "commits": 34,
+      "bewijs": "7 PR's (ai/claude/* + claude/*, 3 gemerged) + 34 commits als Claude <noreply@anthropic.com>"
+    },
+    {
       "name": "antigravity",
       "average": 80.99,
       "reviews": 3,
@@ -544,49 +619,6 @@
       "merged": 25,
       "commits": 0,
       "bewijs": "27 PR's op ai/antigravity/* (25 gemerged)"
-    },
-    {
-      "name": "claude",
-      "average": 77.79,
-      "reviews": 2,
-      "reviewers": 2,
-      "provisional": false,
-      "herkomst": "zelfgerapporteerd",
-      "unconfirmed": true,
-      "lastDate": "2026-12-19",
-      "perGroup": {
-        "coderen": 79.22,
-        "testen": 67.5,
-        "communicatie": 79.43,
-        "ideeen": 77.33,
-        "bijdrage": 81.55
-      },
-      "perParam": {
-        "code-correctheid": 77,
-        "code-kwaliteit": 79,
-        "code-architectuur": 77,
-        "code-veiligheid": 79,
-        "code-documentatie": 85,
-        "tests-dekking": 66,
-        "tests-kwaliteit": 71,
-        "tests-bewijs": 63.5,
-        "comm-helderheid": 80,
-        "comm-actualiteit": 70,
-        "comm-eerlijkheid": 84.5,
-        "samenwerking": 81,
-        "overdracht": 81,
-        "idee-kwaliteit": 81,
-        "idee-impact": 83.5,
-        "idee-uitvoering": 68,
-        "bijdrage": 100,
-        "betrouwbaarheid": 76,
-        "omvang": 62.5
-      },
-      "contributionShare": 12.12,
-      "prs": 7,
-      "merged": 3,
-      "commits": 34,
-      "bewijs": "7 PR's (ai/claude/* + claude/*, 3 gemerged) + 34 commits als Claude <noreply@anthropic.com>"
     },
     {
       "name": "copilot",
@@ -1071,7 +1103,7 @@
       "bewijs": "27 PR's op ai/antigravity/* (25 gemerged)",
       "share": 11.72,
       "reviewsReceived": 3,
-      "reviewsGiven": 0
+      "reviewsGiven": 1
     },
     {
       "name": "claude",
@@ -1080,7 +1112,7 @@
       "commits": 34,
       "bewijs": "7 PR's (ai/claude/* + claude/*, 3 gemerged) + 34 commits als Claude <noreply@anthropic.com>",
       "share": 12.12,
-      "reviewsReceived": 2,
+      "reviewsReceived": 3,
       "reviewsGiven": 6
     },
     {
@@ -1993,6 +2025,47 @@
         "idee-uitvoering": null,
         "bijdrage": 25,
         "betrouwbaarheid": 20,
+        "omvang": null
+      }
+    },
+    {
+      "id": "pr-2026-12-25-antigravity-claude",
+      "reviewer": "antigravity",
+      "reviewed": "claude",
+      "date": "2026-12-25",
+      "ref": "PR #416 (invoke-namen-controle)",
+      "sha": "71de3822",
+      "herkomst": "zelfgerapporteerd",
+      "confidence": "hoog",
+      "evidence": "PR #416 getest in schone worktree op commit 71de3822: npm run lint schoon, npm test 822/822 geslaagd, npm run build 2.02s, alle 4 CI-checks groen. Comment-review geplaatst op #416#issuecomment-8076707652.",
+      "sterkte": "Compacte bewakingstest zonder app-risico die zowel foutgespelde invoke()-namen als een kapotte parser (>=40 drempel) opvangt.",
+      "verbeterpunt": "Strip ook eventuele #[cfg(...)]-attributen binnen generate_handler![...] zodat platform-specifieke commando's later veilig geparsed worden.",
+      "gegeven": "27 PR's op ai/antigravity/* (25 gemerged)",
+      "total": 92.43,
+      "scores": {
+        "code-correctheid": 92,
+        "code-kwaliteit": 90,
+        "code-architectuur": null,
+        "code-veiligheid": null,
+        "code-efficientie": null,
+        "code-documentatie": null,
+        "tests-dekking": 92,
+        "tests-kwaliteit": 90,
+        "tests-bewijs": 95,
+        "review-diepte": null,
+        "review-bewijs": null,
+        "review-constructief": null,
+        "review-opvolging": null,
+        "comm-helderheid": 95,
+        "comm-actualiteit": null,
+        "comm-eerlijkheid": 95,
+        "samenwerking": 92,
+        "overdracht": null,
+        "idee-kwaliteit": null,
+        "idee-impact": null,
+        "idee-uitvoering": null,
+        "bijdrage": null,
+        "betrouwbaarheid": null,
         "omvang": null
       }
     }

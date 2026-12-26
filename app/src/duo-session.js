@@ -9,6 +9,7 @@ export const MAX_DUOS = 30;
 
 export const DUO_STATES = Object.freeze({
   klaar_om_te_starten: "Klaar om te starten",
+  wacht_op_beurt: "Wacht op beurt",
   werkt: "Werker is bezig",
   controleert: "Controleur kijkt na",
   wacht: "Wacht op jou",
@@ -16,6 +17,8 @@ export const DUO_STATES = Object.freeze({
   gestopt: "Gestopt",
   fout: "Fout",
 });
+
+export const isDuoBusy = duo => duo?.state === "werkt" || duo?.state === "controleert" || duo?.state === "wacht_op_beurt";
 
 // De lokale aanroep (ollama_chat) weigert berichten boven 12.000 tekens; elk bericht blijft daaronder.
 const cut = (text, max) => {
@@ -75,10 +78,35 @@ export function addDuo(data, duo) {
   return duo;
 }
 
+/** Verwijdert een Duo-sessie uit de lijst en kiest zo nodig de eerstvolgende actieve sessie. */
+export function removeDuo(data, id) {
+  const duos = ensureDuos(data);
+  const index = duos.findIndex(d => d.id === id);
+  if (index < 0) return null;
+  const [removed] = duos.splice(index, 1);
+  if (data.activeDuoId === id) data.activeDuoId = duos[0]?.id || null;
+  return removed;
+}
+
+/** Wisselt tijdens pauze de Werker of Controleur met behoud van het gesprek. */
+export function swapDuoMember(duo, role, nextMember) {
+  if (!duo || (role !== "worker" && role !== "reviewer")) throw new Error("Ongeldige rol voor wissel.");
+  if (isDuoBusy(duo)) throw new Error("Pauzeer of stop de sessie eerst om van AI te wisselen.");
+  if (!nextMember) throw new Error("Kies een beschikbare AI.");
+  const other = role === "worker" ? duo.reviewer : duo.worker;
+  if (memberId(nextMember) === memberId(other)) {
+    throw new Error("Kies twee verschillende AI's: een AI keurt zijn eigen werk niet.");
+  }
+  if (memberId(duo[role]) === memberId(nextMember)) return false;
+  duo[role] = nextMember;
+  duo.error = "";
+  return true;
+}
+
 /** Na een herstart van de app loopt er niets meer; zeg dat eerlijk in plaats van "bezig" te tonen. */
 export function recoverDuos(data) {
   for (const duo of ensureDuos(data)) {
-    if (duo.state === "werkt" || duo.state === "controleert") {
+    if (isDuoBusy(duo)) {
       duo.state = "gestopt";
       duo.error = "De app werd gesloten terwijl deze sessie bezig was. Je kan verdergaan.";
     }
@@ -133,27 +161,52 @@ export function reviewerMessages(duo) {
  * Laat het duo werken tot de Controleur GOED zegt, de rondes op zijn, jij stopt of jij moet beslissen.
  * `onUpdate` wordt na elke stap aangeroepen. Geeft het duo terug.
  */
-export async function runDuo(duo, { ask, skills = "", onUpdate = () => {}, shouldStop = () => false } = {}) {
+export async function runDuo(duo, { ask, queue = null, skills = "", onUpdate = () => {}, shouldStop = () => false } = {}) {
   if (typeof ask !== "function") throw new Error("Geen AI-verbinding beschikbaar.");
-  if (duo.state === "werkt" || duo.state === "controleert") throw new Error("Deze sessie is al bezig.");
+  if (isDuoBusy(duo)) throw new Error("Deze sessie is al bezig.");
   const set = (state, error = "") => { duo.state = state; duo.error = error; onUpdate(duo); };
   const answerOf = async (member, messages, name) => {
     const text = String(await ask(member, messages) ?? "").trim();
     if (!text) throw new Error(`${name} gaf een leeg antwoord.`);
     return text;
   };
+  const runStep = async (member, buildMessages, roleState, name, beforeStart) => {
+    const start = () => { beforeStart?.(); set(roleState); };
+    if (!queue) {
+      if (shouldStop()) return { cancelled: true, value: undefined };
+      start();
+      return { cancelled: false, value: await answerOf(member, buildMessages(), name) };
+    }
+    return queue.run(
+      duo.id,
+      member,
+      () => answerOf(member, buildMessages(), name),
+      { onWait: () => set("wacht_op_beurt"), onStart: start, shouldStop },
+    );
+  };
   const limit = duo.round + duo.maxRounds;
   try {
     while (duo.round < limit) {
       if (shouldStop()) { set("gestopt"); return duo; }
-      duo.round += 1;
-      set("werkt");
-      const work = await answerOf(duo.worker, workerMessages(duo, { skills }), "De Werker");
-      duo.workerLog.push({ who: "werker", round: duo.round, text: work });
+      const workStep = await runStep(
+        duo.worker,
+        () => workerMessages(duo, { skills }),
+        "werkt",
+        "De Werker",
+        () => { duo.round += 1; },
+      );
+      if (workStep.cancelled) { set("gestopt"); return duo; }
+      duo.workerLog.push({ who: "werker", round: duo.round, text: workStep.value });
       duo.nextPrompt = "";
       if (shouldStop()) { set("gestopt"); return duo; }
-      set("controleert");
-      const review = parseVerdict(await answerOf(duo.reviewer, reviewerMessages(duo), "De Controleur"));
+      const reviewStep = await runStep(
+        duo.reviewer,
+        () => reviewerMessages(duo),
+        "controleert",
+        "De Controleur",
+      );
+      if (reviewStep.cancelled) { set("gestopt"); return duo; }
+      const review = parseVerdict(reviewStep.value);
       duo.reviewerLog.push({ who: "controleur", round: duo.round, verdict: review.verdict, text: review.feedback });
       if (review.verdict === "goed") { set("goed"); return duo; }
       duo.nextPrompt = review.feedback;

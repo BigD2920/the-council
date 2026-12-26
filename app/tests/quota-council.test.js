@@ -141,3 +141,27 @@ test("zonder storing in de ledger kiest de invaller de eerstvolgende ladderaanbi
   assert.ok(!asked.includes("cerebras|llama-3.3-70b"));
   assert.ok(res.quota.usage.gemini >= 1);
 });
+
+test("een late geslaagde aanroep sluit een net geopende limiet van dezelfde aanbieder niet", async () => {
+  let clock = NOW;
+  const later = ms => new Promise(resolve => setTimeout(resolve, ms));
+  const snel = { kind: "cloud", provider: "groq", model: "snel" };
+  const traag = { kind: "cloud", provider: "groq", model: "traag" };
+  const ask = async (member, msgs) => {
+    clock += 1;
+    if (member.model === "snel") throw new Error("HTTP 429 Too Many Requests");
+    await later(20);
+    clock += 1000;
+    return (msgs[0]?.content || "").includes("criticus") ? "Het antwoord klopt." : "Sync voegt per apparaat de bestanden samen.";
+  };
+  const res = await runCouncilRound({
+    question: "Leg kort uit hoe sync werkt.",
+    members: [traag, snel],
+    ask,
+    quotaLedger: createQuotaLedger(NOW),
+    now: () => clock,
+  });
+  assert.ok(res.answers.some(a => a.member.model === "traag" && a.ok), "de trage aanroep is gelukt");
+  assert.equal(res.quota.circuits.groq?.reason, "rate-limit");
+  assert.ok(res.quota.circuits.groq.openUntil > clock, "Groq blijft rusten");
+});

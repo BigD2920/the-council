@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { addTask, ensureTasks, enqueueTrack, mergeDuplicateTasks, normalizeTaskText } from "../src/selfwork-taken.js";
+import { addTask, ensureTasks, enqueueTrack, MAX_TASKS, mergeDuplicateTasks, normalizeTaskText, trimTasks } from "../src/selfwork-taken.js";
 import { SELFWORK_TRACKS } from "../src/selfwork-ui.js";
 
 test("twee keer dezelfde taak toevoegen geeft 1 taak", () => {
@@ -53,4 +53,21 @@ test("twee keer op een stappenplan-knop klikken maakt geen dubbele reeks", () =>
 
 test("normalizeTaskText vouwt witruimte en hoofdletters", () => {
   assert.equal(normalizeTaskText("  A \n B "), "a b");
+});
+
+test("een volle takenlijst wist nooit open werk: eerst oude dubbels, dan oude afgeronde taken", () => {
+  const maak = (n, state, prefix) => Array.from({ length: n }, (_, i) => ({ id: `${prefix}${i}`, text: `${prefix} ${i}`, track: "", state }));
+  // Nieuwste vooraan: 50 dubbels, 5 afgeronde en achteraan (oudst) 15 open taken.
+  const data = { selfTasks: [...maak(50, "samengevoegd", "d"), ...maak(5, "klaar", "k"), ...maak(15, "nieuw", "o")] };
+  addTask(data, "Nieuwe taak");
+  const states = data.selfTasks.map(t => t.state);
+  assert.equal(data.selfTasks.length, MAX_TASKS);
+  assert.equal(states.filter(s => s === "nieuw").length, 16, "alle 15 open taken en de nieuwe blijven");
+  assert.equal(states.filter(s => s === "klaar").length, 5, "afgeronde taken blijven zolang er dubbels weg kunnen");
+  assert.ok(data.selfTasks.some(t => t.id === "d0") && !data.selfTasks.some(t => t.id === "d49"), "de oudste dubbels gaan eerst");
+});
+
+test("alleen open taken boven de limiet: er verdwijnt niets", () => {
+  const open = Array.from({ length: 65 }, (_, i) => ({ id: `o${i}`, text: `t${i}`, state: i % 2 ? "nieuw" : "goedgekeurd" }));
+  assert.equal(trimTasks(open).length, 65);
 });

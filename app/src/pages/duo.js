@@ -2,13 +2,18 @@
 import { esc, button, pill, emptyState } from "../ui/components.js";
 import { makeAsk } from "../council-chat.js";
 import { refreshConnections } from "../connections.js";
-import { duoMembers, ensureDuos, createDuo, addDuo, steerDuo, runDuo, duoSteps, isLocal, DUO_STATES, DEFAULT_ROUNDS } from "../duo-session.js";
+import { createLocalQueue } from "../duo-queue.js";
+import {
+  duoMembers, ensureDuos, createDuo, addDuo, removeDuo, swapDuoMember, steerDuo, runDuo, duoSteps,
+  isLocal, isDuoBusy, memberId, DUO_STATES, DEFAULT_ROUNDS,
+} from "../duo-session.js";
 
-const busy = duo => duo?.state === "werkt" || duo?.state === "controleert";
-const TONES = { goed: "ok", wacht: "warn", gestopt: "warn", fout: "bad", werkt: "info", controleert: "info" };
+const TONES = { goed: "ok", wacht: "warn", wacht_op_beurt: "warn", gestopt: "warn", fout: "bad", werkt: "info", controleert: "info" };
 const VERDICTS = { goed: ["Goed", "ok"], aanpassen: ["Aanpassen", "warn"], onduidelijk: ["Geen duidelijk oordeel", "bad"] };
 const draft = { task: "", worker: "", reviewer: "", steer: "", error: "", auto: true, open: false };
 const stopped = new Set();
+const deleted = new Set();
+export const defaultLocalQueue = createLocalQueue({ maxConcurrent: 1 });
 
 export const activeDuo = data => ensureDuos(data).find(d => d.id === data.activeDuoId) || data.duos[0] || null;
 
@@ -20,8 +25,8 @@ export function privacyLine(duo) {
   return away.length ? `Je opdracht gaat naar: ${[...new Set(away)].join(", ")}.` : "Beide AI's draaien op deze pc. Je tekst verlaat je pc niet.";
 }
 
-function memberSelect(id, label, members, value) {
-  return `<label class="duo-pick"><span>${esc(label)}</span><select id="${id}">${members.map(m => `<option value="${esc(m.id)}" ${m.id === value ? "selected" : ""}>${esc(m.label)}</option>`).join("")}</select></label>`;
+function memberSelect(id, label, members, value, disabledId = "") {
+  return `<label class="duo-pick"><span>${esc(label)}</span><select id="${id}">${members.map(m => `<option value="${esc(m.id)}" ${m.id === value ? "selected" : ""} ${disabledId && m.id === disabledId ? "disabled" : ""}>${esc(m.label)}</option>`).join("")}</select></label>`;
 }
 
 export function duoForm(members, state = draft) {
@@ -52,11 +57,27 @@ export function progressPanel(duo) {
   return `<aside class="duo-progress"><h3>Voortgang</h3><ol>${duoSteps(duo).map(s => `<li class="duo-${s.state}">${esc(s.label)}</li>`).join("")}</ol><h3>Gebruikt in deze sessie</h3><ul>${used.map(u => `<li>${esc(u)}</li>`).join("")}</ul><p>${esc(privacyLine(duo))}</p></aside>`;
 }
 
-export function duoDetail(duo, state = draft) {
-  const running = busy(duo);
+function swapOptions(duo, members) {
+  const list = [...members];
+  for (const current of [duo.worker, duo.reviewer]) {
+    const id = memberId(current);
+    if (!list.some(m => m.id === id)) list.push({ ...current, id });
+  }
+  return list;
+}
+
+export function duoDetail(duo, state = draft, members = []) {
+  const running = isDuoBusy(duo);
   const waiting = ["wacht", "gestopt", "fout", "goed"].includes(duo.state);
-  return `<div class="duo-title"><div><h3>${esc(duo.worker.label)} werkt samen met ${esc(duo.reviewer.label)}</h3><p>${esc(duo.task)}</p></div>${pill(DUO_STATES[duo.state] || duo.state, TONES[duo.state])}</div>
+  const workerId = memberId(duo.worker);
+  const reviewerId = memberId(duo.reviewer);
+  const choices = !running ? swapOptions(duo, members) : [];
+  const swapBar = !running && choices.length >= 2
+    ? `<div class="duo-swap">${memberSelect("duo-swap-worker", "Wissel Werker (gesprek blijft behouden)", choices, workerId, reviewerId)}${memberSelect("duo-swap-reviewer", "Wissel Controleur (gesprek blijft behouden)", choices, reviewerId, workerId)}</div>`
+    : "";
+  return `<div class="duo-title"><div><h3>${esc(duo.worker.label)} werkt samen met ${esc(duo.reviewer.label)}</h3><p>${esc(duo.task)}</p></div><div class="duo-title-actions">${pill(DUO_STATES[duo.state] || duo.state, TONES[duo.state])}${button({ label: "Verwijder sessie", variant: "reject", attrs: `id="duo-delete"` })}</div></div>
 ${duo.error ? `<p class="duo-error" role="alert">${esc(duo.error)}</p>` : ""}
+${swapBar}
 <div class="duo-grid">${pane("Werker", duo.worker, duo.workerLog, duo.state === "werkt", "Hier komt het werk.")}${pane("Controleur", duo.reviewer, duo.reviewerLog, duo.state === "controleert", "Hier komt de controle.")}${progressPanel(duo)}</div>
 ${waiting && duo.state !== "goed" && duo.nextPrompt ? `<label class="duo-next"><span>Vervolgprompt voor de Werker (je mag hem aanpassen)</span><textarea id="duo-next" rows="4">${esc(duo.nextPrompt)}</textarea></label>` : ""}
 <form id="duo-steer-form" class="duo-steer"><input id="duo-steer" value="${esc(state.steer)}" placeholder="Stuur bij: wat moet er anders?" aria-label="Bijsturen"><button class="btn" type="submit">Bijsturen</button>${running ? button({ label: "Stop", variant: "reject", attrs: `id="duo-stop"` }) : button({ label: duo.round ? "Ga verder" : "Start", variant: "primary", attrs: `id="duo-run"` })}</form>`;
@@ -66,12 +87,13 @@ export function duoView(data, runtime = {}, state = draft) {
   const duos = ensureDuos(data);
   const duo = activeDuo(data);
   const showForm = !duo || state.open;
+  const members = runtime.loaded ? duoMembers(data, runtime) : [];
   return `<div id="duo-root" class="duo-root"><div class="intro"><div><h2>Duo</h2><p>Laat één AI werken en een andere controleren. Jij kiest wie wat doet en stuurt bij.</p></div>${duo ? button({ label: showForm ? "Annuleren" : "Nieuwe sessie", variant: showForm ? "default" : "primary", attrs: `id="duo-new"` }) : ""}</div>
 ${duos.length ? `<nav class="duo-tabs" aria-label="Duo-sessies">${duos.map(d => `<button type="button" data-duo="${esc(d.id)}" class="${d.id === duo.id && !showForm ? "sel" : ""}"><b>${esc(d.task.slice(0, 40))}</b><small>${esc(DUO_STATES[d.state] || d.state)}</small></button>`).join("")}</nav>` : ""}
-${showForm ? (runtime.loaded ? duoForm(duoMembers(data, runtime), state) : `<p class="muted-text">AI's zoeken…</p>`) : duoDetail(duo, state)}</div>`;
+${showForm ? (runtime.loaded ? duoForm(members, state) : `<p class="muted-text">AI's zoeken…</p>`) : duoDetail(duo, state, members)}</div>`;
 }
 
-export function bindDuo({ getData, runtime, invoke, save, addLog, navigate }) {
+export function bindDuo({ getData, runtime, invoke, save, addLog, navigate, queue = defaultLocalQueue }) {
   const root = document.querySelector("#duo-root");
   if (!root) return;
   const redraw = () => {
@@ -83,7 +105,7 @@ export function bindDuo({ getData, runtime, invoke, save, addLog, navigate }) {
     current.outerHTML = duoView(getData(), runtime);
     const box = document.querySelector("#duo-next");
     if (box && next !== undefined) box.value = next;
-    bindDuo({ getData, runtime, invoke, save, addLog, navigate });
+    bindDuo({ getData, runtime, invoke, save, addLog, navigate, queue });
     if (focus?.startsWith("duo-")) {
       const el = document.getElementById(focus);
       el?.focus();
@@ -91,20 +113,22 @@ export function bindDuo({ getData, runtime, invoke, save, addLog, navigate }) {
     }
   };
   const $ = id => document.getElementById(id);
-  // main.js kan `data` vervangen (sync of conflict); de lopende sessie moet dan in de nieuwe data blijven staan.
+  // main.js kan `data` vervangen (sync of conflict); een actieve maar niet-verwijderde sessie blijft staan.
   const keepInData = duo => {
+    if (deleted.has(duo.id)) return;
     const duos = ensureDuos(getData());
     const index = duos.findIndex(d => d.id === duo.id);
     if (index >= 0) duos[index] = duo; else duos.unshift(duo);
   };
   const start = async duo => {
-    if (busy(duo)) return;
+    if (isDuoBusy(duo)) return;
     stopped.delete(duo.id);
+    deleted.delete(duo.id);
     const edited = $("duo-next")?.value.trim();
     if (edited) duo.nextPrompt = edited;
     addLog(`Duo gestart: ${duo.worker.label} werkt, ${duo.reviewer.label} controleert`);
-    await runDuo(duo, { ask: makeAsk(invoke), shouldStop: () => stopped.has(duo.id), onUpdate: () => { keepInData(duo); save(); redraw(); } });
-    addLog(`Duo: ${DUO_STATES[duo.state]}`);
+    await runDuo(duo, { ask: makeAsk(invoke), queue, shouldStop: () => stopped.has(duo.id) || deleted.has(duo.id), onUpdate: () => { keepInData(duo); save(); redraw(); } });
+    if (!deleted.has(duo.id)) addLog(`Duo: ${DUO_STATES[duo.state]}`);
     save(); redraw();
   };
   if (!runtime.loaded && !runtime.duoLoading) {
@@ -132,5 +156,40 @@ export function bindDuo({ getData, runtime, invoke, save, addLog, navigate }) {
     if (steerDuo(duo, $("duo-steer").value)) { draft.steer = ""; save(); redraw(); }
   };
   if ($("duo-run")) $("duo-run").onclick = () => start(duo);
-  if ($("duo-stop")) $("duo-stop").onclick = () => { stopped.add(duo.id); $("duo-stop").disabled = true; $("duo-stop").textContent = "Stopt na deze stap"; };
+  if ($("duo-stop")) $("duo-stop").onclick = () => {
+    stopped.add(duo.id);
+    const wasQueued = queue.cancel(duo.id);
+    if (!wasQueued) {
+      $("duo-stop").disabled = true;
+      $("duo-stop").textContent = "Stopt na deze stap";
+    }
+  };
+  if ($("duo-delete")) $("duo-delete").onclick = () => {
+    deleted.add(duo.id);
+    stopped.add(duo.id);
+    queue.cancel(duo.id);
+    removeDuo(getData(), duo.id);
+    addLog(`Duo-sessie verwijderd: ${duo.task.slice(0, 40)}`);
+    save();
+    redraw();
+  };
+  const bindSwap = (selectId, role) => {
+    const sel = $(selectId);
+    if (!sel || !duo) return;
+    sel.onchange = () => {
+      const choices = swapOptions(duo, duoMembers(getData(), runtime));
+      const picked = choices.find(m => m.id === sel.value);
+      try {
+        if (swapDuoMember(duo, role, picked)) {
+          addLog(`Duo ${role === "worker" ? "Werker" : "Controleur"} gewisseld naar ${picked.label}`);
+          save();
+        }
+      } catch (error) {
+        duo.error = error.message;
+      }
+      redraw();
+    };
+  };
+  bindSwap("duo-swap-worker", "worker");
+  bindSwap("duo-swap-reviewer", "reviewer");
 }
