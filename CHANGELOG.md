@@ -1,3 +1,13 @@
+## Unreleased - Model downloaden met streaming voortgang en annuleren (#403, deel 1)
+- Nieuw `app/src-tauri/src/ollama_pull.rs` (vervangt inline `ollama_pull` in `lib.rs`): `ollama_pull` streamt voortgang met `stream: true` via `ollama-pull-progress`-events (bytes, totaal, percentage), behoudt de strenge modelnaamvalidatie, en `ollama_pull_cancel` stopt een lopende download.
+- Nieuw `app/src/ollama-pull.js` (pure helper, los van `observatory.js` i.v.m. `claim: council` op #415): formatteert voortgang in NL, ondersteunt annuleren en opnieuw proberen, en zet de status pas op *Geïnstalleerd* zodra `ollama_list_models` het model echt toont.
+- Nieuwe tests: 4 Rust-tests in `ollama_pull::tests` en 5 JS-tests in `app/tests/ollama-pull.test.js`. (antigravity)
+
+## Unreleased - Ollama installeren en starten vanuit de app (#402)
+- Nieuw `app/src-tauri/src/ollama_setup.rs` (geregistreerd in `lib.rs`): herkent *niet geïnstalleerd*, *niet actief* en *actief*, installeert op Windows via winget (`Ollama.Ollama`) met vaste argumenten en zonder vrije invoer, start `ollama serve` met vaste argumenten, en verwijst bij ontbrekend winget of fout altijd naar `https://ollama.com/download/windows`.
+- `app/src/connections.js`: toont per toestand de grootte-indicatie + knop *Installeren* (pas na expliciete bevestiging, fail-closed), knop *Starten* of de lokale modellenlijst.
+- Nieuwe tests: 3 Rust-tests in `ollama_setup::tests` en 4 JS-tests in `app/tests/ollama-setup.test.js`. (antigravity)
+
 ## Unreleased - meerdere Duo-sessies met lokale wachtrij, AI-wissel en verwijderen (#406)
 - Nieuw `app/src/duo-queue.js`: FIFO-wachtrij met standaard hoogstens één lokale Ollama-aanroep tegelijk terwijl cloud-AI's parallel mogen lopen; annuleren haalt een wachtende sessie direct uit de rij.
 - `app/src/duo-session.js` en `app/src/pages/duo.js`: nieuwe status *Wacht op beurt* (`wacht_op_beurt`), tijdens pauze Werker of Controleur wisselen met behoud van gesprek (`swapDuoMember`, nooit dezelfde AI in beide rollen) en sessies verwijderen (`removeDuo`, ook direct uit de wachtrij).

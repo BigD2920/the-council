@@ -1,3 +1,4 @@
+import { confirm as tauriConfirm } from "@tauri-apps/plugin-dialog";
 import { jargonText } from "./jargon.js";
 import { recommend, recommendedSet, UPDATED } from "./recommendations.js";
 import { BENCHMARK_TASKS, benchmarkTargets, modelKey, scoreAnswer, summarizeModel, rankModels, bestModelFor } from "./benchmark-run.js";
@@ -5,6 +6,125 @@ import { ensureCouncilPrefs, addMember, removeMember, MAX_MEMBERS } from "./coun
 import { formatProviderQuota, quotaSnapshot } from "./quota-ledger.js";
 // AI-verbindingen (stap 1): gratis cloud-AI's met eigen sleutel en programma's op de pc.
 // Sleutels gaan rechtstreeks naar Windows Referentiebeheer via Rust en komen nooit in `data`.
+
+export const OLLAMA_DOWNLOAD_URL = "https://ollama.com/download/windows";
+export const OLLAMA_WINGET_ID = "Ollama.Ollama";
+export const OLLAMA_SIZE_NOTE = "ca. 0,7–1 GB download · minstens 4 GB vrije schijfruimte nodig";
+
+export function ollamaSetupState(runtime) {
+  const s = runtime?.ollamaStatus?.state;
+  if (s === "running" || s === "installed_stopped" || s === "not_installed") return s;
+  return runtime?.ollamaRunning ? "running" : "not_installed";
+}
+
+export async function confirmOllamaInstall(status, confirmFn = tauriConfirm) {
+  if (typeof confirmFn !== "function") return false;
+  const size = status?.size_note || OLLAMA_SIZE_NOTE;
+  const pkg = status?.winget_id || OLLAMA_WINGET_ID;
+  const message = `Ollama (${pkg}) installeren op deze pc?\n\nGrootte: ${size}.\nGratis (€0) en draait lokaal op je eigen pc via Windows Package Manager (winget). Doorgaan?`;
+  try {
+    return (await confirmFn(message, { title: "Ollama installeren", kind: "info" })) === true;
+  } catch {
+    return false;
+  }
+}
+
+export async function refreshOllamaStatus(runtime, invoke, ms = 4000) {
+  runtime.ollamaStatusChecking = true;
+  runtime.ollamaStatusFailed = false;
+  try {
+    const status = await withTimeout(Promise.resolve().then(() => invoke("ollama_status")), ms, "Ollama-status");
+    if (status && typeof status === "object") {
+      runtime.ollamaStatus = status;
+      runtime.ollamaRunning = status.state === "running";
+      if (runtime.ollamaRunning) {
+        try {
+          const local = await withTimeout(Promise.resolve().then(() => invoke("ollama_list_models")), ms, "Ollama-modellen");
+          const names = (Array.isArray(local) ? local : []).map(m => m?.name).filter(n => typeof n === "string" && isValidModelName("ollama", n) && !/cloud/i.test(n));
+          runtime.models ??= {};
+          runtime.models.ollama = names;
+          runtime.providers = [...(runtime.providers || []).filter(p => p.id !== "ollama"), { id: "ollama", label: "Ollama (lokaal)", has_key: names.length > 0 }];
+        } catch {
+          /* behoud bestaande lijst als modellenlijst tijdelijk faalt */
+        }
+      }
+      return status;
+    }
+    runtime.ollamaStatus = null;
+    runtime.ollamaStatusFailed = true;
+  } catch {
+    runtime.ollamaStatus = null;
+    runtime.ollamaStatusFailed = true;
+  } finally {
+    runtime.ollamaStatusChecking = false;
+    runtime.ollamaStatusChecked = true;
+  }
+  return runtime.ollamaStatus || null;
+}
+
+export async function installOllamaAction({ runtime, invoke, addLog, rerender, confirmFn = tauriConfirm }) {
+  runtime.busy ??= {};
+  runtime.results ??= {};
+  if (runtime.busy.ollamaInstall) return { state: "busy" };
+  const ok = await confirmOllamaInstall(runtime.ollamaStatus, confirmFn);
+  if (!ok) return { state: "cancelled" };
+  runtime.busy.ollamaInstall = true;
+  runtime.results.ollama = { ok: true, text: "Ollama wordt geïnstalleerd via winget… Dit kan enkele minuten duren." };
+  rerender?.();
+  try {
+    const status = await invoke("ollama_install");
+    runtime.ollamaStatus = status || null;
+    runtime.ollamaRunning = status?.state === "running";
+    if (runtime.ollamaRunning) {
+      await refreshOllamaStatus(runtime, invoke);
+      runtime.results.ollama = { ok: true, text: "Ollama is geïnstalleerd en actief op deze pc." };
+      addLog?.("Ollama geïnstalleerd en gestart");
+    } else {
+      runtime.results.ollama = { ok: true, text: "Ollama is geïnstalleerd. Klik op Starten als het nog niet draait." };
+      addLog?.("Ollama geïnstalleerd");
+    }
+    return { state: "installed", status };
+  } catch (err) {
+    const raw = String(err?.message ?? err);
+    const text = raw.includes("ollama.com/download") ? raw : `${raw} Download handmatig via ${OLLAMA_DOWNLOAD_URL}.`;
+    runtime.results.ollama = { ok: false, text };
+    addLog?.("Ollama installeren mislukt: " + text);
+    return { state: "error", error: text };
+  } finally {
+    runtime.busy.ollamaInstall = false;
+    rerender?.();
+  }
+}
+
+export async function startOllamaAction({ runtime, invoke, addLog, rerender }) {
+  runtime.busy ??= {};
+  runtime.results ??= {};
+  if (runtime.busy.ollamaStart) return { state: "busy" };
+  runtime.busy.ollamaStart = true;
+  runtime.results.ollama = { ok: true, text: "Ollama wordt gestart…" };
+  rerender?.();
+  try {
+    const status = await invoke("ollama_start");
+    runtime.ollamaStatus = status || null;
+    runtime.ollamaRunning = status?.state === "running";
+    if (runtime.ollamaRunning) {
+      await refreshOllamaStatus(runtime, invoke);
+      runtime.results.ollama = { ok: true, text: "Ollama is actief op deze pc." };
+      addLog?.("Ollama gestart");
+    } else {
+      runtime.results.ollama = { ok: false, text: `Ollama reageert nog niet op 127.0.0.1:11434. Open desnoods ${OLLAMA_DOWNLOAD_URL}.` };
+    }
+    return { state: runtime.ollamaRunning ? "running" : "stopped", status };
+  } catch (err) {
+    const text = String(err?.message ?? err);
+    runtime.results.ollama = { ok: false, text };
+    addLog?.("Ollama starten mislukt: " + text);
+    return { state: "error", error: text };
+  } finally {
+    runtime.busy.ollamaStart = false;
+    rerender?.();
+  }
+}
 
 export const CLOUD_PROVIDERS = [
   { id: "groq", label: "Groq", keyUrl: "console.groq.com/keys",
@@ -117,6 +237,7 @@ export function looksLikeKey(key) {
 export function createRuntime() {
   return {
     loaded: false, providers: [], cli: [], models: {}, loadedProviders: {}, results: {}, busy: {}, batchSummary: null,
+    ollamaStatus: null, ollamaStatusChecking: false, ollamaStatusChecked: false, ollamaStatusFailed: false,
     bench: { running: false, done: 0, total: 0, message: "" },
     aiUpdates: { loaded: false, checking: false, busy: false, running: "", items: [], error: "", summary: "", progress: { done: 0, total: 0 } },
   };
@@ -288,9 +409,30 @@ function localDetail(p, data, runtime, esc) {
   const prefs = ensureCouncilPrefs(data);
   const inCouncil = new Set(prefs.councilMembers.filter(m => m.provider === "ollama").map(m => m.model));
   const [mono, tone] = providerMeta("ollama");
-  return `<div class="ai-detail-head"><span class="ai-badge tone-${tone}">${esc(mono)}</span><div><h3>${esc(p.label)}</h3><small>${runtime.ollamaRunning ? "Ollama draait op deze pc" : "Ollama niet bereikbaar"}</small></div>${statusPill(!!runtime.ollamaRunning, "gevonden", "niet gevonden")}</div>
+  const state = ollamaSetupState(runtime);
+  const status = runtime.ollamaStatus;
+  const installing = !!runtime.busy?.ollamaInstall;
+  const starting = !!runtime.busy?.ollamaStart;
+  const sizeNote = status?.size_note || OLLAMA_SIZE_NOTE;
+  const downloadUrl = status?.download_url || OLLAMA_DOWNLOAD_URL;
+  const subtitle = state === "running"
+    ? "Ollama draait op deze pc"
+    : state === "installed_stopped"
+      ? "Ollama is geïnstalleerd, maar niet actief"
+      : "Ollama is nog niet geïnstalleerd";
+  const pill = state === "running"
+    ? statusPill(true, "actief", "niet actief")
+    : state === "installed_stopped"
+      ? statusPill(false, "actief", "niet actief")
+      : statusPill(false, "actief", "niet geïnstalleerd");
+  const actionBlock = state === "not_installed"
+    ? `<div class="ai-step"><b>Ollama installeren</b><p>Downloadgrootte: ${esc(sizeNote)}. Gratis en lokaal via Windows Package Manager (<code>${esc(status?.winget_id || OLLAMA_WINGET_ID)}</code>); installatie start pas na jouw bevestiging.</p><div class="conn-row"><button type="button" class="primary" id="ollama-install" data-ollama-install ${installing ? "disabled" : ""}>${installing ? "Installeren…" : "Installeren"}</button><button type="button" data-ollama-scan ${installing ? "disabled" : ""}>Opnieuw zoeken</button><a class="ai-linkbtn" href="${esc(downloadUrl)}" target="_blank" rel="noopener noreferrer">Officiële downloadpagina ↗</a></div></div>`
+    : state === "installed_stopped"
+      ? `<div class="ai-step"><b>Ollama starten</b><p>Ollama staat op deze pc maar draait nog niet op <code>127.0.0.1:11434</code>.</p><div class="conn-row"><button type="button" class="primary" id="ollama-start" data-ollama-start ${starting ? "disabled" : ""}>${starting ? "Starten…" : "Starten"}</button><button type="button" data-ollama-scan ${starting ? "disabled" : ""}>Opnieuw zoeken</button></div></div>`
+      : `<div class="ai-step"><b>Lokale modellen</b><div class="conn-row"><button type="button" data-ollama-scan>Opnieuw zoeken</button></div>${models.length ? `<div class="ai-model-list">${models.map(m => inCouncil.has(m) ? `<span class="ai-model-chip in">✓ ${esc(m)}</span>` : `<button type="button" class="ai-model-chip" data-rec-add="ollama|${esc(m)}">＋ ${esc(m)}</button>`).join("")}</div>` : `<small>Nog geen lokale modellen gevonden. Download er een via Ollama en zoek opnieuw.</small>`}</div>`;
+  return `<div class="ai-detail-head"><span class="ai-badge tone-${tone}">${esc(mono)}</span><div><h3>${esc(p.label)}</h3><small>${esc(subtitle)}</small></div>${pill}</div>
 <p class="ai-detail-hint">${esc(p.hint)}</p>
-<div class="ai-step"><b>Lokale modellen</b><div class="conn-row"><button data-ollama-scan>Opnieuw zoeken</button><a class="ai-linkbtn" href="https://${esc(p.keyUrl)}" target="_blank" rel="noopener noreferrer">Ollama installeren ↗</a></div>${models.length ? `<div class="ai-model-list">${models.map(m => inCouncil.has(m) ? `<span class="ai-model-chip in">✓ ${esc(m)}</span>` : `<button type="button" class="ai-model-chip" data-rec-add="ollama|${esc(m)}">＋ ${esc(m)}</button>`).join("")}</div>` : `<small>Nog geen lokale modellen gevonden. Download er een via Ollama en zoek opnieuw.</small>`}</div>
+${actionBlock}
 ${resultBlock(esc, runtime.results.ollama)}`;
 }
 
@@ -587,9 +729,13 @@ export async function refreshConnections(runtime, invoke, ms = 8000) {
     runtime.models ??= {};
     runtime.models.ollama = names;
     runtime.ollamaRunning = true;
+    runtime.ollamaStatus = { state: "running", installed: true, running: true, can_auto_install: false, winget_available: false, winget_id: OLLAMA_WINGET_ID, download_url: OLLAMA_DOWNLOAD_URL, size_note: OLLAMA_SIZE_NOTE };
+    runtime.ollamaStatusChecked = true;
+    runtime.ollamaStatusFailed = false;
     runtime.providers = [...runtime.providers.filter(p => p.id !== "ollama"), { id: "ollama", label: "Ollama (lokaal)", has_key: names.length > 0 }];
   } catch {
     runtime.ollamaRunning = false;
+    runtime.ollamaStatus = null;
     // Geen oude modellen of "gekoppeld"-status laten staan als Ollama niet bereikbaar is.
     runtime.models ??= {};
     runtime.models.ollama = [];
@@ -756,6 +902,9 @@ export function bindConnections({ getData, runtime, invoke, save, addLog, rerend
   if (!aiUpdates.loaded && !aiUpdates.checking && !aiUpdates.busy) {
     refreshAiTools(runtime, invoke).then(() => rerender?.());
   }
+  if (!runtime.ollamaRunning && !runtime.ollamaStatus && !runtime.ollamaStatusChecked && !runtime.ollamaStatusFailed && !runtime.ollamaStatusChecking) {
+    refreshOllamaStatus(runtime, invoke).then(() => rerender?.());
+  }
   const prefsNow = () => ensureConnectionPrefs(getData());
   const run = async (busyKey, task) => {
     if (runtime.busy[busyKey]) return;
@@ -763,7 +912,13 @@ export function bindConnections({ getData, runtime, invoke, save, addLog, rerend
     try { await task(); } finally { runtime.busy[busyKey] = false; rerender(); }
   };
   const refresh = $("#conn-refresh");
-  if (refresh) refresh.onclick = () => { runtime.loaded = false; rerender(); };
+  if (refresh) refresh.onclick = () => {
+    runtime.loaded = false;
+    runtime.ollamaStatus = null;
+    runtime.ollamaStatusChecked = false;
+    runtime.ollamaStatusFailed = false;
+    rerender();
+  };
 
   all("[data-ai-select]").forEach(b => b.onclick = () => { runtime.aiSelected = b.dataset.aiSelect; rerender(); });
 
@@ -801,7 +956,15 @@ export function bindConnections({ getData, runtime, invoke, save, addLog, rerend
     b.textContent = ok ? "Gekopieerd" : "Kopieer: " + cmd;
   });
 
-  all("[data-ollama-scan]").forEach(b => b.onclick = () => { runtime.loaded = false; rerender(); });
+  all("[data-ollama-scan]").forEach(b => b.onclick = () => {
+    runtime.loaded = false;
+    runtime.ollamaStatus = null;
+    runtime.ollamaStatusChecked = false;
+    runtime.ollamaStatusFailed = false;
+    rerender();
+  });
+  all("[data-ollama-install]").forEach(b => b.onclick = () => installOllamaAction({ runtime, invoke, addLog, rerender }));
+  all("[data-ollama-start]").forEach(b => b.onclick = () => startOllamaAction({ runtime, invoke, addLog, rerender }));
 
   const testAllBtn = $("#conn-test-all");
   if (testAllBtn) testAllBtn.onclick = () => {
