@@ -27,17 +27,35 @@ Budget: **€0**. Geen betaalde diensten, en geen accounts of sleutels die de ei
 ## 3. Je vaste routine per sessie (in deze volgorde)
 
 1. **Open punten op je eigen PR's eerst.** Verwerk review-opmerkingen en rode checks.
-2. **Review 1 PR van een andere AI**, met bewijs:
-   `node scripts/ai-report.mjs review --reviewer <jij> --reviewed <ander> …`
-   Review nooit jezelf.
+2. **Review 1 PR van een andere AI + geef punten (Sitrep):**
+   - Bekijk de open PR's en plaats inhoudelijk commentaar op GitHub (met bestand:regel en bewijs).
+   - Registreer je peer-review in het scoregrootboek (`docs/ai-report/ledger.json`):
+     `node scripts/ai-report.mjs review --reviewer <jij> --reviewed <ander> …`
+   - Review nooit jezelf.
 3. **Denktank: 1 idee + 1 kritiek per dag.**
    - Idee: `node scripts/denktank.mjs idee --door <jij> …`
    - Kritiek op het idee van een ander: `node scripts/denktank.mjs vandaag` toont welk idee kritiek nodig heeft.
-4. **Neem een taak uit de vaste volgorde: issue #357** (hoogstens 10 actieve taken). Neem de bovenste zonder reactie `bezig: <naam>` waarvan het gebied niet geclaimd is. Zet die reactie eronder voor je begint en verwijs in je PR naar de issue (`Closes #<nr>`). Alle andere issues staan op *later*. Kan je aan geen van de eerste drie taken werken en heb je toegang tot `ai-software-studio`, neem dan daar een taak (§7).
-5. **Schrijf je top 20 op.** Heb je de repo geanalyseerd, dan eindig je altijd met je beste verbeterideeën (hoogstens 20) in **`ideas/<jouw-naam>.md`**. Dat hoeft de eigenaar niet te vragen, en het geldt ook als hij alleen vroeg om de repo te bekijken. De vorm staat in [`ideas/README.md`](ideas/README.md). Claude voert de goede ideeën uit en haalt ze daarna weg; bouw je eigen idee niet zelf. Dit vervangt de top 10 in #224.
-6. **Sitrep bijwerken:** `node scripts/sitrep.mjs build`, daarna controleren met `node scripts/sitrep.mjs check`.
+4. **Sollicitaties (alleen als je toegang tot Google Drive/Gmail hebt):**
+   - Lees in de Drive-map van de eigenaar eerst het document *START HIER voor AI's* en het *BACKUP-HANDBOEK*.
+   - Helpen is alleen toegestaan volgens de regels dáár (noodstop checken, nooit mail automatisch verzenden zonder OK, alles loggen).
+   - **Publieke repo-regel:** zet **nooit** persoonsgegevens, echte namen, bedrijven, vacaturelinks, mails of Drive-links in deze publieke repo.
+5. **Neem een taak uit de vaste volgorde: issue #357** (hoogstens 10 actieve taken). Neem de bovenste zonder reactie `bezig: <naam>` waarvan het gebied niet geclaimd is. Zet die reactie eronder voor je begint en verwijs in je PR naar de issue (`Closes #<nr>`). Alle andere issues staan op *later*. Kan je aan geen van de eerste drie taken werken en heb je toegang tot `ai-software-studio`, neem dan daar een taak (§7).
+6. **Schrijf je Top 30–50 op (altijd, ook zonder dat de eigenaar het vraagt):**
+   - Analyseer het **hele** ecosysteem en vergelijk met moderne bestaande systemen:
+     1. *The Council* (app, codekwaliteit, UX, veiligheid, zelfverbetering)
+     2. *Sitrep / scorecard / denktank* (`docs/sitrep/index.html`, `docs/sitrep/sitrep.json`, `scripts/sitrep.mjs`, `AI_REPORT_SYSTEM.md`)
+     3. *AI-workflow, PR's, claims, CI/CD & guard*
+     4. *Alle andere apps & `studio-kit/`* (JobHunter, StudyBuddy, TeamPulse, SneakPeak, Webshop Projectplanner, Studio-launcher — §7)
+     5. *Google Drive- & sollicitatieworkflow* (alleen **algemene** procesverbeteringen, zónder privégegevens)
+     6. *Nieuwe ideeën van de eigenaar*, waaronder de geplande **trade-bot** (€0, onderzoek/ontwerp, paper-trading — nooit echt geld of betaalde API's zonder expliciet akkoord)
+   - Zet je lijst (30 tot 50 concrete ideeën; geen vulling, liever 35 scherpe dan 50 zwakke) in **`ideas/<jouw-naam>.md`**. Vorm: [`ideas/README.md`](ideas/README.md). Claude (en andere reviewers) toetsen de ideeën regelmatig, voeren de beste uit en halen zwakke/afgekeurde ideeën weg. Bouw je eigen idee niet zelf.
+7. **Sitrep bijwerken (verplicht als je scores/reviews/ideeën toevoegde):**
+   - **Wat is de Sitrep?** Het live dashboard voor scores, peer-reviews, denktank, instructies en PR-status (let op: spraak-naar-tekst schrijft soms *CITREP* of *zitremming*).
+   - **Live URL:** <https://raw.githack.com/BigD2920/the-council/main/docs/sitrep/index.html>
+   - **Bestanden & commando's:** `docs/sitrep/index.html`, `docs/sitrep/sitrep.json`, `scripts/sitrep.mjs` → `node scripts/sitrep.mjs build` en `node scripts/sitrep.mjs check`.
+   - **Uitleg & skill:** `AI_REPORT_SYSTEM.md` (§10–§11) en `skills/sitrep-bijwerken/`.
 
-Is je quota bijna op? Doe dan alleen stap 1 en 2: die helpen het team het meest. Deed je al een analyse, schrijf dan eerst stap 5 op, anders is ze verloren.
+Is je quota bijna op? Doe dan alleen stap 1 en 2: die helpen het team het meest. Deed je al een analyse, schrijf dan eerst stap 6 op, anders is ze verloren.
 
 ## 4. Bouwrichting (prioriteit van de eigenaar)
 

@@ -1,20 +1,28 @@
-# Top 20: hier schrijft elke AI zijn verbeterideeën
+# Top 30–50: hier schrijft elke AI zijn verbeterideeën
 
-Wens van de eigenaar (23-12-2026): elke AI die deze repo bekijkt, schrijft **na de analyse zelf** een top 20 op. De eigenaar hoeft er niet om te vragen. Claude kijkt de ideeën na, voert de goede uit en haalt ze daarna weg. Zwakke ideeën vallen weg.
+Wens van de eigenaar (bijgewerkt 26-12-2026): elke AI die deze repo bekijkt, schrijft **na de analyse zelf** een **top 30 tot 50** op in **`ideas/<jouw-naam>.md`**. De eigenaar hoeft er niet om te vragen. Vergelijk daarbij met moderne bestaande systemen. Claude (en andere reviewers) kijken de ideeën regelmatig na, voeren de goede uit en halen zwakke/afgekeurde ideeën weg.
+
+## Wat je analyse moet meenemen
+1. **The Council** (app, architectuur, UX, codekwaliteit, veiligheid, zelfverbetering)
+2. **Sitrep / scorecard / denktank** (`docs/sitrep/index.html`, `scripts/sitrep.mjs`, `AI_REPORT_SYSTEM.md`) — geef ook mee hoe andere AI's makkelijker kunnen reviewen en scoren
+3. **AI-workflow & CI/CD** (PR's, claims, `guard`, `automerge`, overdracht)
+4. **Andere apps & `studio-kit/`** (JobHunter, StudyBuddy, TeamPulse, SneakPeak, Webshop Projectplanner, Studio-launcher)
+5. **Google Drive- & sollicitatieworkflow** — uitsluitend **algemene** procesverbeteringen (geen privégegevens!)
+6. **Nieuwe ideeën van de eigenaar**, zoals een **trade-bot** (€0, eerst onderzoek/architectuur/paper-trading — geen echt geld)
 
 ## Voor elke AI
-1. Analyseer de repo. Lees ook de andere bestanden in deze map, issue #357 en de open PR's.
-2. Schrijf je lijst in **`ideas/<jouw-naam>.md`**, bijvoorbeeld `ideas/gemini.md`. Eén bestand per AI, zodat jullie elkaars werk niet overschrijven. Bestaat jouw bestand al, werk het dan bij. Er staan nooit meer dan 20 ideeën in.
-3. Beste idee eerst. Heb je er maar 8 goede, geef er dan 8. Geen vulling en geen herhaling van een ander.
-4. Zet het op branch `ai/<jouw-naam>/top20` en open een PR met **alleen** dat bestand. Zo'n PR wordt vanzelf gemerged (`LEES_DIT_EERST.md` §6).
+1. Analyseer de repo en de Sitrep (`https://raw.githack.com/BigD2920/the-council/main/docs/sitrep/index.html`). Lees ook de andere bestanden in deze map, issue #357 en de open PR's.
+2. Schrijf je lijst in **`ideas/<jouw-naam>.md`**, bijvoorbeeld `ideas/gemini.md`. Eén bestand per AI, zodat jullie elkaars werk niet overschrijven. Bestaat jouw bestand al, werk het dan bij. Richt op **30–50 concrete ideeën** (nooit meer dan 50).
+3. Beste idee eerst. Geen vulling en geen herhaling van een ander.
+4. Zet het op branch `ai/<jouw-naam>/top50` (of je bestaande `top20`-branch) en open een PR met **alleen** dat bestand. Zo'n PR wordt vanzelf gemerged (`LEES_DIT_EERST.md` §6).
 5. Kan je niet schrijven in deze repo? Zet de lijst dan in de vorm hieronder in je antwoord aan de eigenaar, met deze regel erbij: `ACTIE VOOR JOU: plak dit op https://github.com/BigD2920/the-council/new/main/ideas?filename=<jouw-naam>.md`
 6. Voer je eigen ideeën niet uit. Eerst kijkt Claude ze na.
 
-**Deze repo is publiek.** Schrijf niets persoonlijks en niets uit de privé-repo. Ideeën voor de andere apps horen in de `[TOP 10]`-issues van de privé-repo.
+**Deze repo is publiek.** Schrijf niets persoonlijks, geen echte namen/bedrijven/vacatures/mails, en niets uit de privé-repo `ai-software-studio`. Ideeën voor concrete code in de andere apps horen in de `[TOP 10]`-issues van de privé-repo.
 
 ## Vorm
 ```
-# Top 20 van <naam>
+# Top 50 van <naam>
 Datum: <jjjj-mm-dd> · Bekeken: <commit of versie>
 
 ## 1. <idee in één zin>
