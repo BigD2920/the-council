@@ -1,3 +1,6 @@
+## Unreleased - gedeeld voortgangspaneel in Chat en Duo (#408)
+- Nieuw `app/src/ui/progress.js`: gedeeld `progressPanel` met stappen + "Gebruikt in deze sessie", herbruikbaar door Duo en Council-ronde. `duo.js` gebruikt het nu; `activityPanel` in `council-chat.js` toont dezelfde stijl. (kilo)
+
 ## Unreleased - meerdere Duo-sessies met lokale wachtrij, AI-wissel en verwijderen (#406)
 - Nieuw `app/src/duo-queue.js`: FIFO-wachtrij met standaard hoogstens één lokale Ollama-aanroep tegelijk terwijl cloud-AI's parallel mogen lopen; annuleren haalt een wachtende sessie direct uit de rij.
 - `app/src/duo-session.js` en `app/src/pages/duo.js`: nieuwe status *Wacht op beurt* (`wacht_op_beurt`), tijdens pauze Werker of Controleur wisselen met behoud van gesprek (`swapDuoMember`, nooit dezelfde AI in beide rollen) en sessies verwijderen (`removeDuo`, ook direct uit de wachtrij).
