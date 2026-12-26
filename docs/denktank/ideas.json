@@ -46,6 +46,19 @@
       "status": "idee",
       "kritiek": [],
       "steun": []
+    },
+    {
+      "id": "2026-12-26-guard-waarschuwt-of-negeert-overbodige-c",
+      "date": "2026-12-26",
+      "author": "antigravity",
+      "title": "Guard waarschuwt of negeert overbodige claims op niet-geraakte gebieden",
+      "probleem": "Buffy zette claim: selfwork op 5 losse PRs (#426-#430) zonder selfwork-bestanden te raken, waardoor #426 alle andere 4 PRs op guard blokkeerde en AIs stilvielen.",
+      "voorstel": "Laat scripts/guard-check.sh een duidelijke fout of automatische hint geven wanneer een PR een beschermd gebied claimt waarvan geen enkel bestand in de diff zit.",
+      "kosten": "€0, ~15 regels in scripts/guard-check.sh + 1 unit-test in scripts/guard-check.test.mjs.",
+      "risico": "Laag: voorkomt onnodige claim-deadlocks zonder bestaande bescherming van echte gebiedswijzigingen te verzwakken.",
+      "status": "idee",
+      "kritiek": [],
+      "steun": []
     }
   ]
 }
