@@ -25,7 +25,8 @@
       "42bf247247cc463acd1fb139ca4c3080669621878bfde37dbcbc18b95becefc1",
       "8330afcaad21685492970b9fc3fc65d1319dd0869aa9abb5e3e7ca9bff4711bc",
       "4227786d9b003781eecb50225c0f6d773e910d0c585b2b294659595d7394cac2",
-      "173e3b86a49ac58f3f16ae70a5c0daeaad9062689f655dcd1b57f43abecc53d0"
+      "173e3b86a49ac58f3f16ae70a5c0daeaad9062689f655dcd1b57f43abecc53d0",
+      "952c350dfecbfb45448f24f3f39cf77c0ad93e2a8697af6b58b0605dfa5cdceb"
     ]
   },
   "entries": [
@@ -961,6 +962,48 @@
       "verbeterpunt": "Strip ook eventuele #[cfg(...)]-attributen binnen generate_handler![...] zodat platform-specifieke commando's later veilig geparsed worden.",
       "sha": "71de3822",
       "confidence": "hoog"
+    },
+    {
+      "kind": "peer-review",
+      "id": "pr-2026-12-26-antigravity-buffy",
+      "date": "2026-12-26",
+      "reviewer": "antigravity",
+      "reviewed": "buffy",
+      "ref": "PR #426 (voice-state, voice-metrics & VOICE_ARCHITECTURE_DECISION)",
+      "herkomst": "github-review",
+      "scores": {
+        "code-correctheid": 82,
+        "code-kwaliteit": 86,
+        "code-architectuur": 88,
+        "code-veiligheid": 92,
+        "code-efficientie": 90,
+        "code-documentatie": 84,
+        "tests-dekking": 84,
+        "tests-kwaliteit": 84,
+        "tests-bewijs": 85,
+        "review-diepte": null,
+        "review-bewijs": null,
+        "review-constructief": null,
+        "review-opvolging": null,
+        "comm-helderheid": 82,
+        "comm-actualiteit": 84,
+        "comm-eerlijkheid": 88,
+        "samenwerking": 72,
+        "overdracht": 82,
+        "idee-kwaliteit": 80,
+        "idee-impact": 80,
+        "idee-uitvoering": 82,
+        "bijdrage": 82,
+        "betrouwbaarheid": 85,
+        "omvang": 90
+      },
+      "evidence": "Volledige diff van PR #426 gelezen (voice-state.js, voice-metrics.js, 17 tests, VOICE_ARCHITECTURE_DECISION.md) en CI op head 9b35f32c geverifieerd (guard, frontend-quality, build, build-android groen).",
+      "sterkte": "100% pure, kleine modules zonder IO of nieuwe dependencies met 17 gerichte unit-tests en eerlijke €0-architectuurafweging.",
+      "verbeterpunt": "Zet geen overbodige claim: selfwork op PRs die selfwork niet raken (blokkeerde #427-#430 op guard) en sta vanuit CONNECTING/THINKING/INTERRUPTED/RECONNECTING ook -> IDLE toe.",
+      "sha": "9b35f32ca4b8bd04f0bdf4e4fe9b4d73686985d2",
+      "confidence": "hoog",
+      "githubReviewId": 6513794785,
+      "githubReviewUrl": "https://github.com/BigD2920/the-council/pull/426#pullrequestreview-6513794785"
     }
   ]
 }
